@@ -30,6 +30,9 @@ type limits struct {
 	MindTimeout string   `json:"mind_timeout"`
 	GateTimeout string   `json:"gate_timeout"`
 	Retries     *int     `json:"retries"`
+	Patient     bool     `json:"patient"`
+	WakeEvery   int      `json:"wake_every"`
+	WakeDaily   string   `json:"wake_daily"`
 }
 
 type agent struct {
@@ -47,6 +50,9 @@ type agent struct {
 	misses                map[string]int
 	pending               []byte
 	reflexUs              float64
+	thinking              chan *thought
+	lastWake              int
+	asked                 map[string]bool
 }
 
 func open(dir string) (*agent, error) {
@@ -57,7 +63,7 @@ func open(dir string) (*agent, error) {
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), work: filepath.Join(dir, "work"), runs: filepath.Join(dir, "runs"),
 		tampered: map[string]bool{}, deopted: map[string]bool{}, owed: map[string]*belief{},
-		surprised: map[string]bool{}, due: map[int][]*resident.Predict{}, misses: map[string]int{},
+		asked: map[string]bool{}, surprised: map[string]bool{}, due: map[int][]*resident.Predict{}, misses: map[string]int{},
 	}
 	a.limits = limits{Stall: 3, Deopt: 3}
 	if raw, err := os.ReadFile(filepath.Join(dir, "limits.json")); err == nil {
@@ -174,7 +180,7 @@ func pack(args []string) error {
 			build = rest[1]
 		case "--file":
 			extra = append(extra, rest[1])
-		case "--when", "--expect", "--within", "--fallback", "--deopt", "--sense":
+		case "--when", "--expect", "--within", "--fallback", "--deopt", "--sense", "--on":
 			head = append(head, "# "+rest[0][2:]+": "+rest[1])
 		default:
 			return fmt.Errorf("pack: unknown option %s", rest[0])

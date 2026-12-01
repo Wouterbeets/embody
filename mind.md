@@ -32,6 +32,14 @@ It reads one state as JSON on stdin and prints `saa.act` events; each payload is
 - For each state, every reflex whose guards hold is on the menu. One on the menu runs. Several are a choice for the decider, which sees only names and the state. None, for a few states in a row, wakes you.
 - Test a reflex before you install it: it is a program. `echo '<state>' | ./open_door.sh`.
 
+## Reflexes on events
+
+The world may report things that happened, not only how things are. Each arrives in the body as an event named `world.<what>`. A command with `# on: world.error` runs the moment that event is reported, with the event (`{"name":…,"payload":…}`) on stdin, whatever the menu holds; a `# when:` beside it guards the event's payload.
+
+## Asking for yourself
+
+The body can wake you. Any sense can put `"wake_mind": "<why>"` into the state; you are woken once when it appears, not on every state it stays. A reflex can do the same by printing `{"name":"saa.wake","payload":{"why":"…"}}`. Use this for the situations you want to see yourself.
+
 ## A sense
 
 A command with `# sense: <guards>` reads the state and prints one JSON object, which is merged into the state before guards and reflexes see it. Use it to turn raw readings into the signals your reflexes need.

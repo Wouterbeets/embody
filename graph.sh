@@ -7,5 +7,5 @@ jq -rs '
     else . end)
   | to_entries[] | .key as $n | .value
   | (select((.resident // "") != "") | [$n, "resident", .resident]),
-    ((.head // "") | split("\n")[] | capture("^# (?<k>when|expect|within|fallback|deopt|sense): *(?<v>.*)$") | [$n, .k, .v])
+    ((.head // "") | split("\n")[] | capture("^# (?<k>when|expect|within|fallback|deopt|sense|on): *(?<v>.*)$") | [$n, .k, .v])
   | @tsv'

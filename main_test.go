@@ -341,6 +341,92 @@ func TestRevert(t *testing.T) {
 	}
 }
 
+func TestWorldEventsEventReflexesAndAskingForTheMind(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+echo woken >> "$SAA_DIR/wakes"
+[ "$(wc -l < "$SAA_DIR/wakes")" -gt 1 ] && exit 0
+self make command hold "do nothing" <<'EOF'
+#!/bin/sh
+# when: !trouble
+cat >/dev/null
+EOF
+self make command page_error "page when the world reports an error" <<'EOF'
+#!/bin/sh
+# on: world.error
+# when: code>5
+jq -c '{name:"saa.act",payload:{a:"page",code:.payload.code}}'
+EOF
+self make command ask "ask for the mind while there is trouble" <<'EOF'
+#!/bin/sh
+# when: trouble
+cat >/dev/null
+echo '{"name":"saa.wake","payload":{"why":"trouble started"}}'
+EOF
+`
+	world := `#!/usr/bin/env python3
+import json, sys
+got = []
+for t in range(12):
+    step = {"t": t, "trouble": 6 <= t <= 8}
+    if t == 3:
+        step["events"] = [{"name": "error", "payload": {"code": 7}}, {"name": "error", "payload": {"code": 2}}]
+    print(json.dumps(step), flush=True)
+    got += [a["a"] + str(a.get("code", "")) for a in json.loads(sys.stdin.readline())["acts"]]
+open("got", "w").write(" ".join(got))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"patient":true}`})
+	runAgent(t, dir)
+	if got := read(t, filepath.Join(dir, "got")); got != "page7" {
+		t.Fatalf("world received %q", got)
+	}
+	if n := len(events(t, dir, "world.error")); n != 2 {
+		t.Fatalf("%d world.error events in the body, want 2", n)
+	}
+	if n := len(events(t, dir, "saa.triggered")); n != 1 {
+		t.Fatalf("%d triggered, want 1", n)
+	}
+	woke := events(t, dir, "saa.woke")
+	if len(woke) != 2 || woke[1]["why"] != "trouble started" {
+		t.Fatalf("wakes: %v", woke)
+	}
+}
+
+func TestTimedWakeDoesNotBlockTheWorld(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+if [ ! -e "$SAA_DIR/woken" ]; then
+touch "$SAA_DIR/woken"
+self make command hold "do nothing" <<'EOF'
+#!/bin/sh
+# when: always
+cat >/dev/null
+echo '{"name":"saa.act","payload":{"a":"tick"}}'
+EOF
+exit 0
+fi
+sleep 1
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+n = 0
+start = time.time()
+for t in range(30):
+    print(json.dumps({"t": t}), flush=True)
+    n += len(json.loads(sys.stdin.readline())["acts"])
+    time.sleep(0.01)
+open("got", "w").write(str(n))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"wake_every":10}`})
+	runAgent(t, dir)
+	if got := read(t, filepath.Join(dir, "got")); got != "29" {
+		t.Fatalf("the world got %s acts, want 29: a timed wake must not stop the loop", got)
+	}
+	if n := len(events(t, dir, "saa.woke")); n < 2 {
+		t.Fatalf("%d wakes, want the stall wake and at least one timed wake", n)
+	}
+}
+
 func TestDeciderPicksAmongSeveralPerSubject(t *testing.T) {
 	mind := `#!/bin/sh
 cat >/dev/null

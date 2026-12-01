@@ -61,6 +61,7 @@ It reads the state on stdin and prints `saa.act` events; each payload goes to th
 | `# expect:` | guards that must hold on a later state |
 | `# within:` | how many states later at most (default 1), or a time such as `2m` |
 | `# sense:` | not a reflex but a sense: it prints one JSON object, merged into the state before guards and reflexes see it |
+| `# on:` | not on the menu: it runs when the world reports that event, such as `world.error`, with the event on stdin; `# when:` then guards the event's payload |
 | `# fallback:` | the reflex that stands in when this one is taken off the menu |
 | `# deopt:` | how many missed predictions in a row take it off the menu (default 3) |
 
@@ -70,17 +71,22 @@ A command declared `--resident jsonl` or `--resident shm` is kept running: one s
 
 ## The loop
 
-For each state: check what earlier reflexes predicted, run the senses, then take the menu, every reflex whose guards hold.
+A state may carry what the world observed: `{"t": 4, "events": [{"name": "error", "payload": {...}}]}` appends `world.error` to the body and runs the reflexes that are `# on: world.error`.
+
+For each state: check what earlier reflexes predicted, take in the world's events, run the senses, then take the menu, every reflex whose guards hold.
 
 - One reflex on the menu runs. Several are a choice for `decide`, or the first by name.
 - None, for `stall` states in a row (default 3), wakes the mind, then after twice as many each time.
 - A reflex that fails, or misses its predictions `deopt` times in a row, is taken off the menu; its fallback stands in and the mind is woken.
 - An `expect` that does not come true wakes the mind once, and again only after it has held and failed anew.
+- The body can ask for the mind: a sense, or the world, puts `"wake_mind": "<why>"` in the state, or a reflex prints `{"name":"saa.wake","payload":{"why":"…"}}`. It wakes the mind once when it starts, not on every state.
+- `wake_every` wakes the mind every that many states, `wake_daily` once a day at that local time.
+- Only an empty menu makes the loop wait for the mind. For every other wake the world keeps running on the body as it is, unless `patient` is set.
 - Every action is counted against `per_step` and `per_day` unless a `free` guard matches it. What is refused is recorded as `saa.limited`.
 
 Before it runs a reflex, `saa` checks that the installed file is the script the log installed. One that differs is not run, and is recorded as `saa.tampered`.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1}`.
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wake_every": 400, "wake_daily": "18:00"}`.
 
 ## The mind
 

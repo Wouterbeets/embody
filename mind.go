@@ -37,43 +37,109 @@ func duration(s string, fallback time.Duration) time.Duration {
 	return fallback
 }
 
-func (a *agent) wake(why string, state []byte) bool {
-	if !exists(filepath.Join(a.dir, "mind")) || exists(filepath.Join(a.dir, "off-mind")) {
+type thought struct {
+	why, refused string
+	state        []byte
+	attempt      int
+	try          string
+	graphBefore  string
+	c            candidate
+	bad          string
+	notes        []byte
+}
+
+func (a *agent) mindful() bool {
+	return exists(filepath.Join(a.dir, "mind")) && !exists(filepath.Join(a.dir, "off-mind"))
+}
+
+func (a *agent) retries() int {
+	if a.limits.Retries != nil {
+		return *a.limits.Retries
+	}
+	return 1
+}
+
+func (a *agent) announce(why string, state []byte, refused string) bool {
+	a.flush()
+	today, _ := filepath.Glob(filepath.Join(a.runs, time.Now().UTC().Format("20060102")+"T*.mind"))
+	if a.limits.MindPerDay > 0 && len(today) >= a.limits.MindPerDay {
+		a.record("saa.refused", map[string]any{"why": fmt.Sprintf("the mind was already woken %d times today", len(today))})
 		return false
 	}
-	a.flush()
-	retries := 1
-	if a.limits.Retries != nil {
-		retries = *a.limits.Retries
+	a.record("saa.woke", map[string]any{"why": why, "state": json.RawMessage(state), "refused": refused})
+	a.lastWake = a.step
+	return true
+}
+
+func (a *agent) wake(why string, state []byte) bool {
+	if !a.mindful() {
+		return false
+	}
+	if a.thinking != nil {
+		a.commit(<-a.thinking)
+		a.thinking = nil
 	}
 	refused := ""
-	for attempt := 0; attempt <= retries; attempt++ {
-		today, _ := filepath.Glob(filepath.Join(a.runs, time.Now().UTC().Format("20060102")+"T*.mind"))
-		if a.limits.MindPerDay > 0 && len(today) >= a.limits.MindPerDay {
-			a.record("saa.refused", map[string]any{"why": fmt.Sprintf("the mind was already woken %d times today", len(today))})
+	for attempt := 0; attempt <= a.retries(); attempt++ {
+		if !a.announce(why, state, refused) {
 			return false
 		}
-		a.record("saa.woke", map[string]any{"why": why, "state": json.RawMessage(state), "refused": refused})
-		var installed bool
-		if installed, refused = a.think(why, state, refused); installed {
+		t := a.prepare(why, state, refused, attempt)
+		if a.commit(t) {
 			return true
 		}
-		if refused == "" {
+		if refused = t.bad; refused == "" {
 			return false
 		}
 	}
 	return false
 }
 
-func (a *agent) think(why string, state []byte, refused string) (bool, string) {
-	try := filepath.Join(a.dir, "try")
-	os.RemoveAll(try)
-	if out, err := exec.Command("cp", "-a", a.home, try).CombinedOutput(); err != nil {
-		fmt.Fprintf(os.Stderr, "saa: copy the body: %s\n", out)
-		return false, ""
+func (a *agent) call(why string, state []byte) {
+	if a.limits.Patient {
+		a.wake(why, state)
+		return
 	}
-	before, _ := os.Stat(filepath.Join(try, "events.jsonl"))
-	_, graphBefore, _ := readGraph(a.home)
+	if !a.mindful() || a.thinking != nil || !a.announce(why, state, "") {
+		return
+	}
+	a.think(why, append([]byte(nil), state...), "", 0)
+}
+
+func (a *agent) think(why string, state []byte, refused string, attempt int) {
+	a.thinking = make(chan *thought, 1)
+	go func(ch chan *thought) { ch <- a.prepare(why, state, refused, attempt) }(a.thinking)
+}
+
+func (a *agent) settle(wait bool) {
+	if a.thinking == nil {
+		return
+	}
+	var t *thought
+	if wait {
+		t = <-a.thinking
+	} else {
+		select {
+		case t = <-a.thinking:
+		default:
+			return
+		}
+	}
+	a.thinking = nil
+	if !a.commit(t) && t.bad != "" && t.attempt < a.retries() && a.announce(t.why, t.state, t.bad) {
+		a.think(t.why, t.state, t.bad, t.attempt+1)
+	}
+}
+
+func (a *agent) prepare(why string, state []byte, refused string, attempt int) *thought {
+	t := &thought{why: why, state: state, refused: refused, attempt: attempt, try: filepath.Join(a.dir, "try")}
+	os.RemoveAll(t.try)
+	if out, err := exec.Command("cp", "-a", a.home, t.try).CombinedOutput(); err != nil {
+		t.notes = event("saa.refused", map[string]any{"why": "could not copy the body: " + tail(out, 300)})
+		return t
+	}
+	before, _ := os.Stat(filepath.Join(t.try, "events.jsonl"))
+	_, t.graphBefore, _ = readGraph(a.home)
 
 	var prompt strings.Builder
 	prompt.WriteString(lesson)
@@ -90,72 +156,91 @@ func (a *agent) think(why string, state []byte, refused string) (bool, string) {
 	os.WriteFile(strings.TrimSuffix(session, ".mind")+".prompt", []byte(prompt.String()), 0o644)
 	log, _ := os.Create(session)
 	defer log.Close()
-	env := append(os.Environ(), "SELF_HOME="+try, "SAA_LIVE="+a.home, "SAA_DIR="+a.dir)
+	env := append(os.Environ(), "SELF_HOME="+t.try, "SAA_LIVE="+a.home, "SAA_DIR="+a.dir)
 	if exe, err := os.Executable(); err == nil {
 		env = append(env, "PATH="+filepath.Dir(exe)+":"+os.Getenv("PATH"))
 	}
 	if out, err := a.spawn([]string{filepath.Join(a.dir, "mind")}, env, []byte(prompt.String()), duration(a.limits.MindTimeout, 20*time.Minute), log); err != nil {
-		a.record("saa.refused", map[string]any{"why": "the mind failed: " + err.Error() + " " + tail(out, 300)})
-		return false, ""
+		t.notes = event("saa.refused", map[string]any{"why": "the mind failed: " + err.Error() + " " + tail(out, 300)})
+		return t
 	}
 
 	delta := func() candidate {
-		raw, _ := os.ReadFile(filepath.Join(try, "events.jsonl"))
+		raw, _ := os.ReadFile(filepath.Join(t.try, "events.jsonl"))
 		return parseCandidate(raw[before.Size():])
 	}
-	c := delta()
-	if len(c.lines) == 0 {
-		return false, ""
+	t.c = delta()
+	if len(t.c.lines) == 0 {
+		return t
 	}
-	refuse := func(why string) (bool, string) {
-		a.record("saa.refused", map[string]any{"why": why, "names": c.names})
-		return false, why
+	if t.bad = t.c.bad; t.bad != "" {
+		return t
 	}
-	if c.bad != "" {
-		return refuse(c.bad)
-	}
-	for _, x := range c.experiments {
-		if why := a.experiment(x, env); why != "" {
-			return refuse(why)
+	for _, x := range t.c.experiments {
+		note, why := a.experiment(x, env)
+		t.notes = append(t.notes, note...)
+		if why != "" {
+			t.bad = why
+			return t
 		}
 	}
-	if len(c.experiments) > 0 {
-		if c = delta(); c.bad != "" {
-			return refuse(c.bad)
+	if len(t.c.experiments) > 0 {
+		t.c = delta()
+		if t.bad = t.c.bad; t.bad != "" {
+			return t
 		}
 	}
-	for _, name := range c.commands {
-		path := filepath.Join(try, "cap", "command", name, "run")
+	for _, name := range t.c.commands {
+		path := filepath.Join(t.try, "cap", "command", name, "run")
 		if script, _ := os.ReadFile(path); bytes.Contains(script, []byte("SAA_BUILD_ONLY")) {
 			if out, err := a.spawn([]string{path}, append(env, "SAA_BUILD_ONLY=1"), nil, 15*time.Minute, nil); err != nil {
-				return refuse(fmt.Sprintf("%s does not build: %s", name, tail(out, 800)))
+				t.bad = fmt.Sprintf("%s does not build: %s", name, tail(out, 800))
+				return t
 			}
 		}
 	}
-	if why := a.gates(try, c.commands, env); why != "" {
-		return refuse(why)
+	t.bad = a.gates(t.try, t.c.commands, env)
+	return t
+}
+
+func (a *agent) commit(t *thought) bool {
+	if len(t.notes) > 0 {
+		a.pending = append(a.pending, t.notes...)
+		a.flush()
 	}
-	if _, graphNow, _ := readGraph(a.home); graphNow != graphBefore {
+	if len(t.c.lines) == 0 {
+		return false
+	}
+	refuse := func(why string) bool {
+		t.bad = why
+		a.record("saa.refused", map[string]any{"why": why, "names": t.c.names})
+		return false
+	}
+	if t.bad != "" {
+		return refuse(t.bad)
+	}
+	if _, graphNow, _ := readGraph(a.home); graphNow != t.graphBefore {
 		return refuse("the body changed while the mind was working")
 	}
-	if _, err := self(a.home, c.lines, "hear"); err != nil {
+	if _, err := self(a.home, t.c.lines, "hear"); err != nil {
 		return refuse(err.Error())
 	}
-	builds, _ := filepath.Glob(filepath.Join(try, "cap", "build", "*"))
+	builds, _ := filepath.Glob(filepath.Join(t.try, "cap", "build", "*"))
 	if len(builds) > 0 {
 		os.MkdirAll(filepath.Join(a.home, "cap", "build"), 0o755)
 		exec.Command("cp", append(append([]string{"-an"}, builds...), filepath.Join(a.home, "cap", "build"))...).Run()
 	}
-	a.record("saa.installed", map[string]any{"names": c.names, "why": why})
-	for _, name := range c.commands {
+	a.record("saa.installed", map[string]any{"names": t.c.names, "why": t.why})
+	for _, name := range t.c.commands {
 		delete(a.deopted, name)
 		delete(a.tampered, name)
 		a.misses[name] = 0
+		a.pool.Drop(name)
 	}
 	if err := a.load(); err != nil {
 		fmt.Fprintln(os.Stderr, "saa:", err)
 	}
-	return true, ""
+	return true
 }
 
 func tail(b []byte, n int) string {
@@ -237,7 +322,7 @@ func parseCandidate(added []byte) candidate {
 	return c
 }
 
-func (a *agent) experiment(x experiment, env []string) string {
+func (a *agent) experiment(x experiment, env []string) ([]byte, string) {
 	log, _ := os.Create(filepath.Join(a.runs, time.Now().UTC().Format("20060102T150405.000")+"."+strings.ReplaceAll(x.Name, "/", "_")+".experiment"))
 	defer log.Close()
 	out, err := a.spawn([]string{"sh", "-c", x.Cmd}, env, nil, duration(x.Timeout, 30*time.Minute), log)
@@ -256,11 +341,11 @@ func (a *agent) experiment(x experiment, env []string) string {
 	if len(x.Expect) > 0 {
 		ok = holds(x.Expect, result)
 	}
-	a.record("saa.experimented", map[string]any{"name": x.Name, "ok": ok, "expect": x.Expect, "result": result, "output": log.Name()})
+	note := event("saa.experimented", map[string]any{"name": x.Name, "ok": ok, "expect": x.Expect, "result": result, "output": log.Name()})
 	if ok {
-		return ""
+		return note, ""
 	}
-	return fmt.Sprintf("experiment %s (%s) expected %v and got %s; full output in %s", x.Name, x.Why, x.Expect, tail(out, 600), log.Name())
+	return note, fmt.Sprintf("experiment %s (%s) expected %v and got %s; full output in %s", x.Name, x.Why, x.Expect, tail(out, 600), log.Name())
 }
 
 func (a *agent) gates(try string, commands []string, env []string) string {

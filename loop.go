@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -41,32 +42,117 @@ func (a *agent) once(name string, state []byte) ([]byte, error) {
 	return out, nil
 }
 
-func (a *agent) act(e *edge, state map[string]any, line []byte) ([]json.RawMessage, *resident.Predict, error) {
-	if e.resident != "" {
-		acts, pred, us, err := a.pool.Act(e.name, a.target(e), state, line)
-		a.reflexUs = us
-		if err != nil {
-			return nil, nil, fmt.Errorf("resident reflex: %w", err)
-		}
-		return acts, pred, nil
-	}
-	t0 := time.Now()
-	out, err := a.once(e.name, line)
-	a.reflexUs = float64(time.Since(t0).Nanoseconds()) / 1000
-	if err != nil {
-		return nil, nil, fmt.Errorf("reflex: %w", err)
-	}
-	var acts []json.RawMessage
+func parseOut(out []byte) (acts []json.RawMessage, wake string) {
 	for _, l := range bytes.Split(out, []byte("\n")) {
 		var ev struct {
 			Name    string
 			Payload json.RawMessage
 		}
-		if json.Unmarshal(l, &ev) == nil && ev.Name == "saa.act" {
+		if json.Unmarshal(l, &ev) != nil {
+			continue
+		}
+		switch ev.Name {
+		case "saa.act":
 			acts = append(acts, ev.Payload)
+		case "saa.wake":
+			var w struct{ Why string }
+			json.Unmarshal(ev.Payload, &w)
+			if wake = w.Why; wake == "" {
+				wake = "a reflex asked for you"
+			}
 		}
 	}
-	return acts, nil, nil
+	return acts, wake
+}
+
+func (a *agent) act(e *edge, state map[string]any, line []byte) ([]json.RawMessage, *resident.Predict, string, error) {
+	if e.resident != "" {
+		acts, pred, us, err := a.pool.Act(e.name, a.target(e), state, line)
+		a.reflexUs = us
+		if err != nil {
+			return nil, nil, "", fmt.Errorf("resident reflex: %w", err)
+		}
+		return acts, pred, "", nil
+	}
+	t0 := time.Now()
+	out, err := a.once(e.name, line)
+	a.reflexUs = float64(time.Since(t0).Nanoseconds()) / 1000
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("reflex: %w", err)
+	}
+	acts, wake := parseOut(out)
+	return acts, nil, wake, nil
+}
+
+func (a *agent) deliver(e *edge, acts []json.RawMessage) []json.RawMessage {
+	kept := acts[:0]
+	for _, act := range acts {
+		if !a.allowed(act) {
+			a.note("saa.limited", map[string]any{"reflex": e.name, "act": act})
+			continue
+		}
+		kept = append(kept, act)
+		if e.resident == "" {
+			a.note("saa.sent", map[string]any{"reflex": e.name, "act": act})
+		}
+	}
+	return kept
+}
+
+func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
+	var acts []json.RawMessage
+	names := make([]string, 0, len(a.graph))
+	for name, e := range a.graph {
+		if e.on != "" {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	for _, raw := range events {
+		ev, _ := raw.(map[string]any)
+		name, _ := ev["name"].(string)
+		if name == "" {
+			continue
+		}
+		a.note("world."+name, ev["payload"])
+		payload, _ := ev["payload"].(map[string]any)
+		for _, reflex := range names {
+			e := a.graph[reflex]
+			if off || e.on != "world."+name || !holds(e.when, payload) {
+				continue
+			}
+			in, _ := json.Marshal(map[string]any{"name": "world." + name, "payload": ev["payload"]})
+			out, err := a.once(reflex, in)
+			if err != nil {
+				a.note("saa.failed", map[string]any{"name": reflex, "why": err.Error()})
+				continue
+			}
+			got, wake := parseOut(out)
+			a.note("saa.triggered", map[string]any{"reflex": reflex, "event": "world." + name})
+			acts = append(acts, a.deliver(e, got)...)
+			if wake != "" {
+				a.call(wake, line)
+			}
+		}
+	}
+	return acts
+}
+
+func (a *agent) timed(line []byte) {
+	if a.limits.WakeEvery > 0 && a.step-a.lastWake >= a.limits.WakeEvery {
+		a.lastWake = a.step
+		a.call(fmt.Sprintf("%d states have passed since you last looked", a.limits.WakeEvery), line)
+	}
+	if at, err := time.Parse("15:04", a.limits.WakeDaily); err == nil {
+		now := time.Now()
+		today := now.Format("2006-01-02")
+		stamp := filepath.Join(a.runs, "daily")
+		done, _ := os.ReadFile(stamp)
+		if string(done) != today && now.Hour()*60+now.Minute() >= at.Hour()*60+at.Minute() {
+			os.WriteFile(stamp, []byte(today), 0o644)
+			a.call("the daily review: look over what the body did and what it should do better", line)
+		}
+	}
 }
 
 func (a *agent) sense(state map[string]any, line []byte) []byte {
@@ -128,7 +214,7 @@ func (a *agent) deopt(name, why string, line []byte) {
 	a.deopted[name] = true
 	a.pool.Drop(name)
 	a.record("saa.deopt", map[string]any{"reflex": name, "why": why, "step": a.step})
-	a.wake(fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line)
+	a.call(fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line)
 }
 
 func (a *agent) check(state map[string]any, line []byte) {
@@ -165,7 +251,7 @@ func (a *agent) check(state map[string]any, line []byte) {
 			if !a.surprised[key] {
 				a.surprised[key] = true
 				a.record("saa.surprised", map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": b.expect, "state": json.RawMessage(line), "step": a.step})
-				a.wake(fmt.Sprintf("the reflex %s expected %s and the world did not do that", b.reflex, strings.Join(b.expect, " ")), line)
+				a.call(fmt.Sprintf("the reflex %s expected %s and the world did not do that", b.reflex, strings.Join(b.expect, " ")), line)
 			}
 		}
 	}
@@ -246,11 +332,25 @@ func (a *agent) run() error {
 		}
 		a.step++
 		a.stepSent, a.reflexUs = 0, 0
+		a.settle(false)
 		a.check(state, line)
-		line = a.sense(state, line)
+		off := exists(filepath.Join(a.dir, "off"))
 		var acts []json.RawMessage
+		if events, ok := state["events"].([]any); ok && len(events) > 0 {
+			acts = a.observe(events, line, off)
+		}
+		a.timed(line)
+		line = a.sense(state, line)
+		if why, ok := state["wake_mind"]; ok && truthy(why) {
+			if !a.asked[""] {
+				a.asked[""] = true
+				a.call(fmt.Sprint(why), line)
+			}
+		} else {
+			delete(a.asked, "")
+		}
 		pick := ""
-		if menu := a.menu(state); exists(filepath.Join(a.dir, "off")) {
+		if menu := a.menu(state); off {
 			pick = "off"
 		} else if len(menu) == 0 {
 			if stalled++; stalled >= patience {
@@ -264,36 +364,30 @@ func (a *agent) run() error {
 				pick = a.decide(menu, line)
 			}
 			e := a.graph[pick]
-			var pred *resident.Predict
-			var err error
-			if acts, pred, err = a.act(e, state, line); err != nil {
-				acts = nil
+			got, pred, wake, err := a.act(e, state, line)
+			if err != nil {
 				a.deopt(pick, err.Error(), line)
 				if fb := a.graph[e.fallback]; fb != nil {
-					pick = fb.name
-					acts, pred, _ = a.act(fb, state, line)
+					pick, e = fb.name, fb
+					got, pred, wake, _ = a.act(fb, state, line)
 				}
 			}
 			if pred != nil {
 				a.due[a.step+pred.Horizon] = append(a.due[a.step+pred.Horizon], pred)
 			}
-			ran := a.graph[pick]
-			if ran == nil {
-				ran = e
+			a.owe(e, state)
+			acts = append(acts, a.deliver(e, got)...)
+			if wake != "" && !a.asked[pick] {
+				a.asked[pick] = true
+				a.call(wake, line)
+			} else if wake == "" {
+				delete(a.asked, pick)
 			}
-			a.owe(ran, state)
-			kept := acts[:0]
-			for _, act := range acts {
-				if !a.allowed(act) {
-					a.note("saa.limited", map[string]any{"reflex": pick, "act": act})
-					continue
-				}
-				kept = append(kept, act)
-				if ran.resident == "" {
-					a.note("saa.sent", map[string]any{"reflex": pick, "act": act})
-				}
+		}
+		for name := range a.asked {
+			if name != pick && name != "" {
+				delete(a.asked, name)
 			}
-			acts = kept
 		}
 		reply = append(reply[:0], `{"acts":[`...)
 		for i, act := range acts {
@@ -311,6 +405,7 @@ func (a *agent) run() error {
 		a.flush()
 	}
 	in.Close()
+	a.settle(true)
 	a.flush()
 	if err := world.Wait(); err != nil {
 		return fmt.Errorf("the world ended badly: %w", err)

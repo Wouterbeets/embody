@@ -18,8 +18,8 @@ import (
 //go:embed graph.sh
 var graphView string
 
-var header = regexp.MustCompile(`^# (when|expect|within|fallback|deopt|sense): \S`)
-var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|deopt|sense)\s*:`)
+var header = regexp.MustCompile(`^# (when|expect|within|fallback|deopt|sense|on): \S`)
+var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|deopt|sense|on)\s*:`)
 
 type edge struct {
 	name     string
@@ -31,6 +31,7 @@ type edge struct {
 	senses   []string
 	resident string
 	fallback string
+	on       string
 	deopt    int
 	rev      string
 }
@@ -82,6 +83,8 @@ func readGraph(home string) (map[string]*edge, string, error) {
 			e.resident = strings.TrimSpace(f[2])
 		case "fallback":
 			e.fallback = strings.TrimSpace(f[2])
+		case "on":
+			e.on = strings.TrimSpace(f[2])
 		case "deopt":
 			e.deopt, _ = strconv.Atoi(strings.TrimSpace(f[2]))
 		}
@@ -253,7 +256,7 @@ func holds(when []string, state map[string]any) bool {
 func (a *agent) menu(state map[string]any) []string {
 	seen := map[string]bool{}
 	for name, e := range a.graph {
-		if !e.reflex || !holds(e.when, state) {
+		if !e.reflex || e.on != "" || !holds(e.when, state) {
 			continue
 		}
 		if a.deopted[name] {
