@@ -319,7 +319,7 @@ func (a *agent) run() error {
 	defer traceFile.Close()
 	defer trace.Flush()
 
-	stalled, patience := 0, a.limits.Stall
+	stalled, patience, flushed := 0, a.limits.Stall, time.Now()
 	lines := bufio.NewScanner(out)
 	lines.Buffer(make([]byte, 1<<20), 1<<24)
 	reply := make([]byte, 0, 256)
@@ -402,6 +402,10 @@ func (a *agent) run() error {
 			break
 		}
 		fmt.Fprintf(trace, `{"step":%d,"reflex":%q,"acts":%d,"reflex_us":%.1f,"step_us":%.1f}`+"\n", a.step, pick, len(acts), a.reflexUs, us)
+		if time.Since(flushed) > time.Second {
+			trace.Flush()
+			flushed = time.Now()
+		}
 		a.flush()
 	}
 	in.Close()
