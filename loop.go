@@ -338,6 +338,7 @@ func (a *agent) run() error {
 		var acts []json.RawMessage
 		if events, ok := state["events"].([]any); ok && len(events) > 0 {
 			acts = a.observe(events, line, off)
+			a.flush()
 		}
 		a.timed(line)
 		line = a.sense(state, line)
