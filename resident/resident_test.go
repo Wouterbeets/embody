@@ -1,0 +1,228 @@
+package resident
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+const ctrlSource = `#include "gains.h"
+
+static const char *const saa_in[] = {"x", "q.1", "fallen"};
+static const char *const saa_out[] = {"u", "predict.expect.x", "predict.tol.x", "predict.horizon"};
+
+static void saa_step(const double *in, double *out) {
+	out[0] = GAIN * in[0] + in[1] + (in[2] > 0.5 ? 100 : 0);
+	out[1] = in[0] + 1;
+	out[2] = 0.5;
+	out[3] = 4;
+}
+
+#include "saa_resident.h"
+`
+
+func needCC(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("cc"); err != nil {
+		t.Skip("no C compiler")
+	}
+}
+
+func writeScript(t *testing.T, dir, script string) string {
+	t.Helper()
+	path := filepath.Join(dir, "run")
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func sourceCommand(t *testing.T) (home, path string) {
+	t.Helper()
+	needCC(t)
+	try := t.TempDir()
+	if err := WriteHeader(try); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(try, "gains.h"), []byte("#define GAIN 2.0\n"), 0o644)
+	main := filepath.Join(try, "ctrl.c")
+	os.WriteFile(main, []byte(ctrlSource), 0o644)
+	files, err := Gather(main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rels []string
+	for _, f := range files {
+		rels = append(rels, f.Rel)
+	}
+	if strings.Join(rels, ",") != "ctrl.c,gains.h,saa_resident.h" {
+		t.Fatalf("gathered %v, want the main source and its two local headers", rels)
+	}
+	script, err := SourceScript("pend/ctrl", files, DefaultBuild(main))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return t.TempDir(), writeScript(t, t.TempDir(), script)
+}
+
+func TestSourceCommandServesJSONLAndShm(t *testing.T) {
+	home, path := sourceCommand(t)
+	pool := NewPool("", []string{"SELF_HOME=" + home})
+	defer pool.Close()
+	state := map[string]any{"x": 1.5, "q": []any{0.0, 0.25}, "fallen": false, "label": "a \"quoted\" {string}"}
+	line, _ := json.Marshal(state)
+
+	for _, proto := range []string{"jsonl", "shm"} {
+		acts, pred, us, err := pool.Act("ctrl", Target{Path: path, Protocol: proto}, state, line)
+		if err != nil {
+			t.Fatalf("%s: %v", proto, err)
+		}
+		var act map[string]float64
+		if len(acts) != 1 || json.Unmarshal(acts[0], &act) != nil || act["u"] != 3.25 || len(act) != 1 {
+			t.Fatalf("%s: acts %s, want {u: 3.25}", proto, acts)
+		}
+		if pred == nil || pred.Expect["x"] != 2.5 || pred.Tol["x"] != 0.5 || pred.Horizon != 4 {
+			t.Fatalf("%s: prediction %+v", proto, pred)
+		}
+		t.Logf("%s first exchange %.1f us", proto, us)
+	}
+
+	built, _ := filepath.Glob(filepath.Join(home, "cap", "build", "pend_ctrl-*"))
+	if len(built) != 1 {
+		t.Fatalf("want one cached build, got %v", built)
+	}
+	before, _ := os.Stat(built[0])
+	pool.Drop("ctrl")
+	if _, _, _, err := pool.Act("ctrl", Target{Path: path, Protocol: "shm"}, state, line); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := os.Stat(built[0])
+	if !after.ModTime().Equal(before.ModTime()) {
+		t.Fatal("a restart rebuilt instead of reusing the cache")
+	}
+
+	state["fallen"] = true
+	acts, _, _, err := pool.Act("ctrl", Target{Path: path, Protocol: "shm"}, state, nil)
+	if err != nil || !strings.Contains(string(acts[0]), "103.25") {
+		t.Fatalf("shm did not see the new state: %s %v", acts, err)
+	}
+
+	var shm, pipe time.Duration
+	for range 2000 {
+		t0 := time.Now()
+		pool.Act("ctrl", Target{Path: path, Protocol: "shm"}, state, line)
+		shm += time.Since(t0)
+		t0 = time.Now()
+		pool.Act("pipe", Target{Path: path, Protocol: "jsonl"}, state, line)
+		pipe += time.Since(t0)
+	}
+	t.Logf("mean round trip: shm %v, jsonl %v", shm/2000, pipe/2000)
+}
+
+func TestShmSensorMergesFlatFields(t *testing.T) {
+	needCC(t)
+	try := t.TempDir()
+	WriteHeader(try)
+	main := filepath.Join(try, "sense.c")
+	os.WriteFile(main, []byte(`static const char *const saa_in[] = {"a.b"};
+static const char *const saa_out[] = {"twice", "missing"};
+static void saa_step(const double *in, double *out) { out[0] = 2 * in[0]; }
+#include "saa_resident.h"
+`), 0o644)
+	files, err := Gather(main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := SourceScript("sense", files, DefaultBuild(main))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := writeScript(t, t.TempDir(), script)
+	pool := NewPool("", []string{"SELF_HOME=" + t.TempDir()})
+	defer pool.Close()
+	state := map[string]any{"a": map[string]any{"b": 4.0}}
+	line, _ := json.Marshal(state)
+	for _, proto := range []string{"jsonl", "shm"} {
+		got, _, err := pool.Sense("sense-"+proto, Target{Path: path, Protocol: proto}, state, line)
+		if err != nil {
+			t.Fatalf("%s: %v", proto, err)
+		}
+		if got["twice"] != 8.0 || (proto == "shm" && len(got) != 1) {
+			t.Fatalf("%s: sensed %v", proto, got)
+		}
+	}
+}
+
+func TestPipeKeepsAPythonReflexWarm(t *testing.T) {
+	pool := NewPool("", nil)
+	defer pool.Close()
+	cmd := `python3 -u -c 'import sys,json
+for line in sys.stdin:
+    s = json.loads(line)
+    print(json.dumps({"u_wheel": s["t"] * 2.0, "predict": {"expect": {"dx": 1.0}, "tol": {"dx": 0.2}}}), flush=True)
+'`
+	acts, pred, _, err := pool.Act("ctrl", Target{Cmd: cmd}, nil, []byte(`{"t": 3, "dx": 0.9}`))
+	if err != nil || len(acts) != 1 || string(acts[0]) != `{"u_wheel":6.0}` {
+		t.Fatalf("Act: %s %v", acts, err)
+	}
+	if _, _, _, _, _, ok := pred.Check(map[string]any{"dx": 1.1}); !ok {
+		t.Fatal("dx=1.1 is within 0.2 of 1.0")
+	}
+	if field, _, _, _, _, ok := pred.Check(map[string]any{"dx": 1.6}); ok || field != "dx" {
+		t.Fatal("dx=1.6 should surprise")
+	}
+	pool.Timeout = 200 * time.Millisecond
+	if _, _, _, err := pool.Act("slow", Target{Cmd: "sleep 5"}, nil, []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "timeout") {
+		t.Fatalf("a silent reflex should time out: %v", err)
+	}
+	if _, _, _, err := pool.Act("crash", Target{Cmd: "exit 3", Protocol: "shm"}, nil, nil); err == nil || !strings.Contains(err.Error(), "SAA_SHM") {
+		t.Fatalf("a reflex that never maps shared memory should fail clearly: %v", err)
+	}
+}
+
+func TestTicksWithoutAPredictionCarryNone(t *testing.T) {
+	needCC(t)
+	try := t.TempDir()
+	WriteHeader(try)
+	main := filepath.Join(try, "every5.c")
+	os.WriteFile(main, []byte(`static const char *const saa_in[] = {"t"};
+static const char *const saa_out[] = {"u", "aux", "predict.expect.vx", "predict.tol.vx", "predict.horizon"};
+static void saa_step(const double *in, double *out) {
+	out[0] = 0.5;
+	if ((int)in[0] % 5)
+		return;
+	out[2] = 1;
+	out[3] = 0.1;
+	out[4] = 10;
+}
+#include "saa_resident.h"
+`), 0o644)
+	files, _ := Gather(main)
+	script, err := SourceScript("every5", files, DefaultBuild(main))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := writeScript(t, t.TempDir(), script)
+	pool := NewPool("", []string{"SELF_HOME=" + t.TempDir()})
+	defer pool.Close()
+	for _, proto := range []string{"jsonl", "shm"} {
+		for tick, wantPred := range map[float64]bool{1: false, 5: true} {
+			state := map[string]any{"t": tick}
+			line, _ := json.Marshal(state)
+			acts, pred, _, err := pool.Act(proto, Target{Path: path, Protocol: proto}, state, line)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(acts[0]) != `{"u":0.5}` {
+				t.Fatalf("%s tick %v: unset outputs must be left out, got %s", proto, tick, acts[0])
+			}
+			if (pred != nil) != wantPred || (wantPred && (pred.Expect["vx"] != 1 || pred.Horizon != 10)) {
+				t.Fatalf("%s tick %v: prediction %+v, want one: %v", proto, tick, pred, wantPred)
+			}
+		}
+	}
+}

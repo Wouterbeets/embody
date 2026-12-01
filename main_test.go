@@ -1,0 +1,381 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+func TestMain(m *testing.M) {
+	var keep []string
+	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
+		if dir != filepath.Join(runtime.GOROOT(), "bin") {
+			keep = append(keep, dir)
+		}
+	}
+	os.Setenv("PATH", strings.Join(keep, string(os.PathListSeparator)))
+	os.Exit(m.Run())
+}
+
+const awayWorld = `#!/usr/bin/env python3
+import json, sys
+home = [True, True, True, False, False, False, True, True, False, False, True, True]
+status, right = "back", 0
+for t, h in enumerate(home):
+    print(json.dumps({"t": t, "phone": {"home": h}, "status": status}), flush=True)
+    for act in json.loads(sys.stdin.readline()).get("acts", []):
+        if act.get("a") == "status":
+            status = act["to"]
+    right += status == ("back" if h else "away")
+open("score", "w").write(str(right))
+`
+
+const awayMind = `#!/bin/sh
+cat >/dev/null
+self make command set_away "set the status to away" <<'EOF'
+#!/bin/sh
+# when: !phone.home
+# expect: status=away
+cat >/dev/null
+echo '{"name":"saa.act","payload":{"a":"status","to":"away"}}'
+EOF
+self make command set_back "set the status to back" <<'EOF'
+#!/bin/sh
+# when: phone.home
+# expect: status=back
+cat >/dev/null
+echo '{"name":"saa.act","payload":{"a":"status","to":"back"}}'
+EOF
+`
+
+func folder(t *testing.T, files map[string]string) string {
+	t.Helper()
+	if _, err := exec.LookPath("self"); err != nil {
+		t.Skip("self is not on PATH")
+	}
+	dir := t.TempDir()
+	for name, text := range files {
+		path := filepath.Join(dir, name)
+		os.MkdirAll(filepath.Dir(path), 0o755)
+		if err := os.WriteFile(path, []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func runAgent(t *testing.T, dir string) *agent {
+	t.Helper()
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.run(); err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+
+func events(t *testing.T, dir, name string) []map[string]any {
+	t.Helper()
+	raw, _ := os.ReadFile(filepath.Join(dir, "home", "events.jsonl"))
+	var out []map[string]any
+	for _, line := range strings.Split(string(raw), "\n") {
+		var e struct {
+			Name    string         `json:"name"`
+			Payload map[string]any `json:"payload"`
+		}
+		if json.Unmarshal([]byte(line), &e) == nil && e.Name == name {
+			out = append(out, e.Payload)
+		}
+	}
+	return out
+}
+
+func read(t *testing.T, path string) string {
+	t.Helper()
+	b, _ := os.ReadFile(path)
+	return strings.TrimSpace(string(b))
+}
+
+func TestGuards(t *testing.T) {
+	var state map[string]any
+	json.Unmarshal([]byte(`{"phone":{"home":false},"n":3,"s":"x","q":[0.1,0.9],"done":false}`), &state)
+	for guard, want := range map[string]bool{
+		"always": true, "!phone.home": true, "phone.home": false, "missing": false, "!missing": false,
+		"n=3": true, "n=4": false, "s=x": true, "n>2": true, "n>=3": true, "n<3": false, "n<=3": true,
+		"q.1>0.5": true, "q.2>0.5": false, "!done": true, "missing=1": false, "s>1": false,
+	} {
+		if got := holdsOne(guard, state); got != want {
+			t.Errorf("%s: got %v, want %v", guard, got, want)
+		}
+	}
+}
+
+func TestInstallThenRunAgain(t *testing.T) {
+	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
+	runAgent(t, dir)
+	if got := read(t, filepath.Join(dir, "score")); got != "12" {
+		t.Fatalf("score %s, want 12", got)
+	}
+	if n := len(events(t, dir, "saa.installed")); n != 1 {
+		t.Fatalf("%d installs, want 1", n)
+	}
+	if n := len(events(t, dir, "saa.sent")); n != 9 {
+		t.Fatalf("%d acts recorded, want 9", n)
+	}
+	runAgent(t, dir)
+	if n := len(events(t, dir, "saa.woke")); n != 1 {
+		t.Fatalf("%d wakes after a second run, want 1", n)
+	}
+}
+
+func TestGateRefuses(t *testing.T) {
+	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind, "gate/no": "#!/bin/sh\necho not today; exit 1\n"})
+	a := runAgent(t, dir)
+	refused := events(t, dir, "saa.refused")
+	if len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "not today") {
+		t.Fatalf("refusals: %v", refused)
+	}
+	if len(a.graph) != 0 || len(events(t, dir, "saa.installed")) != 0 {
+		t.Fatal("a refused candidate reached the body")
+	}
+	woke := events(t, dir, "saa.woke")
+	if len(woke) < 2 || !strings.Contains(woke[1]["refused"].(string), "not today") {
+		t.Fatalf("the second wake was not told why the first was refused: %v", woke)
+	}
+	prompts, _ := filepath.Glob(filepath.Join(dir, "runs", "*.prompt"))
+	if len(prompts) < 2 || !strings.Contains(read(t, prompts[1]), "Your last change was refused") {
+		t.Fatal("the refusal is not in the next prompt")
+	}
+}
+
+func TestUnreadableHeaderRefuses(t *testing.T) {
+	dir := folder(t, map[string]string{"world": awayWorld, "mind": strings.Replace(awayMind, "# when: !phone.home", "# when : !phone.home", 1)})
+	a := runAgent(t, dir)
+	refused := events(t, dir, "saa.refused")
+	if len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "cannot read the header") || len(a.graph) != 0 {
+		t.Fatalf("refusals: %v, graph: %v", refused, a.graph)
+	}
+}
+
+func TestSurpriseWakesOnce(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+[ -e ` + "$SAA_DIR" + `/woken ] && exit 0
+touch ` + "$SAA_DIR" + `/woken
+self make command push "push the button" <<'EOF'
+#!/bin/sh
+# when: always
+# expect: lit
+cat >/dev/null
+echo '{"name":"saa.act","payload":{"a":"push"}}'
+EOF
+`
+	world := `#!/usr/bin/env python3
+import json, sys
+for t in range(10):
+    print(json.dumps({"t": t, "lit": False}), flush=True)
+    sys.stdin.readline()
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind})
+	runAgent(t, dir)
+	if n := len(events(t, dir, "saa.surprised")); n != 1 {
+		t.Fatalf("%d surprises, want 1", n)
+	}
+	woke := events(t, dir, "saa.woke")
+	if len(woke) != 2 || !strings.Contains(woke[1]["why"].(string), "expected lit") {
+		t.Fatalf("wakes: %v", woke)
+	}
+}
+
+func TestLimitsCountEveryAction(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+self make command spam "send three things" <<'EOF'
+#!/bin/sh
+# when: always
+cat >/dev/null
+echo '{"name":"saa.act","payload":{"a":"mv"}}'
+echo '{"name":"saa.act","payload":{"a":"delete"}}'
+echo '{"name":"saa.act","payload":{"a":"look"}}'
+EOF
+`
+	world := `#!/usr/bin/env python3
+import json, sys
+got = []
+for t in range(6):
+    print(json.dumps({"t": t}), flush=True)
+    got += [a["a"] for a in json.loads(sys.stdin.readline())["acts"]]
+open("got", "w").write(" ".join(got))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind,
+		"limits.json": `{"stall":1,"per_step":1,"per_day":2,"free":["a=look"]}`})
+	runAgent(t, dir)
+	if got := read(t, filepath.Join(dir, "got")); got != "mv look mv look look look look" {
+		t.Fatalf("world received %q", got)
+	}
+	if n := len(events(t, dir, "saa.limited")); n == 0 {
+		t.Fatal("nothing was recorded as limited")
+	}
+}
+
+const residentMind = `#!/bin/sh
+cat >/dev/null
+[ -e "$SAA_DIR/woken" ] && exit 0
+touch "$SAA_DIR/woken"
+self make command safe "stand still" <<'EOF'
+#!/bin/sh
+# when: never
+cat >/dev/null
+echo '{"name":"saa.act","payload":{"u":0}}'
+EOF
+self make command double "double the reading" --resident jsonl <<'EOF'
+#!/usr/bin/env python3
+# when: !done
+# fallback: safe
+# deopt: 2
+import json, sys
+for line in sys.stdin:
+    s = json.loads(line)
+    print(json.dumps({"u": s["x"] * 2, "predict": {"expect": {"x": s["x"] + 1}, "tol": {"x": 0.1}, "horizon": 1}}), flush=True)
+EOF
+self make command twice "add a derived reading" <<'EOF'
+#!/bin/sh
+# sense: always
+jq -c '{xx: (.x * 10)}'
+EOF
+`
+
+func TestResidentPredictsDeoptsAndFallsBack(t *testing.T) {
+	world := `#!/usr/bin/env python3
+import json, sys
+x, got = 0, []
+for t in range(12):
+    print(json.dumps({"t": t, "x": x, "done": False}), flush=True)
+    acts = json.loads(sys.stdin.readline())["acts"]
+    got.append(acts[0]["u"] if acts else None)
+    x += 1 if t < 6 else 5
+open("got", "w").write(json.dumps(got))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": residentMind, "limits.json": `{"stall":1,"retries":0}`})
+	a := runAgent(t, dir)
+	var got []any
+	json.Unmarshal([]byte(read(t, filepath.Join(dir, "got"))), &got)
+	if got[0] != nil || got[1] != 2.0 || got[5] != 10.0 {
+		t.Fatalf("resident replies: %v", got)
+	}
+	deopts := events(t, dir, "saa.deopt")
+	if len(deopts) != 1 || deopts[0]["reflex"] != "double" || !a.deopted["double"] {
+		t.Fatalf("deopts: %v", deopts)
+	}
+	if got[len(got)-1] != 0.0 {
+		t.Fatalf("the fallback did not stand in: %v", got)
+	}
+	if a.graph["twice"] == nil || !a.graph["twice"].sense {
+		t.Fatalf("the sense is not in the graph: %v", a.graph["twice"])
+	}
+}
+
+func TestExperimentDecides(t *testing.T) {
+	mind := func(score string) string {
+		return `#!/bin/sh
+cat >/dev/null
+self make command go "go" <<'EOF'
+#!/bin/sh
+# when: always
+cat >/dev/null
+EOF
+echo '{"name":"saa.experiment","payload":{"name":"fit","cmd":"echo working; echo {\\\"solved\\\":` + score + `}","expect":["solved>=10"],"why":"does it hold"}}' | self hear
+`
+	}
+	world := "#!/bin/sh\nfor t in 1 2 3; do echo '{\"t\":1}'; read -r reply; done\n"
+	passing := folder(t, map[string]string{"world": world, "mind": mind("12"), "limits.json": `{"stall":1,"retries":0}`})
+	if a := runAgent(t, passing); a.graph["go"] == nil {
+		t.Fatalf("a passing experiment did not install: %v", events(t, passing, "saa.refused"))
+	}
+	failing := folder(t, map[string]string{"world": world, "mind": mind("4"), "limits.json": `{"stall":1,"retries":0}`})
+	a := runAgent(t, failing)
+	refused := events(t, failing, "saa.refused")
+	if a.graph["go"] != nil || len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "experiment fit") {
+		t.Fatalf("a failing experiment: graph %v, refused %v", a.graph, refused)
+	}
+}
+
+func TestTamperedFileIsNotRun(t *testing.T) {
+	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
+	runAgent(t, dir)
+	path := filepath.Join(dir, "home", "cap", "command", "set_away", "run")
+	script, _ := os.ReadFile(path)
+	os.WriteFile(path, []byte(strings.Replace(string(script), "!phone.home", "phone.home", 1)), 0o755)
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.graph["set_away"] != nil || a.graph["set_back"] == nil || len(events(t, dir, "saa.tampered")) != 1 {
+		t.Fatalf("graph %v, tampered %v", a.graph, events(t, dir, "saa.tampered"))
+	}
+}
+
+func TestRevert(t *testing.T) {
+	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
+	a := runAgent(t, dir)
+	newer := "#!/bin/sh\n# when: phone.home quiet=false\ncat >/dev/null\n"
+	if _, err := self(a.home, []byte(newer), "make", "command", "set_back", "set the status to back"); err != nil {
+		t.Fatal(err)
+	}
+	a.load()
+	if len(a.graph["set_back"].when) != 2 {
+		t.Fatalf("the newer guard is not live: %v", a.graph["set_back"].when)
+	}
+	if err := a.revert("set_back"); err != nil {
+		t.Fatal(err)
+	}
+	a.load()
+	if len(a.graph["set_back"].when) != 1 {
+		t.Fatalf("revert left %v", a.graph["set_back"].when)
+	}
+}
+
+func TestDeciderPicksAmongSeveralPerSubject(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+[ -e "$SAA_DIR/woken" ] && exit 0
+touch "$SAA_DIR/woken"
+for n in merge wait; do
+self make command $n "$n the pull request" <<EOF
+#!/bin/sh
+# when: state=ready
+# expect: state=done
+# within: 2
+jq -c '{name:"saa.act",payload:{a:"$n",subject:.subject}}'
+EOF
+done
+`
+	world := `#!/usr/bin/env python3
+import json, sys
+state, got = {"a": "ready", "b": "ready"}, []
+for t in range(8):
+    s = "ab"[t % 2]
+    print(json.dumps({"subject": s, "state": state[s]}), flush=True)
+    for act in json.loads(sys.stdin.readline())["acts"]:
+        got.append(act["a"] + ":" + act["subject"])
+        if act["a"] == "merge" and act["subject"] == "a":
+            state["a"] = "done"
+open("got", "w").write(" ".join(got))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "decide": "#!/bin/sh\necho merge\n", "limits.json": `{"stall":1}`})
+	runAgent(t, dir)
+	got := read(t, filepath.Join(dir, "got"))
+	if !strings.HasPrefix(got, "merge:b merge:a merge:b") || strings.Contains(got, "wait") {
+		t.Fatalf("world received %q", got)
+	}
+	surprised := events(t, dir, "saa.surprised")
+	if len(surprised) != 1 || surprised[0]["subject"] != "b" {
+		t.Fatalf("surprises: %v", surprised)
+	}
+}
