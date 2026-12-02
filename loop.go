@@ -238,12 +238,12 @@ func (a *agent) check(state map[string]any, line []byte) {
 	}
 	delete(a.due, a.step)
 	for key, b := range a.owed {
-		if b.subject != subjectOf(state) {
+		late := (b.until.IsZero() && a.step >= b.deadline) || (!b.until.IsZero() && time.Now().After(b.until))
+		if b.subject != subjectOf(state) && (b.until.IsZero() || !late) {
 			continue
 		}
-		late := (b.until.IsZero() && a.step >= b.deadline) || (!b.until.IsZero() && time.Now().After(b.until))
 		switch {
-		case holds(b.expect, state):
+		case b.subject == subjectOf(state) && holds(b.expect, state):
 			delete(a.owed, key)
 			a.surprised[key] = false
 		case late:
@@ -355,7 +355,11 @@ func (a *agent) run() error {
 			pick = "off"
 		} else if len(menu) == 0 {
 			if stalled++; stalled >= patience {
-				a.wake("no reflex applies to this state", line)
+				if a.limits.WaitOnEmpty == nil || *a.limits.WaitOnEmpty {
+					a.wake("no reflex applies to this state", line)
+				} else {
+					a.call("no reflex applies to this state", line)
+				}
 				stalled, patience = 0, patience*2
 			}
 		} else {

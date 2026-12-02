@@ -26,7 +26,7 @@ It reads one state as JSON on stdin and prints `saa.act` events; each payload is
 
     self make command open_door "open the door when it is shut" < open_door.sh
 
-- `# when:` guards, all of which must hold: `key` (present and truthy), `!key` (present and falsy), `key=value`, `key<n` `key<=n` `key>n` `key>=n`, or `always`. Nested fields are `a.b`, list items `q.3`. A key the state does not have matches nothing. A command without `# when:` is not a reflex.
+- `# when:` guards, all of which must hold: `key` (present and truthy), `!key` (present and falsy), `key=value` (or `key=a|b` for either), `key<n` `key<=n` `key>n` `key>=n`, or `always`. Nested fields are `a.b`, list items `q.3`. A key the state does not have matches nothing. A command without `# when:` is not a reflex.
 - `# expect:` guards that must hold on a later state, and `# within:` how many states later at most (default 1), or a time like `2m`. When the world does not do what a reflex expects, you are woken. Give every reflex the outcome you rely on.
 - Header lines sit at the top of the script. A header line that cannot be read refuses the whole change.
 - For each state, every reflex whose guards hold is on the menu. One on the menu runs. Several are a choice for the decider, which sees only names and the state. None, for a few states in a row, wakes you.

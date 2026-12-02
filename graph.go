@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -222,7 +223,7 @@ func holdsOne(g string, state map[string]any) bool {
 			return false
 		}
 		if op == "=" {
-			return fmt.Sprint(v) == rest
+			return slices.Contains(strings.Split(rest, "|"), fmt.Sprint(v))
 		}
 		have, isNum := number(v)
 		want, err := strconv.ParseFloat(rest, 64)

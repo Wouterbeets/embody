@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+import json
+import os
+import subprocess
+import sys
+import time
+
+DIR = os.environ.get("SAA_DIR") or "."
+CFG = json.load(open(os.path.join(DIR, "subjects.json")))
+POLL = float(CFG.get("poll", 5))
+TICK = float(CFG.get("tick", 60))
+RETRY = float(CFG.get("retry", 300))
+
+
+def self_(*args, stdin=None, timeout=300):
+    try:
+        return subprocess.run(["self", *args], input=stdin, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(args, 124, "", "timed out")
+
+
+def seconds(v):
+    if isinstance(v, (int, float)):
+        return float(v)
+    v = str(v).strip()
+    unit = {"s": 1, "m": 60, "h": 3600}.get(v[-1:], None)
+    return float(v[:-1]) * unit if unit else float(v)
+
+
+def step(state):
+    sys.stdout.write(json.dumps(state, separators=(",", ":")) + "\n")
+    sys.stdout.flush()
+    line = sys.stdin.readline()
+    if not line:
+        sys.exit(0)
+    for act in json.loads(line).get("acts", []):
+        if not isinstance(act, dict) or not act.get("run"):
+            continue
+        r = self_("run", act["run"], *[str(a) for a in act.get("args", [])], stdin=json.dumps({**state, **act}))
+        if r.returncode != 0:
+            pending.append({"name": "failed", "payload": {"run": act["run"], "subject": state.get("subject"), "edge": act.get("edge"), "why": (r.stderr or r.stdout)[-400:]}})
+
+
+seen, due, pending, last_step = {}, {}, [], 0.0
+while True:
+    now = time.time()
+    for s in CFG.get("sensors", []):
+        if now >= due.get(s["run"], 0):
+            self_("run", s["run"], *[str(a) for a in s.get("args", [])])
+            due[s["run"]] = now + seconds(s.get("every", 60))
+    for d in CFG["domains"]:
+        r = self_("view", d["sense"])
+        try:
+            subjects = json.loads(r.stdout)
+        except ValueError:
+            pending.append({"name": "sense_failed", "payload": {"domain": d["name"], "why": (r.stderr or r.stdout)[-400:]}})
+            continue
+        if isinstance(subjects, dict):
+            subjects = subjects.get("subjects", [])
+        for sub in subjects:
+            key = (d["name"], str(sub.get("subject")))
+            state, at = seen.get(key, (None, 0))
+            if sub.get("state") == state and now - at < RETRY:
+                continue
+            seen[key] = (sub.get("state"), now)
+            out = {"domain": d["name"], "subject": key[1], "state": sub.get("state"), "ctx": sub.get("ctx") or {}}
+            if pending:
+                out["events"], pending = pending, []
+            step(out)
+            last_step = time.time()
+    if pending or time.time() - last_step >= TICK:
+        out = {"tick": True}
+        if pending:
+            out["events"], pending = pending, []
+        step(out)
+        last_step = time.time()
+    self_("watch", "--timeout", f"{POLL}s", timeout=POLL + 30)

@@ -33,6 +33,7 @@ type limits struct {
 	Patient     bool     `json:"patient"`
 	WakeEvery   int      `json:"wake_every"`
 	WakeDaily   string   `json:"wake_daily"`
+	WaitOnEmpty *bool    `json:"wait_on_empty"`
 }
 
 type agent struct {

@@ -465,3 +465,61 @@ open("got", "w").write(" ".join(got))
 		t.Fatalf("surprises: %v", surprised)
 	}
 }
+
+func TestSubjectsWorldDrivesManySubjectsFromALog(t *testing.T) {
+	root, _ := os.Getwd()
+	mind := `#!/bin/sh
+cat >/dev/null
+[ -e "$SAA_DIR/woken" ] && exit 0
+touch "$SAA_DIR/woken"
+self make view sense.tickets "each ticket and its state" --consumes ticket.opened,ticket.closed <<'EOF'
+#!/bin/sh
+jq -cs 'reduce .[] as $e ({}; .[$e.payload.id] = (if $e.name == "ticket.closed" then "closed" else "open" end)) | to_entries | map({subject: .key, state: .value, ctx: {}})'
+EOF
+self hear <<'EOF'
+{"name":"command.declared","payload":{"name":"close","summary":"record that a ticket is closed","description":"reads the subject on stdin","stdin":true}}
+{"name":"script.authored","payload":{"type":"command","name":"close","script":"#!/bin/sh\njq -c '{name:\"ticket.closed\",payload:{id:.subject}}'\n"}}
+EOF
+self make command close_it "close an open ticket" <<'EOF'
+#!/bin/sh
+# when: state=open
+# expect: state=closed|gone
+# within: 1m
+cat >/dev/null
+echo '{"name":"saa.act","payload":{"run":"close","edge":"close_it"}}'
+EOF
+self make command idle "nothing to do" <<'EOF'
+#!/bin/sh
+# when: state=closed
+cat >/dev/null
+EOF
+self make command beat "the world is quiet" <<'EOF'
+#!/bin/sh
+# when: tick
+cat >/dev/null
+EOF
+`
+	world := "#!/bin/sh\nexec timeout 8 " + filepath.Join(root, "worlds", "subjects") + "\n"
+	dir := folder(t, map[string]string{"world": world, "mind": mind,
+		"subjects.json": `{"domains":[{"name":"desk","sense":"sense.tickets"}],"poll":1,"tick":2}`,
+		"limits.json":   `{"stall":1}`})
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.wake("build the body", []byte("{}")) {
+		t.Fatalf("the body was not installed: %v", events(t, dir, "saa.refused"))
+	}
+	for _, id := range []string{"a", "b", "c"} {
+		if _, err := self(a.home, event("ticket.opened", map[string]any{"id": id}), "hear"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.run()
+	if n := len(events(t, dir, "ticket.closed")); n != 3 {
+		t.Fatalf("%d tickets closed, want 3; sent %v failed %v", n, events(t, dir, "saa.sent"), events(t, dir, "world.failed"))
+	}
+	if n := len(events(t, dir, "saa.surprised")); n != 0 {
+		t.Fatalf("surprised %d times: %v", n, events(t, dir, "saa.surprised"))
+	}
+}

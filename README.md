@@ -61,7 +61,7 @@ It reads the state on stdin and prints `saa.act` events; each payload goes to th
 
 | line | meaning |
 |---|---|
-| `# when:` | guards that must all hold: `key` (present and truthy), `!key` (present and falsy), `key=value`, `key<n`, `key<=n`, `key>n`, `key>=n`, `always`. Nested fields `a.b`, list items `q.3`. A key the state lacks matches nothing |
+| `# when:` | guards that must all hold: `key` (present and truthy), `!key` (present and falsy), `key=value` (or `key=a|b` for either), `key<n`, `key<=n`, `key>n`, `key>=n`, `always`. Nested fields `a.b`, list items `q.3`. A key the state lacks matches nothing |
 | `# expect:` | guards that must hold on a later state |
 | `# within:` | how many states later at most (default 1), or a time such as `2m` |
 | `# sense:` | not a reflex but a sense: it prints one JSON object, merged into the state before guards and reflexes see it |
@@ -90,7 +90,19 @@ For each state: check what earlier reflexes predicted, take in the world's event
 
 Before it runs a reflex, `saa` checks that the installed file is the script the log installed. One that differs is not run, and is recorded as `saa.tampered`.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wake_every": 400, "wake_daily": "18:00"}`.
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wait_on_empty": true, "wake_every": 400, "wake_daily": "18:00"}`.
+
+## Many subjects
+
+A state with a `subject` field is about that one thing among many: a pull request, a ticket, a child's message. A reflex's `expect` is then owed per subject, and one given a time (`# within: 3m`) is missed when the time passes, whether or not that subject is heard of again.
+
+`worlds/subjects` is a world for this. It runs the views named in `subjects.json`, each printing `[{"subject": …, "state": …, "ctx": …}]`, and sends one state per subject when its state changes, and again after `retry` seconds if it has not. An action `{"run": "<command>", …}` makes it run that self command in the body with the state and the action as JSON on stdin. It runs the listed `sensors` on their intervals, and sends `{"tick": true}` when nothing else has happened for a while.
+
+```json
+{"domains": [{"name": "desk", "sense": "sense.tickets"}], "sensors": [{"run": "poll.inbox", "every": "15s"}], "poll": 5, "tick": 60, "retry": 300}
+```
+
+Give every state a reflex, even if it does nothing, or the mind is woken for a state that needs no action. Set `wait_on_empty` to false so one unknown state does not hold up the other subjects.
 
 ## The mind
 
