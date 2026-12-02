@@ -523,3 +523,28 @@ EOF
 		t.Fatalf("surprised %d times: %v", n, events(t, dir, "saa.surprised"))
 	}
 }
+
+func TestDailyLimitSurvivesARestartAndOffStillRecordsTheMenu(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+self make command go "send one thing" <<'EOF'
+#!/bin/sh
+# when: always
+cat >/dev/null
+echo '{"name":"saa.act","payload":{"a":"x"}}'
+EOF
+`
+	world := "#!/bin/sh\nfor t in 1 2 3 4; do echo '{\"t\":1}'; read -r reply; echo \"$reply\" >> replies; done\n"
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"per_day":2}`})
+	runAgent(t, dir)
+	runAgent(t, dir)
+	if n := len(events(t, dir, "saa.sent")); n != 2 {
+		t.Fatalf("%d actions sent across two runs with a daily limit of 2", n)
+	}
+	os.WriteFile(filepath.Join(dir, "off"), nil, 0o644)
+	os.Remove(filepath.Join(dir, "runs", "trace.jsonl"))
+	runAgent(t, dir)
+	if trace := read(t, filepath.Join(dir, "runs", "trace.jsonl")); !strings.Contains(trace, `"reflex":"off: go"`) {
+		t.Fatalf("trace while off: %s", trace)
+	}
+}

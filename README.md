@@ -90,7 +90,9 @@ For each state: check what earlier reflexes predicted, take in the world's event
 
 Before it runs a reflex, `saa` checks that the installed file is the script the log installed. One that differs is not run, and is recorded as `saa.tampered`.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wait_on_empty": true, "wake_every": 400, "wake_daily": "18:00"}`.
+The daily count is taken from the `saa.sent` events of the last 24 hours, so a restart does not reset it. While `off` is present the trace still records, as `off: <names>`, what the menu held.
+
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wait_on_empty": true, "wake_every": 400, "wake_daily": "18:00", "try_skip": ["worktrees"]}`. `try_skip` names what in the body's folder is not copied into try.
 
 ## Many subjects
 

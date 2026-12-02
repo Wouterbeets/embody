@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/json"
@@ -14,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 //go:embed graph.sh
@@ -274,4 +276,35 @@ func (a *agent) menu(state map[string]any) []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+func sentSince(home string, since time.Time) ([]time.Time, error) {
+	f, err := os.Open(filepath.Join(home, "events.jsonl"))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("open the log: %w", err)
+	}
+	defer f.Close()
+	var sent []time.Time
+	r := bufio.NewReaderSize(f, 1<<20)
+	for {
+		line, err := r.ReadBytes('\n')
+		if bytes.Contains(line, []byte(`"saa.sent"`)) {
+			var e struct {
+				Name string    `json:"name"`
+				At   time.Time `json:"occurred_at"`
+			}
+			if json.Unmarshal(line, &e) == nil && e.Name == "saa.sent" && e.At.After(since) {
+				sent = append(sent, e.At)
+			}
+		}
+		if err == io.EOF {
+			return sent, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read the log: %w", err)
+		}
+	}
 }

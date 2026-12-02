@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -135,9 +136,15 @@ func (a *agent) prepare(why string, state []byte, refused string, attempt int) *
 	t := &thought{why: why, state: state, refused: refused, attempt: attempt, try: filepath.Join(a.dir, "try")}
 	os.RemoveAll(t.try)
 	os.MkdirAll(t.try, 0o755)
-	if out, err := exec.Command("cp", "-a", a.home+"/.", t.try).CombinedOutput(); err != nil {
-		t.notes = event("saa.refused", map[string]any{"why": "could not copy the body: " + tail(out, 300)})
-		return t
+	entries, _ := os.ReadDir(a.home)
+	for _, entry := range entries {
+		if slices.Contains(a.limits.TrySkip, entry.Name()) {
+			continue
+		}
+		if out, err := exec.Command("cp", "-a", filepath.Join(a.home, entry.Name()), t.try).CombinedOutput(); err != nil {
+			t.notes = event("saa.refused", map[string]any{"why": "could not copy the body: " + tail(out, 300)})
+			return t
+		}
 	}
 	before, _ := os.Stat(filepath.Join(t.try, "events.jsonl"))
 	_, t.graphBefore, _ = readGraph(a.home)

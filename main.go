@@ -34,6 +34,7 @@ type limits struct {
 	WakeEvery   int      `json:"wake_every"`
 	WakeDaily   string   `json:"wake_daily"`
 	WaitOnEmpty *bool    `json:"wait_on_empty"`
+	TrySkip     []string `json:"try_skip"`
 }
 
 type agent struct {
@@ -79,6 +80,11 @@ func open(dir string) (*agent, error) {
 	}
 	if err := ensureGraphView(a.home); err != nil {
 		return nil, fmt.Errorf("install the graph view: %w", err)
+	}
+	if a.limits.PerDay > 0 {
+		if a.sent, err = sentSince(a.home, time.Now().Add(-24*time.Hour)); err != nil {
+			return nil, fmt.Errorf("count the actions already sent today: %w", err)
+		}
 	}
 	a.pool = resident.NewPool(a.work, []string{"SELF_HOME=" + a.home})
 	if err := a.load(); err != nil {

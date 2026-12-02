@@ -352,7 +352,7 @@ func (a *agent) run() error {
 		}
 		pick := ""
 		if menu := a.menu(state); off {
-			pick = "off"
+			pick = "off: " + strings.Join(menu, " ")
 		} else if len(menu) == 0 {
 			if stalled++; stalled >= patience {
 				if a.limits.WaitOnEmpty == nil || *a.limits.WaitOnEmpty {
