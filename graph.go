@@ -54,6 +54,9 @@ func ensureGraphView(home string) error {
 	if err != nil {
 		return fmt.Errorf("make the graph view: %w", err)
 	}
+	if usage, _ := self(home, nil, "make"); !strings.Contains(string(usage), "--resident") {
+		return fmt.Errorf("the self on PATH is too old for saa: it has no resident commands. Build self from its main branch (github.com/wouterbeets/self) and put it first on PATH")
+	}
 	return nil
 }
 

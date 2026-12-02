@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +19,17 @@ func TestMain(m *testing.M) {
 		}
 	}
 	os.Setenv("PATH", strings.Join(keep, string(os.PathListSeparator)))
+	for _, tool := range []string{"self", "jq", "python3"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			fmt.Fprintf(os.Stderr, "saa's tests run real agents and need %s on PATH\n", tool)
+			os.Exit(1)
+		}
+	}
+	if usage, _ := exec.Command("self", "make").Output(); !strings.Contains(string(usage), "--resident") {
+		path, _ := exec.LookPath("self")
+		fmt.Fprintf(os.Stderr, "the self at %s is too old for saa: it has no resident commands. Build self from its main branch and put it first on PATH\n", path)
+		os.Exit(1)
+	}
 	os.Exit(m.Run())
 }
 
@@ -54,9 +66,6 @@ EOF
 
 func folder(t *testing.T, files map[string]string) string {
 	t.Helper()
-	if _, err := exec.LookPath("self"); err != nil {
-		t.Skip("self is not on PATH")
-	}
 	dir := t.TempDir()
 	for name, text := range files {
 		path := filepath.Join(dir, name)

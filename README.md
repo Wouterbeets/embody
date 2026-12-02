@@ -3,7 +3,8 @@
 A loop that drives a [self](https://github.com/wouterbeets/self) instance.
 
 ```sh
-go build -o saa .    # needs self and jq on PATH
+go build -o saa .    # needs jq, and a self built from its main branch, on PATH
+go test ./...        # runs real agents; also needs python3
 ```
 
 ## Three words
