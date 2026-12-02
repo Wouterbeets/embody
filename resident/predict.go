@@ -19,12 +19,8 @@ func (p *Predict) Check(state map[string]any) (field string, expected, actual, e
 		return "", 0, 0, 0, 0, true
 	}
 	for k, want := range p.Expect {
-		raw, exists := state[k]
-		if !exists {
-			continue
-		}
-		got, isNum := raw.(float64)
-		if !isNum {
+		got := lookup(state, splitPath(k))
+		if math.IsNaN(got) {
 			continue
 		}
 		t := p.Tol[k]
@@ -61,7 +57,7 @@ func ParseLine(reflex string, raw []byte) ([]json.RawMessage, *Predict, error) {
 	}
 	if nameRaw, ok := obj["name"]; ok {
 		var evName string
-		if json.Unmarshal(nameRaw, &evName) == nil && evName == "saa.act" {
+		if json.Unmarshal(nameRaw, &evName) == nil && evName == "embody.act" {
 			if payload, has := obj["payload"]; has {
 				return []json.RawMessage{payload}, pred, nil
 			}

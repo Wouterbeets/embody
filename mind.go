@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -50,7 +51,7 @@ type thought struct {
 }
 
 func (a *agent) mindful() bool {
-	return exists(filepath.Join(a.dir, "mind")) && !exists(filepath.Join(a.dir, "off-mind"))
+	return exists(filepath.Join(a.dir, "mind")) && !exists(filepath.Join(a.dir, "off-mind")) && !exists(filepath.Join(a.dir, "off"))
 }
 
 func (a *agent) retries() int {
@@ -64,10 +65,10 @@ func (a *agent) announce(why string, state []byte, refused string) bool {
 	a.flush()
 	today, _ := filepath.Glob(filepath.Join(a.runs, time.Now().UTC().Format("20060102")+"T*.mind"))
 	if a.limits.MindPerDay > 0 && len(today) >= a.limits.MindPerDay {
-		a.record("saa.refused", map[string]any{"why": fmt.Sprintf("the mind was already woken %d times today", len(today))})
+		a.record("embody.refused", map[string]any{"why": fmt.Sprintf("the mind was already woken %d times today", len(today))})
 		return false
 	}
-	a.record("saa.woke", map[string]any{"why": why, "state": json.RawMessage(state), "refused": refused})
+	a.record("embody.woke", map[string]any{"why": why, "state": json.RawMessage(state), "refused": refused})
 	a.lastWake = a.step
 	return true
 }
@@ -79,6 +80,7 @@ func (a *agent) wake(why string, state []byte) bool {
 	if a.thinking != nil {
 		a.commit(<-a.thinking)
 		a.thinking = nil
+		why, a.later = a.later+why, ""
 	}
 	refused := ""
 	for attempt := 0; attempt <= a.retries(); attempt++ {
@@ -101,7 +103,14 @@ func (a *agent) call(why string, state []byte) {
 		a.wake(why, state)
 		return
 	}
-	if !a.mindful() || a.thinking != nil || !a.announce(why, state, "") {
+	if a.thinking != nil {
+		if !strings.Contains(a.later, why) {
+			a.later += why + "\n"
+		}
+		a.laterState = append([]byte(nil), state...)
+		return
+	}
+	if !a.mindful() || !a.announce(why, state, "") {
 		return
 	}
 	a.think(why, append([]byte(nil), state...), "", 0)
@@ -129,6 +138,9 @@ func (a *agent) settle(wait bool) {
 	a.thinking = nil
 	if !a.commit(t) && t.bad != "" && t.attempt < a.retries() && a.announce(t.why, t.state, t.bad) {
 		a.think(t.why, t.state, t.bad, t.attempt+1)
+	} else if why := strings.TrimSpace(a.later); why != "" {
+		a.later = ""
+		a.call(why, a.laterState)
 	}
 }
 
@@ -142,7 +154,7 @@ func (a *agent) prepare(why string, state []byte, refused string, attempt int) *
 			continue
 		}
 		if out, err := exec.Command("cp", "-a", filepath.Join(a.home, entry.Name()), t.try).CombinedOutput(); err != nil {
-			t.notes = event("saa.refused", map[string]any{"why": "could not copy the body: " + tail(out, 300)})
+			t.notes = event("embody.refused", map[string]any{"why": "could not copy the body: " + tail(out, 300)})
 			return t
 		}
 	}
@@ -164,12 +176,12 @@ func (a *agent) prepare(why string, state []byte, refused string, attempt int) *
 	os.WriteFile(strings.TrimSuffix(session, ".mind")+".prompt", []byte(prompt.String()), 0o644)
 	log, _ := os.Create(session)
 	defer log.Close()
-	env := append(os.Environ(), "SELF_HOME="+t.try, "SAA_LIVE="+a.home, "SAA_DIR="+a.dir)
+	env := append(os.Environ(), "SELF_HOME="+t.try, "EMBODY_LIVE="+a.home, "EMBODY_DIR="+a.dir)
 	if exe, err := os.Executable(); err == nil {
 		env = append(env, "PATH="+filepath.Dir(exe)+":"+os.Getenv("PATH"))
 	}
 	if out, err := a.spawn([]string{filepath.Join(a.dir, "mind")}, env, []byte(prompt.String()), duration(a.limits.MindTimeout, 20*time.Minute), log); err != nil {
-		t.notes = event("saa.refused", map[string]any{"why": "the mind failed: " + err.Error() + " " + tail(out, 300)})
+		t.notes = event("embody.refused", map[string]any{"why": "the mind failed: " + err.Error() + " " + tail(out, 300)})
 		return t
 	}
 
@@ -200,8 +212,8 @@ func (a *agent) prepare(why string, state []byte, refused string, attempt int) *
 	}
 	for _, name := range t.c.commands {
 		path := filepath.Join(t.try, "cap", "command", name, "run")
-		if script, _ := os.ReadFile(path); bytes.Contains(script, []byte("SAA_BUILD_ONLY")) {
-			if out, err := a.spawn([]string{path}, append(env, "SAA_BUILD_ONLY=1"), nil, 15*time.Minute, nil); err != nil {
+		if script, _ := os.ReadFile(path); bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
+			if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), nil, 15*time.Minute, nil); err != nil {
 				t.bad = fmt.Sprintf("%s does not build: %s", name, tail(out, 800))
 				return t
 			}
@@ -221,7 +233,7 @@ func (a *agent) commit(t *thought) bool {
 	}
 	refuse := func(why string) bool {
 		t.bad = why
-		a.record("saa.refused", map[string]any{"why": why, "names": t.c.names})
+		a.record("embody.refused", map[string]any{"why": why, "names": t.c.names})
 		return false
 	}
 	if t.bad != "" {
@@ -238,15 +250,17 @@ func (a *agent) commit(t *thought) bool {
 		os.MkdirAll(filepath.Join(a.home, "cap", "build"), 0o755)
 		exec.Command("cp", append(append([]string{"-an"}, builds...), filepath.Join(a.home, "cap", "build"))...).Run()
 	}
-	a.record("saa.installed", map[string]any{"names": t.c.names, "why": t.why})
+	a.record("embody.installed", map[string]any{"names": t.c.names, "why": t.why})
 	for _, name := range t.c.commands {
 		delete(a.deopted, name)
 		delete(a.tampered, name)
 		a.misses[name] = 0
 		a.pool.Drop(name)
+		maps.DeleteFunc(a.owed, func(key string, _ *belief) bool { return strings.HasPrefix(key, name+"\x00") })
+		maps.DeleteFunc(a.surprised, func(key string, _ bool) bool { return strings.HasPrefix(key, name+"\x00") })
 	}
 	if err := a.load(); err != nil {
-		fmt.Fprintln(os.Stderr, "saa:", err)
+		fmt.Fprintln(os.Stderr, "embody:", err)
 	}
 	return true
 }
@@ -308,6 +322,9 @@ func parseCandidate(added []byte) candidate {
 				head = head[:4000]
 			}
 			for _, l := range strings.Split(head, "\n") {
+				if l != "" && !strings.HasPrefix(l, "#") {
+					break
+				}
 				if headerish.MatchString(l) && !header.MatchString(l) {
 					c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", s.Name, l)
 				}
@@ -318,7 +335,7 @@ func parseCandidate(added []byte) candidate {
 			if s.Type == "command" {
 				c.commands = append(c.commands, s.Name)
 			}
-		case "saa.experiment":
+		case "embody.experiment":
 			var x experiment
 			if json.Unmarshal(e.Payload, &x) == nil && x.Cmd != "" {
 				c.experiments = append(c.experiments, x)
@@ -349,7 +366,7 @@ func (a *agent) experiment(x experiment, env []string) ([]byte, string) {
 	if len(x.Expect) > 0 {
 		ok = holds(x.Expect, result)
 	}
-	note := event("saa.experimented", map[string]any{"name": x.Name, "ok": ok, "expect": x.Expect, "result": result, "output": log.Name()})
+	note := event("embody.experimented", map[string]any{"name": x.Name, "ok": ok, "expect": x.Expect, "result": result, "output": log.Name()})
 	if ok {
 		return note, ""
 	}
@@ -365,8 +382,8 @@ func (a *agent) gates(try string, commands []string, env []string) string {
 		for _, name := range commands {
 			genv := env
 			if name != "" {
-				genv = append(append([]string{}, env...), "SAA_REFLEX="+name,
-					"SAA_CANDIDATE="+filepath.Join(try, "cap", "command", name, "run"), "SAA_PREV="+a.path(name))
+				genv = append(append([]string{}, env...), "EMBODY_REFLEX="+name,
+					"EMBODY_CANDIDATE="+filepath.Join(try, "cap", "command", name, "run"), "EMBODY_PREV="+a.path(name))
 			}
 			log, _ := os.Create(filepath.Join(a.runs, time.Now().UTC().Format("20060102T150405.000")+"."+entry.Name()+".gate"))
 			out, err := a.spawn([]string{filepath.Join(a.dir, "gate", entry.Name())}, genv, nil, duration(a.limits.GateTimeout, 30*time.Minute), log)
@@ -390,7 +407,7 @@ func (a *agent) revert(name string) error {
 			if _, err := self(a.home, event("script.authored", map[string]any{"type": "command", "name": name, "script": versions[i]}), "hear"); err != nil {
 				return fmt.Errorf("reinstall %s: %w", name, err)
 			}
-			a.record("saa.reverted", map[string]any{"name": name})
+			a.record("embody.reverted", map[string]any{"name": name})
 			return nil
 		}
 	}

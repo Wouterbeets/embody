@@ -5,12 +5,12 @@ self make command set_away "set the status to away when the phone has left" <<'E
 # when: !phone.home
 # expect: status=away
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"status","to":"away"}}'
+echo '{"name":"embody.act","payload":{"a":"status","to":"away"}}'
 EOF
 self make command set_back "set the status to back when the phone is home" <<'EOF'
 #!/bin/sh
 # when: phone.home
 # expect: status=back
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"status","to":"back"}}'
+echo '{"name":"embody.act","payload":{"a":"status","to":"back"}}'
 EOF

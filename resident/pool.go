@@ -108,7 +108,7 @@ func Build(path, dir string, env []string, timeout time.Duration) error {
 	defer cancel()
 	c := exec.CommandContext(ctx, path)
 	c.Dir = dir
-	c.Env = append(append(os.Environ(), env...), "SAA_BUILD_ONLY=1")
+	c.Env = append(append(os.Environ(), env...), "EMBODY_BUILD_ONLY=1")
 	out, err := c.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("build %s: %w: %s", path, err, Tail(out, 800))
@@ -142,7 +142,7 @@ func (p *Pool) connect(name string, t Target) (conn, error) {
 	case "shm":
 		c, err = startShm(p.command(t), name, p.Timeout)
 	default:
-		return nil, fmt.Errorf("protocol %q is not one saa speaks (jsonl, shm)", t.Protocol)
+		return nil, fmt.Errorf("protocol %q is not one embody speaks (jsonl, shm)", t.Protocol)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("start %s: %w", name, err)

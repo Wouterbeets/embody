@@ -3,17 +3,19 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
-	"saa/resident"
+	"embody/resident"
 )
 
 type belief struct {
@@ -29,7 +31,10 @@ func (a *agent) target(e *edge) resident.Target {
 }
 
 func (a *agent) once(name string, state []byte) ([]byte, error) {
-	c := exec.Command(a.path(name))
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	c := exec.CommandContext(ctx, a.path(name))
+	c.WaitDelay = time.Second
 	c.Dir = a.work
 	c.Env = append(os.Environ(), "SELF_HOME="+a.home)
 	c.Stdin = bytes.NewReader(append(state, '\n'))
@@ -52,9 +57,9 @@ func parseOut(out []byte) (acts []json.RawMessage, wake string) {
 			continue
 		}
 		switch ev.Name {
-		case "saa.act":
+		case "embody.act":
 			acts = append(acts, ev.Payload)
-		case "saa.wake":
+		case "embody.wake":
 			var w struct{ Why string }
 			json.Unmarshal(ev.Payload, &w)
 			if wake = w.Why; wake == "" {
@@ -87,13 +92,14 @@ func (a *agent) act(e *edge, state map[string]any, line []byte) ([]json.RawMessa
 func (a *agent) deliver(e *edge, acts []json.RawMessage) []json.RawMessage {
 	kept := acts[:0]
 	for _, act := range acts {
-		if !a.allowed(act) {
-			a.note("saa.limited", map[string]any{"reflex": e.name, "act": act})
+		ok, counted := a.allowed(act)
+		if !ok {
+			a.note("embody.limited", map[string]any{"reflex": e.name, "act": act})
 			continue
 		}
 		kept = append(kept, act)
-		if e.resident == "" {
-			a.note("saa.sent", map[string]any{"reflex": e.name, "act": act})
+		if e.resident == "" || (counted && a.limits.PerDay > 0) {
+			a.note("embody.sent", map[string]any{"reflex": e.name, "act": act, "counted": counted})
 		}
 	}
 	return kept
@@ -101,13 +107,7 @@ func (a *agent) deliver(e *edge, acts []json.RawMessage) []json.RawMessage {
 
 func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 	var acts []json.RawMessage
-	names := make([]string, 0, len(a.graph))
-	for name, e := range a.graph {
-		if e.on != "" {
-			names = append(names, name)
-		}
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(a.graph))
 	for _, raw := range events {
 		ev, _ := raw.(map[string]any)
 		name, _ := ev["name"].(string)
@@ -124,11 +124,11 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 			in, _ := json.Marshal(map[string]any{"name": "world." + name, "payload": ev["payload"]})
 			out, err := a.once(reflex, in)
 			if err != nil {
-				a.note("saa.failed", map[string]any{"name": reflex, "why": err.Error()})
+				a.note("embody.failed", map[string]any{"name": reflex, "why": err.Error()})
 				continue
 			}
 			got, wake := parseOut(out)
-			a.note("saa.triggered", map[string]any{"reflex": reflex, "event": "world." + name})
+			a.note("embody.triggered", map[string]any{"reflex": reflex, "event": "world." + name})
 			acts = append(acts, a.deliver(e, got)...)
 			if wake != "" {
 				a.call(wake, line)
@@ -157,7 +157,8 @@ func (a *agent) timed(line []byte) {
 
 func (a *agent) sense(state map[string]any, line []byte) []byte {
 	changed := false
-	for _, e := range a.graph {
+	for _, name := range slices.Sorted(maps.Keys(a.graph)) {
+		e := a.graph[name]
 		if !e.sense || !holds(e.senses, state) {
 			continue
 		}
@@ -172,7 +173,7 @@ func (a *agent) sense(state map[string]any, line []byte) []byte {
 			}
 		}
 		if err != nil {
-			a.note("saa.failed", map[string]any{"name": e.name, "why": err.Error()})
+			a.note("embody.failed", map[string]any{"name": e.name, "why": err.Error()})
 			continue
 		}
 		for k, v := range seen {
@@ -186,34 +187,30 @@ func (a *agent) sense(state map[string]any, line []byte) []byte {
 	return line
 }
 
-func (a *agent) allowed(act json.RawMessage) bool {
+func (a *agent) allowed(act json.RawMessage) (ok, counted bool) {
 	if a.limits.PerStep == 0 && a.limits.PerDay == 0 {
-		return true
+		return true, false
 	}
 	var fields map[string]any
-	if json.Unmarshal(act, &fields) == nil {
-		for _, g := range a.limits.Free {
-			if holdsOne(g, fields) {
-				return true
-			}
-		}
+	if json.Unmarshal(act, &fields) == nil && slices.ContainsFunc(a.limits.Free, func(g string) bool { return holdsOne(g, fields) }) {
+		return true, false
 	}
 	now := time.Now()
 	for len(a.sent) > 0 && now.Sub(a.sent[0]) >= 24*time.Hour {
 		a.sent = a.sent[1:]
 	}
 	if (a.limits.PerDay > 0 && len(a.sent) >= a.limits.PerDay) || (a.limits.PerStep > 0 && a.stepSent >= a.limits.PerStep) {
-		return false
+		return false, false
 	}
 	a.sent = append(a.sent, now)
 	a.stepSent++
-	return true
+	return true, true
 }
 
 func (a *agent) deopt(name, why string, line []byte) {
 	a.deopted[name] = true
 	a.pool.Drop(name)
-	a.record("saa.deopt", map[string]any{"reflex": name, "why": why, "step": a.step})
+	a.record("embody.deopt", map[string]any{"reflex": name, "why": why, "step": a.step})
 	a.call(fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line)
 }
 
@@ -230,7 +227,7 @@ func (a *agent) check(state map[string]any, line []byte) {
 			threshold = e.deopt
 		}
 		if a.misses[p.Reflex] == 1 {
-			a.note("saa.surprised", map[string]any{"reflex": p.Reflex, "field": field, "expected": want, "got": got, "tol": tol, "step": a.step})
+			a.note("embody.surprised", map[string]any{"reflex": p.Reflex, "field": field, "expected": want, "got": got, "tol": tol, "step": a.step})
 		}
 		if a.misses[p.Reflex] >= threshold && !a.deopted[p.Reflex] {
 			a.deopt(p.Reflex, fmt.Sprintf("%d predictions in a row missed; last: %s expected %g, got %g (tolerance %g)", a.misses[p.Reflex], field, want, got, tol), line)
@@ -250,7 +247,7 @@ func (a *agent) check(state map[string]any, line []byte) {
 			delete(a.owed, key)
 			if !a.surprised[key] {
 				a.surprised[key] = true
-				a.record("saa.surprised", map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": b.expect, "state": json.RawMessage(line), "step": a.step})
+				a.record("embody.surprised", map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": b.expect, "state": json.RawMessage(line), "step": a.step})
 				a.call(fmt.Sprintf("the reflex %s expected %s and the world did not do that", b.reflex, strings.Join(b.expect, " ")), line)
 			}
 		}
@@ -298,13 +295,13 @@ func (a *agent) run() error {
 	for _, e := range a.graph {
 		if e.resident != "" {
 			if err := a.pool.Start(e.name, a.target(e)); err != nil {
-				a.note("saa.failed", map[string]any{"name": e.name, "why": err.Error()})
+				a.note("embody.failed", map[string]any{"name": e.name, "why": err.Error()})
 			}
 		}
 	}
 	world := exec.Command(filepath.Join(a.dir, "world"))
 	world.Dir = a.dir
-	world.Env = append(os.Environ(), "SELF_HOME="+a.home, "SAA_DIR="+a.dir)
+	world.Env = append(os.Environ(), "SELF_HOME="+a.home, "EMBODY_DIR="+a.dir)
 	world.Stderr = os.Stderr
 	in, _ := world.StdinPipe()
 	out, _ := world.StdoutPipe()
@@ -333,7 +330,6 @@ func (a *agent) run() error {
 		a.step++
 		a.stepSent, a.reflexUs = 0, 0
 		a.settle(false)
-		a.check(state, line)
 		off := exists(filepath.Join(a.dir, "off"))
 		var acts []json.RawMessage
 		if events, ok := state["events"].([]any); ok && len(events) > 0 {
@@ -342,6 +338,7 @@ func (a *agent) run() error {
 		}
 		a.timed(line)
 		line = a.sense(state, line)
+		a.check(state, line)
 		if why, ok := state["wake_mind"]; ok && truthy(why) {
 			if !a.asked[""] {
 				a.asked[""] = true
@@ -414,7 +411,9 @@ func (a *agent) run() error {
 		a.flush()
 	}
 	in.Close()
-	a.settle(true)
+	for a.thinking != nil {
+		a.settle(true)
+	}
 	a.flush()
 	if err := world.Wait(); err != nil {
 		return fmt.Errorf("the world ended badly: %w", err)

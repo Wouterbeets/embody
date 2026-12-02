@@ -5,7 +5,7 @@ import subprocess
 import sys
 import time
 
-DIR = os.environ.get("SAA_DIR") or "."
+DIR = os.environ.get("EMBODY_DIR") or "."
 CFG = json.load(open(os.path.join(DIR, "subjects.json")))
 POLL = float(CFG.get("poll", 5))
 TICK = float(CFG.get("tick", 60))

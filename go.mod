@@ -1,3 +1,3 @@
-module saa
+module embody
 
 go 1.24

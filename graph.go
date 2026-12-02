@@ -55,7 +55,7 @@ func ensureGraphView(home string) error {
 		return fmt.Errorf("make the graph view: %w", err)
 	}
 	if usage, _ := self(home, nil, "make"); !strings.Contains(string(usage), "--resident") {
-		return fmt.Errorf("the self on PATH is too old for saa: it has no resident commands. Build self from its main branch (github.com/wouterbeets/self) and put it first on PATH")
+		return fmt.Errorf("the self on PATH is too old for embody: it has no resident commands. Build self from its main branch (github.com/wouterbeets/self) and put it first on PATH")
 	}
 	return nil
 }
@@ -151,7 +151,7 @@ func (a *agent) load() error {
 			delete(g, name)
 			if !a.tampered[name] {
 				a.tampered[name] = true
-				a.record("saa.tampered", map[string]any{"name": name, "why": "the installed file is not the script the log installed"})
+				a.record("embody.tampered", map[string]any{"name": name, "why": "the installed file is not the script the log installed"})
 			}
 			continue
 		}
@@ -223,12 +223,19 @@ func holdsOne(g string, state map[string]any) bool {
 		if op != "=" && strings.HasPrefix(rest, "=") {
 			op, rest = op+"=", rest[1:]
 		}
+		var not bool
+		if op == "=" {
+			key, not = strings.CutSuffix(key, "!")
+		}
 		v, found := lookup(state, key)
 		if !found {
 			return false
 		}
 		if op == "=" {
-			return slices.Contains(strings.Split(rest, "|"), fmt.Sprint(v))
+			if f, ok := v.(float64); ok {
+				v = strconv.FormatFloat(f, 'f', -1, 64)
+			}
+			return slices.Contains(strings.Split(rest, "|"), fmt.Sprint(v)) != not
 		}
 		have, isNum := number(v)
 		want, err := strconv.ParseFloat(rest, 64)
@@ -294,12 +301,13 @@ func sentSince(home string, since time.Time) ([]time.Time, error) {
 	r := bufio.NewReaderSize(f, 1<<20)
 	for {
 		line, err := r.ReadBytes('\n')
-		if bytes.Contains(line, []byte(`"saa.sent"`)) {
+		if bytes.Contains(line, []byte(`"embody.sent"`)) {
 			var e struct {
-				Name string    `json:"name"`
-				At   time.Time `json:"occurred_at"`
+				Name    string                 `json:"name"`
+				At      time.Time              `json:"occurred_at"`
+				Payload struct{ Counted bool } `json:"payload"`
 			}
-			if json.Unmarshal(line, &e) == nil && e.Name == "saa.sent" && e.At.After(since) {
+			if json.Unmarshal(line, &e) == nil && e.Name == "embody.sent" && e.Payload.Counted && e.At.After(since) {
 				sent = append(sent, e.At)
 			}
 		}

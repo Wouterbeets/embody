@@ -21,13 +21,13 @@ func TestMain(m *testing.M) {
 	os.Setenv("PATH", strings.Join(keep, string(os.PathListSeparator)))
 	for _, tool := range []string{"self", "jq", "python3"} {
 		if _, err := exec.LookPath(tool); err != nil {
-			fmt.Fprintf(os.Stderr, "saa's tests run real agents and need %s on PATH\n", tool)
+			fmt.Fprintf(os.Stderr, "embody's tests run real agents and need %s on PATH\n", tool)
 			os.Exit(1)
 		}
 	}
 	if usage, _ := exec.Command("self", "make").Output(); !strings.Contains(string(usage), "--resident") {
 		path, _ := exec.LookPath("self")
-		fmt.Fprintf(os.Stderr, "the self at %s is too old for saa: it has no resident commands. Build self from its main branch and put it first on PATH\n", path)
+		fmt.Fprintf(os.Stderr, "the self at %s is too old for embody: it has no resident commands. Build self from its main branch and put it first on PATH\n", path)
 		os.Exit(1)
 	}
 	os.Exit(m.Run())
@@ -53,14 +53,14 @@ self make command set_away "set the status to away" <<'EOF'
 # when: !phone.home
 # expect: status=away
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"status","to":"away"}}'
+echo '{"name":"embody.act","payload":{"a":"status","to":"away"}}'
 EOF
 self make command set_back "set the status to back" <<'EOF'
 #!/bin/sh
 # when: phone.home
 # expect: status=back
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"status","to":"back"}}'
+echo '{"name":"embody.act","payload":{"a":"status","to":"back"}}'
 EOF
 `
 
@@ -113,8 +113,9 @@ func read(t *testing.T, path string) string {
 
 func TestGuards(t *testing.T) {
 	var state map[string]any
-	json.Unmarshal([]byte(`{"phone":{"home":false},"n":3,"s":"x","q":[0.1,0.9],"done":false}`), &state)
+	json.Unmarshal([]byte(`{"phone":{"home":false},"n":3,"s":"x","q":[0.1,0.9],"done":false,"id":20261202}`), &state)
 	for guard, want := range map[string]bool{
+		"id=20261202": true, "s!=y": true, "s!=x": false, "missing!=1": false,
 		"always": true, "!phone.home": true, "phone.home": false, "missing": false, "!missing": false,
 		"n=3": true, "n=4": false, "s=x": true, "n>2": true, "n>=3": true, "n<3": false, "n<=3": true,
 		"q.1>0.5": true, "q.2>0.5": false, "!done": true, "missing=1": false, "s>1": false,
@@ -131,14 +132,14 @@ func TestInstallThenRunAgain(t *testing.T) {
 	if got := read(t, filepath.Join(dir, "score")); got != "12" {
 		t.Fatalf("score %s, want 12", got)
 	}
-	if n := len(events(t, dir, "saa.installed")); n != 1 {
+	if n := len(events(t, dir, "embody.installed")); n != 1 {
 		t.Fatalf("%d installs, want 1", n)
 	}
-	if n := len(events(t, dir, "saa.sent")); n != 9 {
+	if n := len(events(t, dir, "embody.sent")); n != 9 {
 		t.Fatalf("%d acts recorded, want 9", n)
 	}
 	runAgent(t, dir)
-	if n := len(events(t, dir, "saa.woke")); n != 1 {
+	if n := len(events(t, dir, "embody.woke")); n != 1 {
 		t.Fatalf("%d wakes after a second run, want 1", n)
 	}
 }
@@ -146,14 +147,14 @@ func TestInstallThenRunAgain(t *testing.T) {
 func TestGateRefuses(t *testing.T) {
 	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind, "gate/no": "#!/bin/sh\necho not today; exit 1\n"})
 	a := runAgent(t, dir)
-	refused := events(t, dir, "saa.refused")
+	refused := events(t, dir, "embody.refused")
 	if len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "not today") {
 		t.Fatalf("refusals: %v", refused)
 	}
-	if len(a.graph) != 0 || len(events(t, dir, "saa.installed")) != 0 {
+	if len(a.graph) != 0 || len(events(t, dir, "embody.installed")) != 0 {
 		t.Fatal("a refused candidate reached the body")
 	}
-	woke := events(t, dir, "saa.woke")
+	woke := events(t, dir, "embody.woke")
 	if len(woke) < 2 || !strings.Contains(woke[1]["refused"].(string), "not today") {
 		t.Fatalf("the second wake was not told why the first was refused: %v", woke)
 	}
@@ -166,7 +167,7 @@ func TestGateRefuses(t *testing.T) {
 func TestUnreadableHeaderRefuses(t *testing.T) {
 	dir := folder(t, map[string]string{"world": awayWorld, "mind": strings.Replace(awayMind, "# when: !phone.home", "# when : !phone.home", 1)})
 	a := runAgent(t, dir)
-	refused := events(t, dir, "saa.refused")
+	refused := events(t, dir, "embody.refused")
 	if len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "cannot read the header") || len(a.graph) != 0 {
 		t.Fatalf("refusals: %v, graph: %v", refused, a.graph)
 	}
@@ -175,14 +176,14 @@ func TestUnreadableHeaderRefuses(t *testing.T) {
 func TestSurpriseWakesOnce(t *testing.T) {
 	mind := `#!/bin/sh
 cat >/dev/null
-[ -e ` + "$SAA_DIR" + `/woken ] && exit 0
-touch ` + "$SAA_DIR" + `/woken
+[ -e ` + "$EMBODY_DIR" + `/woken ] && exit 0
+touch ` + "$EMBODY_DIR" + `/woken
 self make command push "push the button" <<'EOF'
 #!/bin/sh
 # when: always
 # expect: lit
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"push"}}'
+echo '{"name":"embody.act","payload":{"a":"push"}}'
 EOF
 `
 	world := `#!/usr/bin/env python3
@@ -193,10 +194,10 @@ for t in range(10):
 `
 	dir := folder(t, map[string]string{"world": world, "mind": mind})
 	runAgent(t, dir)
-	if n := len(events(t, dir, "saa.surprised")); n != 1 {
+	if n := len(events(t, dir, "embody.surprised")); n != 1 {
 		t.Fatalf("%d surprises, want 1", n)
 	}
-	woke := events(t, dir, "saa.woke")
+	woke := events(t, dir, "embody.woke")
 	if len(woke) != 2 || !strings.Contains(woke[1]["why"].(string), "expected lit") {
 		t.Fatalf("wakes: %v", woke)
 	}
@@ -209,9 +210,9 @@ self make command spam "send three things" <<'EOF'
 #!/bin/sh
 # when: always
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"mv"}}'
-echo '{"name":"saa.act","payload":{"a":"delete"}}'
-echo '{"name":"saa.act","payload":{"a":"look"}}'
+echo '{"name":"embody.act","payload":{"a":"mv"}}'
+echo '{"name":"embody.act","payload":{"a":"delete"}}'
+echo '{"name":"embody.act","payload":{"a":"look"}}'
 EOF
 `
 	world := `#!/usr/bin/env python3
@@ -228,24 +229,25 @@ open("got", "w").write(" ".join(got))
 	if got := read(t, filepath.Join(dir, "got")); got != "mv look mv look look look look" {
 		t.Fatalf("world received %q", got)
 	}
-	if n := len(events(t, dir, "saa.limited")); n == 0 {
+	if n := len(events(t, dir, "embody.limited")); n == 0 {
 		t.Fatal("nothing was recorded as limited")
 	}
 }
 
 const residentMind = `#!/bin/sh
 cat >/dev/null
-[ -e "$SAA_DIR/woken" ] && exit 0
-touch "$SAA_DIR/woken"
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
 self make command safe "stand still" <<'EOF'
 #!/bin/sh
 # when: never
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"u":0}}'
+echo '{"name":"embody.act","payload":{"u":0}}'
 EOF
 self make command double "double the reading" --resident jsonl <<'EOF'
 #!/usr/bin/env python3
 # when: !done
+# expect: xx>=0
 # fallback: safe
 # deopt: 2
 import json, sys
@@ -278,7 +280,7 @@ open("got", "w").write(json.dumps(got))
 	if got[0] != nil || got[1] != 2.0 || got[5] != 10.0 {
 		t.Fatalf("resident replies: %v", got)
 	}
-	deopts := events(t, dir, "saa.deopt")
+	deopts := events(t, dir, "embody.deopt")
 	if len(deopts) != 1 || deopts[0]["reflex"] != "double" || !a.deopted["double"] {
 		t.Fatalf("deopts: %v", deopts)
 	}
@@ -287,6 +289,11 @@ open("got", "w").write(json.dumps(got))
 	}
 	if a.graph["twice"] == nil || !a.graph["twice"].sense {
 		t.Fatalf("the sense is not in the graph: %v", a.graph["twice"])
+	}
+	for _, s := range events(t, dir, "embody.surprised") {
+		if s["field"] == nil {
+			t.Fatalf("an expect about what a sense adds was missed: %v", s)
+		}
 	}
 }
 
@@ -299,17 +306,17 @@ self make command go "go" <<'EOF'
 # when: always
 cat >/dev/null
 EOF
-echo '{"name":"saa.experiment","payload":{"name":"fit","cmd":"echo working; echo {\\\"solved\\\":` + score + `}","expect":["solved>=10"],"why":"does it hold"}}' | self hear
+printf '%s\n' '{"name":"embody.experiment","payload":{"name":"fit","cmd":"echo working; echo {\\\"solved\\\":` + score + `}","expect":["solved>=10"],"why":"does it hold"}}' | self hear
 `
 	}
 	world := "#!/bin/sh\nfor t in 1 2 3; do echo '{\"t\":1}'; read -r reply; done\n"
 	passing := folder(t, map[string]string{"world": world, "mind": mind("12"), "limits.json": `{"stall":1,"retries":0}`})
 	if a := runAgent(t, passing); a.graph["go"] == nil {
-		t.Fatalf("a passing experiment did not install: %v", events(t, passing, "saa.refused"))
+		t.Fatalf("a passing experiment did not install: %v", events(t, passing, "embody.refused"))
 	}
 	failing := folder(t, map[string]string{"world": world, "mind": mind("4"), "limits.json": `{"stall":1,"retries":0}`})
 	a := runAgent(t, failing)
-	refused := events(t, failing, "saa.refused")
+	refused := events(t, failing, "embody.refused")
 	if a.graph["go"] != nil || len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "experiment fit") {
 		t.Fatalf("a failing experiment: graph %v, refused %v", a.graph, refused)
 	}
@@ -325,15 +332,15 @@ func TestTamperedFileIsNotRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.graph["set_away"] != nil || a.graph["set_back"] == nil || len(events(t, dir, "saa.tampered")) != 1 {
-		t.Fatalf("graph %v, tampered %v", a.graph, events(t, dir, "saa.tampered"))
+	if a.graph["set_away"] != nil || a.graph["set_back"] == nil || len(events(t, dir, "embody.tampered")) != 1 {
+		t.Fatalf("graph %v, tampered %v", a.graph, events(t, dir, "embody.tampered"))
 	}
 }
 
 func TestRevert(t *testing.T) {
 	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
 	a := runAgent(t, dir)
-	newer := "#!/bin/sh\n# when: phone.home quiet=false\ncat >/dev/null\n"
+	newer := "#!/bin/sh\n# when: phone.home quiet=false\ncat >/dev/null\n# when: only a comment\n"
 	if _, err := self(a.home, []byte(newer), "make", "command", "set_back", "set the status to back"); err != nil {
 		t.Fatal(err)
 	}
@@ -353,8 +360,8 @@ func TestRevert(t *testing.T) {
 func TestWorldEventsEventReflexesAndAskingForTheMind(t *testing.T) {
 	mind := `#!/bin/sh
 cat >/dev/null
-echo woken >> "$SAA_DIR/wakes"
-[ "$(wc -l < "$SAA_DIR/wakes")" -gt 1 ] && exit 0
+echo woken >> "$EMBODY_DIR/wakes"
+[ "$(wc -l < "$EMBODY_DIR/wakes")" -gt 1 ] && exit 0
 self make command hold "do nothing" <<'EOF'
 #!/bin/sh
 # when: !trouble
@@ -364,13 +371,13 @@ self make command page_error "page when the world reports an error" <<'EOF'
 #!/bin/sh
 # on: world.error
 # when: code>5
-jq -c '{name:"saa.act",payload:{a:"page",code:.payload.code}}'
+jq -c '{name:"embody.act",payload:{a:"page",code:.payload.code}}'
 EOF
 self make command ask "ask for the mind while there is trouble" <<'EOF'
 #!/bin/sh
 # when: trouble
 cat >/dev/null
-echo '{"name":"saa.wake","payload":{"why":"trouble started"}}'
+echo '{"name":"embody.wake","payload":{"why":"trouble started"}}'
 EOF
 `
 	world := `#!/usr/bin/env python3
@@ -392,10 +399,10 @@ open("got", "w").write(" ".join(got))
 	if n := len(events(t, dir, "world.error")); n != 2 {
 		t.Fatalf("%d world.error events in the body, want 2", n)
 	}
-	if n := len(events(t, dir, "saa.triggered")); n != 1 {
+	if n := len(events(t, dir, "embody.triggered")); n != 1 {
 		t.Fatalf("%d triggered, want 1", n)
 	}
-	woke := events(t, dir, "saa.woke")
+	woke := events(t, dir, "embody.woke")
 	if len(woke) != 2 || woke[1]["why"] != "trouble started" {
 		t.Fatalf("wakes: %v", woke)
 	}
@@ -404,13 +411,13 @@ open("got", "w").write(" ".join(got))
 func TestTimedWakeDoesNotBlockTheWorld(t *testing.T) {
 	mind := `#!/bin/sh
 cat >/dev/null
-if [ ! -e "$SAA_DIR/woken" ]; then
-touch "$SAA_DIR/woken"
+if [ ! -e "$EMBODY_DIR/woken" ]; then
+touch "$EMBODY_DIR/woken"
 self make command hold "do nothing" <<'EOF'
 #!/bin/sh
 # when: always
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"tick"}}'
+echo '{"name":"embody.act","payload":{"a":"tick"}}'
 EOF
 exit 0
 fi
@@ -431,7 +438,7 @@ open("got", "w").write(str(n))
 	if got := read(t, filepath.Join(dir, "got")); got != "29" {
 		t.Fatalf("the world got %s acts, want 29: a timed wake must not stop the loop", got)
 	}
-	if n := len(events(t, dir, "saa.woke")); n < 2 {
+	if n := len(events(t, dir, "embody.woke")); n < 2 {
 		t.Fatalf("%d wakes, want the stall wake and at least one timed wake", n)
 	}
 }
@@ -439,15 +446,15 @@ open("got", "w").write(str(n))
 func TestDeciderPicksAmongSeveralPerSubject(t *testing.T) {
 	mind := `#!/bin/sh
 cat >/dev/null
-[ -e "$SAA_DIR/woken" ] && exit 0
-touch "$SAA_DIR/woken"
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
 for n in merge wait; do
 self make command $n "$n the pull request" <<EOF
 #!/bin/sh
 # when: state=ready
 # expect: state=done
 # within: 2
-jq -c '{name:"saa.act",payload:{a:"$n",subject:.subject}}'
+jq -c '{name:"embody.act",payload:{a:"$n",subject:.subject}}'
 EOF
 done
 `
@@ -469,7 +476,7 @@ open("got", "w").write(" ".join(got))
 	if !strings.HasPrefix(got, "merge:b merge:a merge:b") || strings.Contains(got, "wait") {
 		t.Fatalf("world received %q", got)
 	}
-	surprised := events(t, dir, "saa.surprised")
+	surprised := events(t, dir, "embody.surprised")
 	if len(surprised) != 1 || surprised[0]["subject"] != "b" {
 		t.Fatalf("surprises: %v", surprised)
 	}
@@ -479,8 +486,8 @@ func TestSubjectsWorldDrivesManySubjectsFromALog(t *testing.T) {
 	root, _ := os.Getwd()
 	mind := `#!/bin/sh
 cat >/dev/null
-[ -e "$SAA_DIR/woken" ] && exit 0
-touch "$SAA_DIR/woken"
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
 self make view sense.tickets "each ticket and its state" --consumes ticket.opened,ticket.closed <<'EOF'
 #!/bin/sh
 jq -cs 'reduce .[] as $e ({}; .[$e.payload.id] = (if $e.name == "ticket.closed" then "closed" else "open" end)) | to_entries | map({subject: .key, state: .value, ctx: {}})'
@@ -495,7 +502,7 @@ self make command close_it "close an open ticket" <<'EOF'
 # expect: state=closed|gone
 # within: 1m
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"run":"close","edge":"close_it"}}'
+echo '{"name":"embody.act","payload":{"run":"close","edge":"close_it"}}'
 EOF
 self make command idle "nothing to do" <<'EOF'
 #!/bin/sh
@@ -517,7 +524,7 @@ EOF
 		t.Fatal(err)
 	}
 	if !a.wake("build the body", []byte("{}")) {
-		t.Fatalf("the body was not installed: %v", events(t, dir, "saa.refused"))
+		t.Fatalf("the body was not installed: %v", events(t, dir, "embody.refused"))
 	}
 	for _, id := range []string{"a", "b", "c"} {
 		if _, err := self(a.home, event("ticket.opened", map[string]any{"id": id}), "hear"); err != nil {
@@ -526,34 +533,72 @@ EOF
 	}
 	a.run()
 	if n := len(events(t, dir, "ticket.closed")); n != 3 {
-		t.Fatalf("%d tickets closed, want 3; sent %v failed %v", n, events(t, dir, "saa.sent"), events(t, dir, "world.failed"))
+		t.Fatalf("%d tickets closed, want 3; sent %v failed %v", n, events(t, dir, "embody.sent"), events(t, dir, "world.failed"))
 	}
-	if n := len(events(t, dir, "saa.surprised")); n != 0 {
-		t.Fatalf("surprised %d times: %v", n, events(t, dir, "saa.surprised"))
+	if n := len(events(t, dir, "embody.surprised")); n != 0 {
+		t.Fatalf("surprised %d times: %v", n, events(t, dir, "embody.surprised"))
 	}
 }
 
 func TestDailyLimitSurvivesARestartAndOffStillRecordsTheMenu(t *testing.T) {
+	for flag, body := range map[string]string{
+		"":                 `cat >/dev/null; for a in x look; do echo "{\"name\":\"embody.act\",\"payload\":{\"a\":\"$a\"}}"; done`,
+		"--resident jsonl": `while read -r state; do echo '{"acts":[{"a":"x"},{"a":"look"}]}'; done`,
+	} {
+		mind := "#!/bin/sh\ncat >/dev/null\nself make command go 'send two things' " + flag + " <<'EOF'\n#!/bin/sh\n# when: always\n" + body + "\nEOF\n"
+		world := "#!/bin/sh\nfor t in 1 2 3 4; do echo '{\"t\":1}'; read -r reply; echo \"$reply\" >> replies; done\n"
+		dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"per_day":5,"free":["a=look"]}`})
+		runAgent(t, dir)
+		runAgent(t, dir)
+		if n := strings.Count(read(t, filepath.Join(dir, "replies")), `"a":"x"`); n != 5 {
+			t.Fatalf("%q: %d counted actions reached the world across two runs with a daily limit of 5", flag, n)
+		}
+		os.WriteFile(filepath.Join(dir, "off"), nil, 0o644)
+		os.WriteFile(filepath.Join(dir, "limits.json"), []byte(`{"wake_every":1}`), 0o644)
+		os.Remove(filepath.Join(dir, "runs", "trace.jsonl"))
+		woke := len(events(t, dir, "embody.woke"))
+		runAgent(t, dir)
+		if trace := read(t, filepath.Join(dir, "runs", "trace.jsonl")); !strings.Contains(trace, `"reflex":"off: go"`) {
+			t.Fatalf("trace while off: %s", trace)
+		}
+		if len(events(t, dir, "embody.woke")) != woke {
+			t.Fatal("the mind was woken while the agent was off")
+		}
+	}
+}
+
+func TestAWakeWaitsForABusyMindAndAReplacedReflexSurprisesAgain(t *testing.T) {
 	mind := `#!/bin/sh
 cat >/dev/null
-self make command go "send one thing" <<'EOF'
+echo woken >> "$EMBODY_DIR/wakes"
+case $(wc -l < "$EMBODY_DIR/wakes") in
+2) sleep 0.5; exit 0 ;;
+4) exit 0 ;;
+esac
+self make command push "push the button" <<'EOF'
 #!/bin/sh
 # when: always
+# expect: lit
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"x"}}'
 EOF
 `
-	world := "#!/bin/sh\nfor t in 1 2 3 4; do echo '{\"t\":1}'; read -r reply; echo \"$reply\" >> replies; done\n"
-	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"per_day":2}`})
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for t in range(40):
+    print(json.dumps({"lit": False, "wake_mind": "look at this" if t == 1 else ""}), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.05)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1}`})
 	runAgent(t, dir)
-	runAgent(t, dir)
-	if n := len(events(t, dir, "saa.sent")); n != 2 {
-		t.Fatalf("%d actions sent across two runs with a daily limit of 2", n)
+	woke := events(t, dir, "embody.woke")
+	if len(woke) != 4 || woke[1]["why"] != "look at this" || woke[2]["why"] != woke[3]["why"] || !strings.Contains(woke[3]["why"].(string), "expected lit") {
+		t.Fatalf("wakes: %v", woke)
 	}
-	os.WriteFile(filepath.Join(dir, "off"), nil, 0o644)
-	os.Remove(filepath.Join(dir, "runs", "trace.jsonl"))
-	runAgent(t, dir)
-	if trace := read(t, filepath.Join(dir, "runs", "trace.jsonl")); !strings.Contains(trace, `"reflex":"off: go"`) {
-		t.Fatalf("trace while off: %s", trace)
+}
+
+func TestALimitEmbodyDoesNotKnowIsRefused(t *testing.T) {
+	if _, err := open(folder(t, map[string]string{"limits.json": `{"per_days":2}`})); err == nil {
+		t.Fatal("a misspelt limit was accepted")
 	}
 }

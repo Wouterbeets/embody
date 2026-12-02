@@ -14,10 +14,10 @@ import (
 	"unicode/utf8"
 )
 
-//go:embed saa_resident.h
+//go:embed embody_resident.h
 var Header string
 
-const HeaderName = "saa_resident.h"
+const HeaderName = "embody_resident.h"
 
 func WriteHeader(dir string) error {
 	path := filepath.Join(dir, HeaderName)
@@ -112,7 +112,7 @@ func SourceScript(name string, files []File, build string) (string, error) {
 		fmt.Fprintf(h, "%s\x00%d\x00%s", f.Rel, len(f.Text), f.Text)
 	}
 	sum := hex.EncodeToString(h.Sum(nil))
-	end, mark := "__SAA_SOURCES_"+sum[:12]+"__", "__SAA_FILE_"+sum[:12]+"__"
+	end, mark := "__EMBODY_SOURCES_"+sum[:12]+"__", "__EMBODY_FILE_"+sum[:12]+"__"
 	var b strings.Builder
 	fmt.Fprintf(&b, `#!/bin/sh
 set -e
@@ -131,7 +131,7 @@ if [ ! -x "$bin" ]; then
 	rm -rf "$tmp"
 	trap - EXIT
 fi
-[ -z "$SAA_BUILD_ONLY" ] || exit 0
+[ -z "$EMBODY_BUILD_ONLY" ] || exit 0
 exec "$bin" "$@"
 %s
 `, shq(build), shq(sum), cacheName(name), shq(mark), end, shq(files[0].Rel), end)
@@ -141,7 +141,7 @@ exec "$bin" "$@"
 		}
 		lines := strings.Split(strings.TrimSuffix(f.Text, "\n"), "\n")
 		if slices.ContainsFunc(lines, func(l string) bool { return l == end || strings.HasPrefix(l, mark) }) {
-			return "", fmt.Errorf("source %s contains saa's own marker line", f.Rel)
+			return "", fmt.Errorf("source %s contains embody's own marker line", f.Rel)
 		}
 		fmt.Fprintf(&b, "%s %s\n%s\n", mark, f.Rel, strings.TrimSuffix(f.Text, "\n"))
 	}

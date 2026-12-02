@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Closed-loop regression & guard-calibration gate for Cart Multi-Link Inverted Pendulum (`saa.myelinate`).
+"""Closed-loop regression & guard-calibration gate for Cart Multi-Link Inverted Pendulum.
 
 Checks:
   1. Closed-loop swing-up & balance solve count across training seeds 1..6 (no regression vs prev).
@@ -116,10 +116,10 @@ def main() -> int:
     p.add_argument("--check-guard", action="store_true", help="Require 0 nominal false alarms AND >=1 fault detection on injected polarity flip")
     a = p.parse_args()
 
-    cand = os.environ.get("SAA_CANDIDATE", "").strip()
-    prev = os.environ.get("SAA_PREV", "").strip()
+    cand = os.environ.get("EMBODY_CANDIDATE", "").strip()
+    prev = os.environ.get("EMBODY_PREV", "").strip()
     if not cand:
-        sys.stderr.write("gate: SAA_CANDIDATE not set\n")
+        sys.stderr.write("gate: EMBODY_CANDIDATE not set\n")
         return 2
 
     c = eval_cmd(cand, a.links, a.regime, a.steps, hard_margin=a.hard_margin, plant=a.plant)

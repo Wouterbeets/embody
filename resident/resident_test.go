@@ -12,17 +12,17 @@ import (
 
 const ctrlSource = `#include "gains.h"
 
-static const char *const saa_in[] = {"x", "q.1", "fallen"};
-static const char *const saa_out[] = {"u", "predict.expect.x", "predict.tol.x", "predict.horizon"};
+static const char *const embody_in[] = {"x", "q.1", "fallen"};
+static const char *const embody_out[] = {"u", "predict.expect.x", "predict.tol.x", "predict.horizon"};
 
-static void saa_step(const double *in, double *out) {
+static void embody_step(const double *in, double *out) {
 	out[0] = GAIN * in[0] + in[1] + (in[2] > 0.5 ? 100 : 0);
 	out[1] = in[0] + 1;
 	out[2] = 0.5;
 	out[3] = 4;
 }
 
-#include "saa_resident.h"
+#include "embody_resident.h"
 `
 
 func needCC(t *testing.T) {
@@ -59,7 +59,7 @@ func sourceCommand(t *testing.T) (home, path string) {
 	for _, f := range files {
 		rels = append(rels, f.Rel)
 	}
-	if strings.Join(rels, ",") != "ctrl.c,gains.h,saa_resident.h" {
+	if strings.Join(rels, ",") != "ctrl.c,gains.h,embody_resident.h" {
 		t.Fatalf("gathered %v, want the main source and its two local headers", rels)
 	}
 	script, err := SourceScript("pend/ctrl", files, DefaultBuild(main))
@@ -128,10 +128,10 @@ func TestShmSensorMergesFlatFields(t *testing.T) {
 	try := t.TempDir()
 	WriteHeader(try)
 	main := filepath.Join(try, "sense.c")
-	os.WriteFile(main, []byte(`static const char *const saa_in[] = {"a.b"};
-static const char *const saa_out[] = {"twice", "missing"};
-static void saa_step(const double *in, double *out) { out[0] = 2 * in[0]; }
-#include "saa_resident.h"
+	os.WriteFile(main, []byte(`static const char *const embody_in[] = {"a.b"};
+static const char *const embody_out[] = {"twice", "missing"};
+static void embody_step(const double *in, double *out) { out[0] = 2 * in[0]; }
+#include "embody_resident.h"
 `), 0o644)
 	files, err := Gather(main)
 	if err != nil {
@@ -175,11 +175,15 @@ for line in sys.stdin:
 	if field, _, _, _, _, ok := pred.Check(map[string]any{"dx": 1.6}); ok || field != "dx" {
 		t.Fatal("dx=1.6 should surprise")
 	}
+	nested := &Predict{Expect: map[string]float64{"pole.dx": 1}, Tol: map[string]float64{"pole.dx": 0.2}}
+	if _, _, _, _, _, ok := nested.Check(map[string]any{"pole": map[string]any{"dx": 1.6}}); ok {
+		t.Fatal("a prediction about a nested field should be checked")
+	}
 	pool.Timeout = 200 * time.Millisecond
 	if _, _, _, err := pool.Act("slow", Target{Cmd: "sleep 5"}, nil, []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "timeout") {
 		t.Fatalf("a silent reflex should time out: %v", err)
 	}
-	if _, _, _, err := pool.Act("crash", Target{Cmd: "exit 3", Protocol: "shm"}, nil, nil); err == nil || !strings.Contains(err.Error(), "SAA_SHM") {
+	if _, _, _, err := pool.Act("crash", Target{Cmd: "exit 3", Protocol: "shm"}, nil, nil); err == nil || !strings.Contains(err.Error(), "EMBODY_SHM") {
 		t.Fatalf("a reflex that never maps shared memory should fail clearly: %v", err)
 	}
 }
@@ -189,9 +193,9 @@ func TestTicksWithoutAPredictionCarryNone(t *testing.T) {
 	try := t.TempDir()
 	WriteHeader(try)
 	main := filepath.Join(try, "every5.c")
-	os.WriteFile(main, []byte(`static const char *const saa_in[] = {"t"};
-static const char *const saa_out[] = {"u", "aux", "predict.expect.vx", "predict.tol.vx", "predict.horizon"};
-static void saa_step(const double *in, double *out) {
+	os.WriteFile(main, []byte(`static const char *const embody_in[] = {"t"};
+static const char *const embody_out[] = {"u", "aux", "predict.expect.vx", "predict.tol.vx", "predict.horizon"};
+static void embody_step(const double *in, double *out) {
 	out[0] = 0.5;
 	if ((int)in[0] % 5)
 		return;
@@ -199,7 +203,7 @@ static void saa_step(const double *in, double *out) {
 	out[3] = 0.1;
 	out[4] = 10;
 }
-#include "saa_resident.h"
+#include "embody_resident.h"
 `), 0o644)
 	files, _ := Gather(main)
 	script, err := SourceScript("every5", files, DefaultBuild(main))

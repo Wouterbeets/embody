@@ -1,9 +1,9 @@
-# saa
+# embody
 
 A loop that drives a [self](https://github.com/wouterbeets/self) instance.
 
 ```sh
-go build -o saa .    # needs jq, and a self built from its main branch, on PATH
+go build -o embody . # needs jq, and a self built from its main branch, on PATH
 go test ./...        # runs real agents; also needs python3
 ```
 
@@ -38,12 +38,14 @@ agent/
 `world`, `mind`, `gate/` and `limits.json` are the operator's. Nothing in them is part of the body, so nothing the mind installs can change them.
 
 ```sh
-saa run agent/               # start the world and loop
-saa mind agent/ [why…]       # wake the mind now
-saa revert agent/ <name>     # reinstall the previous script of a command
-saa pack <name> <main.c> …   # print a script that carries C source and builds it before it first runs
-saa header                   # print saa_resident.h
+embody run agent/               # start the world and loop
+embody mind agent/ [why…]       # wake the mind now
+embody revert agent/ <name>     # reinstall the previous script of a command
+embody pack <name> <main.c> …   # print a script that carries C source and builds it before it first runs
+embody header                   # print embody_resident.h
 ```
+
+A running loop reads the body when it starts and after its own installs. Stop it before `embody mind` or `embody revert`.
 
 ## A reflex
 
@@ -55,14 +57,14 @@ A reflex is a self command whose script says, at its top, when it applies:
 # expect: status=away
 # within: 2
 cat >/dev/null
-echo '{"name":"saa.act","payload":{"a":"status","to":"away"}}'
+echo '{"name":"embody.act","payload":{"a":"status","to":"away"}}'
 ```
 
-It reads the state on stdin and prints `saa.act` events; each payload goes to the world. Make one with `self make command <name> <summary> < script`. `self view graph` lists every reflex and its header.
+It reads the state on stdin and prints `embody.act` events; each payload goes to the world. Make one with `self make command <name> <summary> < script`. `self view graph` lists every reflex and its header.
 
 | line | meaning |
 |---|---|
-| `# when:` | guards that must all hold: `key` (present and truthy), `!key` (present and falsy), `key=value` (or `key=a|b` for either), `key<n`, `key<=n`, `key>n`, `key>=n`, `always`. Nested fields `a.b`, list items `q.3`. A key the state lacks matches nothing |
+| `# when:` | guards that must all hold: `key` (present and truthy), `!key` (present and falsy), `key=value` (or `key=a|b` for either), `key!=value`, `key<n`, `key<=n`, `key>n`, `key>=n`, `always`. Nested fields `a.b`, list items `q.3`. A key the state lacks matches nothing |
 | `# expect:` | guards that must hold on a later state |
 | `# within:` | how many states later at most (default 1), or a time such as `2m` |
 | `# sense:` | not a reflex but a sense: it prints one JSON object, merged into the state before guards and reflexes see it |
@@ -70,30 +72,30 @@ It reads the state on stdin and prints `saa.act` events; each payload goes to th
 | `# fallback:` | the reflex that stands in when this one is taken off the menu. It is a reflex like any other; give it `# when: never` to keep it off the menu until then |
 | `# deopt:` | how many missed predictions in a row take it off the menu (default 3) |
 
-A command with none of `# when:`, `# sense:` or `# on:` is an ordinary command and `saa` leaves it alone. A header line that cannot be read refuses the change that carries it.
+A command with none of `# when:`, `# sense:` or `# on:` is an ordinary command and `embody` leaves it alone. Header lines are read up to the first line that is not a comment. One that cannot be read refuses the change that carries it.
 
-A command declared `--resident jsonl` or `--resident shm` is kept running: one state line in, one action line out, about 15 µs a step, or about 2 µs over shared memory with `saa_resident.h`. Its reply may carry `"predict": {"expect": {field: value}, "tol": {field: tolerance}, "horizon": n}`, checked n states later.
+A command declared `--resident jsonl` or `--resident shm` is kept running: one state line in, one action line out, about 15 µs a step, or about 2 µs over shared memory with `embody_resident.h`. Its reply may carry `"predict": {"expect": {field: value}, "tol": {field: tolerance}, "horizon": n}`, checked n states later.
 
 ## The loop
 
 A state may carry what the world observed: `{"t": 4, "events": [{"name": "error", "payload": {...}}]}` appends `world.error` to the body and runs the reflexes that are `# on: world.error`.
 
-For each state: check what earlier reflexes predicted, take in the world's events, run the senses, then take the menu, every reflex whose guards hold.
+For each state: take in the world's events, run the senses in name order, check what earlier reflexes predicted, then take the menu, every reflex whose guards hold.
 
 - One reflex on the menu runs. Several are a choice for `decide`, or the first by name.
 - None, for `stall` states in a row (default 3), wakes the mind, then after twice as many each time.
-- A reflex that fails, or misses its predictions `deopt` times in a row, is taken off the menu; its fallback stands in and the mind is woken.
-- An `expect` that does not come true wakes the mind once, and again only after it has held and failed anew.
-- The body can ask for the mind: a sense, or the world, puts `"wake_mind": "<why>"` in the state, or a reflex prints `{"name":"saa.wake","payload":{"why":"…"}}`. It wakes the mind once when it starts, not on every state.
+- A reflex that fails, takes longer than a minute, or misses its predictions `deopt` times in a row, is taken off the menu until it is installed again; its fallback stands in and the mind is woken.
+- An `expect` that does not come true wakes the mind once, and again only after it has held and failed anew, or the reflex has been installed again.
+- The body can ask for the mind: a sense, or the world, puts `"wake_mind": "<why>"` in the state, or a reflex prints `{"name":"embody.wake","payload":{"why":"…"}}`. It wakes the mind once when it starts, not on every state.
 - `wake_every` wakes the mind every that many states, `wake_daily` once a day at that local time.
-- Only an empty menu makes the loop wait for the mind. For every other wake the world keeps running on the body as it is, unless `patient` is set.
-- Every action is counted against `per_step` and `per_day` unless a `free` guard matches it. What is refused is recorded as `saa.limited`.
+- Only an empty menu makes the loop wait for the mind. For every other wake the world keeps running on the body as it is, unless `patient` is set. A wake that comes while the mind is at work waits, and goes to the next mind.
+- Every action is counted against `per_step` and `per_day` unless a `free` guard matches it. What is refused is recorded as `embody.limited`.
 
-Before it runs a reflex, `saa` checks that the installed file is the script the log installed. One that differs is not run, and is recorded as `saa.tampered`.
+When it reads the body, at start and after each install, `embody` checks that every installed file is the script the log installed. One that differs is not run, and is recorded as `embody.tampered`.
 
-The daily count is taken from the `saa.sent` events of the last 24 hours, so a restart does not reset it. While `off` is present the trace still records, as `off: <names>`, what the menu held.
+The daily count is taken from the counted `embody.sent` events of the last 24 hours, so a restart does not reset it. While `off` is present nothing acts and the mind is not woken; the trace still records, as `off: <names>`, what the menu held.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wait_on_empty": true, "wake_every": 400, "wake_daily": "18:00", "try_skip": ["worktrees"]}`. `try_skip` names what in the body's folder is not copied into try.
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wait_on_empty": true, "wake_every": 400, "wake_daily": "18:00", "try_skip": ["worktrees"]}`. `try_skip` names what in the body's folder is not copied into try. A key `embody` does not know is refused.
 
 ## Many subjects
 
@@ -109,23 +111,31 @@ Give every state a reflex, even if it does nothing, or the mind is woken for a s
 
 ## The mind
 
-Waking the mind runs `./mind` in `work/` with a prompt on stdin: how the body works, `goal.md`, why it was woken, the state, and why its last change was refused if it was. `SELF_HOME` points at **try**, a copy of the body. The mind changes try with ordinary `self make` and `self hear`. `SAA_LIVE` is the real body, to read.
+Waking the mind runs `./mind` in `work/` with a prompt on stdin: how the body works, `goal.md`, why it was woken, the state, and why its last change was refused if it was. `SELF_HOME` points at **try**, a copy of the body. The mind changes try with ordinary `self make` and `self hear`. `EMBODY_LIVE` is the real body, to read.
 
-When the mind exits, what it added to try is the **candidate**. `saa` then:
+When the mind exits, what it added to try is the **candidate**. `embody` then:
 
 1. reads the headers of every script in it,
-2. runs any `saa.experiment {name, cmd, expect, timeout, why}` the mind left, with no mind attached, and checks `expect` against the last JSON object it prints,
+2. runs any `embody.experiment {name, cmd, expect, timeout, why}` the mind left, with no mind attached, and checks `expect` against the last JSON object it prints,
 3. builds every reflex that carries source, so one that does not compile is refused here,
-4. runs every `gate/*` with `SELF_HOME` set to try, once per changed command, with `SAA_REFLEX`, `SAA_CANDIDATE` and `SAA_PREV` naming it and its installed predecessor.
+4. runs every `gate/*` with `SELF_HOME` set to try, once per changed command, with `EMBODY_REFLEX`, `EMBODY_CANDIDATE` and `EMBODY_PREV` naming it and its installed predecessor.
 
-If all of that passes and the body's graph has not changed meanwhile, the candidate is **installed** into the body, whole, and recorded as `saa.installed`. Otherwise all of it is dropped, recorded as `saa.refused`, and the mind is woken again with the reason, `retries` times.
+If all of that passes and the body's graph has not changed meanwhile, the candidate is **installed** into the body, whole, and recorded as `embody.installed`. Otherwise all of it is dropped, recorded as `embody.refused`, and the mind is woken again with the reason, `retries` times.
 
 A gate that runs a candidate against a model the mind built can only find where the body disagrees with what the mind believes. It cannot find where the model is wrong. That is what `expect` is for: world disagrees with model, surprise, the mind corrects the model, gates a new body against it, installs.
 
 ## What is recorded
 
-In the body's log: `saa.woke`, `saa.installed`, `saa.refused`, `saa.experimented`, `saa.surprised`, `saa.deopt`, `saa.limited`, `saa.tampered`, `saa.failed`, `saa.reverted`, and `saa.sent` for each action of a reflex that is not resident. Every decision, with its latency, goes to `runs/trace.jsonl`, so a reflex answering 500 times a second does not flood the log.
+In the body's log: `embody.woke`, `embody.installed`, `embody.refused`, `embody.experimented`, `embody.surprised`, `embody.deopt`, `embody.limited`, `embody.tampered`, `embody.failed`, `embody.reverted`, and `embody.sent` for each action of a reflex that is not resident, and for each resident action counted against `per_day`. Every decision, with its latency, goes to `runs/trace.jsonl`, so a reflex answering 500 times a second does not flood the log.
 
 ## Bench
 
 `bench/pendulum/run.py frozen` installs a known controller through pack, gate and install and runs it on unseen seeds. `run.py live` starts from an empty body and a real mind.
+
+## About
+
+I've always admired the Unix guys. They nailed the primitives so deeply. The pipe is the real enabler of this AI revolution in some strange way. When we gave LLMs Unix tool calls they suddenly became competent by composition. I've tried to reflect that as a cognitive substrate for AI, basically out of frustration with vendor lock. Instead of parking the value at Anthropic, just call `self`. Then context bloat. 1k events injected each session sucks. So views. Then why not event sourcing. Then why not capabilities inside the CLI as tool calls. Then why not the caps in the event store too.
+
+Oh, people share Claude skills, how do I trust them. I can't run prompt injections willy-nilly. Why not `give` and `learn` primitives. Save the intent and shape with an example, and install it with your agent into `self`. Cool. But now I have a capability that generates 1k events per day, cause it's so good, monitoring my prod DB queries. I want that, but it's slowing down my whole system. Hey, subsystems. `self` calls an expert `self` subsystem that tracks DB calls. Nice and tidy, still inspectable. Hey, now my main log is pretty big. Wow, the subsystem can replace me too. Amazing, we can give it to a son, evo dynamics. Keep current state. Call grandpa if you need to dig. Nice and snappy.
+
+Cool. Now this thing is extremely capable, and gets more capable the longer it runs without all the bloat and domain rules baked in. Better models mean more and more value falls out of the system. Metis accumulates. That means it could build an identity that outlives a session. Let's wire it into a zombie survival game. Hey, we need a graph of possible actions, wake only on uncertainty and stay lean for most things. Just organise scripts like video games do. But we're still running Python and pay a subprocess for each call. Unix is cool, but slow in that sense. Okay. Wow, AI can write L1 cache optimisations real well now. When a script earns its keep, compile it down. Wow, we can do robotics now. Wow, we're doing it really well. Where is the ceiling exactly? Okay, 10 pendulums is in reach. Where the hell am I.

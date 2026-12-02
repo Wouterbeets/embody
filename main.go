@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"saa/resident"
+	"embody/resident"
 )
 
 //go:embed README.md
@@ -53,6 +53,8 @@ type agent struct {
 	pending               []byte
 	reflexUs              float64
 	thinking              chan *thought
+	later                 string
+	laterState            []byte
 	lastWake              int
 	asked                 map[string]bool
 }
@@ -69,7 +71,9 @@ func open(dir string) (*agent, error) {
 	}
 	a.limits = limits{Stall: 3, Deopt: 3}
 	if raw, err := os.ReadFile(filepath.Join(dir, "limits.json")); err == nil {
-		if err := json.Unmarshal(raw, &a.limits); err != nil {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&a.limits); err != nil {
 			return nil, fmt.Errorf("limits.json: %w", err)
 		}
 	}
@@ -110,7 +114,7 @@ func main() {
 				why = "you were asked to look at this agent"
 			}
 			if !a.wake(why, []byte("{}")) {
-				err = fmt.Errorf("nothing was installed; see saa.refused in the log and runs/")
+				err = fmt.Errorf("nothing was installed; see embody.refused in the log and runs/")
 			}
 		}
 	case len(args) == 3 && args[0] == "revert":
@@ -120,7 +124,7 @@ func main() {
 		}
 	case len(args) >= 1 && args[0] == "pack":
 		if len(args) < 3 || strings.HasPrefix(args[1], "-") {
-			err = fmt.Errorf("usage: saa pack <name> <main source> [--build LINE] [--file HEADER]… [--when GUARDS] [--expect GUARDS] [--within N] [--fallback NAME] [--deopt N] [--sense GUARDS]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm")
+			err = fmt.Errorf("usage: embody pack <name> <main source> [--build LINE] [--file HEADER]… [--when GUARDS] [--expect GUARDS] [--within N] [--fallback NAME] [--deopt N] [--sense GUARDS]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm")
 		} else {
 			err = pack(args[1:])
 		}
@@ -130,7 +134,7 @@ func main() {
 		fmt.Print(contract)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "saa:", err)
+		fmt.Fprintln(os.Stderr, "embody:", err)
 		os.Exit(1)
 	}
 }
@@ -162,7 +166,7 @@ func (a *agent) flush() {
 		return
 	}
 	if _, err := self(a.home, a.pending, "hear"); err != nil {
-		fmt.Fprintln(os.Stderr, "saa:", err)
+		fmt.Fprintln(os.Stderr, "embody:", err)
 	}
 	a.pending = nil
 }

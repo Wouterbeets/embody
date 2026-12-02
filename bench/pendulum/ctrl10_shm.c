@@ -43,16 +43,16 @@ static double tipz(const double *s) {
 
 static double places(double v, double scale) { return round(v * scale) / scale; }
 
-static const char *const saa_in[] = {
+static const char *const embody_in[] = {
 	"t", "x", "vx",
 	"q.0", "q.1", "q.2", "q.3", "q.4", "q.5", "q.6", "q.7", "q.8", "q.9",
 	"dq.0", "dq.1", "dq.2", "dq.3", "dq.4", "dq.5", "dq.6", "dq.7", "dq.8", "dq.9",
 };
-static const char *const saa_out[] = {
+static const char *const embody_out[] = {
 	"u", "predict.expect.vx", "predict.expect.tip_z", "predict.tol.vx", "predict.tol.tip_z", "predict.horizon",
 };
 
-static void saa_step(const double *in, double *out) {
+static void embody_step(const double *in, double *out) {
 	double s[NX];
 	int tk = (int)in[0];
 	s[0] = in[1];
@@ -81,4 +81,4 @@ static void saa_step(const double *in, double *out) {
 	out[5] = 10;
 }
 
-#include "saa_resident.h"
+#include "embody_resident.h"

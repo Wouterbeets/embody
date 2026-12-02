@@ -10,7 +10,7 @@ Supports:
   - `--links 3` (Cart-Triple-Pendulum, 65 N max cart force)
   - `--regime nominal` (pure swing-up + hold, varied initial perturbations across seeds)
   - `--regime shove` (swing-up + mid-balance horizontal impulse shove once upright)
-  - Direct eval (`--cmd`), real `saa run` stdio mode (no `--cmd`), and studio GIF rendering (`--gif`).
+  - Direct eval (`--cmd`), real `embody run` stdio mode (no `--cmd`), and studio GIF rendering (`--gif`).
 """
 from __future__ import annotations
 
@@ -493,9 +493,9 @@ def annotate_frame(rgb: np.ndarray, trail_px: list[tuple[int, int]], obs: dict, 
     d.rectangle([12, 10, W - 12, 54], outline=(48, 62, 88), width=1)
     hz = int(round(1.0 / w_obj.dt_ctrl))
     if w_obj.plant == "uniform":
-        title = f"saa Tier-4 C  |  {w_obj.links}-Link Uniform 3 m Chain, ±80 N ({hz} Hz MuJoCo)"
+        title = f"embody Tier-4 C  |  {w_obj.links}-Link Uniform 3 m Chain, ±80 N ({hz} Hz MuJoCo)"
     else:
-        title = f"saa Tier-4 C  |  {w_obj.links}-Link Inverted Pendulum Swing-Up ({hz} Hz MuJoCo)"
+        title = f"embody Tier-4 C  |  {w_obj.links}-Link Inverted Pendulum Swing-Up ({hz} Hz MuJoCo)"
     t_s = obs["t"] * w_obj.dt_ctrl
     status = "BALANCED" if obs["upright"] else "SWINGING UP"
     st_col = (74, 232, 154) if obs["upright"] else (248, 184, 72)

@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	shmMagic   = 0x31414153
+	shmMagic   = 0x31424D45
 	shmVersion = 1
 	offReady   = 8
 	offReq     = 16
@@ -58,7 +58,7 @@ func shmDir() string {
 }
 
 func startShm(c *exec.Cmd, name string, timeout time.Duration) (*shmConn, error) {
-	f, err := os.CreateTemp(shmDir(), "saa-"+strings.ReplaceAll(name, "/", "_")+"-*")
+	f, err := os.CreateTemp(shmDir(), "embody-"+strings.ReplaceAll(name, "/", "_")+"-*")
 	if err != nil {
 		return nil, fmt.Errorf("create shared memory: %w", err)
 	}
@@ -86,7 +86,7 @@ func startShm(c *exec.Cmd, name string, timeout time.Duration) (*shmConn, error)
 		in:     unsafe.Slice((*float64)(unsafe.Pointer(&mem[offIn])), maxVals),
 		out:    unsafe.Slice((*float64)(unsafe.Pointer(&mem[offOut])), maxVals),
 	}
-	c.Env = append(c.Env, "SAA_SHM="+path)
+	c.Env = append(c.Env, "EMBODY_SHM="+path)
 	if err := c.Start(); err != nil {
 		s.release()
 		return nil, fmt.Errorf("start process: %w", err)
@@ -101,12 +101,12 @@ func startShm(c *exec.Cmd, name string, timeout time.Duration) (*shmConn, error)
 		select {
 		case <-s.exited:
 			s.close()
-			return nil, fmt.Errorf("exited before it mapped %s: does it serve SAA_SHM?", path)
+			return nil, fmt.Errorf("exited before it mapped %s: does it serve EMBODY_SHM?", path)
 		default:
 		}
 		if time.Now().After(deadline) {
 			s.close()
-			return nil, fmt.Errorf("did not map %s within %v: does it serve SAA_SHM?", path, timeout)
+			return nil, fmt.Errorf("did not map %s within %v: does it serve EMBODY_SHM?", path, timeout)
 		}
 		time.Sleep(50 * time.Microsecond)
 	}

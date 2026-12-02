@@ -11,8 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 BENCH = Path(__file__).resolve().parent
-SAA = BENCH.parent.parent / "saa"
-PY = os.environ.get("SAA_BENCH_PY", "/home/wouter/self-autonomous-agent/examples/mujoco-bench/.venv/bin/python")
+EMBODY = BENCH.parent.parent / "embody"
+PY = os.environ.get("EMBODY_BENCH_PY", "/home/wouter/self-autonomous-agent/examples/mujoco-bench/.venv/bin/python")
 UNSEEN = [101, 102, 103, 104, 105]
 
 MAX_F = {2: 45.0, 3: 65.0, 4: 85.0, 5: 110.0, 6: 135.0, 7: 160.0, 8: 185.0, 9: 210.0, 10: 235.0}
@@ -71,7 +71,7 @@ def make_agent(a, out: Path, mind: str) -> Path:
         gate += " --hard-margin"
     if a.check_guard:
         gate += " --check-guard"
-    script(agent / "gate" / "regress", f"#!/bin/sh\n[ \"$SAA_REFLEX\" = ctrl ] || exit 0\nexec {gate}\n")
+    script(agent / "gate" / "regress", f"#!/bin/sh\n[ \"$EMBODY_REFLEX\" = ctrl ] || exit 0\nexec {gate}\n")
     (agent / "limits.json").write_text(json.dumps({"mind_timeout": f"{a.timeout}s", "gate_timeout": "20m", "retries": a.retries}))
     return agent
 
@@ -95,7 +95,7 @@ def episode(a, out: Path, home: Path, seed: int) -> dict:
     shutil.copytree(home, ep / "home")
     script(ep / "world", world_script(a, seed))
     t0 = time.perf_counter()
-    cp = subprocess.run([str(SAA), "run", str(ep)], capture_output=True, text=True, timeout=600)
+    cp = subprocess.run([str(EMBODY), "run", str(ep)], capture_output=True, text=True, timeout=600)
     wall = time.perf_counter() - t0
     summary = None
     for line in reversed(cp.stderr.strip().splitlines()):
@@ -103,7 +103,7 @@ def episode(a, out: Path, home: Path, seed: int) -> dict:
             summary = json.loads(line)
             break
     if summary is None:
-        raise RuntimeError(f"saa run seed {seed} failed (rc={cp.returncode}): {cp.stderr[-600:]}")
+        raise RuntimeError(f"embody run seed {seed} failed (rc={cp.returncode}): {cp.stderr[-600:]}")
     reflex_us, step_us = [], []
     for line in (ep / "runs" / "trace.jsonl").read_text().splitlines():
         r = json.loads(line)
@@ -113,17 +113,17 @@ def episode(a, out: Path, home: Path, seed: int) -> dict:
     summary["decisions"] = len(reflex_us)
     summary["reflex_p50_us"] = round(statistics.median(reflex_us), 2) if reflex_us else 0.0
     summary["step_p50_us"] = round(statistics.median(step_us), 2) if step_us else 0.0
-    summary["deopts"] = len(log_events(ep / "home", "saa.deopt"))
+    summary["deopts"] = len(log_events(ep / "home", "embody.deopt"))
     summary["wall_s"] = round(wall, 2)
     return summary
 
 
 def evaluate(a, out: Path, agent: Path, report: dict) -> int:
-    installed = log_events(agent / "home", "saa.installed")
-    refused = log_events(agent / "home", "saa.refused")
+    installed = log_events(agent / "home", "embody.installed")
+    refused = log_events(agent / "home", "embody.refused")
     report["installs"] = len(installed)
     report["refusals"] = [e["payload"].get("why", "")[:300] for e in refused]
-    report["wakes"] = len(log_events(agent / "home", "saa.woke"))
+    report["wakes"] = len(log_events(agent / "home", "embody.woke"))
     if not (agent / "home" / "cap" / "command" / "ctrl" / "run").exists():
         report["verdict"] = "no ctrl reflex was installed"
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -189,12 +189,12 @@ def main() -> int:
         old_try = Path(a.old) / "agent" / "work" / "try"
         for f in list(old_try.glob("*.h")) + [old_try / "ctrl.c"] + ([Path(a.main)] if a.main else []):
             shutil.copy(f, src / f.name)
-        (src / "saa_resident.h").write_text(subprocess.run([str(SAA), "header"], capture_output=True, text=True, check=True).stdout)
+        (src / "embody_resident.h").write_text(subprocess.run([str(EMBODY), "header"], capture_output=True, text=True, check=True).stdout)
         main_src = src / (Path(a.main).name if a.main else "ctrl.c")
         files = " ".join(f"--file {src / f}" for f in a.file)
         mind = (
             "#!/bin/sh\ncat >/dev/null\n"
-            f"saa pack ctrl {main_src} --build '{a.build}' {files} --when '!done' --deopt 3 \\\n"
+            f"embody pack ctrl {main_src} --build '{a.build}' {files} --when '!done' --deopt 3 \\\n"
             f"  | self make command ctrl 'frozen {a.links}-link controller from the old run' --resident {a.resident}\n"
         )
         why = "install the frozen controller"
@@ -226,10 +226,10 @@ def main() -> int:
         ))
     print(f"[bench] {a.mode} {a.links}-link in {out}", flush=True)
     t0 = time.perf_counter()
-    cp = subprocess.run([str(SAA), "mind", str(agent), why], capture_output=True, text=True, timeout=(a.timeout + 1500) * (a.retries + 1))
+    cp = subprocess.run([str(EMBODY), "mind", str(agent), why], capture_output=True, text=True, timeout=(a.timeout + 1500) * (a.retries + 1))
     report["mind_wall_s"] = round(time.perf_counter() - t0, 1)
     (out / "mind.stderr").write_text(cp.stderr)
-    print(f"[bench] saa mind finished in {report['mind_wall_s']}s (rc={cp.returncode}) {cp.stderr.strip()[-300:]}", flush=True)
+    print(f"[bench] embody mind finished in {report['mind_wall_s']}s (rc={cp.returncode}) {cp.stderr.strip()[-300:]}", flush=True)
     return evaluate(a, out, agent, report)
 
 
