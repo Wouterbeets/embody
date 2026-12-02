@@ -1,6 +1,10 @@
 # saa
 
-A loop that drives a [self](https://github.com/wouterbeets/self) instance. `saa` needs a recent `self` on `PATH`.
+A loop that drives a [self](https://github.com/wouterbeets/self) instance.
+
+```sh
+go build -o saa .    # needs self and jq on PATH
+```
 
 ## Three words
 
@@ -36,7 +40,7 @@ agent/
 saa run agent/               # start the world and loop
 saa mind agent/ [why…]       # wake the mind now
 saa revert agent/ <name>     # reinstall the previous script of a command
-saa pack <name> <main.c> …   # print a script that carries C source and builds it on first start
+saa pack <name> <main.c> …   # print a script that carries C source and builds it before it first runs
 saa header                   # print saa_resident.h
 ```
 
@@ -62,10 +66,10 @@ It reads the state on stdin and prints `saa.act` events; each payload goes to th
 | `# within:` | how many states later at most (default 1), or a time such as `2m` |
 | `# sense:` | not a reflex but a sense: it prints one JSON object, merged into the state before guards and reflexes see it |
 | `# on:` | not on the menu: it runs when the world reports that event, such as `world.error`, with the event on stdin; `# when:` then guards the event's payload |
-| `# fallback:` | the reflex that stands in when this one is taken off the menu |
+| `# fallback:` | the reflex that stands in when this one is taken off the menu. It is a reflex like any other; give it `# when: never` to keep it off the menu until then |
 | `# deopt:` | how many missed predictions in a row take it off the menu (default 3) |
 
-A command with neither `# when:` nor `# sense:` is an ordinary command and `saa` leaves it alone. A header line that cannot be read refuses the change that carries it.
+A command with none of `# when:`, `# sense:` or `# on:` is an ordinary command and `saa` leaves it alone. A header line that cannot be read refuses the change that carries it.
 
 A command declared `--resident jsonl` or `--resident shm` is kept running: one state line in, one action line out, about 15 µs a step, or about 2 µs over shared memory with `saa_resident.h`. Its reply may carry `"predict": {"expect": {field: value}, "tol": {field: tolerance}, "horizon": n}`, checked n states later.
 
@@ -96,7 +100,7 @@ When the mind exits, what it added to try is the **candidate**. `saa` then:
 
 1. reads the headers of every script in it,
 2. runs any `saa.experiment {name, cmd, expect, timeout, why}` the mind left, with no mind attached, and checks `expect` against the last JSON object it prints,
-3. builds every reflex that carries source,
+3. builds every reflex that carries source, so one that does not compile is refused here,
 4. runs every `gate/*` with `SELF_HOME` set to try, once per changed command, with `SAA_REFLEX`, `SAA_CANDIDATE` and `SAA_PREV` naming it and its installed predecessor.
 
 If all of that passes and the body's graph has not changed meanwhile, the candidate is **installed** into the body, whole, and recorded as `saa.installed`. Otherwise all of it is dropped, recorded as `saa.refused`, and the mind is woken again with the reason, `retries` times.
