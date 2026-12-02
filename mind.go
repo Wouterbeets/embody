@@ -134,7 +134,8 @@ func (a *agent) settle(wait bool) {
 func (a *agent) prepare(why string, state []byte, refused string, attempt int) *thought {
 	t := &thought{why: why, state: state, refused: refused, attempt: attempt, try: filepath.Join(a.dir, "try")}
 	os.RemoveAll(t.try)
-	if out, err := exec.Command("cp", "-a", a.home, t.try).CombinedOutput(); err != nil {
+	os.MkdirAll(t.try, 0o755)
+	if out, err := exec.Command("cp", "-a", a.home+"/.", t.try).CombinedOutput(); err != nil {
 		t.notes = event("saa.refused", map[string]any{"why": "could not copy the body: " + tail(out, 300)})
 		return t
 	}
