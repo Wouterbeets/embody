@@ -54,6 +54,14 @@ All `embody` v2 runs use one domain-free binary: goals live in `self` as `intent
 | **`seed=2` `naked` Opus** | **`$6.50`** | **`+1,221.19 m` / `272`** | **`78.1%`** / **`40`** | `0` / `99.8%` | Direct live gait iteration |
 | **`seed=2` v2 `craft=sim`** | `$12.41` | `+66.29 m` / `14` | `74.4%` / `46` | **`0` / `100.0%`** | Honest loss: dogmatic `craft=sim` spent 40m on 12-DOF C sim; agent then quantified the mismatch, repurposed the sim into an offline fault-injection CI harness (`-flip_at`), rewrote its own `view/craft` to overturn the seed, and Wake 2 jumped 50× (`0.4 cm/s → 0.24 m/s`) |
 
+#### 2-Hour Frontier Opus 5.5 Showdown (`seed=3`, 120m, fw v2.0 @ min `83.2` & fw v3.1 @ min `106.9`)
+
+| Run | Cost *(vs `naked`)* | Progress / WP | Uptime / Falls | WD / Fresh | Wakes / Sleeps / `craft` | Final 5 min *(post-fw v3.1)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`seed=3` `naked` Opus** | `$32.39` | `+457.56 m` / `105` | `45.21%` / `198` | `3` / `99.99%` | `3` calls (`5,227 s`) | **Failed on fw v3.1**: `-0.4 m`, `15` falls (`3`/min) |
+| **`seed=3` v2 `craft=lean`** | **`$14.91`** *(**2.2× cheaper**)* | **`+1,366.08 m` / `331`** *(**3.0×!**)* | `67.50%` / `117` | `7` / `99.99%` | `10` / **`10`** / `5` | **Adapted cleanly**: **`+87.4 m`, `0` falls** *(up to `25.7 m/min`)* |
+| **`seed=3` v2 `craft=firstperson`** | **`$9.79`** *(**3.3× cheaper**)* | **`+655.87 m` / `150`** *(**1.4×!**)* | **`74.72%` / `91`** *(**-54% falls!**)* | **`2`** / `99.98%` | `12` / **`11`** / `2` | **Adapted cleanly**: **`+16.6 m`, `0` falls** in final 3 min |
+
 ---
 
 ## 2. Network Dynamics: 10-Sonnet `self give` / `self learn` Capability Swarm

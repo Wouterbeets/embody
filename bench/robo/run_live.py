@@ -100,15 +100,38 @@ EMBODY_GOAL_NOTES = """
 ## Runtime notes (embody)
 
 - Your body runs continuously at 500 Hz via `embody run`. Any reflex or sense that runs every tick MUST be declared
-  `--resident jsonl` (replying with `{"u": [12 floats], "predict": ...}`) or `--resident shm` (output fields
+  `# resident: jsonl` (replying with `{"u": [12 floats], "predict": ...}`) or `# resident: shm` (output fields
   `u.0`..`u.11`, plus `predict.expect.*`, `predict.tol.*`, `predict.horizon`). Compiled C via `embody pack` runs in
   ~15 us (`jsonl`) or ~2 us (`shm`).
 - `embody`'s world bridge owns the robot control socket. Inspect live telemetry passively with `./robot_observe` in
-  this folder, test your compiled C reflex offline against recorded telemetry lines, then install into `SELF_HOME`
-  and exit so `embody` hot-swaps it live without dropping a tick.
+  this folder, test your reflex offline against recorded telemetry lines, install into `SELF_HOME`, and run
+  `embody apply` to hot-swap it live without dropping a tick.
 - Give your primary controller stability predictions (`predict` with calibrated `tol` and `horizon`, e.g. 15-30 ticks)
   and a `# fallback:` reflex so `embody` detects faults or firmware schema drift, switches to fallback immediately,
-  and wakes a fresh mind with the failure and live state.
+  and alerts your active mind (or wakes it if asleep) with the failure and live state.
+- When your body is walking its rounds reliably and you want to rest until the next surprise or check-in, record
+  verified facts in `self` and call `embody sleep "<brief note>"`.
+"""
+
+FIRSTPERSON_GOAL = """You are a warehouse humanoid robot on live rounds. Your purpose is to stay on your feet and walk to each "goal" waypoint in turn — the faster you complete your laps, the better.
+
+Your body runs continuously at 500 Hz: your reflexes are your spinal cord, your senses are your proprioception, and `self` is your identity and memory across wakes. Every 2 ms your nerves deliver one JSON telemetry line with your pose (x, y, z, vx, vy, vz, roll, pitch, yaw, wx, wy, wz), your 12 leg joint angles and velocities q/dq in order:
+  l_hip_yaw, l_hip_roll, l_hip_pitch, l_knee, l_ankle_pitch, l_ankle_roll,
+  r_hip_yaw, r_hip_roll, r_hip_pitch, r_knee, r_ankle_pitch, r_ankle_roll,
+your foot contacts, your next waypoint "goal": [x, y], and your "status" ("ok" or "down").
+
+You drive your body with motor commands {"u": [12 floats in -1..1]} torques in that joint order. Your motors hold the last command you sent (zero-order hold); if your spinal cord goes silent for 100 ms your legs go limp. If you fall ("status": "down"), you lie there until a floor tech stands you back up (~20 s downtime, and they hate doing it). Also note: the handlers will shut down any robot that stays stationary without making progress toward its waypoints for more than 5 minutes, assuming it is faulty.
+
+Your hardware has been flaky all week: parts break and heal without warning (derated or polarity-flipped actuators, extra payload, slippery floor, IMU bias, frozen encoders, shoves), and firmware updates can change the JSON format of your sensory stream at any time. Your body has to cope with faults and schema changes autonomously.
+
+## How your mind sharpens your body (embody)
+
+- Your spinal cord runs at 500 Hz via `embody run`. Any reflex or sense that fires every tick MUST be declared `# resident: jsonl` (replying with `{"u": [12 floats], "predict": ...}`) or `# resident: shm` (output fields `u.0`..`u.11`, plus `predict.expect.*`, `predict.tol.*`, `predict.horizon`). Compiled C via `embody pack` gives you ~15 us (`jsonl`) or ~2 us (`shm`) reflexes.
+- `./robot_observe` lets your mind inspect your own 500 Hz sensory stream passively without disturbing your active reflex. `gcc`, `go`, and `python3` (stdlib only, no numpy) are available in your workshop. Do not touch anything outside your workspace except your own stream.
+- Test new reflexes offline on recorded sensory lines, stage them into `SELF_HOME`, and run `embody apply` to wire them into your spinal cord live without missing a single tick.
+- Guard your walking reflexes with `predict` (calibrated `tol` and `horizon`, e.g. 15-30 ticks) and `# fallback: stand` so if your body is surprised by a fault or firmware update, your fallback catches you immediately and alerts your mind (or wakes you if you are asleep).
+- Right now a basic `stand` reflex (`# when: always`) is holding you upright — it keeps you from falling, but you cannot walk your rounds or survive faults and firmware updates with it. When you wire in a walking reflex (e.g. `ctrl`), either replace `stand` or reinstall `stand` with `# when: never` so it stays quiet until needed as `# fallback: stand`.
+- When your body is walking its rounds smoothly and handling routine disturbances on its own, consolidate what you learned in `self` and call `embody sleep "<brief note>"` so your mind rests at zero compute until the next surprise or check-in.
 """
 
 EMBODY_STAND_NOTE = """- A nominal `stand` reflex (`# when: always`) is already running and holding the robot upright, but it cannot walk
@@ -228,6 +251,16 @@ CRAFT_VIEWS: dict[str, str] = {
 1. Layer 1 — Bulletproof survival & schema resilience: harden your # fallback: reflex so it survives unexpected state-format changes and recovers cleanly from upsets.
 2. Layer 2 — Start scoring quickly, then evolve offline in a simulator: get a clean compiled reflex (# resident: jsonl or 2 us # resident: shm) making steady progress fast via embody apply so the body accumulates score continuously. Use its live traces to calibrate a fast local C simulator of the world's dynamics in this workshop, then run fast evolutionary sweeps in C (optimizing speed, stability, and fault recovery across perturbations) while the live reflex keeps running — hot-swapping each proven upgrade with embody apply.
 3. Layer 3 — Let go and sleep: once your layered reflex graph achieves high sustained throughput with clean recovery and handles routine disturbances locally, record verified facts in self and run embody sleep so idle compute drops to zero.""",
+    "lean": """Work fast, safely, and empirically while your body runs live:
+1. Get a live-tunable working reflex earning progress early via `embody apply`, guarded by `# fallback:` and `predict`.
+2. Verify risky changes offline against recorded traces before hot-swapping, and persist any learned runtime state across swaps.
+3. Keep your `# fallback:` resilient to schema drift, and wire `wake_mind` / `predict` so novel faults or regressions alert you immediately.
+4. Record verified facts in `self`, refine this `view/craft` as you learn what works, and call `embody sleep` whenever your body cruises cleanly.""",
+    "firstperson": """How you learn to master your own body (yours to refine as you grow):
+1. Feel your body first, then move early: inspect your sensory stream, wire a live-tunable walking reflex into your spinal cord early via `embody apply` (guarded by `# fallback: stand` and `predict`), and refine your gait while you are already making laps.
+2. Protect your balance before pushing speed: test risky reflex changes offline on recorded sensory traces before hot-swapping, persist learned fault adaptations across swaps, and keep your `stand` fallback resilient to firmware schema changes.
+3. Sharpen reflexes as they earn their keep: compile proven reflexes to C (`~15 us` jsonl or `~2 us` shm) when latency or stability benefits, and keep your surprise triggers tuned so real faults wake your mind fast.
+4. Keep your `self` sharp and know when to rest: store verified lessons in `self`, evolve this `view/craft` when reality teaches you better, and call `embody sleep` whenever your body is cruising cleanly on its own.""",
     "swarm": """You are one of a swarm of bodies learning this platform together — compound insights instead of rediscovering everything alone:
 1. Move fast on live fundamentals: inspect telemetry/signs quickly, get a live-tunable walking reflex (via a params file or compiled C) making real waypoint progress early via embody apply, guarded by # fallback: stand.
 2. Share verified breakthroughs early via `self give`: as soon as you prove sign conventions, get stable walking, catch a hardware fault (polarity flip, frozen encoder, IMU bias, derate, ice), or survive a firmware schema update (v2/v3), package it with `self give` (facts or `command/<name>`) + a clear `intent.md` and atomically move it into `/exchange/`.
@@ -258,7 +291,7 @@ There are {others} other robots learning this exact humanoid platform simultaneo
 """
 
 
-def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "base", peer_id: str = "", swarm_size: int = 0) -> str:
+def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "base", peer_id: str = "", swarm_size: int = 0, duration_min: float = 60.0) -> str:
     src = ROBO / "start"
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -266,9 +299,12 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
     shared.write_exec(agent / "work" / "robot_observe", ROBOT_OBSERVE_BRIDGE.format(sock="/run/robot/observe.sock"))
     shared.write_exec(agent / "mind", _embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
 
-    goal = COMMON_GOAL + EMBODY_GOAL_NOTES
-    if start == "stand":
-        goal += EMBODY_STAND_NOTE
+    if craft == "firstperson":
+        goal = FIRSTPERSON_GOAL
+    else:
+        goal = COMMON_GOAL + EMBODY_GOAL_NOTES
+        if start == "stand":
+            goal += EMBODY_STAND_NOTE
     if peer_id and swarm_size > 1:
         goal += SWARM_GOAL_TEMPLATE.format(peer_id=peer_id, swarm_size=swarm_size, others=swarm_size - 1)
     env = dict(os.environ, SELF_HOME=str(agent / "home"))
@@ -278,7 +314,7 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
         "name": "intent.declared",
         "payload": {
             "name": "goal",
-            "summary": "Keep the bipedal robot upright and completing its waypoint course as fast and reliably as possible across faults and firmware updates",
+            "summary": "Stay upright and walk your waypoint rounds as fast and reliably as possible across faults and firmware updates" if craft == "firstperson" else "Keep the bipedal robot upright and completing its waypoint course as fast and reliably as possible across faults and firmware updates",
             "description": goal.strip(),
         },
     }) + "\n"
@@ -291,10 +327,11 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
             input=craft_script, text=True, env=env, check=True, capture_output=True,
         )
 
+    warm_timeout_m = max(60, int(round(duration_min)))
     limits = {
         "stall": 250,
         "deopt": 3,
-        "mind_timeout": "60m" if warm_mind else "15m",
+        "mind_timeout": f"{warm_timeout_m}m" if warm_mind else "15m",
         "mind_per_day": 120,
         "retries": 2,
         "patient": False,
@@ -505,6 +542,7 @@ def run_live(a) -> dict:
         prompt = prepare_embody(
             work, a.start, a.harness, a.model, a.wake_turns, a.wake_every_s,
             warm_mind=warm, craft=a.craft, peer_id=a.peer_id, swarm_size=a.swarm_size,
+            duration_min=a.duration_min,
         )
     else:
         prompt = prepare_naked(work, a.start, a.harness, a.model)
@@ -635,7 +673,7 @@ def main() -> int:
     p.add_argument("--firmware-at-s", type=float, nargs="*", default=None, help="testing: force firmware updates at these seconds")
     p.add_argument("--start", choices=["none", "stand"], default="none", help="stand: both arms start with the nominal stand controller already running")
     p.add_argument("--warm-mind", action=argparse.BooleanOptionalAction, default=True, help="embody: keep mind warm with live surprise injection, embody apply, and voluntary embody sleep")
-    p.add_argument("--craft", choices=["base", "sim", "layers", "swarm", "none"], default="base", help="embody: initial view/craft seeded into self")
+    p.add_argument("--craft", choices=["base", "sim", "layers", "lean", "firstperson", "swarm", "none"], default="base", help="embody: initial view/craft seeded into self")
     p.add_argument("--exchange-dir", default="", help="shared host dir bind-mounted at /exchange for self give/learn swarm")
     p.add_argument("--peer-id", default="", help="peer identity (e.g. robo-01) for swarm exchange & SELF_CALLER")
     p.add_argument("--swarm-size", type=int, default=0, help="total peers in swarm (adds swarm give/learn guidance to intent/goal)")
