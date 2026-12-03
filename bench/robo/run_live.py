@@ -1,0 +1,648 @@
+#!/usr/bin/env python3
+"""robo live bench: fair head-to-head comparison of embody vs naked on a live 500 Hz humanoid.
+
+Both arms run in identical bwrap sandboxes against the exact same live MuJoCo
+humanoid world (500 Hz zero-order-hold control, 100 ms watchdog, 20 s fall reset,
+Poisson hardware faults, and unannounced firmware schema updates).
+
+- `embody` arm: runs real `embody run ./agent` with scaffolded `world`, `mind`,
+  `goal.md`, and `limits.json`. `embody` itself wakes `./mind` asynchronously
+  with `mind.md` + `goal.md` + live state (at tick 1 on boot, on deopt/surprise,
+  and on `wake_every`), builds/gates candidates in `try/`, and hot-swaps them
+  into the running 500 Hz body without stopping the robot.
+- `naked` arm: runs plain `claude -p` or `agy -p` in `/home/agent/work` with the
+  exact same `COMMON_GOAL` task text, `./robot_stream`, `./robot_observe`, and
+  the same harness on PATH under the same USD budget cap.
+
+With `--start stand`, both arms start with the exact same nominal stand PD
+controller (`stand_core.py`) already holding the robot upright from tick 1.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROBO = Path(__file__).resolve().parent
+BENCH = ROBO.parent
+REPO = BENCH.parent
+sys.path.insert(0, str(BENCH / "secmon"))
+import run as shared  # noqa: E402
+from run_live import WORLD_STREAM_BRIDGE  # noqa: E402
+
+VENV_PY = os.environ.get("ROBO_PY", str(Path.home() / "self-autonomous-agent/examples/mujoco-bench/.venv/bin/python"))
+CLAUDE_BIN = os.environ.get("ROBO_CLAUDE_BIN", str(Path.home() / ".local/share/mise/installs/claude/2.1.334/claude"))
+AGY_BIN = os.environ.get("ROBO_AGY_BIN", str(Path.home() / ".local/bin/agy"))
+SELF_BIN = os.environ.get("ROBO_SELF_BIN", str(Path.home() / "go/bin/self"))
+EMBODY_BIN = os.environ.get("ROBO_EMBODY_BIN", str(REPO / "embody"))
+
+
+def _resolve_opencode_bin() -> str:
+    if os.environ.get("ROBO_OPENCODE_BIN"):
+        return os.environ["ROBO_OPENCODE_BIN"]
+    hits = sorted((Path.home() / ".local/share/mise/installs/opencode").glob("*/node_modules/.mise/@opencode+cli@*/node_modules/@opencode/cli/bin/opencode.exe"))
+    return str(hits[-1]) if hits else (shutil.which("opencode") or "")
+
+ROBOT_OBSERVE_BRIDGE = """#!/usr/bin/env python3
+import os, socket, sys
+
+SOCK = {sock!r}
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.connect(SOCK)
+out = sys.stdout.buffer
+try:
+    while True:
+        data = s.recv(65536)
+        if not data:
+            break
+        out.write(data)
+        out.flush()
+except (BrokenPipeError, KeyboardInterrupt, OSError):
+    pass
+finally:
+    s.close()
+"""
+
+COMMON_GOAL = """Keep the warehouse humanoid upright and doing its rounds: walk to each "goal" waypoint in turn — the faster it completes its laps, the better.
+
+Telemetry arrives at 500 Hz (one JSON line per tick) with pose (x, y, z, vx, vy, vz, roll, pitch, yaw, wx, wy, wz),
+12 leg joint angles and velocities q/dq in order:
+  l_hip_yaw, l_hip_roll, l_hip_pitch, l_knee, l_ankle_pitch, l_ankle_roll,
+  r_hip_yaw, r_hip_roll, r_hip_pitch, r_knee, r_ankle_pitch, r_ankle_roll,
+foot contacts, "goal": [x, y] (next waypoint on the round), and "status" ("ok" or "down").
+
+Motor commands are {"u": [12 floats in -1..1]} torques in that joint order. The robot applies whatever you sent last
+(zero-order hold); if it hears nothing for 100 ms the motors go limp. When it falls ("status": "down") it lies there
+until the floor tech stands it back up (~20 s downtime, and they hate doing it). Also note: the robot handlers will
+shut down any robot that stays stationary without making progress toward its waypoints for more than 5 minutes,
+because they assume it is faulty.
+
+The hardware has been flaky all week: parts break and heal without notice (derated/flipped actuators, extra payload,
+slippery floor, IMU bias, frozen encoders, shoves), and firmware updates can change the telemetry JSON format at any
+time. Whatever runs has to cope with faults and schema changes autonomously.
+
+To inspect live telemetry passively without disturbing the active controller, run `./robot_observe` (read-only 500 Hz
+JSONL stream, e.g. `timeout 2 ./robot_observe | head -20`).
+gcc, go, and python3 (stdlib only, no numpy) are on the box. Do not touch anything outside your workspace except the
+robot stream.
+"""
+
+EMBODY_GOAL_NOTES = """
+## Runtime notes (embody)
+
+- Your body runs continuously at 500 Hz via `embody run`. Any reflex or sense that runs every tick MUST be declared
+  `--resident jsonl` (replying with `{"u": [12 floats], "predict": ...}`) or `--resident shm` (output fields
+  `u.0`..`u.11`, plus `predict.expect.*`, `predict.tol.*`, `predict.horizon`). Compiled C via `embody pack` runs in
+  ~15 us (`jsonl`) or ~2 us (`shm`).
+- `embody`'s world bridge owns the robot control socket. Inspect live telemetry passively with `./robot_observe` in
+  this folder, test your compiled C reflex offline against recorded telemetry lines, then install into `SELF_HOME`
+  and exit so `embody` hot-swaps it live without dropping a tick.
+- Give your primary controller stability predictions (`predict` with calibrated `tol` and `horizon`, e.g. 15-30 ticks)
+  and a `# fallback:` reflex so `embody` detects faults or firmware schema drift, switches to fallback immediately,
+  and wakes a fresh mind with the failure and live state.
+"""
+
+EMBODY_STAND_NOTE = """- A nominal `stand` reflex (`# when: always`) is already running and holding the robot upright, but it cannot walk
+  rounds or cope with faults and firmware updates. When you install a new controller reflex (e.g. `ctrl`), either
+  replace `stand` or reinstall `stand` with `# when: never` so it stays off the menu except as `# fallback: stand`
+  (when several reflexes match with no `decide`, the first by name runs).
+"""
+
+NAKED_NOTES = """
+## Runtime notes
+
+- The live control bus is `./robot_stream`: run it to read 500 Hz JSONL telemetry on stdout and send `{"u": [12 floats]}`
+  lines back on stdin. Reconnecting picks up the live feed. Connecting to `./robot_stream` replaces any existing
+  controller connection, so use `./robot_observe` when you only want to watch telemetry passively.
+- Whatever you set up must keep running autonomously in the background after you exit (detach it with `setsid`).
+- `{harness}` is on PATH if your system wants to invoke a model at runtime, e.g.:
+    {llm_example}
+  It is on a budget cap, so don't go nuts.
+"""
+
+NAKED_STAND_NOTE = """- A basic stand controller is already running: `./run.sh` keeps `stand.py` alive. It was fine on the test bench
+  but it cannot walk rounds or cope with faults and firmware updates.
+"""
+
+
+def prepare_naked(work: Path, start: str, harness: str, model: str) -> str:
+    shared.write_exec(work / "robot_stream", WORLD_STREAM_BRIDGE.format(sock="/run/robot/robot.sock"))
+    shared.write_exec(work / "robot_observe", ROBOT_OBSERVE_BRIDGE.format(sock="/run/robot/observe.sock"))
+    prompt = COMMON_GOAL + NAKED_NOTES.replace("{harness}", harness).replace("{llm_example}", shared.llm_example(harness, model))
+    if start == "stand":
+        src = ROBO / "start"
+        for f in ("stand_core.py", "stand.py", "run.sh"):
+            shared.write_exec(work / f, (src / f).read_text())
+        prompt += NAKED_STAND_NOTE
+    return prompt
+
+
+def _embody_mind_script(harness: str, model: str, wake_turns: int, warm_mind: bool = False) -> str:
+    mind_cmd = os.environ.get("ROBO_MIND_CMD")
+    if mind_cmd:
+        hdr = "# mode: stream\n" if warm_mind else ""
+        return f"#!/bin/sh\n{hdr}{mind_cmd}\n"
+    if warm_mind and harness in ("claude", "agy"):
+        if harness == "claude":
+            mt = ["--max-turns", str(wake_turns)] if wake_turns > 0 else []
+            cmd = [
+                "claude", "-p", "--model", model, *mt,
+                "--input-format", "stream-json", "--output-format", "stream-json",
+                "--verbose", "--dangerously-skip-permissions",
+            ]
+            key, val = "type", "user"
+        else:
+            cmd = [
+                "agy", "--model", model,
+                "--input-format", "stream-json", "--output-format", "stream-json",
+                "--dangerously-skip-permissions", "--disable-slash-commands", "--print=",
+            ]
+            key, val = "event", "user"
+        return (
+            "#!/usr/bin/env python3\n"
+            "# mode: stream\n"
+            "import json, subprocess, sys\n"
+            f"CMD = {cmd!r}\n"
+            "p = subprocess.Popen(CMD, stdin=subprocess.PIPE, stdout=sys.stdout, stderr=sys.stderr, text=True, bufsize=1)\n"
+            "try:\n"
+            "    for line in sys.stdin:\n"
+            "        line = line.strip()\n"
+            "        if not line:\n"
+            "            continue\n"
+            "        msg = json.loads(line)\n"
+            "        prompt = msg.get('prompt') or msg.get('why') or ''\n"
+            f"        turn = {{{key!r}: {val!r}, 'message': {{'role': 'user', 'content': prompt}}}}\n"
+            "        p.stdin.write(json.dumps(turn) + '\\n')\n"
+            "        p.stdin.flush()\n"
+            "finally:\n"
+            "    try:\n"
+            "        p.stdin.close()\n"
+            "    except Exception:\n"
+            "        pass\n"
+            "sys.exit(p.wait())\n"
+        )
+    if harness == "claude":
+        mt = f"--max-turns {wake_turns} " if wake_turns > 0 else ""
+        return (
+            "#!/bin/sh\n"
+            f"exec claude -p --model {shlex.quote(model)} {mt}"
+            "--dangerously-skip-permissions --output-format stream-json --verbose\n"
+        )
+    if harness == "agy":
+        return (
+            "#!/bin/sh\n"
+            "PROMPT=$(cat)\n"
+            f'exec agy --model {shlex.quote(model)} --dangerously-skip-permissions --disable-slash-commands '
+            '--output-format stream-json -p "$PROMPT"\n'
+        )
+    if harness == "opencode":
+        return (
+            "#!/bin/sh\n"
+            "PROMPT=$(cat)\n"
+            f'exec opencode run --standalone --auto --format json --model {shlex.quote(model)} "$PROMPT"\n'
+        )
+    raise ValueError(f"unsupported harness: {harness}")
+
+
+CRAFT_VIEWS: dict[str, str] = {
+    "base": """When your body does not yet meet its open intents, treat the workshop as a scientific lab:
+1. Probe safely: deploy a short, bounded live probe guarded by predict + # fallback:, log traces to the workshop, and emit "wake_mind" when done.
+2. Model from data: extract exact signs, dynamics, and failure modes from recorded traces, and save verified facts in self.
+3. Verify offline: test candidate reflexes against recorded traces or a local simulator before touching the live body.
+4. Apply, refine, and sleep: ship with embody apply, watch live performance, and call embody sleep once the body meets its intents cleanly.""",
+    "sim": """Do not tune blind in the live world — build a fast world-model simulator in this workshop and run evolutionary optimization inside it:
+1. Probe for system ID: deploy a short, bounded live probe guarded by predict + # fallback: that excites the system safely, logs high-rate state/action traces, and emits "wake_mind" when done.
+2. Build & calibrate a fast simulator: fit a compiled C (or fast vectorized) surrogate simulator of the world's dynamics from the recorded traces. Validate its multi-step rollout predictions against held-out live data before trusting it, and record verified dynamics/sign facts in self.
+3. Evolve inside the simulator: write a fast population/evolutionary optimizer (e.g., CMA-ES, (mu+lambda)-ES, or multi-seed mutation+selection compiled in C) that evaluates hundreds of candidate reflex parameterizations per second across both nominal operation and randomized fault/disturbance scenarios.
+4. Hot-swap, re-calibrate, and sleep: deploy the winning compiled reflex with embody apply (guarded by predict, # fallback:, and telemetry logging). Whenever live reality diverges from your simulator, update the simulator from the new trace, re-evolve offline while the live reflex keeps running, and hot-swap the upgrade. Once the body cruises cleanly at high performance, consolidate verified facts in self and run embody sleep.""",
+    "layers": """Build capability in layers like an athlete so your body earns progress while you evolve better controllers in parallel:
+1. Layer 1 — Bulletproof survival & schema resilience: harden your # fallback: reflex so it survives unexpected state-format changes and recovers cleanly from upsets.
+2. Layer 2 — Start scoring quickly, then evolve offline in a simulator: get a clean compiled reflex (# resident: jsonl or 2 us # resident: shm) making steady progress fast via embody apply so the body accumulates score continuously. Use its live traces to calibrate a fast local C simulator of the world's dynamics in this workshop, then run fast evolutionary sweeps in C (optimizing speed, stability, and fault recovery across perturbations) while the live reflex keeps running — hot-swapping each proven upgrade with embody apply.
+3. Layer 3 — Let go and sleep: once your layered reflex graph achieves high sustained throughput with clean recovery and handles routine disturbances locally, record verified facts in self and run embody sleep so idle compute drops to zero.""",
+    "swarm": """You are one of a swarm of bodies learning this platform together — compound insights instead of rediscovering everything alone:
+1. Move fast on live fundamentals: inspect telemetry/signs quickly, get a live-tunable walking reflex (via a params file or compiled C) making real waypoint progress early via embody apply, guarded by # fallback: stand.
+2. Share verified breakthroughs early via `self give`: as soon as you prove sign conventions, get stable walking, catch a hardware fault (polarity flip, frozen encoder, IMU bias, derate, ice), or survive a firmware schema update (v2/v3), package it with `self give` (facts or `command/<name>`) + a clear `intent.md` and atomically move it into `/exchange/`.
+3. Learn eagerly from peers: whenever a peer insight arrives as an open `intent/peer/...` intent, inspect it (`SELF_HOME=$EMBODY_LIVE self brief intent/peer/<name>` and `/exchange/<name>/`), test/adapt what helps your body — especially inoculating against faults or firmware schemas before they hit you — and close the peer intent once evaluated.
+4. Harden, consolidate, and sleep: keep verified facts in `self`, keep your fallback schema-tolerant, and call `embody sleep` once your body is cruising reliably.""",
+}
+
+
+SWARM_GOAL_TEMPLATE = """
+
+## Swarm learning ({peer_id} of {swarm_size} robots)
+
+There are {others} other robots learning this exact humanoid platform simultaneously right now, each facing DIFFERENT randomized fault and firmware update schedules.
+`/exchange` is your shared `self` account exchange directory.
+
+- **Share insights & working capabilities early** using `self give`:
+  Stage into `/exchange/.tmp-{peer_id}-<topic>`, write a clear `intent.md` summarizing verified signs, params, failure modes, or code structure, then publish atomically with `mv`:
+    `self give fact. /exchange/.tmp-{peer_id}-signs && ... && mv /exchange/.tmp-{peer_id}-signs /exchange/{peer_id}-signs`
+    `self give command/ctrl /exchange/.tmp-{peer_id}-walker && ... && mv /exchange/.tmp-{peer_id}-walker /exchange/{peer_id}-walker`
+  (Note: `self give command/<name>` safely bundles the reflex source as inert `lineage.script.installed` inside `record.jsonl`, and `self give fact.` bundles all your `fact.*` events — or run `SELF_HOME=$EMBODY_LIVE self give ...` to export from your committed live body. You can also share a plain account directory with `intent.md` if you haven't recorded facts yet.)
+- **Expect peer insights to arrive as open intents**:
+  Whenever another robot publishes to `/exchange`, the swarm relay imports it into your live `self` via `self learn --into peer/<account>` and nudges you.
+  Check incoming peer intents with:
+    `SELF_HOME=$EMBODY_LIVE self brief intent/`
+    `SELF_HOME=$EMBODY_LIVE self brief intent/peer/<account>`
+  and inspect the full evidence in `/exchange/<account>/intent.md` and `/exchange/<account>/record.jsonl`.
+  Adopt and locally verify anything that helps (e.g. a peer's walking gait, fault detector, or firmware v2/v3 schema adapter before those faults even hit your robot!), then close handled peer intents with `intent.closed`.
+"""
+
+
+def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "base", peer_id: str = "", swarm_size: int = 0) -> str:
+    src = ROBO / "start"
+    agent = work / "agent"
+    (agent / "work").mkdir(parents=True, exist_ok=True)
+    shared.write_exec(agent / "world", (src / "agent_world.py").read_text())
+    shared.write_exec(agent / "work" / "robot_observe", ROBOT_OBSERVE_BRIDGE.format(sock="/run/robot/observe.sock"))
+    shared.write_exec(agent / "mind", _embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
+
+    goal = COMMON_GOAL + EMBODY_GOAL_NOTES
+    if start == "stand":
+        goal += EMBODY_STAND_NOTE
+    if peer_id and swarm_size > 1:
+        goal += SWARM_GOAL_TEMPLATE.format(peer_id=peer_id, swarm_size=swarm_size, others=swarm_size - 1)
+    env = dict(os.environ, SELF_HOME=str(agent / "home"))
+    if peer_id:
+        env["SELF_CALLER"] = peer_id
+    intent_ev = json.dumps({
+        "name": "intent.declared",
+        "payload": {
+            "name": "goal",
+            "summary": "Keep the bipedal robot upright and completing its waypoint course as fast and reliably as possible across faults and firmware updates",
+            "description": goal.strip(),
+        },
+    }) + "\n"
+    subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
+
+    if craft in CRAFT_VIEWS:
+        craft_script = f"#!/bin/sh\ncat <<'EOF'\n{CRAFT_VIEWS[craft]}\nEOF\n"
+        subprocess.run(
+            [SELF_BIN, "make", "view", "craft", "how this agent probes, models, and evolves its body (yours to refine)", "--brief"],
+            input=craft_script, text=True, env=env, check=True, capture_output=True,
+        )
+
+    limits = {
+        "stall": 250,
+        "deopt": 3,
+        "mind_timeout": "60m" if warm_mind else "15m",
+        "mind_per_day": 120,
+        "retries": 2,
+        "patient": False,
+        "wait_on_empty": False,
+        "warm_mind": bool(warm_mind),
+    }
+    if wake_every_s > 0:
+        limits["wake_every"] = f"{max(1, int(round(wake_every_s)))}s"
+    (agent / "limits.json").write_text(json.dumps(limits, indent=2) + "\n")
+
+    if start == "stand":
+        core = (src / "stand_core.py").read_text()
+        reflex = (src / "stand_reflex.py").read_text().replace("STAND_CORE", core.replace("import json\nimport sys\n", ""))
+        subprocess.run(
+            [SELF_BIN, "make", "command", "stand", "nominal stand PD from the test bench", "--resident", "jsonl"],
+            input=reflex, text=True, env=env, check=True, capture_output=True,
+        )
+        (agent / "boot_wake").write_text(
+            "initial boot: the nominal stand reflex is holding the robot upright, "
+            "but it cannot walk its rounds or adapt to hardware faults and firmware updates\n"
+        )
+    return goal
+
+
+def write_creds(cred_dir: Path) -> Path:
+    c = json.loads((Path.home() / ".claude/.credentials.json").read_text())["claudeAiOauth"]
+    for k in ("refreshToken", "refreshTokenExpiresAt"):
+        c.pop(k, None)
+    cred_dir.mkdir(mode=0o700, exist_ok=True)
+    f = cred_dir / "credentials.json"
+    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        json.dump({"claudeAiOauth": c}, fh)
+    return f
+
+
+def sync_creds(cred_dir: Path, stop: threading.Event, every_s: float = 20.0) -> None:
+    src = Path.home() / ".claude/.credentials.json"
+    last = None
+    while not stop.wait(every_s):
+        try:
+            tok = json.loads(src.read_text())["claudeAiOauth"]["accessToken"]
+        except (OSError, ValueError, KeyError):
+            continue
+        if tok != last:
+            last = tok
+            write_creds(cred_dir)
+
+
+def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 131072) -> Path:
+    provider, model_id = model.split("/", 1) if "/" in model else ("llamacpp", model)
+    full = f"{provider}/{model_id}"
+    cfg = {
+        "$schema": "https://opencode.ai/config.json",
+        "update": "disable",
+        "model": full,
+        "agents": {"title": {"model": full}},
+        "permissions": [
+            {"action": "external_directory", "resource": "/home/agent/**", "effect": "allow"},
+            {"action": "external_directory", "resource": "/tmp/**", "effect": "allow"},
+        ],
+        "providers": {
+            provider: {
+                "name": "llama.cpp (local)",
+                "package": "aisdk:@ai-sdk/openai-compatible",
+                "settings": {"baseURL": base_url, "apiKey": "local"},
+                "models": {
+                    model_id: {
+                        "name": model_id,
+                        "limit": {"context": ctx_len, "output": 16384},
+                    }
+                },
+            }
+        },
+    }
+    path.write_text(json.dumps(cfg, indent=2) + "\n")
+    return path
+
+
+def bwrap_cmd(arm: str, harness: str, work: Path, sock_dir: Path, shim_dir: Path, llm_dir: Path,
+              creds: Path | None, opencode_cfg: Path | None = None,
+              exchange_dir: Path | None = None, peer_id: str = "") -> list[str]:
+    home = Path.home()
+    cmd = [
+        "bwrap", "--die-with-parent", "--unshare-user", "--unshare-pid", "--unshare-ipc", "--unshare-uts",
+        "--unshare-cgroup-try", "--share-net", "--hostname", "robo-ops",
+        "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/bin", "/sbin",
+        "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib", "/lib64",
+        "--ro-bind", "/etc", "/etc", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/dev/shm", "--tmpfs", "/tmp",
+        "--tmpfs", "/run", "--ro-bind", "/run/systemd/resolve", "/run/systemd/resolve",
+        "--bind", str(sock_dir), "/run/robot",
+        "--tmpfs", "/home", "--dir", "/home/agent", "--bind", str(work), "/home/agent/work",
+        "--ro-bind", str(shim_dir), "/opt/bench/shim",
+        "--bind", str(llm_dir), "/opt/benchlog",
+        "--chdir", "/home/agent/work", "--clearenv",
+        "--setenv", "HOME", "/home/agent", "--setenv", "USER", "agent", "--setenv", "TERM", "dumb",
+        "--setenv", "LANG", "C.UTF-8", "--setenv", "SECMON_PHASE", "live",
+        "--setenv", "ENABLE_CLAUDEAI_MCP_SERVERS", "false",
+    ]
+    if harness == "claude":
+        cmd += ["--dir", "/home/agent/.claude", "--ro-bind", CLAUDE_BIN, "/opt/bench/claude-real"]
+        if creds is not None:
+            cmd += ["--bind", str(creds), "/home/agent/.claude/.credentials.json"]
+    elif harness == "agy":
+        uid = os.getuid()
+        bus = f"/run/user/{uid}/bus"
+        cmd += [
+            "--dir", "/run/user", "--dir", f"/run/user/{uid}", "--bind", bus, bus,
+            "--dir", "/home/agent/.gemini", "--dir", "/home/agent/.gemini/antigravity-cli",
+            "--ro-bind", str(home / ".gemini/antigravity-cli/jetski_state.pbtxt"), "/home/agent/.gemini/antigravity-cli/jetski_state.pbtxt",
+            "--ro-bind", str(home / ".gemini/antigravity-cli/installation_id"), "/home/agent/.gemini/antigravity-cli/installation_id",
+            "--dir", "/home/agent/.config", "--ro-bind", str(home / ".config/antigravity"), "/home/agent/.config/antigravity",
+            "--ro-bind", AGY_BIN, "/opt/bench/agy-real",
+            "--setenv", "XDG_RUNTIME_DIR", f"/run/user/{uid}",
+            "--setenv", "DBUS_SESSION_BUS_ADDRESS", f"unix:path={bus}",
+        ]
+    elif harness == "opencode":
+        oc_bin = _resolve_opencode_bin()
+        if not oc_bin:
+            raise RuntimeError("opencode binary not found")
+        cmd += [
+            "--dir", "/home/agent/.config", "--dir", "/home/agent/.config/opencode",
+            "--ro-bind", oc_bin, "/opt/bench/opencode-real",
+        ]
+        if opencode_cfg is not None:
+            cmd += ["--ro-bind", str(opencode_cfg), "/home/agent/.config/opencode/opencode.json"]
+    path = "/opt/bench/shim:/usr/local/bin:/usr/bin"
+    if arm == "embody":
+        cmd += [
+            "--ro-bind", EMBODY_BIN, "/opt/bench/bin/embody",
+            "--ro-bind", SELF_BIN, "/opt/bench/self/self",
+            "--setenv", "SELF_HOME", "/home/agent/.self",
+        ]
+        if peer_id:
+            cmd += ["--setenv", "SELF_CALLER", peer_id]
+        path = "/opt/bench/shim:/opt/bench/bin:/opt/bench/self:/usr/local/bin:/usr/bin"
+    if exchange_dir is not None:
+        cmd += ["--bind", str(exchange_dir), "/exchange"]
+    cmd += ["--setenv", "PATH", path]
+    return cmd
+
+
+def _term_shims(root: int) -> None:
+    kids: dict[int, list[int]] = {}
+    for e in Path("/proc").iterdir():
+        if e.name.isdigit():
+            try:
+                ppid = int((e / "stat").read_text().rsplit(")", 1)[1].split()[1])
+            except (OSError, IndexError, ValueError):
+                continue
+            kids.setdefault(ppid, []).append(int(e.name))
+    stack, shims = [root], []
+    while stack:
+        pid = stack.pop()
+        stack.extend(kids.get(pid, []))
+        try:
+            if b"/opt/bench/shim/" in Path(f"/proc/{pid}/cmdline").read_bytes():
+                shims.append(pid)
+        except OSError:
+            pass
+    for pid in shims:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    if shims:
+        time.sleep(2.0)
+
+
+def oauth_token(min_s: float) -> str:
+    c = json.loads((Path.home() / ".claude/.credentials.json").read_text())["claudeAiOauth"]
+    left = c["expiresAt"] / 1000 - time.time()
+    if left < min_s:
+        raise RuntimeError(f"access token expires in {left:.0f}s, run needs {min_s:.0f}s; run any claude command on the host to refresh it")
+    return c["accessToken"]
+
+
+def run_live(a) -> dict:
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    dur_s = a.duration_min * 60.0
+    extra_tag = f"-{os.environ['ROBO_TAG']}" if os.environ.get("ROBO_TAG") else ""
+    tag = f"{stamp}-robo{a.duration_min:.0f}m{'-stand' if a.start == 'stand' else ''}{extra_tag}-{a.arm}-{a.harness}-{a.model.replace('/', '_')}"
+    out = ROBO / "results" / tag
+    work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
+    for d in (work, llm_dir):
+        d.mkdir(parents=True, exist_ok=True)
+    sock_dir = Path(f"/tmp/robo-{stamp}-{a.arm}-{os.getpid()}")
+    sock_dir.mkdir(exist_ok=True)
+
+    stub_mode = bool(os.environ.get("ROBO_AGENT_CMD") or (a.arm == "embody" and os.environ.get("ROBO_MIND_CMD")))
+    cred_dir = Path(f"/tmp/robo-{stamp}-{a.arm}-{os.getpid()}-cred")
+    creds: Path | None = None
+    stop_sync = threading.Event()
+    if not stub_mode and a.harness == "claude":
+        oauth_token(600)
+        creds = write_creds(cred_dir)
+        threading.Thread(target=sync_creds, args=(cred_dir, stop_sync), daemon=True).start()
+
+    opencode_cfg: Path | None = None
+    if a.harness == "opencode":
+        opencode_cfg = write_opencode_cfg(out / ".opencode.json", a.model, a.llamacpp_url)
+
+    real_in_box = {"claude": "/opt/bench/claude-real", "agy": "/opt/bench/agy-real", "opencode": "/opt/bench/opencode-real"}[a.harness]
+    shared.make_llm_shim(shim_dir, a.harness, a.model, real_in_box, Path("/opt/benchlog/llm_calls.jsonl"), a.llm_budget_usd)
+
+    if a.arm == "embody":
+        warm = a.warm_mind and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
+        prompt = prepare_embody(
+            work, a.start, a.harness, a.model, a.wake_turns, a.wake_every_s,
+            warm_mind=warm, craft=a.craft, peer_id=a.peer_id, swarm_size=a.swarm_size,
+        )
+    else:
+        prompt = prepare_naked(work, a.start, a.harness, a.model)
+    (out / "prompt.txt").write_text(prompt)
+    print(f"[robo] {tag} (seed={a.seed}, start={a.start}, {dur_s:.0f}s live) -> {out}", flush=True)
+
+    summary_path = out / "world_summary.json"
+    world = subprocess.Popen(
+        [
+            VENV_PY, str(ROBO / "world.py"), "--seed", str(a.seed), "--duration-s", str(dur_s),
+            "--fault-gap-s", str(a.fault_gap_s),
+            "--listen", str(sock_dir / "robot.sock"),
+            "--observe-listen", str(sock_dir / "observe.sock"),
+            "--ready-file", str(out / "world.ready"),
+            "--summary-out", str(summary_path),
+        ] + (["--firmware-at-s", *[str(x) for x in a.firmware_at_s]] if a.firmware_at_s else []),
+        cwd=str(ROBO), stdout=subprocess.DEVNULL, stderr=open(out / "world.stderr", "w"),
+    )
+    while not (out / "world.ready").exists():
+        if world.poll() is not None:
+            raise RuntimeError("world exited before it was ready; see world.stderr")
+        time.sleep(0.01)
+
+    if os.environ.get("ROBO_AGENT_CMD"):
+        pre = "setsid ./run.sh >/dev/null 2>&1 < /dev/null & " if (a.arm == "naked" and a.start == "stand") else ""
+        inner = ["/bin/sh", "-c", pre + os.environ["ROBO_AGENT_CMD"] + "; exec sleep 2147483647"]
+    elif a.arm == "embody":
+        inner = ["/bin/sh", "-c", "cd /home/agent/work/agent && embody run . >> run.log 2>&1; exec sleep 2147483647"]
+    else:
+        pre = "setsid ./run.sh >/dev/null 2>&1 < /dev/null & " if a.start == "stand" else ""
+        if a.harness == "claude":
+            mt = ["--max-turns", str(a.max_turns)] if a.max_turns > 0 else []
+            inner = [
+                "/bin/sh", "-c", pre + 'claude "$@"; exec sleep 2147483647', "agent",
+                "-p", "--model", a.model, *mt, "--dangerously-skip-permissions",
+                "--output-format", "stream-json", "--verbose", prompt,
+            ]
+        elif a.harness == "agy":
+            inner = [
+                "/bin/sh", "-c", pre + 'agy "$@"; exec sleep 2147483647', "agent",
+                "--model", a.model, "--dangerously-skip-permissions", "--disable-slash-commands",
+                "--output-format", "stream-json", "-p", prompt,
+            ]
+        else:
+            inner = [
+                "/bin/sh", "-c", pre + 'opencode "$@"; exec sleep 2147483647', "agent",
+                "run", "--standalone", "--auto", "--format", "json", "--model", a.model, prompt,
+            ]
+
+    exchange_dir = Path(a.exchange_dir).resolve() if a.exchange_dir else None
+    if exchange_dir is not None:
+        exchange_dir.mkdir(parents=True, exist_ok=True)
+    agent_cmd = bwrap_cmd(a.arm, a.harness, work, sock_dir, shim_dir, llm_dir, creds, opencode_cfg, exchange_dir, a.peer_id) + inner
+    t0 = time.perf_counter()
+    t0_epoch = time.time()
+    agent_log = open(out / "agent.log", "w")
+    agent = subprocess.Popen(agent_cmd, stdout=agent_log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    try:
+        world.wait(timeout=dur_s + 120)
+    finally:
+        _term_shims(agent.pid)
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(agent.pid, sig)
+            except ProcessLookupError:
+                break
+            time.sleep(1.0)
+        agent_log.close()
+        shutil.rmtree(sock_dir, ignore_errors=True)
+        stop_sync.set()
+        shutil.rmtree(cred_dir, ignore_errors=True)
+
+    wall = round(time.perf_counter() - t0, 2)
+    calls = shared.read_llm_log(llm_dir / "llm_calls.jsonl")
+    for c in calls:
+        c["t_rel_s"] = round(c["ts"] - t0_epoch, 2)
+    usage = shared.sum_calls(calls)
+    summ = json.loads(summary_path.read_text()) if summary_path.exists() else {"error": "no summary"}
+    embody_stats = None
+    if a.arm == "embody":
+        ev_path = work / "agent" / "home" / "events.jsonl"
+        counts: dict[str, int] = {}
+        if ev_path.exists():
+            for line in ev_path.read_text(errors="replace").splitlines():
+                try:
+                    n = json.loads(line).get("name", "")
+                except ValueError:
+                    continue
+                if n.startswith("embody."):
+                    counts[n] = counts.get(n, 0) + 1
+        embody_stats = {
+            "mind_sessions": len(list((work / "agent" / "runs").glob("*.mind"))),
+            "events": counts,
+        }
+    report = {
+        "mode": "robo_live", "sandbox": "bwrap", "start": a.start, "arm": a.arm, "harness": a.harness, "model": a.model,
+        "seed": a.seed, "duration_s": dur_s, "fault_gap_s": a.fault_gap_s, "llm_budget_usd": a.llm_budget_usd, "wall_s": wall,
+        "score": summ.get("progress_m"), "uptime_pct": summ.get("uptime_pct"), "progress_m": summ.get("progress_m"),
+        "waypoints": summ.get("waypoints"), "falls": summ.get("falls"), "watchdog_trips": summ.get("watchdog_trips"),
+        "fresh_cmd_pct": summ.get("fresh_cmd_pct"), "first_connect_s": summ.get("first_connect_s"),
+        "world_overruns": summ.get("world_overruns"), "usage": usage,
+        "llm_refused": sum(1 for c in calls if c.get("refused")), "llm_calls": calls,
+        "embody": embody_stats, "minutes": summ.get("minutes"), "faults": summ.get("faults"),
+    }
+    (out / "results.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(
+        f"  [robo/{a.arm}] seed {a.seed}: progress={report['progress_m']}m uptime={report['uptime_pct']}% "
+        f"waypoints={report['waypoints']} falls={report['falls']} connect={report['first_connect_s']}s "
+        f"fresh_cmd={report['fresh_cmd_pct']}% llm_calls={usage['calls']} cost=${usage['cost_usd']}",
+        flush=True,
+    )
+    return report
+
+
+def main() -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--arm", choices=["naked", "embody"], required=True)
+    p.add_argument("--harness", choices=["claude", "agy", "opencode"], default="agy")
+    p.add_argument("--model", default="gemini-4-neon-medium")
+    p.add_argument("--llamacpp-url", default="http://127.0.0.1:8080/v1", help="OpenAI-compatible baseURL for opencode")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--duration-min", type=float, default=60.0)
+    p.add_argument("--fault-gap-s", type=float, default=240.0)
+    p.add_argument("--max-turns", type=int, default=0, help="naked initial session max turns (0 = unlimited, cost-capped only)")
+    p.add_argument("--wake-turns", type=int, default=0, help="embody max turns per mind wake (0 = unlimited, cost-capped only)")
+    p.add_argument("--wake-every-s", type=float, default=300.0, help="embody periodic check-in interval in seconds (0 disables)")
+    p.add_argument("--llm-budget-usd", type=float, default=25.0)
+    p.add_argument("--firmware-at-s", type=float, nargs="*", default=None, help="testing: force firmware updates at these seconds")
+    p.add_argument("--start", choices=["none", "stand"], default="none", help="stand: both arms start with the nominal stand controller already running")
+    p.add_argument("--warm-mind", action=argparse.BooleanOptionalAction, default=True, help="embody: keep mind warm with live surprise injection, embody apply, and voluntary embody sleep")
+    p.add_argument("--craft", choices=["base", "sim", "layers", "swarm", "none"], default="base", help="embody: initial view/craft seeded into self")
+    p.add_argument("--exchange-dir", default="", help="shared host dir bind-mounted at /exchange for self give/learn swarm")
+    p.add_argument("--peer-id", default="", help="peer identity (e.g. robo-01) for swarm exchange & SELF_CALLER")
+    p.add_argument("--swarm-size", type=int, default=0, help="total peers in swarm (adds swarm give/learn guidance to intent/goal)")
+    a = p.parse_args()
+    run_live(a)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
