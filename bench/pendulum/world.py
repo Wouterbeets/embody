@@ -113,8 +113,20 @@ def build_mjcf(links: int) -> str:
         colors = ["0.18 0.68 0.95 1", "0.98 0.68 0.18 1", "0.95 0.32 0.36 1", "0.68 0.42 0.98 1", "0.22 0.95 0.68 1", "0.98 0.92 0.35 1", "0.98 0.35 0.85 1", "0.35 0.95 0.98 1", "0.98 0.55 0.30 1", "0.92 0.96 0.99 1"]
         cam_pos = "0 -5.65 0.18"
         cam_target = "0 0 0.18"
+    elif links >= 11 and links <= 20:
+        max_f = 235.0 + 25.0 * (links - 10)
+        # Smooth geometric taper summing to 1.50 m total length
+        raw_l = [0.92 ** i for i in range(links)]
+        s_l = sum(raw_l)
+        lengths = [round(1.50 * v / s_l, 4) for v in raw_l]
+        raw_m = [0.89 ** i for i in range(links)]
+        s_m = sum(raw_m)
+        masses = [round(1.40 * v / s_m, 4) for v in raw_m]
+        colors = [PALETTE[i % len(PALETTE)] for i in range(links)]
+        cam_pos = "0 -5.65 0.18"
+        cam_target = "0 0 0.18"
     else:
-        raise ValueError(f"links must be 2..10, got {links}")
+        raise ValueError(f"links must be 2..20, got {links}")
 
     def nest_links(i: int) -> str:
         L = lengths[i]
@@ -279,7 +291,7 @@ class PendulumWorld:
             for i in range(links):
                 self.data.qvel[1 + i] = self.rng.gauss(0.0, sd)
         else:
-            self.total_len = {2: 0.90, 3: 1.20, 4: 1.40, 5: 1.50, 6: 1.50, 7: 1.50, 8: 1.50, 9: 1.50, 10: 1.50}[links]
+            self.total_len = {2: 0.90, 3: 1.20, 4: 1.40}.get(links, 1.50)
 
             # Start hanging straight down (q1 = pi + small perturbation, q2.. = small perturbation)
             self.data.qpos[0] = self.rng.uniform(-0.08, 0.08) * pert_scale

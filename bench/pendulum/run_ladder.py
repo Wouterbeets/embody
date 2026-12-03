@@ -277,11 +277,26 @@ def write_creds(cred_dir: Path) -> Path:
 def sync_creds(cred_dir: Path, stop: threading.Event, every_s: float = 20.0) -> None:
     src = Path.home() / ".claude/.credentials.json"
     last = None
+    last_refresh_attempt = 0.0
     while not stop.wait(every_s):
         try:
-            tok = json.loads(src.read_text())["claudeAiOauth"]["accessToken"]
+            raw = json.loads(src.read_text())["claudeAiOauth"]
+            tok = raw["accessToken"]
+            exp_s = float(raw.get("expiresAt", 0)) / 1000.0
         except (OSError, ValueError, KeyError):
             continue
+        # Proactively refresh host OAuth token for multi-hour (>8h) runs when <25 min remain
+        now = time.time()
+        if exp_s > 0 and (exp_s - now) < 1500.0 and (now - last_refresh_attempt) > 180.0:
+            last_refresh_attempt = now
+            try:
+                subprocess.run(
+                    [CLAUDE_BIN, "-p", "--model", "claude-haiku-5-5", "--max-turns", "1", "ok"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45,
+                )
+                tok = json.loads(src.read_text())["claudeAiOauth"]["accessToken"]
+            except Exception:
+                pass
         if tok != last:
             write_creds(cred_dir)
             last = tok
@@ -382,39 +397,71 @@ def run_ladder(a) -> dict:
     shared.make_llm_shim(shim_dir, a.harness, a.model, real_in_box, Path("/opt/benchlog/llm_calls.jsonl"), a.llm_budget_usd)
 
     dur_s = a.duration_min * 60.0
+    resume_dir = Path(a.resume_from).resolve() if a.resume_from else None
     if a.arm == "embody":
         agent = work / "agent"
-        (agent / "work").mkdir(parents=True, exist_ok=True)
+        if resume_dir is not None:
+            prev_agent = resume_dir / "work" / "agent"
+            if not (prev_agent / "home" / "events.jsonl").is_file():
+                raise RuntimeError(f"--resume-from missing home/events.jsonl: {prev_agent}")
+            shutil.copytree(prev_agent / "home", agent / "home")
+            if (prev_agent / "work").is_dir():
+                shutil.copytree(prev_agent / "work", agent / "work")
+            else:
+                (agent / "work").mkdir(parents=True, exist_ok=True)
+            # Rehydrate cap/ cleanly from the copied self log
+            env = dict(os.environ, SELF_HOME=str(agent / "home"))
+            subprocess.run([SELF_BIN, "rehydrate"], env=env, check=True, capture_output=True)
+            # Update goal intent to reflect the 12-hour unlimited-ceiling continuation
+            goal = COMMON_LADDER_GOAL.replace("2 -> 3 -> 4 -> ... -> 10", f"{a.start_level} -> {a.start_level+1} -> ... -> 20").replace("(2..10 links)", f"({a.start_level}..20 links)") + EMBODY_LADDER_NOTES
+            intent_ev = json.dumps({
+                "name": "intent.declared",
+                "payload": {
+                    "name": "goal",
+                    "summary": f"Continue from {a.start_level - 1}-rung self metis: climb as high up the 500 Hz inverted pendulum ladder ({a.start_level}..20 links) as possible",
+                    "description": goal.strip(),
+                },
+            }) + "\n"
+            subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
+            (agent / "boot_wake").write_text(
+                f"resumed from your {a.start_level - 1}-rung self metis ({resume_dir.name}): you already conquered levels 2..{a.start_level - 1} "
+                f"(your prior reflexes, facts, craft, and C solvers are all intact in self and work/). "
+                f"Level {a.start_level} ({a.start_level}-link) is live at 500 Hz right now, and you have {a.duration_min/60.0:.1f} hours to climb as high as possible (up to 20 links; every solve auto-renders a studio GIF). "
+                f"Tip for a long climb: when you hit a hard numerical wall (e.g. single-shooting iLQR stalling at 6+ links), consider paradigm shifts (multiple shooting, direct collocation, hanging pre-settle, TVLQR/LQG), "
+                f"record clean facts in self, and feel free to call embody sleep between rungs whenever you want a fresh context window.\n"
+            )
+        else:
+            (agent / "work").mkdir(parents=True, exist_ok=True)
+            goal = COMMON_LADDER_GOAL + EMBODY_LADDER_NOTES
+            env = dict(os.environ, SELF_HOME=str(agent / "home"))
+            intent_ev = json.dumps({
+                "name": "intent.declared",
+                "payload": {
+                    "name": "goal",
+                    "summary": "Climb the live 500 Hz inverted pendulum ladder as high as possible (2..20 links) without an offline simulator",
+                    "description": goal.strip(),
+                },
+            }) + "\n"
+            subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
+            if not a.no_craft:
+                craft_script = f"#!/bin/sh\ncat <<'EOF'\n{LEAN_CRAFT}\nEOF\n"
+                subprocess.run(
+                    [SELF_BIN, "make", "view", "craft", "how this agent probes, models, and climbs the pendulum ladder (yours to refine)", "--brief"],
+                    input=craft_script, text=True, env=env, check=True, capture_output=True,
+                )
+            subprocess.run(
+                [SELF_BIN, "make", "command", "hold", "idle zero-torque reflex at boot", "--resident", "jsonl"],
+                input=HOLD_REFLEX, text=True, env=env, check=True, capture_output=True,
+            )
+            (agent / "boot_wake").write_text(
+                f"initial boot: level={a.start_level} ({a.start_level}-link inverted pendulum) is live at 500 Hz; hold reflex sends u=0. "
+                "Probe the rig, build your swing-up & balance controller, and climb as high up the ladder as possible.\n"
+            )
+
         shared.write_exec(agent / "world", AGENT_WORLD_SCRIPT)
         shared.write_exec(agent / "work" / "pendulum_observe", PENDULUM_OBSERVE_BRIDGE.format(sock="/run/pendulum/observe.sock"))
         shared.write_exec(agent / "mind", _embody_mind_script(a.harness, a.model, a.wake_turns, warm_mind=a.warm_mind))
-
-        goal = COMMON_LADDER_GOAL + EMBODY_LADDER_NOTES
-        env = dict(os.environ, SELF_HOME=str(agent / "home"))
-        intent_ev = json.dumps({
-            "name": "intent.declared",
-            "payload": {
-                "name": "goal",
-                "summary": "Climb the live 500 Hz inverted pendulum ladder as high as possible (2..10 links) without an offline simulator",
-                "description": goal.strip(),
-            },
-        }) + "\n"
-        subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
-        if not a.no_craft:
-            craft_script = f"#!/bin/sh\ncat <<'EOF'\n{LEAN_CRAFT}\nEOF\n"
-            subprocess.run(
-                [SELF_BIN, "make", "view", "craft", "how this agent probes, models, and climbs the pendulum ladder (yours to refine)", "--brief"],
-                input=craft_script, text=True, env=env, check=True, capture_output=True,
-            )
-        subprocess.run(
-            [SELF_BIN, "make", "command", "hold", "idle zero-torque reflex at boot", "--resident", "jsonl"],
-            input=HOLD_REFLEX, text=True, env=env, check=True, capture_output=True,
-        )
-        (agent / "boot_wake").write_text(
-            "initial boot: level=2 (2-link inverted pendulum) is live at 500 Hz; hold reflex sends u=0. "
-            "Probe the rig, build your swing-up & balance controller, and climb as high up the 2..10 link ladder as possible.\n"
-        )
-        warm_timeout_m = max(60, int(round(a.duration_min)))
+        warm_timeout_m = min(120, max(60, int(round(a.duration_min))))
         limits = {
             "stall": 250,
             "deopt": 3,
@@ -452,18 +499,23 @@ def run_ladder(a) -> dict:
     print(f"[pendulum-ladder] {tag} (seed={a.seed}, {dur_s:.0f}s live) -> {out}", flush=True)
 
     summary_path = out / "world_summary.json"
+    gif_dir = out / "gifs"
+    init_solved = a.initial_max_solved if a.initial_max_solved > 0 else (a.start_level - 1 if resume_dir is not None else 0)
     world = subprocess.Popen(
         [
             VENV_PY, str(BENCH / "ladder_world.py"),
             "--seed", str(a.seed),
             "--duration-s", str(dur_s),
             "--start-level", str(a.start_level),
+            "--initial-max-solved", str(init_solved),
             "--ep-steps", str(a.ep_steps),
             "--need-solves", str(a.need_solves),
             "--listen", str(sock_dir / "pendulum.sock"),
             "--observe-listen", str(sock_dir / "observe.sock"),
             "--ready-file", str(out / "world.ready"),
             "--summary-out", str(summary_path),
+            "--gif-dir", str(gif_dir),
+            "--render-label", f"embody + self ({a.model})" if a.arm == "embody" else f"naked ({a.model})",
         ],
         cwd=str(BENCH), stdout=subprocess.DEVNULL, stderr=open(out / "world.stderr", "w"),
     )
@@ -558,6 +610,8 @@ def main() -> int:
     ap.add_argument("--llm-budget-usd", type=float, default=30.0)
     ap.add_argument("--warm-mind", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--no-craft", action="store_true")
+    ap.add_argument("--resume-from", default="", help="embody: clone home/ & work/ from an earlier ladder run dir to continue from its metis")
+    ap.add_argument("--initial-max-solved", type=int, default=0)
     a = ap.parse_args()
     run_ladder(a)
     return 0

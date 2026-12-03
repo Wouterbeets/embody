@@ -26,7 +26,7 @@ from world import PendulumWorld  # noqa: E402
 
 HZ = 500
 DT = 1.0 / HZ
-MAX_LEVEL = 10
+MAX_LEVEL = 20
 
 
 class LivePendulumLadder:
@@ -39,6 +39,9 @@ class LivePendulumLadder:
         reset_steps: int = 250,
         need_solves: int = 3,
         watchdog_ms: float = 100.0,
+        initial_max_solved: int = 0,
+        gif_dir: str = "",
+        render_label: str = "embody + self",
     ):
         self.base_seed = base_seed
         self.total_ticks = int(duration_s * HZ)
@@ -47,15 +50,22 @@ class LivePendulumLadder:
         self.reset_steps = reset_steps
         self.need_solves = need_solves
         self.watchdog_s = watchdog_ms / 1000.0
+        self.gif_dir = Path(gif_dir) if gif_dir else None
+        self.render_label = render_label
+        if self.gif_dir is not None:
+            self.gif_dir.mkdir(parents=True, exist_ok=True)
 
         self.t = 0
         self.ep = 0
+        self.cur_ep_seed = 0
+        self.u_trace: list[float] = []
         self.level_solves = 0
         self.total_solves = 0
-        self.max_level_solved = 0
+        self.max_level_solved = initial_max_solved
         self.max_level_reached = start_level
         self.level_solved_at_s: dict[str, float] = {}
         self.per_level: dict[str, dict] = {}
+        self.rendered_gifs: list[str] = []
 
         self.in_reset = 0
         self.pending_events: list[dict] = []
@@ -76,10 +86,36 @@ class LivePendulumLadder:
 
     def _start_episode(self) -> None:
         self.ep += 1
-        ep_seed = self.base_seed * 10000 + self.level * 1000 + self.ep
-        self.w = PendulumWorld(links=self.level, seed=ep_seed, steps=self.ep_steps, regime="nominal", plant="ladder")
+        self.cur_ep_seed = self.base_seed * 10000 + self.level * 1000 + self.ep
+        self.u_trace = []
+        self.w = PendulumWorld(links=self.level, seed=self.cur_ep_seed, steps=self.ep_steps, regime="nominal", plant="ladder")
         st = self._ensure_level_stats(self.level)
         st["episodes"] += 1
+
+    def _spawn_gif_render(self, lv: int, solve_idx: int, ep_num: int, ep_seed: int, u_trace: list[float]) -> None:
+        if self.gif_dir is None:
+            return
+        stem = f"level_{lv:02d}_solve{solve_idx}_ep{ep_num}"
+        trace_p = self.gif_dir / f"{stem}.trace.json"
+        gif_p = self.gif_dir / f"{stem}.gif"
+        mp4_p = self.gif_dir / f"{stem}.mp4"
+        trace_p.write_text(json.dumps({
+            "links": lv,
+            "ep": ep_num,
+            "ep_seed": ep_seed,
+            "level_solves": solve_idx,
+            "need_solves": self.need_solves,
+            "wall_s": round(self.t * DT, 2),
+            "u_trace": u_trace,
+        }))
+        self.rendered_gifs.append(str(gif_p))
+        import subprocess
+        subprocess.Popen(
+            [sys.executable, str(BENCH / "render_solve.py"),
+             "--trace", str(trace_p), "--gif", str(gif_p), "--mp4", str(mp4_p),
+             "--label", self.render_label],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+        )
 
     def step(self, u: float) -> dict:
         self.t += 1
@@ -94,6 +130,7 @@ class LivePendulumLadder:
             return obs
 
         assert self.w is not None
+        self.u_trace.append(round(float(u), 6))
         o = self.w.step(u)
         lv_stats = self._ensure_level_stats(self.level)
         if o["tip_z"] > lv_stats["max_tip_z"]:
@@ -107,6 +144,7 @@ class LivePendulumLadder:
             self.level_solves += 1
             self.total_solves += 1
             lv_stats["solves"] += 1
+            self._spawn_gif_render(self.level, self.level_solves, self.ep, self.cur_ep_seed, list(self.u_trace))
             self.pending_events.append({
                 "name": "episode_solved",
                 "payload": {"level": self.level, "ep": self.ep, "level_solves": self.level_solves, "need_solves": self.need_solves},
@@ -205,6 +243,9 @@ def serve(args) -> None:
         reset_steps=args.reset_steps,
         need_solves=args.need_solves,
         watchdog_ms=args.watchdog_ms,
+        initial_max_solved=args.initial_max_solved,
+        gif_dir=args.gif_dir,
+        render_label=args.render_label,
     )
 
     client: socket.socket | None = None
@@ -396,6 +437,9 @@ def main() -> int:
     ap.add_argument("--observe-listen", required=True)
     ap.add_argument("--ready-file", default="")
     ap.add_argument("--summary-out", default="")
+    ap.add_argument("--initial-max-solved", type=int, default=0)
+    ap.add_argument("--gif-dir", default="")
+    ap.add_argument("--render-label", default="embody + self")
     args = ap.parse_args()
     serve(args)
     return 0
