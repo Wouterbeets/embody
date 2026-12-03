@@ -51,13 +51,21 @@ type warmExit struct {
 	err error
 }
 
+var (
+	warmSleepGrace = 60 * time.Second
+	warmTermGrace  = 5 * time.Second
+)
+
 type warmMind struct {
 	mu          sync.Mutex
 	applyMu     sync.Mutex
 	cmd         *exec.Cmd
+	ctx         context.Context
 	sendCh      chan []byte
 	closed      bool
 	sleeping    bool
+	slept       bool
+	reaped      bool
 	tryDir      string
 	tryOffset   int64
 	graphBefore string
@@ -311,18 +319,53 @@ func (a *agent) handleApplyCommit(t *thought) ctlResponse {
 }
 
 func (a *agent) handleSleep(note string) ctlResponse {
-	a.warm.mu.Lock()
-	already := a.warm.sleeping
-	if a.warm.cmd != nil {
-		a.warm.sleeping = true
-		if !a.warm.closed && a.warm.sendCh != nil {
-			close(a.warm.sendCh)
-			a.warm.closed = true
+	w := a.warm
+	w.mu.Lock()
+	already := w.sleeping
+	cmd := w.cmd
+	ctx := w.ctx
+	if cmd != nil {
+		w.sleeping = true
+		w.slept = true
+		if !w.closed && w.sendCh != nil {
+			close(w.sendCh)
+			w.closed = true
 		}
 	}
-	a.warm.mu.Unlock()
+	w.mu.Unlock()
+	a.lastWake = a.step
+	a.lastWakeAt = time.Now()
 	if !already {
 		a.record("embody.slept", map[string]any{"note": note, "step": a.step})
+		if cmd != nil && ctx != nil && warmSleepGrace > 0 {
+			go func(cmd *exec.Cmd, ctx context.Context, grace, termGrace time.Duration) {
+				t := time.NewTimer(grace)
+				defer t.Stop()
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+				w.mu.Lock()
+				same := w.cmd == cmd && w.slept
+				if same {
+					w.reaped = true
+				}
+				w.mu.Unlock()
+				if !same {
+					return
+				}
+				_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+				kill := time.NewTimer(termGrace)
+				defer kill.Stop()
+				select {
+				case <-ctx.Done():
+					return
+				case <-kill.C:
+					_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+				}
+			}(cmd, ctx, warmSleepGrace, warmTermGrace)
+		}
 	}
 	return ctlResponse{OK: true, Message: "sleeping once this turn ends"}
 }
@@ -489,9 +532,12 @@ func (a *agent) startWarmMind(source, why string, state []byte) {
 	w := a.warm
 	w.mu.Lock()
 	w.cmd = cmd
+	w.ctx = ctx
 	w.sendCh = sendCh
 	w.closed = false
 	w.sleeping = false
+	w.slept = false
+	w.reaped = false
 	w.tryDir = tryDir
 	w.tryOffset = off
 	w.graphBefore = graphHash
@@ -577,7 +623,20 @@ func (a *agent) startWarmMind(source, why string, state []byte) {
 			case <-ctx.Done():
 				return
 			case <-grace.C:
-				_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+				w.mu.Lock()
+				if w.cmd == cmd && w.slept {
+					w.reaped = true
+				}
+				w.mu.Unlock()
+				_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+				kill := time.NewTimer(warmTermGrace)
+				defer kill.Stop()
+				select {
+				case <-ctx.Done():
+					return
+				case <-kill.C:
+					_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+				}
 			}
 		}()
 	}
@@ -609,17 +668,23 @@ drained:
 	why := w.why
 	env := slices.Clone(w.env)
 	after := w.afterSleep
+	reaped := w.reaped
 	if !w.closed && w.sendCh != nil {
 		close(w.sendCh)
 		w.closed = true
 	}
 	w.cmd = nil
+	w.ctx = nil
 	w.sendCh = nil
 	w.sleeping = false
+	w.slept = false
+	w.reaped = false
 	w.afterSleep = nil
 	w.mu.Unlock()
+	a.lastWake = a.step
+	a.lastWakeAt = time.Now()
 
-	if ex.err != nil {
+	if ex.err != nil && !reaped {
 		a.record("embody.refused", map[string]any{"why": "the warm mind ended badly: " + ex.err.Error()})
 	} else if tryDir != "" {
 		// Safety net: if the mind staged changes in try and exited without calling embody apply, commit them.
@@ -654,7 +719,7 @@ func (a *agent) shutdownWarmMind() {
 	if cmd == nil {
 		return
 	}
-	timer := time.NewTimer(10 * time.Second)
+	timer := time.NewTimer(7 * time.Second)
 	defer timer.Stop()
 	for {
 		select {
@@ -668,10 +733,24 @@ func (a *agent) shutdownWarmMind() {
 			a.handleWarmExit(ex)
 			return
 		case <-timer.C:
-			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-			ex := <-w.exited
-			a.handleWarmExit(ex)
-			return
+			w.mu.Lock()
+			if w.cmd == cmd && w.slept {
+				w.reaped = true
+			}
+			w.mu.Unlock()
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+			kill := time.NewTimer(3 * time.Second)
+			defer kill.Stop()
+			select {
+			case ex := <-w.exited:
+				a.handleWarmExit(ex)
+				return
+			case <-kill.C:
+				_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+				ex := <-w.exited
+				a.handleWarmExit(ex)
+				return
+			}
 		}
 	}
 }

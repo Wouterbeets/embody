@@ -139,7 +139,10 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 }
 
 func (a *agent) timed(line []byte) {
-	if a.limits.WakeEvery.Steps > 0 && a.step-a.lastWake >= a.limits.WakeEvery.Steps {
+	if a.warmActive() || a.thinking != nil {
+		a.lastWake = a.step
+		a.lastWakeAt = time.Now()
+	} else if a.limits.WakeEvery.Steps > 0 && a.step-a.lastWake >= a.limits.WakeEvery.Steps {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
 		a.callFrom("_timer", fmt.Sprintf("%d states have passed since you last looked", a.limits.WakeEvery.Steps), line, false)

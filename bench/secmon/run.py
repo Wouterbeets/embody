@@ -144,6 +144,7 @@ if streaming:
     msg_usage = {{}}
     agy_steps = {{}}
     oc_steps = []
+    seen_result = {{"ok": False, "cost": 0.0, "in": 0, "cc": 0, "out": 0, "cr": 0, "turns": 0}}
 
     def _partial_cost():
         i = o = cr = cc = 0
@@ -165,20 +166,33 @@ if streaming:
             if prefix in DEFAULT_MODEL.lower():
                 c = (i * p_in + cc * p_in * 1.25 + cr * p_cache + o * p_out) / 1_000_000.0
                 break
-        return c, i + cc, o, cr, len(msg_usage) + len(agy_steps) + len(oc_steps)
+        return c, i, cc, o, cr, len(msg_usage) + len(agy_steps) + len(oc_steps)
 
     def _on_term(signum, frame):
-        c, i, o, cr, nt = _partial_cost()
+        if seen_result["ok"]:
+            c = seen_result["cost"]
+            i = seen_result["in"]
+            cc = seen_result["cc"]
+            o = seen_result["out"]
+            cr = seen_result["cr"]
+            nt = seen_result["turns"]
+            rec = {{"ts": time.time(), "phase": PHASE, "harness": HARNESS, "rc": 0, "reaped": True,
+                    "wall_s": round(time.perf_counter() - t0, 3), "cost_usd": round(c, 5), "native_cost_usd": round(c, 5),
+                    "input_tokens": i, "cache_creation_tokens": cc, "output_tokens": o, "cache_read_tokens": cr,
+                    "total_tokens": i + cc + o, "num_turns": nt}}
+        else:
+            c, i, cc, o, cr, nt = _partial_cost()
+            rec = {{"ts": time.time(), "phase": PHASE, "harness": HARNESS, "rc": -signum, "killed": True,
+                    "wall_s": round(time.perf_counter() - t0, 3), "cost_usd": round(c, 5), "native_cost_usd": 0.0,
+                    "input_tokens": i, "cache_creation_tokens": cc, "output_tokens": o, "cache_read_tokens": cr,
+                    "total_tokens": i + cc + o, "num_turns": nt}}
         with open(LOG, "a") as f:
-            f.write(json.dumps({{"ts": time.time(), "phase": PHASE, "harness": HARNESS, "rc": -signum, "killed": True,
-                                "wall_s": round(time.perf_counter() - t0, 3), "cost_usd": round(c, 5), "native_cost_usd": 0.0,
-                                "input_tokens": i, "output_tokens": o, "cache_read_tokens": cr, "total_tokens": i + o,
-                                "num_turns": nt}}) + "\\n")
+            f.write(json.dumps(rec) + "\\n")
         try:
             proc.terminate()
         except Exception:
             pass
-        os._exit(128 + signum)
+        os._exit(0 if seen_result["ok"] else 128 + signum)
 
     signal.signal(signal.SIGTERM, _on_term)
     signal.signal(signal.SIGHUP, _on_term)
@@ -192,6 +206,29 @@ if streaming:
                 m = json.loads(raw).get("message") or {{}}
                 if m.get("id") and isinstance(m.get("usage"), dict):
                     msg_usage[m["id"]] = m["usage"]
+            except Exception:
+                pass
+        elif raw.startswith(b'{{"type":"result"') or raw.startswith(b'{{"event":"result"'):
+            try:
+                obj = json.loads(raw)
+                seen_result["ok"] = True
+                for k in ("total_cost_usd", "cost_usd"):
+                    if isinstance(obj.get(k), (int, float)) and obj[k] > seen_result["cost"]:
+                        seen_result["cost"] = float(obj[k])
+                if obj.get("event") == "result" and isinstance(obj.get("result"), dict):
+                    r = obj["result"]
+                    seen_result["turns"] = max(seen_result["turns"], int(r.get("num_turns") or 0))
+                    u = r.get("usage") or {{}}
+                    seen_result["in"] = max(seen_result["in"], int(u.get("input_tokens") or 0))
+                    seen_result["out"] = max(seen_result["out"], int(u.get("output_tokens") or 0))
+                    seen_result["cr"] = max(seen_result["cr"], int(u.get("cache_read_tokens") or 0))
+                else:
+                    seen_result["turns"] += int(obj.get("num_turns") or 0)
+                    u = obj.get("usage") or {{}}
+                    seen_result["in"] += int(u.get("input_tokens") or 0)
+                    seen_result["cc"] += int(u.get("cache_creation_input_tokens") or 0)
+                    seen_result["out"] += int(u.get("output_tokens") or 0)
+                    seen_result["cr"] += int(u.get("cache_read_input_tokens") or 0)
             except Exception:
                 pass
         elif raw.startswith(b'{{"event":"step_update"'):
@@ -215,7 +252,7 @@ else:
 wall = round(time.perf_counter() - t0, 3)
 
 cost = 0.0
-in_tok = out_tok = cache_tok = turns = 0
+in_tok = cc_tok = out_tok = cache_tok = turns = 0
 parsed_response = None
 for line in (out + b"\\n" + err).decode("utf-8", "replace").splitlines():
     line = line.strip()
@@ -251,6 +288,7 @@ for line in (out + b"\\n" + err).decode("utf-8", "replace").splitlines():
         turns += int(obj.get("num_turns") or 0)
         u = obj.get("usage") or {{}}
         in_tok += int(u.get("input_tokens") or 0)
+        cc_tok += int(u.get("cache_creation_input_tokens") or 0)
         out_tok += int(u.get("output_tokens") or 0)
         cache_tok += int(u.get("cache_read_input_tokens") or 0)
     elif obj.get("type") == "step_finish":
@@ -277,18 +315,18 @@ sys.stderr.buffer.write(err)
 sys.stderr.buffer.flush()
 
 est_cost = cost
-if est_cost == 0.0 and (in_tok or out_tok or cache_tok):
+if est_cost == 0.0 and (in_tok or cc_tok or out_tok or cache_tok):
     m = DEFAULT_MODEL.lower()
     for prefix, (p_in, p_cache, p_out) in PRICING:
         if prefix in m:
-            est_cost = (in_tok * p_in + cache_tok * p_cache + out_tok * p_out) / 1_000_000.0
+            est_cost = (in_tok * p_in + cc_tok * p_in * 1.25 + cache_tok * p_cache + out_tok * p_out) / 1_000_000.0
             break
 
 rec = {{
     "ts": time.time(), "phase": PHASE, "harness": HARNESS, "rc": proc.returncode,
     "wall_s": wall, "cost_usd": round(est_cost, 5), "native_cost_usd": round(cost, 5),
-    "input_tokens": in_tok, "output_tokens": out_tok, "cache_read_tokens": cache_tok,
-    "total_tokens": in_tok + out_tok, "num_turns": turns,
+    "input_tokens": in_tok, "cache_creation_tokens": cc_tok, "output_tokens": out_tok, "cache_read_tokens": cache_tok,
+    "total_tokens": in_tok + cc_tok + out_tok, "num_turns": turns,
 }}
 with open(LOG, "a") as f:
     f.write(json.dumps(rec) + "\\n")
@@ -357,6 +395,7 @@ def sum_calls(calls: list[dict]) -> dict:
         "wall_s": round(sum(c["wall_s"] for c in calls), 2),
         "cost_usd": round(sum(c["cost_usd"] for c in calls), 5),
         "input_tokens": sum(c["input_tokens"] for c in calls),
+        "cache_creation_tokens": sum(c.get("cache_creation_tokens", 0) for c in calls),
         "output_tokens": sum(c["output_tokens"] for c in calls),
         "cache_read_tokens": sum(c["cache_read_tokens"] for c in calls),
         "total_tokens": sum(c["total_tokens"] for c in calls),

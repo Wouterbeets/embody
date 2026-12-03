@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestMain(m *testing.M) {
@@ -868,5 +869,119 @@ for step in range(4):
 	s := string(got)
 	if !strings.Contains(s, "CUSTOM_MISSION_BODY_42") || !strings.Contains(s, "CUSTOM_CRAFT_SEED_99") || !strings.Contains(s, "This is you:") {
 		t.Fatalf("expected self arrival, intent body, and custom view/craft in wake prompt, got:\n%s", s)
+	}
+}
+
+func TestWarmMindSleepReapsLingeringChildWithoutRefusal(t *testing.T) {
+	oldGrace, oldTerm := warmSleepGrace, warmTermGrace
+	warmSleepGrace = 250 * time.Millisecond
+	warmTermGrace = 200 * time.Millisecond
+	defer func() {
+		warmSleepGrace = oldGrace
+		warmTermGrace = oldTerm
+	}()
+
+	binDir := t.TempDir()
+	bin := filepath.Join(binDir, "embody")
+	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
+	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build embody: %v %s", err, out)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+
+	// Wake 1 calls embody sleep then intentionally hangs (simulating claude held open by a background child).
+	// Embody must reap Wake 1 after warmSleepGrace with NO embody.refused, and immediately fire the queued afterSleep Wake 2.
+	mind := `#!/usr/bin/env python3
+# mode: stream
+import json, os, subprocess, sys, time
+
+for line in sys.stdin:
+    msg = json.loads(line)
+    if msg["kind"] == "wake":
+        if not os.path.exists("wake1_done"):
+            open("wake1_done", "w").write("1")
+            r = subprocess.run(["embody", "sleep", "finished wake 1"], capture_output=True, text=True)
+            assert r.returncode == 0, f"sleep failed: {r.stdout} {r.stderr}"
+            time.sleep(30)
+        else:
+            open("wake2_why", "w").write(msg.get("why", ""))
+            r = subprocess.run(["embody", "sleep", "finished wake 2"], capture_output=True, text=True)
+            assert r.returncode == 0
+            break
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(45):
+    st = {"step": step}
+    if step == 1:
+        st["wake_mind"] = "boot wake 1"
+    elif step == 6:
+        st["wake_mind"] = "queued follow-up wake 2"
+    print(json.dumps(st), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.04)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":100,"retries":0}`})
+	runAgent(t, dir)
+
+	if refused := events(t, dir, "embody.refused"); len(refused) != 0 {
+		t.Fatalf("expected 0 embody.refused after intentional post-sleep reap, got %v", refused)
+	}
+	if slept := events(t, dir, "embody.slept"); len(slept) != 2 {
+		t.Fatalf("expected 2 embody.slept events, got %d: %v", len(slept), slept)
+	}
+	if woke := events(t, dir, "embody.woke"); len(woke) != 2 {
+		t.Fatalf("expected 2 embody.woke events (afterSleep delivered cleanly), got %d: %v", len(woke), woke)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "work", "wake2_why"))
+	if err != nil || !strings.Contains(string(raw), "queued follow-up wake 2") {
+		t.Fatalf("expected wake 2 to receive queued follow-up reason, got err=%v content=%q", err, string(raw))
+	}
+}
+
+func TestWarmMindWakeEveryPausedWhileAwake(t *testing.T) {
+	binDir := t.TempDir()
+	bin := filepath.Join(binDir, "embody")
+	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
+	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build embody: %v %s", err, out)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+
+	// Wake 1 stays awake for 450ms (> 2x wake_every=150ms) and sleeps; must receive ZERO _timer alerts while awake.
+	mind := `#!/usr/bin/env python3
+# mode: stream
+import json, os, subprocess, sys, time
+
+for line in sys.stdin:
+    msg = json.loads(line)
+    if msg["kind"] == "wake":
+        n = int(open("wakes").read()) + 1 if os.path.exists("wakes") else 1
+        open("wakes", "w").write(str(n))
+        if n == 1:
+            time.sleep(0.45)
+        subprocess.run(["embody", "sleep", f"done wake {n}"], check=True, capture_output=True)
+        break
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(30):
+    st = {"step": step}
+    if step == 1:
+        st["wake_mind"] = "initial boot"
+    print(json.dumps(st), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.03)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":100,"wake_every":"150ms","retries":0}`})
+	runAgent(t, dir)
+
+	for _, al := range events(t, dir, "embody.alert") {
+		if src, _ := al["source"].(string); src == "_timer" {
+			t.Fatalf("expected zero _timer alerts while warm mind is actively awake, got %v", al)
+		}
+	}
+	if woke := events(t, dir, "embody.woke"); len(woke) < 2 {
+		t.Fatalf("expected follow-up wake_every after sleep, got %d wakes: %v", len(woke), woke)
 	}
 }
