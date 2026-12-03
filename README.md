@@ -27,7 +27,7 @@ agent/
   mind         executable: the prompt on stdin, SELF_HOME is a copy of the body it may change
   decide       executable, optional: menu then state on stdin, prints one reflex name
   gate/        executables, optional: all must exit 0 before a change is installed
-  goal.md      optional: what winning is, shown to the mind
+  goal.md      optional legacy file: migrated once into self as intent/goal
   limits.json  optional: what crosses to the world, and how often the mind is woken
   home/        the body
   work/        the mind's workshop; it stays between wakes
@@ -40,6 +40,8 @@ agent/
 ```sh
 embody run agent/               # start the world and loop
 embody mind agent/ [why…]       # wake the mind now
+embody apply                    # inside a warm mind: validate, build, gate and hot-swap staged try/ changes live
+embody sleep [note…]            # inside a warm mind: record embody.slept and let go until the next wake
 embody revert agent/ <name>     # reinstall the previous script of a command
 embody pack <name> <main.c> …   # print a script that carries C source and builds it before it first runs
 embody header                   # print embody_resident.h
@@ -71,6 +73,7 @@ It reads the state on stdin and prints `embody.act` events; each payload goes to
 | `# on:` | not on the menu: it runs when the world reports that event, such as `world.error`, with the event on stdin; `# when:` then guards the event's payload |
 | `# fallback:` | the reflex that stands in when this one is taken off the menu. It is a reflex like any other; give it `# when: never` to keep it off the menu until then |
 | `# deopt:` | how many missed predictions in a row take it off the menu (default 3) |
+| `# resident:` | `jsonl` or `shm`; keeps the reflex process alive across ticks (also emitted automatically by `embody pack`). Reinstalling an existing resident command without `--resident` or `# resident:` is refused |
 
 A command with none of `# when:`, `# sense:` or `# on:` is an ordinary command and `embody` leaves it alone. Header lines are read up to the first line that is not a comment. One that cannot be read refuses the change that carries it.
 
@@ -87,7 +90,7 @@ For each state: take in the world's events, run the senses in name order, check 
 - A reflex that fails, takes longer than a minute, or misses its predictions `deopt` times in a row, is taken off the menu until it is installed again; its fallback stands in and the mind is woken.
 - An `expect` that does not come true wakes the mind once, and again only after it has held and failed anew, or the reflex has been installed again.
 - The body can ask for the mind: a sense, or the world, puts `"wake_mind": "<why>"` in the state, or a reflex prints `{"name":"embody.wake","payload":{"why":"…"}}`. It wakes the mind once when it starts, not on every state.
-- `wake_every` wakes the mind every that many states, `wake_daily` once a day at that local time.
+- `wake_every` wakes the mind every that many states (integer) or wall-clock duration (e.g. `"5m"`), `wake_daily` once a day at that local time.
 - Only an empty menu makes the loop wait for the mind. For every other wake the world keeps running on the body as it is, unless `patient` is set. A wake that comes while the mind is at work waits, and goes to the next mind.
 - Every action is counted against `per_step` and `per_day` unless a `free` guard matches it. What is refused is recorded as `embody.limited`.
 
@@ -95,7 +98,7 @@ When it reads the body, at start and after each install, `embody` checks that ev
 
 The daily count is taken from the counted `embody.sent` events of the last 24 hours, so a restart does not reset it. While `off` is present nothing acts and the mind is not woken; the trace still records, as `off: <names>`, what the menu held.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wait_on_empty": true, "wake_every": 400, "wake_daily": "18:00", "try_skip": ["worktrees"]}`. `try_skip` names what in the body's folder is not copied into try. A key `embody` does not know is refused.
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"]}`. `try_skip` names what in the body's folder is not copied into try. A key `embody` does not know is refused.
 
 ## Many subjects
 
@@ -111,9 +114,15 @@ Give every state a reflex, even if it does nothing, or the mind is woken for a s
 
 ## The mind
 
-Waking the mind runs `./mind` in `work/` with a prompt on stdin: how the body works, `goal.md`, why it was woken, the state, and why its last change was refused if it was. `SELF_HOME` points at **try**, a copy of the body. The mind changes try with ordinary `self make` and `self hear`. `EMBODY_LIVE` is the real body, to read.
+Waking the mind runs `./mind` in `work/` with a prompt on stdin: the body's own `self` brief (open `intent/*`, `--brief` views such as `view/craft` and `view/graph`, commands), the short runtime contract, why it was woken, the state, and why its last change was refused if it was. `SELF_HOME` points at **try**, a copy of the body. The mind changes try with ordinary `self make` and `self hear`. `EMBODY_LIVE` is the real body, to read.
 
-When the mind exits, what it added to try is the **candidate**. `embody` then:
+In **warm-mind mode** (`"warm_mind": true` in `limits.json` or `# mode: stream` at the top of `./mind`), the mind stays open across turns over JSONL on stdin:
+
+- **Live surprise injection**: while the mind is awake, new surprises, deopts, timers, or external `{"op":"nudge","source":"…","note":"…"}` messages on `runs/embody.sock` are recorded as `embody.alert` and injected straight into the open mind without restarting it.
+- **Atomic live hot-swap (`embody apply`)**: validates, builds, experiments, and gates staged changes in `try/` off the tick loop, then commits and hot-swaps reflexes atomically while keeping working memory intact.
+- **Voluntary sleep (`embody sleep [note]`)**: records `embody.slept` and closes the mind's stdin so it finishes its turn and exits cleanly (`0` idle compute) until the next surprise or check-in wakes it.
+
+When a one-shot mind exits (or a warm mind calls `embody apply` / exits with staged changes), what it added to try is the **candidate**. `embody` then:
 
 1. reads the headers of every script in it,
 2. runs any `embody.experiment {name, cmd, expect, timeout, why}` the mind left, with no mind attached, and checks `expect` against the last JSON object it prints,
@@ -126,11 +135,15 @@ A gate that runs a candidate against a model the mind built can only find where 
 
 ## What is recorded
 
-In the body's log: `embody.woke`, `embody.installed`, `embody.refused`, `embody.experimented`, `embody.surprised`, `embody.deopt`, `embody.limited`, `embody.tampered`, `embody.failed`, `embody.reverted`, and `embody.sent` for each action of a reflex that is not resident, and for each resident action counted against `per_day`. Every decision, with its latency, goes to `runs/trace.jsonl`, so a reflex answering 500 times a second does not flood the log.
+In the body's log: `embody.woke`, `embody.installed`, `embody.refused`, `embody.experimented`, `embody.surprised`, `embody.deopt`, `embody.alert`, `embody.slept`, `embody.limited`, `embody.tampered`, `embody.failed`, `embody.reverted`, and `embody.sent` for each action of a reflex that is not resident, and for each resident action counted against `per_day`. Every decision, with its latency, goes to `runs/trace.jsonl`, so a reflex answering 500 times a second does not flood the log.
 
 ## Bench
 
-`bench/pendulum/run.py frozen` installs a known controller through pack, gate and install and runs it on unseen seeds. `run.py live` starts from an empty body and a real mind.
+Three live benchmarks live under `bench/`, with full verified A/B results in [BENCHMARKS.md](BENCHMARKS.md):
+
+- `bench/secmon/run_live.py`: continuous security telemetry with changing schemas, attack campaigns, VIP/proxy traps, and tightening latency SLAs.
+- `bench/robo/run_live.py` & `bench/robo/run_swarm.py`: 500 Hz 12-DOF MuJoCo humanoid with random hardware faults, firmware schema updates, and multi-robot `self give` / `self learn` capability swarms.
+- `bench/pendulum/run.py`: MuJoCo multi-link inverted pendulum swing-up and fault detection (`frozen` and `live`).
 
 ## About
 

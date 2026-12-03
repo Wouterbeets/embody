@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -600,5 +601,272 @@ for t in range(40):
 func TestALimitEmbodyDoesNotKnowIsRefused(t *testing.T) {
 	if _, err := open(folder(t, map[string]string{"limits.json": `{"per_days":2}`})); err == nil {
 		t.Fatal("a misspelt limit was accepted")
+	}
+}
+
+func TestWaitOnEmptyFalseDoesNotQueueDuplicateEmptyWakes(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+sleep 0.3
+self make command go "handle everything" <<'EOF'
+#!/bin/sh
+# when: always
+cat >/dev/null
+echo '{"name":"embody.act","payload":{"a":"ok"}}'
+EOF
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for t in range(25):
+    print(json.dumps({"t": t}), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.03)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"wait_on_empty":false}`})
+	runAgent(t, dir)
+	if woke := events(t, dir, "embody.woke"); len(woke) != 1 {
+		t.Fatalf("expected 1 empty-menu wake while mind was busy, got %d: %v", len(woke), woke)
+	}
+}
+
+func TestWarmMindApplyInjectsSurprisesAndSleeps(t *testing.T) {
+	binDir := t.TempDir()
+	bin := filepath.Join(binDir, "embody")
+	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
+	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build embody: %v %s", err, out)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+
+	// Streaming warm mind: reads NDJSON wakes/surprises on stdin, calls embody apply twice without exiting, then embody sleep.
+	mind := `#!/usr/bin/env python3
+# mode: stream
+import json, subprocess, sys
+
+def install(name, script):
+    p = subprocess.run(["self", "make", "command", name, "ctrl"], input=script, text=True, capture_output=True)
+    assert p.returncode == 0, p.stderr
+
+seen = []
+for line in sys.stdin:
+    msg = json.loads(line)
+    seen.append(msg["kind"])
+    if msg["kind"] == "wake":
+        # v1: bad prediction so body deopts and injects a live surprise into this same warm session
+        install("ctrl", """#!/usr/bin/env python3
+# when: always
+# resident: jsonl
+# deopt: 2
+import json, sys
+for l in sys.stdin:
+    print(json.dumps({"u": 1, "predict": {"expect": {"x": 99}, "tol": {"x": 1}, "horizon": 1}}), flush=True)
+""")
+        r = subprocess.run(["embody", "apply"], capture_output=True, text=True)
+        assert r.returncode == 0, f"apply v1 failed: {r.stdout} {r.stderr}"
+    elif msg["kind"] == "surprise":
+        # v2: good prediction -> install live, then voluntarily sleep
+        install("ctrl", """#!/usr/bin/env python3
+# when: always
+# resident: jsonl
+import json, sys
+for l in sys.stdin:
+    print(json.dumps({"u": 2, "predict": {"expect": {"x": 0}, "tol": {"x": 1}, "horizon": 1}}), flush=True)
+""")
+        r = subprocess.run(["embody", "apply"], capture_output=True, text=True)
+        assert r.returncode == 0, f"apply v2 failed: {r.stdout} {r.stderr}"
+        r2 = subprocess.run(["embody", "sleep", "v2 stable"], capture_output=True, text=True)
+        assert r2.returncode == 0, f"sleep failed: {r2.stdout} {r2.stderr}"
+        break
+open("seen.json", "w").write(json.dumps(seen))
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+got = []
+for step in range(40):
+    print(json.dumps({"x": 0, "step": step}), flush=True)
+    resp = json.loads(sys.stdin.readline())
+    for a in resp.get("acts", []):
+        got.append(a.get("u"))
+    time.sleep(0.05)
+open("got.json", "w").write(json.dumps(got))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1}`})
+	runAgent(t, dir)
+
+	var seen []string
+	rawSeen, err := os.ReadFile(filepath.Join(dir, "work", "seen.json"))
+	if err != nil {
+		t.Fatalf("read seen.json: %v", err)
+	}
+	json.Unmarshal(rawSeen, &seen)
+	if len(seen) < 2 || seen[0] != "wake" || seen[1] != "surprise" {
+		t.Fatalf("expected warm mind to receive wake then live surprise in one session, got %v", seen)
+	}
+	var got []int
+	rawGot, _ := os.ReadFile(filepath.Join(dir, "got.json"))
+	json.Unmarshal(rawGot, &got)
+	if !slices.Contains(got, 1) || !slices.Contains(got, 2) {
+		t.Fatalf("expected both v1 (u=1) and v2 (u=2) actions live, got %v", got)
+	}
+	if woke := events(t, dir, "embody.woke"); len(woke) != 1 {
+		t.Fatalf("expected exactly 1 warm mind session (no cold reboot), got %d wakes", len(woke))
+	}
+	if slept := events(t, dir, "embody.slept"); len(slept) != 1 {
+		t.Fatalf("expected 1 voluntary embody.slept event, got %v", slept)
+	}
+}
+
+func TestResidentHeaderAndDowngradeRefusal(t *testing.T) {
+	// Wake 1 installs via # resident: jsonl header without --resident flag -> succeeds and runs resident.
+	// Wake 2 reinstalls same command dropping both --resident and # resident: -> refused cleanly.
+	mind := `#!/bin/sh
+cat >/dev/null
+if [ ! -f step1 ]; then
+  touch step1
+  self make command ctrl "v1 resident via header" <<'EOF'
+#!/usr/bin/env python3
+# when: always
+# resident: jsonl
+import json, sys
+for l in sys.stdin:
+    print(json.dumps({"u": 7, "wake_mind": "upgrade me"}), flush=True)
+EOF
+else
+  self make command ctrl "v2 accidentally non-resident" <<'EOF'
+#!/usr/bin/env python3
+# when: always
+import json, sys
+print(json.dumps({"u": 8}), flush=True)
+EOF
+fi
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+got = []
+for step in range(25):
+    print(json.dumps({"step": step}), flush=True)
+    resp = json.loads(sys.stdin.readline())
+    for a in resp.get("acts", []):
+        got.append(a.get("u"))
+    time.sleep(0.04)
+open("got.json", "w").write(json.dumps(got))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"retries":0,"wait_on_empty":false}`})
+	runAgent(t, dir)
+
+	var got []int
+	rawGot, _ := os.ReadFile(filepath.Join(dir, "got.json"))
+	json.Unmarshal(rawGot, &got)
+	if !slices.Contains(got, 7) {
+		t.Fatalf("expected # resident: jsonl header to run without --resident flag, got %v", got)
+	}
+	refused := events(t, dir, "embody.refused")
+	found := false
+	for _, r := range refused {
+		if why, _ := r["why"].(string); strings.Contains(why, "was resident (jsonl)") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected refusal when dropping resident protocol on reinstall, got %v", refused)
+	}
+}
+
+func TestWakeEveryDuration(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(15):
+    print(json.dumps({"step": step}), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.04)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":100,"wake_every":"150ms","retries":0}`})
+	runAgent(t, dir)
+	if woke := events(t, dir, "embody.woke"); len(woke) < 2 {
+		t.Fatalf("expected at least 2 duration-based wakes in 600ms with wake_every=150ms, got %d: %v", len(woke), woke)
+	}
+}
+
+func TestStaleReflexWakePrunedAfterInstall(t *testing.T) {
+	// Reflex ctrl emits wake_mind while mind is busy replacing ctrl; installing new ctrl must prune the stale ctrl wake.
+	mind := `#!/bin/sh
+cat >/dev/null
+if [ ! -f installed_v2 ]; then
+  sleep 0.25
+  touch installed_v2
+  self make command ctrl "v2 fixed" <<'EOF'
+#!/usr/bin/env python3
+# when: always
+# resident: jsonl
+import json, sys
+for l in sys.stdin:
+    print(json.dumps({"u": 2}), flush=True)
+EOF
+fi
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(25):
+    print(json.dumps({"step": step}), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.03)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"retries":0,"wait_on_empty":false}`})
+	// Pre-install a noisy v1 ctrl that emits wake_mind every tick it runs (after toggling).
+	v1 := `#!/usr/bin/env python3
+# when: always
+# resident: jsonl
+import json, sys
+i = 0
+for l in sys.stdin:
+    i += 1
+    msg = {"u": 1}
+    if i in (1, 3, 5):
+        msg["wake_mind"] = f"v1 trouble #{i}"
+    print(json.dumps(msg), flush=True)
+`
+	if _, err := self(filepath.Join(dir, "home"), []byte(v1), "make", "command", "ctrl", "v1 noisy", "--resident", "jsonl"); err != nil {
+		t.Fatal(err)
+	}
+	runAgent(t, dir)
+	if woke := events(t, dir, "embody.woke"); len(woke) != 1 {
+		t.Fatalf("expected stale pre-install ctrl wakes to be pruned after installing v2, got %d wakes: %v", len(woke), woke)
+	}
+}
+
+func TestSelfIntentAndCraftFlowIntoWakePrompt(t *testing.T) {
+	mind := `#!/bin/sh
+cat > received_prompt.txt
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(4):
+    print(json.dumps({"step": step}), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.02)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"retries":0,"wait_on_empty":true}`})
+	home := filepath.Join(dir, "home")
+	if _, err := self(home, event("intent.declared", map[string]any{
+		"name":        "mission",
+		"summary":     "Win the sprint",
+		"description": "CUSTOM_MISSION_BODY_42",
+	}), "hear"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := self(home, []byte("#!/bin/sh\necho CUSTOM_CRAFT_SEED_99\n"), "make", "view", "craft", "custom craft", "--brief"); err != nil {
+		t.Fatal(err)
+	}
+	runAgent(t, dir)
+	got, err := os.ReadFile(filepath.Join(dir, "work", "received_prompt.txt"))
+	if err != nil {
+		t.Fatalf("read received_prompt.txt: %v", err)
+	}
+	s := string(got)
+	if !strings.Contains(s, "CUSTOM_MISSION_BODY_42") || !strings.Contains(s, "CUSTOM_CRAFT_SEED_99") || !strings.Contains(s, "This is you:") {
+		t.Fatalf("expected self arrival, intent body, and custom view/craft in wake prompt, got:\n%s", s)
 	}
 }

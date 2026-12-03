@@ -20,6 +20,9 @@ type candidate struct {
 	lines       []byte
 	names       []string
 	commands    []string
+	declaredCmd map[string]bool
+	retired     map[string]bool
+	resProto    map[string]string
 	experiments []experiment
 	bad         string
 }
@@ -70,7 +73,37 @@ func (a *agent) announce(why string, state []byte, refused string) bool {
 	}
 	a.record("embody.woke", map[string]any{"why": why, "state": json.RawMessage(state), "refused": refused})
 	a.lastWake = a.step
+	a.lastWakeAt = time.Now()
 	return true
+}
+
+func (a *agent) popLater() (string, []byte) {
+	if len(a.later) == 0 {
+		return "", nil
+	}
+	var whys []string
+	var st []byte
+	for _, n := range a.later {
+		if n.why != "" && !slices.Contains(whys, n.why) {
+			whys = append(whys, n.why)
+		}
+		if len(n.state) > 0 {
+			st = n.state
+		}
+	}
+	a.later = nil
+	return strings.Join(whys, "\n"), st
+}
+
+func (a *agent) pruneLater(updated []string) {
+	kept := a.later[:0]
+	for _, n := range a.later {
+		if n.source == "_timer" || n.source == "_empty" || n.source == "_sense" || slices.Contains(updated, n.source) {
+			continue
+		}
+		kept = append(kept, n)
+	}
+	a.later = kept
 }
 
 func (a *agent) wake(why string, state []byte) bool {
@@ -80,7 +113,9 @@ func (a *agent) wake(why string, state []byte) bool {
 	if a.thinking != nil {
 		a.commit(<-a.thinking)
 		a.thinking = nil
-		why, a.later = a.later+why, ""
+		if prev, _ := a.popLater(); prev != "" {
+			why = prev + "\n" + why
+		}
 	}
 	refused := ""
 	for attempt := 0; attempt <= a.retries(); attempt++ {
@@ -99,15 +134,41 @@ func (a *agent) wake(why string, state []byte) bool {
 }
 
 func (a *agent) call(why string, state []byte) {
+	a.callFrom("", why, state, false)
+}
+
+func (a *agent) callFrom(source, why string, state []byte, urgent bool) {
+	if a.limits.WarmMind {
+		a.warmNotify(source, why, state, urgent)
+		return
+	}
 	if a.limits.Patient {
 		a.wake(why, state)
 		return
 	}
 	if a.thinking != nil {
-		if !strings.Contains(a.later, why) {
-			a.later += why + "\n"
+		rev := ""
+		if e := a.graph[source]; e != nil {
+			rev = e.rev
 		}
-		a.laterState = append([]byte(nil), state...)
+		st := append([]byte(nil), state...)
+		replaced := false
+		for i := range a.later {
+			if source != "" && a.later[i].source == source {
+				a.later[i] = wakeNotice{source: source, rev: rev, why: why, state: st}
+				replaced = true
+				break
+			}
+			if source == "" && a.later[i].why == why {
+				a.later[i].state = st
+				replaced = true
+				break
+			}
+		}
+		if !replaced {
+			a.later = append(a.later, wakeNotice{source: source, rev: rev, why: why, state: st})
+			a.record("embody.alert", map[string]any{"source": source, "why": why, "state": json.RawMessage(state), "step": a.step})
+		}
 		return
 	}
 	if !a.mindful() || !a.announce(why, state, "") {
@@ -138,10 +199,82 @@ func (a *agent) settle(wait bool) {
 	a.thinking = nil
 	if !a.commit(t) && t.bad != "" && t.attempt < a.retries() && a.announce(t.why, t.state, t.bad) {
 		a.think(t.why, t.state, t.bad, t.attempt+1)
-	} else if why := strings.TrimSpace(a.later); why != "" {
-		a.later = ""
-		a.call(why, a.laterState)
+	} else if why, st := a.popLater(); why != "" {
+		a.call(why, st)
 	}
+}
+
+func (a *agent) buildPrompt(tryDir, why string, state []byte, refused string, warm bool) string {
+	var prompt strings.Builder
+	if arrival, err := self(tryDir, nil); err == nil && len(bytes.TrimSpace(arrival)) > 0 {
+		prompt.Write(bytes.TrimSpace(arrival))
+		prompt.WriteString("\n\n")
+	}
+	if list, err := self(tryDir, nil, "brief", "intent/"); err == nil {
+		for _, line := range strings.Split(string(list), "\n") {
+			line = strings.TrimSpace(line)
+			if !strings.HasPrefix(line, "- intent/") {
+				continue
+			}
+			fields := strings.Fields(line[2:])
+			if len(fields) == 0 {
+				continue
+			}
+			if detail, err := self(tryDir, nil, "brief", fields[0]); err == nil && len(bytes.TrimSpace(detail)) > 0 {
+				prompt.Write(bytes.TrimSpace(detail))
+				prompt.WriteString("\n\n")
+			}
+		}
+	}
+	prompt.WriteString(lesson)
+	fmt.Fprintf(&prompt, "\n## Why you were woken\n\n%s\n\nThe state at that moment:\n\n%s\n", why, state)
+	if refused != "" {
+		fmt.Fprintf(&prompt, "\n## Your last change was refused\n\n%s\n\nNothing from it was installed. Your files in this folder are still here.\n", refused)
+	}
+	if warm {
+		prompt.WriteString("\nYou are running as a **warm mind**: stage changes in `try` (`SELF_HOME`), call `embody apply` to check and hot-swap live without losing working memory, and call `embody sleep \"<note>\"` once your body meets its open intents cleanly. Live surprises from your body arrive directly in this conversation.\n")
+	}
+	return prompt.String()
+}
+
+func (a *agent) validateThought(t *thought, beforeSize int64, env []string) {
+	delta := func() candidate {
+		raw, _ := os.ReadFile(filepath.Join(t.try, "events.jsonl"))
+		if int64(len(raw)) <= beforeSize {
+			return parseCandidate(nil)
+		}
+		return parseCandidate(raw[beforeSize:])
+	}
+	if len(t.c.lines) == 0 {
+		return
+	}
+	if t.bad = t.c.bad; t.bad != "" {
+		return
+	}
+	for _, x := range t.c.experiments {
+		note, why := a.experiment(x, env)
+		t.notes = append(t.notes, note...)
+		if why != "" {
+			t.bad = why
+			return
+		}
+	}
+	if len(t.c.experiments) > 0 {
+		t.c = delta()
+		if t.bad = t.c.bad; t.bad != "" {
+			return
+		}
+	}
+	for _, name := range t.c.commands {
+		path := filepath.Join(t.try, "cap", "command", name, "run")
+		if script, _ := os.ReadFile(path); bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
+			if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), nil, 15*time.Minute, nil); err != nil {
+				t.bad = fmt.Sprintf("%s does not build: %s", name, tail(out, 800))
+				return
+			}
+		}
+	}
+	t.bad = a.gates(t.try, t.c.commands, env)
 }
 
 func (a *agent) prepare(why string, state []byte, refused string, attempt int) *thought {
@@ -160,66 +293,35 @@ func (a *agent) prepare(why string, state []byte, refused string, attempt int) *
 	}
 	before, _ := os.Stat(filepath.Join(t.try, "events.jsonl"))
 	_, t.graphBefore, _ = readGraph(a.home)
+	headID := headEventID(a.home)
 
-	var prompt strings.Builder
-	prompt.WriteString(lesson)
-	if goal, err := os.ReadFile(filepath.Join(a.dir, "goal.md")); err == nil {
-		fmt.Fprintf(&prompt, "\n## The goal\n\n%s\n", strings.TrimSpace(string(goal)))
-	}
-	fmt.Fprintf(&prompt, "\n## Why you were woken\n\n%s\n\nThe state at that moment:\n\n%s\n", why, state)
-	if refused != "" {
-		fmt.Fprintf(&prompt, "\n## Your last change was refused\n\n%s\n\nNothing from it was installed. Your files in this folder are still here.\n", refused)
-	}
-	prompt.WriteString("\nStart by running `self` to see the body.\n")
+	prompt := a.buildPrompt(t.try, why, state, refused, false)
 
 	session := filepath.Join(a.runs, time.Now().UTC().Format("20060102T150405.000")+".mind")
-	os.WriteFile(strings.TrimSuffix(session, ".mind")+".prompt", []byte(prompt.String()), 0o644)
+	os.WriteFile(strings.TrimSuffix(session, ".mind")+".prompt", []byte(prompt), 0o644)
 	log, _ := os.Create(session)
 	defer log.Close()
-	env := append(os.Environ(), "SELF_HOME="+t.try, "EMBODY_LIVE="+a.home, "EMBODY_DIR="+a.dir)
+	env := append(os.Environ(), "SELF_HOME="+t.try, "EMBODY_LIVE="+a.home, "EMBODY_DIR="+a.dir, "EMBODY_HEAD="+headID)
+	if a.warm != nil && a.warm.sockPath != "" {
+		env = append(env, "EMBODY_SOCK="+a.warm.sockPath)
+	}
 	if exe, err := os.Executable(); err == nil {
 		env = append(env, "PATH="+filepath.Dir(exe)+":"+os.Getenv("PATH"))
 	}
-	if out, err := a.spawn([]string{filepath.Join(a.dir, "mind")}, env, []byte(prompt.String()), duration(a.limits.MindTimeout, 20*time.Minute), log); err != nil {
+	if out, err := a.spawn([]string{filepath.Join(a.dir, "mind")}, env, []byte(prompt), duration(a.limits.MindTimeout, 20*time.Minute), log); err != nil {
 		t.notes = event("embody.refused", map[string]any{"why": "the mind failed: " + err.Error() + " " + tail(out, 300)})
 		return t
 	}
 
-	delta := func() candidate {
-		raw, _ := os.ReadFile(filepath.Join(t.try, "events.jsonl"))
-		return parseCandidate(raw[before.Size():])
+	raw, _ := os.ReadFile(filepath.Join(t.try, "events.jsonl"))
+	var beforeSize int64
+	if before != nil {
+		beforeSize = before.Size()
 	}
-	t.c = delta()
-	if len(t.c.lines) == 0 {
-		return t
+	if int64(len(raw)) > beforeSize {
+		t.c = parseCandidate(raw[beforeSize:])
 	}
-	if t.bad = t.c.bad; t.bad != "" {
-		return t
-	}
-	for _, x := range t.c.experiments {
-		note, why := a.experiment(x, env)
-		t.notes = append(t.notes, note...)
-		if why != "" {
-			t.bad = why
-			return t
-		}
-	}
-	if len(t.c.experiments) > 0 {
-		t.c = delta()
-		if t.bad = t.c.bad; t.bad != "" {
-			return t
-		}
-	}
-	for _, name := range t.c.commands {
-		path := filepath.Join(t.try, "cap", "command", name, "run")
-		if script, _ := os.ReadFile(path); bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
-			if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), nil, 15*time.Minute, nil); err != nil {
-				t.bad = fmt.Sprintf("%s does not build: %s", name, tail(out, 800))
-				return t
-			}
-		}
-	}
-	t.bad = a.gates(t.try, t.c.commands, env)
+	a.validateThought(t, beforeSize, env)
 	return t
 }
 
@@ -239,6 +341,13 @@ func (a *agent) commit(t *thought) bool {
 	if t.bad != "" {
 		return refuse(t.bad)
 	}
+	for _, name := range t.c.commands {
+		if prev := a.graph[name]; prev != nil && prev.resident != "" && t.c.declaredCmd[name] && !t.c.retired[name] {
+			if t.c.resProto[name] == "" {
+				return refuse(fmt.Sprintf("%s was resident (%s); pass --resident %s or add '# resident: %s' in the script header (or retire it first to switch to one-shot)", name, prev.resident, prev.resident, prev.resident))
+			}
+		}
+	}
 	if _, graphNow, _ := readGraph(a.home); graphNow != t.graphBefore {
 		return refuse("the body changed while the mind was working")
 	}
@@ -254,10 +363,17 @@ func (a *agent) commit(t *thought) bool {
 	for _, name := range t.c.commands {
 		delete(a.deopted, name)
 		delete(a.tampered, name)
+		delete(a.asked, name)
 		a.misses[name] = 0
 		a.pool.Drop(name)
 		maps.DeleteFunc(a.owed, func(key string, _ *belief) bool { return strings.HasPrefix(key, name+"\x00") })
 		maps.DeleteFunc(a.surprised, func(key string, _ bool) bool { return strings.HasPrefix(key, name+"\x00") })
+	}
+	a.lastWake = a.step
+	a.lastWakeAt = time.Now()
+	if len(t.c.commands) > 0 {
+		a.pruneLater(t.c.commands)
+		delete(a.asked, "")
 	}
 	if err := a.load(); err != nil {
 		fmt.Fprintln(os.Stderr, "embody:", err)
@@ -300,7 +416,11 @@ func (a *agent) spawn(argv []string, env []string, stdin []byte, timeout time.Du
 }
 
 func parseCandidate(added []byte) candidate {
-	var c candidate
+	c := candidate{
+		declaredCmd: map[string]bool{},
+		retired:     map[string]bool{},
+		resProto:    map[string]string{},
+	}
 	for _, raw := range bytes.Split(added, []byte("\n")) {
 		var e struct {
 			Name    string          `json:"name"`
@@ -310,6 +430,23 @@ func parseCandidate(added []byte) candidate {
 			continue
 		}
 		switch e.Name {
+		case "command.declared":
+			var d struct {
+				Name     string `json:"name"`
+				Resident string `json:"resident"`
+			}
+			if json.Unmarshal(e.Payload, &d) == nil && d.Name != "" {
+				c.declaredCmd[d.Name] = true
+				c.resProto[d.Name] = d.Resident
+			}
+		case "capability.retired":
+			var r struct {
+				Type string `json:"type"`
+				Name string `json:"name"`
+			}
+			if json.Unmarshal(e.Payload, &r) == nil && r.Type == "command" && r.Name != "" {
+				c.retired[r.Name] = true
+			}
 		case "script.installed":
 			var s struct {
 				Type   string `json:"type"`
@@ -327,6 +464,14 @@ func parseCandidate(added []byte) candidate {
 				}
 				if headerish.MatchString(l) && !header.MatchString(l) {
 					c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", s.Name, l)
+				}
+				if s.Type == "command" && strings.HasPrefix(l, "# resident: ") {
+					proto := strings.TrimSpace(strings.TrimPrefix(l, "# resident: "))
+					if proto != "jsonl" && proto != "shm" {
+						c.bad = fmt.Sprintf("%s: unknown resident protocol %q; expected jsonl or shm", s.Name, proto)
+					} else {
+						c.resProto[s.Name] = proto
+					}
 				}
 			}
 			e.Name = "script.authored"

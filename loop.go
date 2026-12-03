@@ -72,12 +72,12 @@ func parseOut(out []byte) (acts []json.RawMessage, wake string) {
 
 func (a *agent) act(e *edge, state map[string]any, line []byte) ([]json.RawMessage, *resident.Predict, string, error) {
 	if e.resident != "" {
-		acts, pred, us, err := a.pool.Act(e.name, a.target(e), state, line)
+		acts, pred, wake, us, err := a.pool.Act(e.name, a.target(e), state, line)
 		a.reflexUs = us
 		if err != nil {
 			return nil, nil, "", fmt.Errorf("resident reflex: %w", err)
 		}
-		return acts, pred, "", nil
+		return acts, pred, wake, nil
 	}
 	t0 := time.Now()
 	out, err := a.once(e.name, line)
@@ -139,9 +139,14 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 }
 
 func (a *agent) timed(line []byte) {
-	if a.limits.WakeEvery > 0 && a.step-a.lastWake >= a.limits.WakeEvery {
+	if a.limits.WakeEvery.Steps > 0 && a.step-a.lastWake >= a.limits.WakeEvery.Steps {
 		a.lastWake = a.step
-		a.call(fmt.Sprintf("%d states have passed since you last looked", a.limits.WakeEvery), line)
+		a.lastWakeAt = time.Now()
+		a.callFrom("_timer", fmt.Sprintf("%d states have passed since you last looked", a.limits.WakeEvery.Steps), line, false)
+	} else if a.limits.WakeEvery.Dur > 0 && time.Since(a.lastWakeAt) >= a.limits.WakeEvery.Dur {
+		a.lastWake = a.step
+		a.lastWakeAt = time.Now()
+		a.callFrom("_timer", fmt.Sprintf("%v has passed since you last looked", a.limits.WakeEvery.Dur), line, false)
 	}
 	if at, err := time.Parse("15:04", a.limits.WakeDaily); err == nil {
 		now := time.Now()
@@ -150,7 +155,7 @@ func (a *agent) timed(line []byte) {
 		done, _ := os.ReadFile(stamp)
 		if string(done) != today && now.Hour()*60+now.Minute() >= at.Hour()*60+at.Minute() {
 			os.WriteFile(stamp, []byte(today), 0o644)
-			a.call("the daily review: look over what the body did and what it should do better", line)
+			a.callFrom("_timer", "the daily review: look over what the body did and what it should do better", line, false)
 		}
 	}
 }
@@ -211,7 +216,7 @@ func (a *agent) deopt(name, why string, line []byte) {
 	a.deopted[name] = true
 	a.pool.Drop(name)
 	a.record("embody.deopt", map[string]any{"reflex": name, "why": why, "step": a.step})
-	a.call(fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line)
+	a.callFrom(name, fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line, true)
 }
 
 func (a *agent) check(state map[string]any, line []byte) {
@@ -248,7 +253,7 @@ func (a *agent) check(state map[string]any, line []byte) {
 			if !a.surprised[key] {
 				a.surprised[key] = true
 				a.record("embody.surprised", map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": b.expect, "state": json.RawMessage(line), "step": a.step})
-				a.call(fmt.Sprintf("the reflex %s expected %s and the world did not do that", b.reflex, strings.Join(b.expect, " ")), line)
+				a.callFrom(b.reflex, fmt.Sprintf("the reflex %s expected %s and the world did not do that", b.reflex, strings.Join(b.expect, " ")), line, true)
 			}
 		}
 	}
@@ -292,6 +297,10 @@ func (a *agent) decide(menu []string, state []byte) string {
 
 func (a *agent) run() error {
 	defer a.pool.Close()
+	if err := a.startCtl(); err != nil {
+		return err
+	}
+	defer a.stopCtl()
 	for _, e := range a.graph {
 		if e.resident != "" {
 			if err := a.pool.Start(e.name, a.target(e)); err != nil {
@@ -317,12 +326,53 @@ func (a *agent) run() error {
 	defer trace.Flush()
 
 	stalled, patience, flushed := 0, a.limits.Stall, time.Now()
-	lines := bufio.NewScanner(out)
-	lines.Buffer(make([]byte, 1<<20), 1<<24)
+	stateCh := make(chan []byte, 1)
+	go func() {
+		defer close(stateCh)
+		lines := bufio.NewScanner(out)
+		lines.Buffer(make([]byte, 1<<20), 1<<24)
+		for lines.Scan() {
+			stateCh <- append([]byte(nil), lines.Bytes()...)
+		}
+	}()
 	reply := make([]byte, 0, 256)
-	for lines.Scan() {
+	var warmExited <-chan warmExit
+	if a.warm != nil {
+		warmExited = a.warm.exited
+	}
+loop:
+	for {
+		var line []byte
+		select {
+		case l, ok := <-stateCh:
+			if !ok {
+				break loop
+			}
+			line = l
+			a.lastState = l
+		case req := <-a.applyCh:
+			req.reply <- a.handleApplyCommit(req.t)
+			continue
+		case sl := <-a.sleepCh:
+			sl.reply <- a.handleSleep(sl.note)
+			continue
+		case nu := <-a.nudgeCh:
+			st := a.lastState
+			if len(st) == 0 {
+				st = []byte("{}")
+			}
+			src := nu.source
+			if src == "" {
+				src = "_nudge"
+			}
+			a.warmNotify(src, nu.note, st, false)
+			nu.reply <- ctlResponse{OK: true, Message: "nudged"}
+			continue
+		case ex := <-warmExited:
+			a.handleWarmExit(ex)
+			continue
+		}
 		t0 := time.Now()
-		line := append([]byte(nil), lines.Bytes()...)
 		var state map[string]any
 		if json.Unmarshal(line, &state) != nil {
 			continue
@@ -342,7 +392,7 @@ func (a *agent) run() error {
 		if why, ok := state["wake_mind"]; ok && truthy(why) {
 			if !a.asked[""] {
 				a.asked[""] = true
-				a.call(fmt.Sprint(why), line)
+				a.callFrom("_sense", fmt.Sprint(why), line, false)
 			}
 		} else {
 			delete(a.asked, "")
@@ -351,13 +401,15 @@ func (a *agent) run() error {
 		if menu := a.menu(state); off {
 			pick = "off: " + strings.Join(menu, " ")
 		} else if len(menu) == 0 {
-			if stalled++; stalled >= patience {
-				if a.limits.WaitOnEmpty == nil || *a.limits.WaitOnEmpty {
-					a.wake("no reflex applies to this state", line)
-				} else {
-					a.call("no reflex applies to this state", line)
+			if a.limits.WarmMind || a.thinking == nil {
+				if stalled++; stalled >= patience {
+					if !a.limits.WarmMind && (a.limits.WaitOnEmpty == nil || *a.limits.WaitOnEmpty) {
+						a.wake("no reflex applies to this state", line)
+					} else {
+						a.callFrom("_empty", "no reflex applies to this state", line, true)
+					}
+					stalled, patience = 0, patience*2
 				}
-				stalled, patience = 0, patience*2
 			}
 		} else {
 			stalled, patience = 0, a.limits.Stall
@@ -381,7 +433,7 @@ func (a *agent) run() error {
 			acts = append(acts, a.deliver(e, got)...)
 			if wake != "" && !a.asked[pick] {
 				a.asked[pick] = true
-				a.call(wake, line)
+				a.callFrom(pick, wake, line, false)
 			} else if wake == "" {
 				delete(a.asked, pick)
 			}
@@ -414,6 +466,7 @@ func (a *agent) run() error {
 	for a.thinking != nil {
 		a.settle(true)
 	}
+	a.shutdownWarmMind()
 	a.flush()
 	if err := world.Wait(); err != nil {
 		return fmt.Errorf("the world ended badly: %w", err)

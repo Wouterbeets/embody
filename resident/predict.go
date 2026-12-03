@@ -42,42 +42,50 @@ func clampHorizon(h int) int {
 	return min(max(h, 1), 500)
 }
 
-func ParseLine(reflex string, raw []byte) ([]json.RawMessage, *Predict, error) {
+func ParseLine(reflex string, raw []byte) ([]json.RawMessage, *Predict, string, error) {
 	if len(raw) == 0 {
-		return nil, nil, nil
+		return nil, nil, "", nil
 	}
 	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &obj); err != nil {
-		return nil, nil, fmt.Errorf("resident %s invalid json: %w", reflex, err)
+		return nil, nil, "", fmt.Errorf("resident %s invalid json: %w", reflex, err)
 	}
 	var pred *Predict
 	if pRaw, ok := obj["predict"]; ok {
 		pred = parsePredict(reflex, pRaw)
 		delete(obj, "predict")
 	}
+	var wake string
+	if wRaw, ok := obj["wake_mind"]; ok {
+		var w string
+		if json.Unmarshal(wRaw, &w) == nil {
+			wake = w
+		}
+		delete(obj, "wake_mind")
+	}
 	if nameRaw, ok := obj["name"]; ok {
 		var evName string
 		if json.Unmarshal(nameRaw, &evName) == nil && evName == "embody.act" {
 			if payload, has := obj["payload"]; has {
-				return []json.RawMessage{payload}, pred, nil
+				return []json.RawMessage{payload}, pred, wake, nil
 			}
 		}
 	}
 	if actsRaw, ok := obj["acts"]; ok {
 		var acts []json.RawMessage
 		if err := json.Unmarshal(actsRaw, &acts); err != nil {
-			return nil, pred, fmt.Errorf("resident %s bad acts: %w", reflex, err)
+			return nil, pred, wake, fmt.Errorf("resident %s bad acts: %w", reflex, err)
 		}
-		return acts, pred, nil
+		return acts, pred, wake, nil
 	}
 	if len(obj) == 0 {
-		return nil, pred, nil
+		return nil, pred, wake, nil
 	}
 	clean, err := json.Marshal(obj)
 	if err != nil {
-		return nil, pred, fmt.Errorf("resident %s marshal action: %w", reflex, err)
+		return nil, pred, wake, fmt.Errorf("resident %s marshal action: %w", reflex, err)
 	}
-	return []json.RawMessage{clean}, pred, nil
+	return []json.RawMessage{clean}, pred, wake, nil
 }
 
 func parsePredict(reflex string, raw json.RawMessage) *Predict {

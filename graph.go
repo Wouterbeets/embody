@@ -21,8 +21,50 @@ import (
 //go:embed graph.sh
 var graphView string
 
-var header = regexp.MustCompile(`^# (when|expect|within|fallback|deopt|sense|on): \S`)
-var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|deopt|sense|on)\s*:`)
+const defaultCraft = `#!/bin/sh
+cat <<'EOF'
+When your body does not yet meet its open intents, treat the workshop as a scientific lab:
+1. Probe safely: deploy a short, bounded live probe guarded by predict + # fallback:, log traces to the workshop, and emit "wake_mind" when done.
+2. Model from data: extract exact signs, dynamics, and failure modes from recorded traces, and save verified facts in self.
+3. Verify offline: test candidate reflexes against recorded traces or a local simulator before touching the live body.
+4. Apply, refine, and sleep: ship with embody apply, watch live performance, and call embody sleep once the body meets its intents cleanly.
+EOF
+`
+
+func ensureDefaults(dir, home string) error {
+	rawEvents, _ := os.ReadFile(filepath.Join(home, "events.jsonl"))
+	if !bytes.Contains(rawEvents, []byte(`"name":"craft"`)) {
+		if _, err := self(home, []byte(defaultCraft), "make", "view", "craft",
+			"how this agent probes, models, and evolves its body (yours to refine)", "--brief"); err != nil {
+			return fmt.Errorf("seed craft view: %w", err)
+		}
+	}
+	if goal, err := os.ReadFile(filepath.Join(dir, "goal.md")); err == nil {
+		if out, err := self(home, nil, "brief", "intent/"); err == nil && strings.Contains(string(out), "No open intents") {
+			text := strings.TrimSpace(string(goal))
+			summary := text
+			if i := strings.IndexByte(summary, '\n'); i >= 0 {
+				summary = strings.TrimSpace(summary[:i])
+			}
+			summary = strings.TrimLeft(summary, "# ")
+			if len(summary) > 120 {
+				summary = summary[:117] + "..."
+			}
+			ev := event("intent.declared", map[string]any{
+				"name":        "goal",
+				"summary":     summary,
+				"description": text,
+			})
+			if _, err := self(home, ev, "hear"); err != nil {
+				return fmt.Errorf("import goal.md as intent/goal: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+var header = regexp.MustCompile(`^# (when|expect|within|fallback|deopt|sense|on|resident): \S`)
+var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|deopt|sense|on|resident)\s*:`)
 
 type edge struct {
 	name     string

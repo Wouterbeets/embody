@@ -178,23 +178,23 @@ func (p *Pool) exchange(name string, t Target, state map[string]any, line []byte
 	return r, us, nil
 }
 
-func (p *Pool) Act(name string, t Target, state map[string]any, line []byte) ([]json.RawMessage, *Predict, float64, error) {
+func (p *Pool) Act(name string, t Target, state map[string]any, line []byte) ([]json.RawMessage, *Predict, string, float64, error) {
 	r, us, err := p.exchange(name, t, state, line)
 	if err != nil {
-		return nil, nil, us, fmt.Errorf("act: %w", err)
+		return nil, nil, "", us, fmt.Errorf("act: %w", err)
 	}
 	if r.names != nil {
 		act, pred, err := fromRecord(name, r.names, r.vals)
 		if err != nil {
-			return nil, nil, us, fmt.Errorf("read the reply of %s: %w", name, err)
+			return nil, nil, "", us, fmt.Errorf("read the reply of %s: %w", name, err)
 		}
-		return []json.RawMessage{act}, pred, us, nil
+		return []json.RawMessage{act}, pred, "", us, nil
 	}
-	acts, pred, err := ParseLine(name, r.raw)
+	acts, pred, wake, err := ParseLine(name, r.raw)
 	if err != nil {
-		return nil, nil, us, fmt.Errorf("read the reply of %s: %w", name, err)
+		return nil, nil, "", us, fmt.Errorf("read the reply of %s: %w", name, err)
 	}
-	return acts, pred, us, nil
+	return acts, pred, wake, us, nil
 }
 
 func (p *Pool) Sense(name string, t Target, state map[string]any, line []byte) (map[string]any, float64, error) {
