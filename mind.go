@@ -488,10 +488,10 @@ func (a *agent) syncTry(try string) (int64, string, error) {
 }
 
 var impasseLine = map[string]string{
-	"empty":     "An impasse: nothing on the menu applies.",
+	"empty":     "An impasse: no reflex wants this state.",
 	"failed":    "An impasse: what applied failed.",
 	"surprised": "An impasse: what applied lost its bets.",
-	"unsure":    "An impasse: the decider did not recognise the state.",
+	"unsure":    "An impasse: the body could not choose: the decider did not recognise the state, or the two best proposals were within the margin.",
 }
 
 func (a *agent) buildPrompt(try, cause, why string, state []byte, refused string) string {

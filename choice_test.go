@@ -17,8 +17,8 @@ func ledger(t *testing.T, dir string) map[string][]string {
 	rows := map[string][]string{}
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 		f := strings.Split(line, "\t")
-		if len(f) != 8 {
-			t.Fatalf("a ledger row has %d columns, want 8: %q", len(f), line)
+		if len(f) != 9 {
+			t.Fatalf("a ledger row has %d columns, want 9: %q", len(f), line)
 		}
 		rows[f[0]] = f
 	}

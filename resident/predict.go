@@ -48,53 +48,77 @@ func Wrapped(payload json.RawMessage) bool {
 	return ok
 }
 
-func ParseLine(reflex string, raw []byte) ([]json.RawMessage, *Predict, string, error) {
+type Reply struct {
+	Acts    []json.RawMessage
+	Want    float64
+	HasWant bool
+	Expect  json.RawMessage
+	Predict *Predict
+	Wake    string
+}
+
+func ParseLine(reflex string, raw []byte) (Reply, error) {
+	var r Reply
 	if len(raw) == 0 {
-		return nil, nil, "", nil
+		return r, nil
 	}
 	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &obj); err != nil {
-		return nil, nil, "", fmt.Errorf("resident %s invalid json: %w", reflex, err)
+		return r, fmt.Errorf("resident %s invalid json: %w", reflex, err)
 	}
-	var pred *Predict
 	if pRaw, ok := obj["predict"]; ok {
-		pred = parsePredict(reflex, pRaw)
+		r.Predict = parsePredict(reflex, pRaw)
 		delete(obj, "predict")
 	}
-	var wake string
 	if wRaw, ok := obj["wake_mind"]; ok {
 		var w string
 		if json.Unmarshal(wRaw, &w) == nil {
-			wake = w
+			r.Wake = w
 		}
 		delete(obj, "wake_mind")
+	}
+	if wRaw, ok := obj["want"]; ok {
+		if string(wRaw) != "null" {
+			if err := json.Unmarshal(wRaw, &r.Want); err != nil {
+				return r, fmt.Errorf("resident %s: want is %s, not a number from 0 to 1", reflex, wRaw)
+			}
+			r.HasWant = true
+		}
+		delete(obj, "want")
+	}
+	if xRaw, ok := obj["expect"]; ok {
+		r.Expect = xRaw
+		delete(obj, "expect")
 	}
 	if nameRaw, ok := obj["name"]; ok {
 		var evName string
 		if json.Unmarshal(nameRaw, &evName) == nil && evName == "embody.act" {
 			if payload, has := obj["payload"]; has {
 				if Wrapped(payload) {
-					return nil, pred, wake, fmt.Errorf("resident %s: %w", reflex, ErrWrapped)
+					return r, fmt.Errorf("resident %s: %w", reflex, ErrWrapped)
 				}
-				return []json.RawMessage{payload}, pred, wake, nil
+				r.Acts = []json.RawMessage{payload}
+				return r, nil
 			}
 		}
 	}
 	if actsRaw, ok := obj["acts"]; ok {
-		var acts []json.RawMessage
-		if err := json.Unmarshal(actsRaw, &acts); err != nil {
-			return nil, pred, wake, fmt.Errorf("resident %s bad acts: %w", reflex, err)
+		if string(actsRaw) != "null" {
+			if err := json.Unmarshal(actsRaw, &r.Acts); err != nil {
+				return r, fmt.Errorf("resident %s bad acts: %w", reflex, err)
+			}
 		}
-		return acts, pred, wake, nil
+		return r, nil
 	}
 	if len(obj) == 0 {
-		return nil, pred, wake, nil
+		return r, nil
 	}
 	clean, err := json.Marshal(obj)
 	if err != nil {
-		return nil, pred, wake, fmt.Errorf("resident %s marshal action: %w", reflex, err)
+		return r, fmt.Errorf("resident %s marshal action: %w", reflex, err)
 	}
-	return []json.RawMessage{clean}, pred, wake, nil
+	r.Acts = []json.RawMessage{clean}
+	return r, nil
 }
 
 func parsePredict(reflex string, raw json.RawMessage) *Predict {
@@ -136,11 +160,18 @@ func parsePredict(reflex string, raw json.RawMessage) *Predict {
 	return nil
 }
 
-func fromRecord(reflex string, names []string, vals []float64) (json.RawMessage, *Predict, error) {
+func fromRecord(reflex string, names []string, vals []float64) (Reply, error) {
+	var r Reply
 	act := map[string]float64{}
 	var pred *Predict
 	for i, n := range names {
 		v := vals[i]
+		if n == "want" {
+			if !math.IsNaN(v) {
+				r.Want, r.HasWant = v, true
+			}
+			continue
+		}
 		rest, isPred := strings.CutPrefix(n, "predict.")
 		if !isPred {
 			if !math.IsNaN(v) {
@@ -165,11 +196,13 @@ func fromRecord(reflex string, names []string, vals []float64) (json.RawMessage,
 	if pred != nil && len(pred.Expect) == 0 {
 		pred = nil
 	}
+	r.Predict = pred
 	raw, err := json.Marshal(act)
 	if err != nil {
-		return nil, pred, fmt.Errorf("resident %s marshal action: %w", reflex, err)
+		return r, fmt.Errorf("resident %s marshal action: %w", reflex, err)
 	}
-	return raw, pred, nil
+	r.Acts = []json.RawMessage{raw}
+	return r, nil
 }
 
 func (p *Predict) Holds(state map[string]any) bool {

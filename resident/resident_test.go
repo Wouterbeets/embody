@@ -78,7 +78,8 @@ func TestSourceCommandServesJSONLAndShm(t *testing.T) {
 	line, _ := json.Marshal(state)
 
 	for _, proto := range []string{"jsonl", "shm"} {
-		acts, pred, _, us, err := pool.Act("ctrl", Target{Path: path, Protocol: proto}, state, line)
+		r, us, err := pool.Act("ctrl", Target{Path: path, Protocol: proto}, state, line)
+		acts, pred := r.Acts, r.Predict
 		if err != nil {
 			t.Fatalf("%s: %v", proto, err)
 		}
@@ -98,7 +99,7 @@ func TestSourceCommandServesJSONLAndShm(t *testing.T) {
 	}
 	before, _ := os.Stat(built[0])
 	pool.Drop("ctrl")
-	if _, _, _, _, err := pool.Act("ctrl", Target{Path: path, Protocol: "shm"}, state, line); err != nil {
+	if _, _, err := pool.Act("ctrl", Target{Path: path, Protocol: "shm"}, state, line); err != nil {
 		t.Fatal(err)
 	}
 	after, _ := os.Stat(built[0])
@@ -107,9 +108,9 @@ func TestSourceCommandServesJSONLAndShm(t *testing.T) {
 	}
 
 	state["fallen"] = true
-	acts, _, _, _, err := pool.Act("ctrl", Target{Path: path, Protocol: "shm"}, state, nil)
-	if err != nil || !strings.Contains(string(acts[0]), "103.25") {
-		t.Fatalf("shm did not see the new state: %s %v", acts, err)
+	r, _, err := pool.Act("ctrl", Target{Path: path, Protocol: "shm"}, state, nil)
+	if err != nil || !strings.Contains(string(r.Acts[0]), "103.25") {
+		t.Fatalf("shm did not see the new state: %s %v", r.Acts, err)
 	}
 
 	var shm, pipe time.Duration
@@ -166,7 +167,8 @@ for line in sys.stdin:
     s = json.loads(line)
     print(json.dumps({"u_wheel": s["t"] * 2.0, "predict": {"expect": {"dx": 1.0}, "tol": {"dx": 0.2}}}), flush=True)
 '`
-	acts, pred, wake, _, err := pool.Act("ctrl", Target{Cmd: cmd}, nil, []byte(`{"t": 3, "dx": 0.9}`))
+	r, _, err := pool.Act("ctrl", Target{Cmd: cmd}, nil, []byte(`{"t": 3, "dx": 0.9}`))
+	acts, pred, wake := r.Acts, r.Predict, r.Wake
 	if err != nil || len(acts) != 1 || string(acts[0]) != `{"u_wheel":6.0}` || wake != "" {
 		t.Fatalf("Act: %s wake=%q %v", acts, wake, err)
 	}
@@ -174,7 +176,8 @@ for line in sys.stdin:
 for line in sys.stdin:
     print(json.dumps({"u": 1.0, "wake_mind": "probe done"}), flush=True)
 '`
-	wActs, _, wMsg, _, err := pool.Act("probe", Target{Cmd: wCmd}, nil, []byte(`{"t": 1}`))
+	w, _, err := pool.Act("probe", Target{Cmd: wCmd}, nil, []byte(`{"t": 1}`))
+	wActs, wMsg := w.Acts, w.Wake
 	if err != nil || len(wActs) != 1 || string(wActs[0]) != `{"u":1.0}` || wMsg != "probe done" {
 		t.Fatalf("resident wake_mind: acts=%s wake=%q err=%v", wActs, wMsg, err)
 	}
@@ -189,10 +192,10 @@ for line in sys.stdin:
 		t.Fatal("a prediction about a nested field should be checked")
 	}
 	pool.Timeout = 200 * time.Millisecond
-	if _, _, _, _, err := pool.Act("slow", Target{Cmd: "sleep 5"}, nil, []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "timeout") {
+	if _, _, err := pool.Act("slow", Target{Cmd: "sleep 5"}, nil, []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "timeout") {
 		t.Fatalf("a silent reflex should time out: %v", err)
 	}
-	if _, _, _, _, err := pool.Act("crash", Target{Cmd: "exit 3", Protocol: "shm"}, nil, nil); err == nil || !strings.Contains(err.Error(), "EMBODY_SHM") {
+	if _, _, err := pool.Act("crash", Target{Cmd: "exit 3", Protocol: "shm"}, nil, nil); err == nil || !strings.Contains(err.Error(), "EMBODY_SHM") {
 		t.Fatalf("a reflex that never maps shared memory should fail clearly: %v", err)
 	}
 }
@@ -226,7 +229,8 @@ static void embody_step(const double *in, double *out) {
 		for tick, wantPred := range map[float64]bool{1: false, 5: true} {
 			state := map[string]any{"t": tick}
 			line, _ := json.Marshal(state)
-			acts, pred, _, _, err := pool.Act(proto, Target{Path: path, Protocol: proto}, state, line)
+			r, _, err := pool.Act(proto, Target{Path: path, Protocol: proto}, state, line)
+			acts, pred := r.Acts, r.Predict
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -246,12 +250,30 @@ func TestAWrappedActIsRefused(t *testing.T) {
 		`{"name":"embody.act","payload":{"a":"block","ip":"1.2.3.4"}}`:            false,
 		`{"acts":[{"a":"block","ip":"1.2.3.4"}]}`:                                 false,
 	} {
-		acts, _, _, err := ParseLine("gate", []byte(line))
+		r, err := ParseLine("gate", []byte(line))
+		acts := r.Acts
 		if wrapped != errors.Is(err, ErrWrapped) {
 			t.Fatalf("%s: err %v", line, err)
 		}
 		if !wrapped && (len(acts) != 1 || !strings.Contains(string(acts[0]), `"a":"block"`)) {
 			t.Fatalf("%s: acts %s", line, acts)
 		}
+	}
+}
+
+func TestAReplyCarriesAWantAndAnExpectation(t *testing.T) {
+	r, err := ParseLine("walk", []byte(`{"want": 0.8, "acts": [{"a": "step"}], "expect": {"guards": ["x>3"], "within": 2}, "wake_mind": "look"}`))
+	if err != nil || !r.HasWant || r.Want != 0.8 || len(r.Acts) != 1 || string(r.Acts[0]) != `{"a": "step"}` || !strings.Contains(string(r.Expect), "x>3") || r.Wake != "look" {
+		t.Fatalf("reply %+v, err %v", r, err)
+	}
+	if r, err := ParseLine("walk", []byte(`{"acts": []}`)); err != nil || r.HasWant || r.Expect != nil {
+		t.Fatalf("a reply without a want has none: %+v %v", r, err)
+	}
+	if _, err := ParseLine("walk", []byte(`{"want": "high"}`)); err == nil {
+		t.Fatal("a want that is not a number should be refused")
+	}
+	rec, err := fromRecord("walk", []string{"want", "u"}, []float64{0.3, 1})
+	if err != nil || !rec.HasWant || rec.Want != 0.3 || string(rec.Acts[0]) != `{"u":1}` {
+		t.Fatalf("an shm output named want is the want, not an act: %+v %v", rec, err)
 	}
 }

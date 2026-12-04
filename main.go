@@ -79,6 +79,9 @@ type agent struct {
 	sent                        []time.Time
 	owed                        map[string]*belief
 	due                         map[int][]forecast
+	forecasts                   map[string]int
+	tell                        map[string]told
+	doubt                       doubt
 	pending                     []byte
 	reflexUs                    float64
 	mind                        *session
@@ -105,7 +108,7 @@ func open(dir string) (*agent, error) {
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), work: filepath.Join(dir, "work"), runs: filepath.Join(dir, "runs"),
 		withdrawn: map[string]bool{}, held: map[string]string{}, owed: map[string]*belief{}, scored: map[string]bool{}, misses: map[string]float64{},
-		asked: map[string]bool{}, control: map[string]string{}, due: map[int][]forecast{},
+		asked: map[string]bool{}, control: map[string]string{}, due: map[int][]forecast{}, forecasts: map[string]int{}, tell: map[string]told{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}),
 		decide: openDecider(dir),
 	}

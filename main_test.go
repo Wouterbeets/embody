@@ -175,7 +175,7 @@ func TestANewBodyLearnsEmbodyFromItsOwnBrief(t *testing.T) {
 		t.Fatal("no prompt")
 	}
 	p := read(t, prompts[0])
-	for _, want := range []string{"## embody — `self view embody`", "## craft — `self view craft`", `"payload":{"a":"heat","to":21}`} {
+	for _, want := range []string{"## embody — `self view embody`", "## craft — `self view craft`", `{"name":"embody.act","payload":{"a":"step"}}`, `"embody":{"step":n,"chosen":"<name>","mine":true}`} {
 		if !strings.Contains(p, want) {
 			t.Fatalf("the prompt lacks %q:\n%s", want, p)
 		}
@@ -608,7 +608,7 @@ func TestADeciderThatAbstainsIsAnImpasse(t *testing.T) {
 		t.Fatalf("wakes: %v", woke)
 	}
 	prompts, _ := filepath.Glob(filepath.Join(dir, "runs", "*.prompt"))
-	if len(prompts) != 2 || !strings.Contains(read(t, prompts[1]), "An impasse: the decider did not recognise the state.") {
+	if len(prompts) != 2 || !strings.Contains(read(t, prompts[1]), "the decider did not recognise the state") {
 		t.Fatal("the prompt does not name the impasse")
 	}
 }
@@ -623,7 +623,9 @@ for line in sys.stdin:
     for s in r["settled"]:
         out.write(json.dumps(s) + "\n")
     out.flush()
-    print(json.dumps({"pick": "b" if r["state"]["t"] % 2 else "a"}), flush=True)
+    open("proposals.json", "w").write(json.dumps(r["proposals"]))
+    odd = r["state"]["t"] % 2
+    print(json.dumps({"trust": {"a": 0.2 if odd else 1, "b": 1 if odd else 0.2}}), flush=True)
 `
 	dir := folder(t, map[string]string{"world": twoReflexWorld, "mind": twoReflexMind, "decide": decide, "limits.json": `{"stall":1}`})
 	runAgent(t, dir)
@@ -632,6 +634,15 @@ for line in sys.stdin:
 	}
 	if n := len(events(t, dir, "embody.unsure")); n != 0 {
 		t.Fatalf("%d unsure, want 0", n)
+	}
+	var offered []struct {
+		Reflex string
+		Want   float64
+		Expect []struct{ Guards []string }
+	}
+	json.Unmarshal([]byte(read(t, filepath.Join(dir, "work", "proposals.json"))), &offered)
+	if len(offered) != 2 || offered[0].Reflex != "a" || offered[0].Want != 1 || len(offered[0].Expect) != 1 || offered[0].Expect[0].Guards[0] != "lit" {
+		t.Fatalf("the decider should be offered each proposal with its want and expectation: %+v", offered)
 	}
 	var settled []map[string]any
 	for _, line := range strings.Split(read(t, filepath.Join(dir, "work", "settled.jsonl")), "\n") {

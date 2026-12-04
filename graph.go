@@ -105,18 +105,19 @@ var header = regexp.MustCompile(`^# (when|expect|within|fallback|sense|on|reside
 var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|sense|on|resident|want)\s*:`)
 
 type edge struct {
-	name     string
-	reflex   bool
-	when     []string
-	expect   []string
-	within   string
-	sense    bool
-	senses   []string
-	resident string
-	fallback string
-	on       string
-	rev      string
-	want     float64
+	name        string
+	reflex      bool
+	when        []string
+	expect      []string
+	within      string
+	sense       bool
+	senses      []string
+	resident    string
+	fallback    string
+	on          string
+	rev         string
+	want        float64
+	expectation *expectation
 }
 
 func (a *agent) path(name string) string {
@@ -126,7 +127,7 @@ func (a *agent) path(name string) string {
 func ensureViews(home string) error {
 	for _, v := range []struct{ name, script, summary, consumes string }{
 		{"graph", graphView, "every reflex and sense, when it applies and what it expects", "command.declared,script.installed,capability.retired"},
-		{"ledger", ledgerView, "how often each reflex's bets held in the world: name, kept, missed, unbet (acts that ruled nothing out), precision, rev, wanted (its guards held), chosen (it ran)", "embody.scored"},
+		{"ledger", ledgerView, "how often each reflex's bets held in the world: name, kept, missed, unbet (acts that ruled nothing out), precision, rev, wanted (it proposed), chosen (its proposal ran), void (its bets dropped when it was outscored)", "embody.scored"},
 	} {
 		if have, _ := os.ReadFile(filepath.Join(home, "cap", "view", v.name, "run")); string(have) == v.script {
 			continue
@@ -161,7 +162,7 @@ func readGraph(home string) (map[string]*edge, string, error) {
 		case "when":
 			e.reflex, e.when = true, append(e.when, strings.Fields(f[2])...)
 		case "expect":
-			e.expect = append(e.expect, strings.Fields(f[2])...)
+			e.reflex, e.expect = true, append(e.expect, strings.Fields(f[2])...)
 		case "within":
 			e.within = strings.TrimSpace(f[2])
 		case "sense":
@@ -169,14 +170,18 @@ func readGraph(home string) (map[string]*edge, string, error) {
 		case "resident":
 			e.resident = strings.TrimSpace(f[2])
 		case "fallback":
-			e.fallback = strings.TrimSpace(f[2])
+			e.reflex, e.fallback = true, strings.TrimSpace(f[2])
 		case "on":
 			e.on = strings.TrimSpace(f[2])
 		case "want":
+			e.reflex = true
 			if w, err := strconv.ParseFloat(strings.TrimSpace(f[2]), 64); err == nil && w >= 0 && w <= 1 {
 				e.want = w
 			}
 		}
+	}
+	for _, e := range g {
+		e.expectation = headerExpectation(e)
 	}
 	return g, fmt.Sprintf("%x", sha256.Sum256(out)), nil
 }
@@ -342,7 +347,7 @@ func holds(when []string, state map[string]any) bool {
 func (a *agent) menu(state map[string]any) []string {
 	seen := map[string]bool{}
 	for name, e := range a.graph {
-		if !e.reflex || e.on != "" || !holds(e.when, state) {
+		if !e.reflex || e.sense || e.on != "" || !holds(e.when, state) {
 			continue
 		}
 		if a.withdrawn[name] {

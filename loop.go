@@ -25,7 +25,7 @@ import (
 type belief struct {
 	reflex   string
 	subject  string
-	expect   []string
+	x        *expectation
 	deadline int
 	until    time.Time
 	state    []byte
@@ -33,13 +33,32 @@ type belief struct {
 }
 
 type forecast struct {
-	*resident.Predict
-	state []byte
-	held  bool
+	reflex  string
+	subject string
+	x       *expectation
+	state   []byte
+	held    bool
+}
+
+type proposal struct {
+	e       *edge
+	want    float64
+	acts    []json.RawMessage
+	expects []*expectation
+	wake    string
+	trust   float64
+}
+
+func (p *proposal) worth() float64 { return p.want * p.trust }
+
+type told struct {
+	step   int
+	chosen string
+	mine   bool
 }
 
 type score struct {
-	Kept, Missed, Unbet, Wanted, Chosen int
+	Kept, Missed, Unbet, Wanted, Chosen, Void int
 }
 
 func (s *score) precision() float64 {
@@ -67,13 +86,29 @@ func (a *agent) once(name string, state []byte) ([]byte, error) {
 	return out, nil
 }
 
-func parseOut(out []byte) (acts []json.RawMessage, wake string, err error) {
+func proposes(line []byte) bool {
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(line, &obj) != nil {
+		return false
+	}
+	for _, k := range []string{"acts", "want", "expect", "wake_mind", "predict"} {
+		if _, ok := obj[k]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func parseOut(name string, out []byte) (resident.Reply, error) {
+	var r resident.Reply
+	var err error
 	for _, l := range bytes.Split(out, []byte("\n")) {
+		l = bytes.TrimSpace(l)
 		var ev struct {
 			Name    string
 			Payload json.RawMessage
 		}
-		if json.Unmarshal(l, &ev) != nil {
+		if len(l) == 0 || l[0] != '{' || json.Unmarshal(l, &ev) != nil {
 			continue
 		}
 		switch ev.Name {
@@ -81,41 +116,156 @@ func parseOut(out []byte) (acts []json.RawMessage, wake string, err error) {
 			if resident.Wrapped(ev.Payload) {
 				err = resident.ErrWrapped
 			}
-			acts = append(acts, ev.Payload)
+			r.Acts = append(r.Acts, ev.Payload)
 		case "embody.wake":
 			var w struct{ Why string }
 			json.Unmarshal(ev.Payload, &w)
-			if wake = w.Why; wake == "" {
-				wake = "a reflex asked for you"
+			if r.Wake = w.Why; r.Wake == "" {
+				r.Wake = "a reflex asked for you"
+			}
+		case "":
+			if !proposes(l) {
+				continue
+			}
+			p, perr := resident.ParseLine(name, l)
+			if perr != nil {
+				err = perr
+				continue
+			}
+			r.Acts = append(r.Acts, p.Acts...)
+			if p.HasWant {
+				r.Want, r.HasWant = p.Want, true
+			}
+			if p.Expect != nil {
+				r.Expect = p.Expect
+			}
+			if p.Predict != nil {
+				r.Predict = p.Predict
+			}
+			if p.Wake != "" {
+				r.Wake = p.Wake
 			}
 		}
 	}
 	if err != nil {
-		return nil, wake, fmt.Errorf("read the reflex's output: %w", err)
+		return r, fmt.Errorf("read the reflex's output: %w", err)
 	}
-	return acts, wake, nil
+	return r, nil
 }
 
-func (a *agent) act(e *edge, state map[string]any, line []byte) ([]json.RawMessage, *resident.Predict, string, error) {
+func (a *agent) act(e *edge, state map[string]any, line []byte) (resident.Reply, error) {
 	if e.resident != "" {
-		acts, pred, wake, us, err := a.pool.Act(e.name, a.target(e), state, line)
-		a.reflexUs = us
+		r, us, err := a.pool.Act(e.name, a.target(e), state, line)
+		a.reflexUs += us
 		if err != nil {
-			return nil, nil, "", fmt.Errorf("resident reflex: %w", err)
+			return r, fmt.Errorf("resident reflex: %w", err)
 		}
-		return acts, pred, wake, nil
+		return r, nil
 	}
 	t0 := time.Now()
 	out, err := a.once(e.name, line)
-	a.reflexUs = float64(time.Since(t0).Nanoseconds()) / 1000
+	a.reflexUs += float64(time.Since(t0).Nanoseconds()) / 1000
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("reflex: %w", err)
+		return resident.Reply{}, fmt.Errorf("reflex: %w", err)
 	}
-	acts, wake, err := parseOut(out)
+	r, err := parseOut(e.name, out)
 	if err != nil {
-		return nil, nil, wake, fmt.Errorf("reflex: %s: %w", e.name, err)
+		return r, fmt.Errorf("reflex: %s: %w", e.name, err)
 	}
-	return acts, nil, wake, nil
+	return r, nil
+}
+
+func withField(line []byte, key string, v any) []byte {
+	b, err := json.Marshal(v)
+	t := bytes.TrimSpace(line)
+	if err != nil || len(t) < 2 || t[0] != '{' || t[len(t)-1] != '}' {
+		return line
+	}
+	out := make([]byte, 0, len(t)+len(key)+len(b)+4)
+	out = append(out, t[:len(t)-1]...)
+	if len(bytes.TrimSpace(t[1:len(t)-1])) > 0 {
+		out = append(out, ',')
+	}
+	out = strconv.AppendQuote(out, key)
+	out = append(out, ':')
+	out = append(out, b...)
+	return append(out, '}')
+}
+
+func (a *agent) propose(e *edge, state map[string]any, line []byte) (*proposal, error) {
+	r, err := a.act(e, state, line)
+	if err != nil {
+		return nil, fmt.Errorf("ask for a proposal: %w", err)
+	}
+	p := &proposal{e: e, acts: r.Acts, wake: r.Wake}
+	switch {
+	case r.HasWant:
+		if math.IsNaN(r.Want) || r.Want < 0 || r.Want > 1 {
+			return nil, fmt.Errorf("reflex: %s: want %g is not from 0 to 1", e.name, r.Want)
+		}
+		p.want = r.Want
+	case len(e.when) > 0 || len(r.Acts) > 0:
+		p.want = e.want
+	}
+	if r.Expect != nil {
+		x, err := parseExpect(r.Expect)
+		if err != nil {
+			return nil, fmt.Errorf("reflex: %s: %w", e.name, err)
+		}
+		if x != nil {
+			p.expects = append(p.expects, x)
+		}
+	} else if e.expectation != nil {
+		p.expects = append(p.expects, e.expectation)
+	}
+	if x := predictExpectation(r.Predict); x != nil {
+		p.expects = append(p.expects, x)
+	}
+	return p, nil
+}
+
+func (a *agent) proposals(admitted []string, state map[string]any, line []byte) (props []*proposal, failed bool) {
+	own, hadOwn := state["embody"]
+	restore := func() {
+		if hadOwn {
+			state["embody"] = own
+		} else {
+			delete(state, "embody")
+		}
+	}
+	defer restore()
+	ran := map[string]bool{}
+	var run func(e *edge)
+	run = func(e *edge) {
+		ran[e.name] = true
+		in := line
+		restore()
+		if t, ok := a.tell[e.name]; ok && e.resident == "shm" {
+			state["embody"] = map[string]any{"step": float64(t.step), "chosen": t.chosen, "mine": t.mine}
+		} else if ok {
+			in = withField(line, "embody", map[string]any{"step": t.step, "chosen": t.chosen, "mine": t.mine})
+		}
+		p, err := a.propose(e, state, in)
+		if err != nil {
+			failed = true
+			fb := a.standIn(e.name)
+			a.withdraw(e.name, "failed", err.Error(), line)
+			if fb != nil && !ran[fb.name] {
+				run(fb)
+			}
+			return
+		}
+		if a.held[e.name] == "failed" {
+			delete(a.held, e.name)
+		}
+		props = append(props, p)
+	}
+	for _, name := range admitted {
+		if e := a.graph[name]; e != nil && !ran[name] {
+			run(e)
+		}
+	}
+	return props, failed
 }
 
 func (a *agent) deliver(e *edge, acts []json.RawMessage) []json.RawMessage {
@@ -156,15 +306,15 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 				a.note("embody.failed", map[string]any{"name": reflex, "why": err.Error()})
 				continue
 			}
-			got, wake, err := parseOut(out)
+			got, err := parseOut(reflex, out)
 			if err != nil {
 				a.note("embody.failed", map[string]any{"name": reflex, "why": err.Error()})
 				continue
 			}
 			a.note("embody.triggered", map[string]any{"reflex": reflex, "event": "world." + name})
-			acts = append(acts, a.deliver(e, got)...)
-			if wake != "" {
-				a.callFrom("", "asked", wake, line, false)
+			acts = append(acts, a.deliver(e, got.Acts)...)
+			if got.Wake != "" {
+				a.callFrom("", "asked", got.Wake, line, false)
 			}
 		}
 	}
@@ -272,6 +422,32 @@ func (a *agent) withdraw(name, impasse, why string, line []byte) {
 	a.callFrom(name, impasse, fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line, true)
 }
 
+func (a *agent) voidFor(reflex, subject string) {
+	n := 0
+	if key := reflex + "\x00" + subject; a.owed[key] != nil {
+		delete(a.owed, key)
+		n++
+	}
+	if a.forecasts[reflex] > 0 {
+		for step, fs := range a.due {
+			kept := fs[:0]
+			for _, f := range fs {
+				if f.reflex == reflex && f.subject == subject {
+					n++
+					a.forecasts[reflex]--
+				} else {
+					kept = append(kept, f)
+				}
+			}
+			a.due[step] = kept
+		}
+	}
+	if n > 0 {
+		a.score(reflex).Void += n
+		a.scored[reflex] = true
+	}
+}
+
 func (a *agent) score(name string) *score {
 	if a.scores[name] == nil {
 		a.scores[name] = &score{}
@@ -316,7 +492,7 @@ func (a *agent) bet(reflex, subject, expected string, kept, fast, held bool, mad
 func (a *agent) keepScores() {
 	for name := range a.scored {
 		if e, s := a.graph[name], a.scores[name]; e != nil && s != nil {
-			a.note("embody.scored", map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet, "wanted": s.Wanted, "chosen": s.Chosen})
+			a.note("embody.scored", map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet, "wanted": s.Wanted, "chosen": s.Chosen, "void": s.Void})
 		}
 	}
 	clear(a.scored)
@@ -330,33 +506,31 @@ func readLedger(home string, g map[string]*edge) map[string]*score {
 		if len(f) < 6 || g[f[0]] == nil || g[f[0]].rev != f[5] {
 			continue
 		}
-		n := make([]int, 8)
-		for i := 1; i < min(len(f), 8); i++ {
+		n := make([]int, 9)
+		for i := 1; i < min(len(f), 9); i++ {
 			n[i], _ = strconv.Atoi(f[i])
 		}
-		scores[f[0]] = &score{Kept: n[1], Missed: n[2], Unbet: n[3], Wanted: n[6], Chosen: n[7]}
+		scores[f[0]] = &score{Kept: n[1], Missed: n[2], Unbet: n[3], Wanted: n[6], Chosen: n[7], Void: n[8]}
 	}
 	return scores
 }
 
 func (a *agent) check(state map[string]any, line []byte) {
-	for _, p := range a.due[a.step] {
-		field, want, got, _, tol, ok := p.Check(state)
-		expected := ""
-		if !ok {
-			expected = fmt.Sprintf("%s=%g±%g (got %g)", field, want, tol, got)
-		}
-		a.bet(p.Reflex, "", expected, ok, true, p.held, p.state, line)
+	for _, f := range a.due[a.step] {
+		a.forecasts[f.reflex]--
+		ok, expected := f.x.settle(state)
+		a.bet(f.reflex, f.subject, expected, ok, true, f.held, f.state, line)
 	}
 	delete(a.due, a.step)
 	for key, b := range a.owed {
 		late := (b.until.IsZero() && a.step >= b.deadline) || (!b.until.IsZero() && time.Now().After(b.until))
-		if here := b.subject == subjectOf(state); here && holds(b.expect, state) {
+		here := b.subject == subjectOf(state)
+		if kept, _ := b.x.settle(state); here && kept {
 			delete(a.owed, key)
 			a.bet(b.reflex, b.subject, "", true, false, b.held, b.state, line)
 		} else if late && (here || !b.until.IsZero()) {
 			delete(a.owed, key)
-			a.bet(b.reflex, b.subject, strings.Join(b.expect, " "), false, false, b.held, b.state, line)
+			a.bet(b.reflex, b.subject, b.x.String(), false, false, b.held, b.state, line)
 		}
 	}
 }
@@ -368,30 +542,72 @@ func subjectOf(state map[string]any) string {
 	return ""
 }
 
-func (a *agent) owe(e *edge, state map[string]any, line []byte) {
-	key := e.name + "\x00" + subjectOf(state)
-	if len(e.expect) == 0 || a.owed[key] != nil {
+func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []byte) {
+	subject := x.subject(state)
+	held := subject == subjectOf(state) && x.holdsOn(state)
+	if x.At > 0 {
+		a.due[a.step+x.At] = append(a.due[a.step+x.At], forecast{reflex, subject, x, a.decide.keep(line), held})
+		a.forecasts[reflex]++
 		return
 	}
-	b := &belief{reflex: e.name, subject: subjectOf(state), expect: e.expect, deadline: a.step + 1, state: a.decide.keep(line), held: holds(e.expect, state)}
-	if n, err := strconv.Atoi(e.within); err == nil && n > 0 {
-		b.deadline = a.step + n
-	} else if d, err := time.ParseDuration(e.within); err == nil {
-		b.until = time.Now().Add(d)
+	key := reflex + "\x00" + subject
+	if a.owed[key] != nil {
+		return
+	}
+	b := &belief{reflex: reflex, subject: subject, x: x, deadline: a.step + 1, state: a.decide.keep(line), held: held}
+	if x.steps > 0 {
+		b.deadline = a.step + x.steps
+	} else if x.until > 0 {
+		b.until = time.Now().Add(x.until)
 	}
 	a.owed[key] = b
 }
 
-func (a *agent) worth(name string) float64 {
-	return a.graph[name].want * a.score(name).precision()
-}
-
-func (a *agent) best(menu []string, subject string) string {
-	top := slices.MaxFunc(menu, func(x, y string) int { return cmp.Compare(a.worth(x), a.worth(y)) })
-	if last := a.control[subject]; last != top && slices.Contains(menu, last) && a.worth(top) <= a.worth(last)+a.limits.HoldMargin {
-		return last
+func (a *agent) choose(props []*proposal, state map[string]any, line []byte) (*proposal, bool) {
+	for _, p := range props {
+		p.trust = a.score(p.e.name).precision()
 	}
-	return top
+	answer, asked := "", a.decide.asks(len(props))
+	if asked {
+		trust, ok, why := a.trusts(props, line)
+		if ok {
+			for _, p := range props {
+				if t, has := trust[p.e.name]; has {
+					p.trust = t
+				}
+			}
+		} else {
+			answer = why
+		}
+	}
+	ranked := slices.Clone(props)
+	slices.SortFunc(ranked, func(x, y *proposal) int {
+		if c := cmp.Compare(y.worth(), x.worth()); c != 0 {
+			return c
+		}
+		return strings.Compare(x.e.name, y.e.name)
+	})
+	pick := ranked[0]
+	if last := a.control[subjectOf(state)]; last != pick.e.name {
+		for _, p := range props {
+			if p.e.name == last && pick.worth() <= p.worth()+a.limits.HoldMargin {
+				pick = p
+			}
+		}
+	}
+	if !asked && len(props) < 2 {
+		return pick, false
+	}
+	var tie []*proposal
+	if len(ranked) > 1 && ranked[1].worth() > 0 && ranked[0].worth()-ranked[1].worth() <= a.limits.HoldMargin {
+		tie = ranked[:2]
+	}
+	if answer == "" && tie == nil {
+		a.sure()
+		return pick, false
+	}
+	a.doubted(answer, tie, line)
+	return pick, true
 }
 
 type latest struct {
@@ -460,7 +676,7 @@ func carry(old, next []byte) []byte {
 func (a *agent) run() error {
 	defer a.pool.Close()
 	if err := a.startCtl(); err != nil {
-		return err
+		return fmt.Errorf("start the control socket: %w", err)
 	}
 	defer a.stopCtl()
 	for _, e := range a.graph {
@@ -536,69 +752,68 @@ func (a *agent) run() error {
 		} else {
 			delete(a.asked, "")
 		}
-		pick, unsure := "", false
-		if menu := a.menu(state); off {
-			pick = "off: " + strings.Join(menu, " ")
-		} else if len(menu) == 0 {
-			if a.limits.WarmMind || a.mind == nil {
+		pick, unsure, proposed := "", false, 0
+		if admitted := a.menu(state); off {
+			pick = "off: " + strings.Join(admitted, " ")
+		} else {
+			props, failed := a.proposals(admitted, state, line)
+			var wanting []*proposal
+			for _, p := range props {
+				if p.want > 0 {
+					wanting = append(wanting, p)
+				}
+			}
+			proposed = len(wanting)
+			if len(wanting) > 0 || failed {
+				stalled, patience = 0, a.limits.Stall
+			} else if a.limits.WarmMind || a.mind == nil {
 				if stalled++; stalled >= patience {
 					if !a.limits.WarmMind && (a.limits.WaitOnEmpty == nil || *a.limits.WaitOnEmpty) {
-						a.wake("_empty", "empty", "no reflex applies to this state", line)
+						a.wake("_empty", "empty", "no reflex wants this state", line)
 					} else {
-						a.callFrom("_empty", "empty", "no reflex applies to this state", line, true)
+						a.callFrom("_empty", "empty", "no reflex wants this state", line, true)
 					}
 					stalled, patience = 0, patience*2
 				}
 			}
-		} else {
-			stalled, patience = 0, a.limits.Stall
-			pick = menu[0]
-			if a.decide.asks(menu) {
-				if pick = a.choose(menu, line); pick == "" {
-					pick, unsure = a.best(menu, subjectOf(state)), true
+			if len(wanting) > 0 {
+				var chosen *proposal
+				chosen, unsure = a.choose(wanting, state, line)
+				pick = chosen.e.name
+				for _, p := range wanting {
+					a.score(p.e.name).Wanted++
+					a.scored[p.e.name] = true
+					if p != chosen {
+						a.voidFor(p.e.name, subjectOf(state))
+					}
 				}
-			} else if len(menu) > 1 {
-				pick = a.best(menu, subjectOf(state))
-			}
-			for _, name := range menu {
-				a.score(name).Wanted++
-				a.scored[name] = true
-			}
-			a.score(pick).Chosen++
-			e := a.graph[pick]
-			got, pred, wake, err := a.act(e, state, line)
-			if err != nil {
-				fb := a.standIn(pick)
-				a.withdraw(pick, "failed", err.Error(), line)
-				if fb != nil {
-					pick, e = fb.name, fb
-					a.score(pick).Chosen++
-					a.scored[pick] = true
-					got, pred, wake, _ = a.act(fb, state, line)
+				a.score(pick).Chosen++
+				a.control[subjectOf(state)] = pick
+				for _, x := range chosen.expects {
+					a.owe(pick, x, state, line)
 				}
-			} else if a.held[pick] == "failed" {
-				delete(a.held, pick)
+				if len(chosen.expects) == 0 {
+					a.score(pick).Unbet++
+				}
+				acts = append(acts, a.deliver(chosen.e, chosen.acts)...)
 			}
-			a.control[subjectOf(state)] = pick
-			if pred != nil {
-				a.due[a.step+pred.Horizon] = append(a.due[a.step+pred.Horizon], forecast{pred, a.decide.keep(line), pred.Holds(state)})
+			asking := map[string]bool{}
+			for _, p := range props {
+				name := p.e.name
+				a.tell[name] = told{a.step, pick, name == pick}
+				if p.wake == "" {
+					continue
+				}
+				asking[name] = true
+				if !a.asked[name] {
+					a.asked[name] = true
+					a.callFrom(name, "asked", p.wake, line, false)
+				}
 			}
-			a.owe(e, state, line)
-			if len(e.expect) == 0 && pred == nil {
-				a.score(e.name).Unbet++
-				a.scored[e.name] = true
-			}
-			acts = append(acts, a.deliver(e, got)...)
-			if wake != "" && !a.asked[pick] {
-				a.asked[pick] = true
-				a.callFrom(pick, "asked", wake, line, false)
-			} else if wake == "" {
-				delete(a.asked, pick)
-			}
-		}
-		for name := range a.asked {
-			if name != pick && name != "" {
-				delete(a.asked, name)
+			for name := range a.asked {
+				if name != "" && !asking[name] {
+					delete(a.asked, name)
+				}
 			}
 		}
 		reply = append(reply[:0], `{"acts":[`...)
@@ -614,7 +829,7 @@ func (a *agent) run() error {
 			why = "writing to the world failed: " + err.Error()
 			break
 		}
-		fmt.Fprintf(trace, `{"step":%d,"reflex":%q,"unsure":%t,"acts":%d,"skipped":%d,"reflex_us":%.1f,"step_us":%.1f}`+"\n", a.step, pick, unsure, len(acts), skipped, a.reflexUs, us)
+		fmt.Fprintf(trace, `{"step":%d,"reflex":%q,"proposed":%d,"unsure":%t,"acts":%d,"skipped":%d,"reflex_us":%.1f,"step_us":%.1f}`+"\n", a.step, pick, proposed, unsure, len(acts), skipped, a.reflexUs, us)
 		if time.Since(flushed) > time.Second {
 			trace.Flush()
 			flushed = time.Now()
