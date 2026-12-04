@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -122,5 +123,74 @@ for t in range(25):
 	}
 	if !surprised {
 		t.Fatal("a missed bet that already held should still surprise")
+	}
+}
+
+func TestAHighWantSpecialistBeatsALowWantCatchAll(t *testing.T) {
+	dir := folder(t, map[string]string{"world": twoSourcesWorld, "mind": twoSourcesMind("# want: 0.1\n", "# want: 0.9\n"), "limits.json": `{"stall":1}`})
+	runAgent(t, dir)
+	rows := ledger(t, dir)
+	calm, watch := rows["calm"], rows["watch"]
+	if watch == nil || num(t, watch[6]) < 4 || watch[6] != watch[7] {
+		t.Fatalf("watch should be chosen on every state it is wanted on: %v", rows)
+	}
+	if calm == nil || num(t, calm[7]) != num(t, calm[6])-num(t, watch[6]) {
+		t.Fatalf("calm should run only where watch does not apply: %v", rows)
+	}
+}
+
+func TestAWantOutsideZeroToOneIsRefused(t *testing.T) {
+	mind := "#!/bin/sh\ncat >/dev/null\nprintf '#!/bin/sh\\n# when: always\\n# want: 2\\ncat >/dev/null\\n' | self make command eager 'want too much'\n"
+	world := "#!/bin/sh\nfor t in 1 2; do echo '{\"t\":1}'; read -r reply; done\n"
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"retries":0}`})
+	runAgent(t, dir)
+	if refused := events(t, dir, "embody.refused"); len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "from 0 to 1") {
+		t.Fatalf("a want of 2 was not refused: %v", refused)
+	}
+}
+
+func switches(t *testing.T, margin string) int {
+	t.Helper()
+	mind := `#!/bin/sh
+cat >/dev/null
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
+for name in left right; do
+self make command $name "bet on a win" <<'EOF'
+#!/bin/sh
+# when: always
+# expect: win
+cat >/dev/null
+EOF
+done
+`
+	world := `#!/usr/bin/env python3
+import json, sys
+for t in range(60):
+    print(json.dumps({"t": t, "win": False}), flush=True)
+    sys.stdin.readline()
+`
+	limits := `{"stall":1,"surprise":1000` + margin + `}`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": limits})
+	runAgent(t, dir)
+	n, last := 0, ""
+	for _, line := range strings.Split(read(t, filepath.Join(dir, "runs", "trace.jsonl")), "\n") {
+		var step struct{ Reflex string }
+		if json.Unmarshal([]byte(line), &step) != nil || step.Reflex == "" {
+			continue
+		}
+		if last != "" && step.Reflex != last {
+			n++
+		}
+		last = step.Reflex
+	}
+	return n
+}
+
+func TestTheReflexInControlKeepsItUnlessBeatenByAMargin(t *testing.T) {
+	held, free := switches(t, ""), switches(t, `,"hold_margin":0`)
+	t.Logf("switches with the default margin %d, without one %d", held, free)
+	if held > 10 || free < 3*held {
+		t.Fatalf("control switched %d times with the default margin and %d times without one", held, free)
 	}
 }

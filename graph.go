@@ -101,8 +101,8 @@ func ensureDefaults(dir, home string) error {
 	return nil
 }
 
-var header = regexp.MustCompile(`^# (when|expect|within|fallback|sense|on|resident): \S`)
-var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|sense|on|resident)\s*:`)
+var header = regexp.MustCompile(`^# (when|expect|within|fallback|sense|on|resident|want): \S`)
+var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|sense|on|resident|want)\s*:`)
 
 type edge struct {
 	name     string
@@ -116,6 +116,7 @@ type edge struct {
 	fallback string
 	on       string
 	rev      string
+	want     float64
 }
 
 func (a *agent) path(name string) string {
@@ -153,7 +154,7 @@ func readGraph(home string) (map[string]*edge, string, error) {
 		}
 		e := g[f[0]]
 		if e == nil {
-			e = &edge{name: f[0]}
+			e = &edge{name: f[0], want: 1}
 			g[f[0]] = e
 		}
 		switch f[1] {
@@ -171,6 +172,10 @@ func readGraph(home string) (map[string]*edge, string, error) {
 			e.fallback = strings.TrimSpace(f[2])
 		case "on":
 			e.on = strings.TrimSpace(f[2])
+		case "want":
+			if w, err := strconv.ParseFloat(strings.TrimSpace(f[2]), 64); err == nil && w >= 0 && w <= 1 {
+				e.want = w
+			}
 		}
 	}
 	return g, fmt.Sprintf("%x", sha256.Sum256(out)), nil

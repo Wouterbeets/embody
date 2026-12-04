@@ -97,6 +97,7 @@ It reads the state on stdin and prints `embody.act` events; each payload is one 
 | `# within:` | how many states later at most (default 1), or a time such as `2m` |
 | `# sense:` | not a reflex but a sense: it prints one JSON object, merged into the state before guards and reflexes see it |
 | `# on:` | not on the menu: it runs when the world reports that event, such as `world.error`, with the event on stdin; `# when:` then guards the event's payload |
+| `# want:` | how much the outcome of this reflex is worth when it applies, from 0 to 1 (default 1). It is the author's call, not a measure of confidence: the world's measure is precision |
 | `# fallback:` | the reflex that stands in when this one is taken off the menu. Without one, a reflex is never taken off. It is a reflex like any other; give it `# when: never` to keep it off the menu until then |
 | `# resident:` | `jsonl` or `shm`; keeps the reflex process alive across ticks (also emitted automatically by `embody pack`). Reinstalling an existing resident command without `--resident` or `# resident:` is refused |
 
@@ -110,7 +111,7 @@ A state may carry what the world observed: `{"t": 4, "events": [{"name": "error"
 
 For each state: take in the world's events, run the senses in name order, check what earlier reflexes predicted, then take the menu, every reflex whose guards hold.
 
-- One reflex on the menu runs. Several are a choice for `decide`, or for the best record, the first by name on a tie.
+- One reflex on the menu runs. Several are a choice for `decide`, or, without one, for the highest `want × precision`. The reflex that ran last for this subject keeps control unless another beats it by more than `hold_margin` (default 0.1), so two near-equal reflexes do not take turns on every state; one taken off the menu loses control to its fallback at once. The name breaks only exact ties.
 - None, for `stall` states in a row (default 3), wakes the mind, then after twice as many each time.
 - Every `expect` and every resident `predict` is a bet, settled against the world: kept when it comes true in time, missed when it does not. The ledger counts each reflex's kept and missed bets; its precision starts at 0.9, the bet its author made that it works.
 - A miss carries `-log2(1 - precision)` bits of surprise: a trusted reflex that misses surprises a lot, a noisy one little. A kept bet ends the run of misses. When a run (per reflex and subject) reaches `surprise` bits (default 10), the mind is woken, and if the reflex has a fallback it is taken off the menu until it is installed again, with the fallback standing in. A reflex that fails or takes longer than a minute is treated the same way at once. Taking a reflex off is recorded as `embody.withdrawn`. A reflex with no fallback stays on the menu, since nothing would answer the world in its place; that is recorded as `embody.held`, and the mind is woken once, until the reflex keeps a bet or acts without failing again.
@@ -131,7 +132,7 @@ The boundary is the box, not `embody`: run the mind where it can read the live b
 
 The daily count is taken from the counted `embody.sent` events of the last 24 hours, so a restart does not reset it. While `off` is present nothing acts and the mind is not woken; the trace still records, as `off: <names>`, what the menu held.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "surprise": 10, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"]}`. `try_skip` names what in the body's folder is not copied into try. A key `embody` does not know is refused.
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "surprise": 10, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"], "hold_margin": 0.1}`. `try_skip` names what in the body's folder is not copied into try. A key `embody` does not know is refused.
 
 ## Many subjects
 

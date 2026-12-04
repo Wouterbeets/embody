@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -585,6 +586,11 @@ func parseCandidate(added []byte) candidate {
 				}
 				if headerish.MatchString(l) && !header.MatchString(l) {
 					c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", p.Name, l)
+				}
+				if w, ok := strings.CutPrefix(l, "# want: "); ok {
+					if n, err := strconv.ParseFloat(strings.TrimSpace(w), 64); err != nil || n < 0 || n > 1 {
+						c.bad = fmt.Sprintf("%s: # want: %s is not a number from 0 to 1", p.Name, strings.TrimSpace(w))
+					}
 				}
 				if proto, ok := strings.CutPrefix(l, "# resident: "); ok && p.Type == "command" {
 					if proto = strings.TrimSpace(proto); proto != "jsonl" && proto != "shm" {

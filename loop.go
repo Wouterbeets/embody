@@ -382,8 +382,16 @@ func (a *agent) owe(e *edge, state map[string]any, line []byte) {
 	a.owed[key] = b
 }
 
-func (a *agent) best(menu []string) string {
-	return slices.MaxFunc(menu, func(x, y string) int { return cmp.Compare(a.score(x).precision(), a.score(y).precision()) })
+func (a *agent) worth(name string) float64 {
+	return a.graph[name].want * a.score(name).precision()
+}
+
+func (a *agent) best(menu []string, subject string) string {
+	top := slices.MaxFunc(menu, func(x, y string) int { return cmp.Compare(a.worth(x), a.worth(y)) })
+	if last := a.control[subject]; last != top && slices.Contains(menu, last) && a.worth(top) <= a.worth(last)+a.limits.HoldMargin {
+		return last
+	}
+	return top
 }
 
 type latest struct {
@@ -547,10 +555,10 @@ func (a *agent) run() error {
 			pick = menu[0]
 			if a.decide.asks(menu) {
 				if pick = a.choose(menu, line); pick == "" {
-					pick, unsure = a.best(menu), true
+					pick, unsure = a.best(menu, subjectOf(state)), true
 				}
 			} else if len(menu) > 1 {
-				pick = a.best(menu)
+				pick = a.best(menu, subjectOf(state))
 			}
 			for _, name := range menu {
 				a.score(name).Wanted++
@@ -571,6 +579,7 @@ func (a *agent) run() error {
 			} else if a.held[pick] == "failed" {
 				delete(a.held, pick)
 			}
+			a.control[subjectOf(state)] = pick
 			if pred != nil {
 				a.due[a.step+pred.Horizon] = append(a.due[a.step+pred.Horizon], forecast{pred, a.decide.keep(line), pred.Holds(state)})
 			}

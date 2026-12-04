@@ -62,6 +62,7 @@ type limits struct {
 	WaitOnEmpty *bool     `json:"wait_on_empty"`
 	WarmMind    bool      `json:"warm_mind"`
 	TrySkip     []string  `json:"try_skip"`
+	HoldMargin  float64   `json:"hold_margin"`
 }
 
 type agent struct {
@@ -88,6 +89,7 @@ type agent struct {
 	lastWake                    int
 	lastWakeAt                  time.Time
 	asked                       map[string]bool
+	control                     map[string]string
 	decide                      *decider
 	lastState                   []byte
 	inbox                       chan func()
@@ -103,7 +105,7 @@ func open(dir string) (*agent, error) {
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), work: filepath.Join(dir, "work"), runs: filepath.Join(dir, "runs"),
 		withdrawn: map[string]bool{}, held: map[string]string{}, owed: map[string]*belief{}, scored: map[string]bool{}, misses: map[string]float64{},
-		asked: map[string]bool{}, due: map[int][]forecast{},
+		asked: map[string]bool{}, control: map[string]string{}, due: map[int][]forecast{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}),
 		decide: openDecider(dir),
 	}
@@ -111,7 +113,7 @@ func open(dir string) (*agent, error) {
 	if h := sha256.Sum256([]byte(a.runs)); len(a.sock) >= 95 {
 		a.sock = filepath.Join(os.TempDir(), fmt.Sprintf("embody-%x.sock", h[:6]))
 	}
-	a.limits = limits{Stall: 3, Surprise: 10}
+	a.limits = limits{Stall: 3, Surprise: 10, HoldMargin: 0.1}
 	if raw, err := os.ReadFile(filepath.Join(dir, "limits.json")); err == nil {
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.DisallowUnknownFields()
@@ -181,7 +183,7 @@ func main() {
 		err = ctlCall(ctlRequest{Op: "sleep", Note: strings.Join(args[1:], " ")})
 	case len(args) >= 1 && args[0] == "pack":
 		if len(args) < 3 || strings.HasPrefix(args[1], "-") {
-			err = fmt.Errorf("usage: embody pack <name> <main source> [--build LINE] [--file HEADER]… [--resident jsonl|shm] [--when GUARDS] [--expect GUARDS] [--within N] [--fallback NAME] [--sense GUARDS]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm")
+			err = fmt.Errorf("usage: embody pack <name> <main source> [--build LINE] [--file HEADER]… [--resident jsonl|shm] [--when GUARDS] [--expect GUARDS] [--within N] [--want W] [--fallback NAME] [--sense GUARDS]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm")
 		} else {
 			err = pack(args[1:])
 		}
@@ -251,7 +253,7 @@ func pack(args []string) error {
 			extra = append(extra, rest[1])
 		case "--resident":
 			resProto = rest[1]
-		case "--when", "--expect", "--within", "--fallback", "--sense", "--on":
+		case "--when", "--expect", "--within", "--want", "--fallback", "--sense", "--on":
 			head = append(head, "# "+rest[0][2:]+": "+rest[1])
 		default:
 			return fmt.Errorf("pack: unknown option %s", rest[0])
