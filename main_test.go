@@ -167,6 +167,50 @@ func TestGateRefuses(t *testing.T) {
 	}
 }
 
+func TestANewBodyLearnsEmbodyFromItsOwnBrief(t *testing.T) {
+	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
+	runAgent(t, dir)
+	prompts, _ := filepath.Glob(filepath.Join(dir, "runs", "*.prompt"))
+	if len(prompts) == 0 {
+		t.Fatal("no prompt")
+	}
+	p := read(t, prompts[0])
+	for _, want := range []string{"## embody — `self view embody`", "## craft — `self view craft`", `"payload":{"a":"heat","to":21}`} {
+		if !strings.Contains(p, want) {
+			t.Fatalf("the prompt lacks %q:\n%s", want, p)
+		}
+	}
+	runAgent(t, dir)
+	if n := len(events(t, dir, "embody.initialised")); n != 1 {
+		t.Fatalf("%d initialisations, want 1", n)
+	}
+}
+
+func TestTheOperatorsInitSeedsTheBody(t *testing.T) {
+	seed := `{"name":"view.declared","payload":{"name":"contract","summary":"how to bet","description":"how to bet","brief":{}}}
+{"name":"script.authored","payload":{"type":"view","name":"contract","script":"#!/bin/sh\necho Bet on outcomes\n"}}
+{"name":"view.declared","payload":{"name":"craft","summary":"the operator's craft","description":"the operator's craft","brief":{}}}
+{"name":"script.authored","payload":{"type":"view","name":"craft","script":"#!/bin/sh\necho operator craft\n"}}
+`
+	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind, "init.jsonl": seed})
+	os.MkdirAll(filepath.Join(dir, "home"), 0o755)
+	if _, err := self(filepath.Join(dir, "home"), []byte("#!/bin/sh\necho my own craft\n"), "make", "view", "craft", "mine", "--brief"); err != nil {
+		t.Fatal(err)
+	}
+	runAgent(t, dir)
+	prompts, _ := filepath.Glob(filepath.Join(dir, "runs", "*.prompt"))
+	if len(prompts) == 0 {
+		t.Fatal("no prompt")
+	}
+	p := read(t, prompts[0])
+	if !strings.Contains(p, "Bet on outcomes") || !strings.Contains(p, "my own craft") || strings.Contains(p, "operator craft") || strings.Contains(p, "self view embody") {
+		t.Fatalf("the operator's init.jsonl did not seed the body, or replaced what it already had:\n%s", p)
+	}
+	if init := events(t, dir, "embody.initialised"); len(init) != 1 || init[0]["from"] != "init.jsonl" {
+		t.Fatalf("initialised: %v", init)
+	}
+}
+
 func TestUnreadableHeaderRefuses(t *testing.T) {
 	dir := folder(t, map[string]string{"world": awayWorld, "mind": strings.Replace(awayMind, "# when: !phone.home", "# when : !phone.home", 1)})
 	a := runAgent(t, dir)
@@ -202,6 +246,83 @@ for t in range(10):
 	}
 	woke := events(t, dir, "embody.woke")
 	if len(woke) != 2 || !strings.Contains(woke[1]["why"].(string), "expected lit") {
+		t.Fatalf("wakes: %v", woke)
+	}
+	if woke[0]["cause"] != "impasse" || woke[0]["impasse"] != "empty" || woke[1]["cause"] != "impasse" || woke[1]["impasse"] != "surprised" {
+		t.Fatalf("the wakes do not say which impasse they are: %v", woke)
+	}
+}
+
+func TestAReflexWithNoFallbackStaysOnTheMenu(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
+self make command push "push the button" <<'EOF'
+#!/bin/sh
+# when: always
+# expect: lit
+cat >/dev/null
+echo '{"name":"embody.act","payload":{"a":"push"}}'
+EOF
+`
+	world := `#!/usr/bin/env python3
+import json, sys
+pushed = 0
+for t in range(20):
+    print(json.dumps({"t": t, "lit": False}), flush=True)
+    pushed += len(json.loads(sys.stdin.readline())["acts"])
+open("pushed", "w").write(str(pushed))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1}`})
+	a := runAgent(t, dir)
+	if got := read(t, filepath.Join(dir, "pushed")); got != "19" {
+		t.Fatalf("the world was pushed %s times, want 19: a reflex with no fallback must keep acting", got)
+	}
+	if n := len(events(t, dir, "embody.withdrawn")); n != 0 || a.withdrawn["push"] {
+		t.Fatalf("%d withdrawn, want 0", n)
+	}
+	held := events(t, dir, "embody.held")
+	if len(held) != 1 || held[0]["reflex"] != "push" || held[0]["impasse"] != "surprised" {
+		t.Fatalf("held: %v", held)
+	}
+	woke := events(t, dir, "embody.woke")
+	if len(woke) != 2 || woke[1]["impasse"] != "surprised" || !strings.Contains(woke[1]["why"].(string), "no fallback") {
+		t.Fatalf("wakes: %v", woke)
+	}
+}
+
+func TestWrappedActsAreAFailedReflex(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
+self make command gate "block everything" <<'EOF'
+#!/bin/sh
+# when: always
+cat >/dev/null
+echo '{"name":"embody.act","payload":{"acts":[{"a":"block","ip":"1.2.3.4"}]}}'
+EOF
+`
+	world := `#!/usr/bin/env python3
+import json, sys
+got = []
+for t in range(6):
+    print(json.dumps({"t": t}), flush=True)
+    got += json.loads(sys.stdin.readline())["acts"]
+open("got", "w").write(json.dumps(got))
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"retries":0}`})
+	runAgent(t, dir)
+	if got := read(t, filepath.Join(dir, "got")); got != "[]" {
+		t.Fatalf("the world got %s: a wrapped act must not cross", got)
+	}
+	held := events(t, dir, "embody.held")
+	if len(held) != 1 || held[0]["impasse"] != "failed" || !strings.Contains(held[0]["why"].(string), "is one act") {
+		t.Fatalf("held: %v", held)
+	}
+	woke := events(t, dir, "embody.woke")
+	if len(woke) != 2 || woke[1]["impasse"] != "failed" {
 		t.Fatalf("wakes: %v", woke)
 	}
 }
@@ -252,7 +373,6 @@ self make command double "double the reading" --resident jsonl <<'EOF'
 # when: !done
 # expect: xx>=0
 # fallback: safe
-# deopt: 2
 import json, sys
 for line in sys.stdin:
     s = json.loads(line)
@@ -265,7 +385,7 @@ jq -c '{xx: (.x * 10)}'
 EOF
 `
 
-func TestResidentPredictsDeoptsAndFallsBack(t *testing.T) {
+func TestResidentPredictsWithdrawsAndFallsBack(t *testing.T) {
 	world := `#!/usr/bin/env python3
 import json, sys
 x, got = 0, []
@@ -283,9 +403,9 @@ open("got", "w").write(json.dumps(got))
 	if got[0] != nil || got[1] != 2.0 || got[5] != 10.0 {
 		t.Fatalf("resident replies: %v", got)
 	}
-	deopts := events(t, dir, "embody.deopt")
-	if len(deopts) != 1 || deopts[0]["reflex"] != "double" || !a.deopted["double"] {
-		t.Fatalf("deopts: %v", deopts)
+	withdrawn := events(t, dir, "embody.withdrawn")
+	if len(withdrawn) != 1 || withdrawn[0]["reflex"] != "double" || withdrawn[0]["impasse"] != "surprised" || !a.withdrawn["double"] {
+		t.Fatalf("withdrawn: %v", withdrawn)
 	}
 	if got[len(got)-1] != 0.0 {
 		t.Fatalf("the fallback did not stand in: %v", got)
@@ -445,6 +565,93 @@ open("got", "w").write(" ".join(got))
 	}
 }
 
+const twoReflexMind = `#!/bin/sh
+cat >/dev/null
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
+self make command a "push a" <<'EOF'
+#!/bin/sh
+# when: always
+# expect: lit
+cat >/dev/null
+echo '{"name":"embody.act","payload":{"a":"a"}}'
+EOF
+self make command b "push b" <<'EOF'
+#!/bin/sh
+# when: always
+# expect: t>=0
+cat >/dev/null
+echo '{"name":"embody.act","payload":{"a":"b"}}'
+EOF
+`
+
+const twoReflexWorld = `#!/usr/bin/env python3
+import json, sys
+got = []
+for t in range(10):
+    print(json.dumps({"t": t, "lit": True}), flush=True)
+    got += [a["a"] for a in json.loads(sys.stdin.readline())["acts"]]
+open("got", "w").write(" ".join(got))
+`
+
+func TestADeciderThatAbstainsIsAnImpasse(t *testing.T) {
+	dir := folder(t, map[string]string{"world": twoReflexWorld, "mind": twoReflexMind, "decide": "#!/bin/sh\ncat >/dev/null\n", "limits.json": `{"stall":1,"retries":0}`})
+	runAgent(t, dir)
+	if got := read(t, filepath.Join(dir, "got")); got != "a a a a a a a a a" {
+		t.Fatalf("the world got %q: an abstaining decider must not stop the body", got)
+	}
+	if unsure := events(t, dir, "embody.unsure"); len(unsure) != 1 || unsure[0]["answer"] != "nothing" {
+		t.Fatalf("unsure: %v", unsure)
+	}
+	woke := events(t, dir, "embody.woke")
+	if len(woke) != 2 || woke[1]["impasse"] != "unsure" || !strings.Contains(woke[1]["why"].(string), "did not recognise 5 states in a row") {
+		t.Fatalf("wakes: %v", woke)
+	}
+	prompts, _ := filepath.Glob(filepath.Join(dir, "runs", "*.prompt"))
+	if len(prompts) != 2 || !strings.Contains(read(t, prompts[1]), "An impasse: the decider did not recognise the state.") {
+		t.Fatal("the prompt does not name the impasse")
+	}
+}
+
+func TestAResidentDeciderIsToldHowItsBetsSettled(t *testing.T) {
+	decide := `#!/usr/bin/env python3
+# resident: jsonl
+import json, sys
+out = open("settled.jsonl", "a")
+for line in sys.stdin:
+    r = json.loads(line)
+    for s in r["settled"]:
+        out.write(json.dumps(s) + "\n")
+    out.flush()
+    print(json.dumps({"pick": "b" if r["state"]["t"] % 2 else "a"}), flush=True)
+`
+	dir := folder(t, map[string]string{"world": twoReflexWorld, "mind": twoReflexMind, "decide": decide, "limits.json": `{"stall":1}`})
+	runAgent(t, dir)
+	if got := read(t, filepath.Join(dir, "got")); got != "b a b a b a b a b" {
+		t.Fatalf("the world got %q", got)
+	}
+	if n := len(events(t, dir, "embody.unsure")); n != 0 {
+		t.Fatalf("%d unsure, want 0", n)
+	}
+	var settled []map[string]any
+	for _, line := range strings.Split(read(t, filepath.Join(dir, "work", "settled.jsonl")), "\n") {
+		var s map[string]any
+		if json.Unmarshal([]byte(line), &s) == nil {
+			settled = append(settled, s)
+		}
+	}
+	if len(settled) < 6 {
+		t.Fatalf("settled: %v", settled)
+	}
+	for _, s := range settled {
+		made, _ := s["state"].(map[string]any)
+		odd := made != nil && int(made["t"].(float64))%2 == 1
+		if want := map[bool]string{true: "b", false: "a"}[odd]; s["reflex"] != want || s["kept"] != true {
+			t.Fatalf("a settled bet does not carry the state it was made on: %v", s)
+		}
+	}
+}
+
 func TestSubjectsWorldDrivesManySubjectsFromALog(t *testing.T) {
 	root, _ := os.Getwd()
 	mind := `#!/bin/sh
@@ -486,7 +693,7 @@ EOF
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !a.wake("build the body", []byte("{}")) {
+	if !a.wake("_nudge", "nudge", "build the body", []byte("{}")) {
 		t.Fatalf("the body was not installed: %v", events(t, dir, "embody.refused"))
 	}
 	for _, id := range []string{"a", "b", "c"} {
@@ -614,11 +821,9 @@ for line in sys.stdin:
     msg = json.loads(line)
     seen.append(msg["kind"])
     if msg["kind"] == "wake":
-        # v1: bad prediction so body deopts and injects a live surprise into this same warm session
         install("ctrl", """#!/usr/bin/env python3
 # when: always
 # resident: jsonl
-# deopt: 2
 import json, sys
 for l in sys.stdin:
     print(json.dumps({"u": 1, "predict": {"expect": {"x": 99}, "tol": {"x": 1}, "horizon": 1}}), flush=True)
@@ -942,8 +1147,12 @@ for step in range(30):
 			t.Fatalf("expected zero _timer alerts while warm mind is actively awake, got %v", al)
 		}
 	}
-	if woke := events(t, dir, "embody.woke"); len(woke) < 2 {
+	woke := events(t, dir, "embody.woke")
+	if len(woke) < 2 {
 		t.Fatalf("expected follow-up wake_every after sleep, got %d wakes: %v", len(woke), woke)
+	}
+	if woke[1]["cause"] != "clock" || woke[1]["impasse"] != nil {
+		t.Fatalf("a wake by the clock is not an impasse: %v", woke[1])
 	}
 }
 

@@ -33,8 +33,19 @@ type thought struct {
 }
 
 type wakeNotice struct {
-	source, why string
-	state       []byte
+	source, cause, why string
+	state              []byte
+}
+
+var impasses = []string{"empty", "failed", "surprised", "unsure"}
+
+func caused(cause string, p map[string]any) map[string]any {
+	if slices.Contains(impasses, cause) {
+		p["cause"], p["impasse"] = "impasse", cause
+	} else {
+		p["cause"] = cause
+	}
+	return p
 }
 
 type session struct {
@@ -46,6 +57,7 @@ type session struct {
 	slept       bool
 	reaped      bool
 	source, why string
+	cause       string
 	state       []byte
 	refused     string
 	attempt     int
@@ -80,18 +92,20 @@ func sleepCtx(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-func mindWantsStream(path string) bool {
+func headerSays(path, want string) bool {
 	raw, _ := os.ReadFile(path)
 	for _, line := range strings.Split(string(raw[:min(len(raw), 2048)]), "\n") {
 		if line != "" && !strings.HasPrefix(line, "#") {
 			break
 		}
-		if strings.TrimSpace(line) == "# mode: stream" {
+		if strings.TrimSpace(line) == want {
 			return true
 		}
 	}
 	return false
 }
+
+func mindWantsStream(path string) bool { return headerSays(path, "# mode: stream") }
 
 func (a *agent) mindful() bool {
 	return exists(filepath.Join(a.dir, "mind")) && !exists(filepath.Join(a.dir, "off-mind")) && !exists(filepath.Join(a.dir, "off"))
@@ -104,67 +118,69 @@ func (a *agent) retries() int {
 	return 1
 }
 
-func (a *agent) announce(why string, state []byte, refused string) bool {
+func (a *agent) announce(cause, why string, state []byte, refused string) bool {
 	a.flush()
 	today, _ := filepath.Glob(filepath.Join(a.runs, time.Now().UTC().Format("20060102")+"T*.mind"))
 	if a.limits.MindPerDay > 0 && len(today) >= a.limits.MindPerDay {
 		a.record("embody.refused", map[string]any{"why": fmt.Sprintf("the mind was already woken %d times today", len(today))})
 		return false
 	}
-	a.record("embody.woke", map[string]any{"why": why, "state": json.RawMessage(state), "refused": refused})
+	a.record("embody.woke", caused(cause, map[string]any{"why": why, "state": json.RawMessage(state), "refused": refused}))
 	a.lastWake = a.step
 	a.lastWakeAt = time.Now()
 	return true
 }
 
-func (a *agent) callFrom(source, why string, state []byte, urgent bool) {
+func (a *agent) callFrom(source, cause, why string, state []byte, urgent bool) {
 	if !a.mindful() {
 		return
 	}
 	if a.mind == nil {
-		a.startMind(source, why, state, "", 0)
-	} else if !a.inject(source, why, state, urgent) {
-		a.queue(source, why, state)
+		a.startMind(source, cause, why, state, "", 0)
+	} else if !a.inject(source, cause, why, state, urgent) {
+		a.queue(source, cause, why, state)
 	}
 }
 
-func (a *agent) wake(why string, state []byte) bool {
+func (a *agent) wake(source, cause, why string, state []byte) bool {
 	n := a.installs
-	a.callFrom("_empty", why, state, true)
+	a.callFrom(source, cause, why, state, true)
 	for a.mind != nil {
 		(<-a.inbox)()
 	}
 	return a.installs > n
 }
 
-func (a *agent) queue(source, why string, state []byte) {
+func (a *agent) queue(source, cause, why string, state []byte) {
 	st := slices.Clone(state)
 	for i, n := range a.later {
 		if (source != "" && n.source == source) || (source == "" && n.why == why) {
-			a.later[i] = wakeNotice{source, why, st}
+			a.later[i] = wakeNotice{source, cause, why, st}
 			return
 		}
 	}
-	a.later = append(a.later, wakeNotice{source, why, st})
-	a.record("embody.alert", map[string]any{"source": source, "why": why, "state": json.RawMessage(state), "step": a.step})
+	a.later = append(a.later, wakeNotice{source, cause, why, st})
+	a.record("embody.alert", caused(cause, map[string]any{"source": source, "why": why, "state": json.RawMessage(state), "step": a.step}))
 }
 
-func (a *agent) popLater() (string, []byte) {
+func (a *agent) popLater() (cause, why string, state []byte) {
 	var whys []string
-	var st []byte
 	for _, n := range a.later {
 		if n.why != "" && !slices.Contains(whys, n.why) {
 			whys = append(whys, n.why)
 		}
 		if len(n.state) > 0 {
-			st = n.state
+			state = n.state
+		}
+		if cause == "" || (slices.Contains(impasses, n.cause) && !slices.Contains(impasses, cause)) {
+			cause = n.cause
 		}
 	}
 	a.later = nil
-	return strings.Join(whys, "\n"), st
+	return cause, strings.Join(whys, "\n"), state
 }
 
-func (a *agent) inject(source, why string, state []byte, urgent bool) bool {
+func (a *agent) inject(source, cause, why string, state []byte, urgent bool) bool {
 	s := a.mind
 	s.mu.Lock()
 	if s.closed {
@@ -178,13 +194,13 @@ func (a *agent) inject(source, why string, state []byte, urgent bool) bool {
 	}
 	s.lastWhy[source], s.lastSent[source] = why, time.Now()
 	s.mu.Unlock()
-	a.record("embody.alert", map[string]any{"source": source, "why": why, "state": json.RawMessage(state), "step": a.step})
-	s.send("surprise", source, why, state, fmt.Sprintf("## Live update from your body\n\n%s\n\nCurrent state:\n\n%s\n", why, state))
+	a.record("embody.alert", caused(cause, map[string]any{"source": source, "why": why, "state": json.RawMessage(state), "step": a.step}))
+	s.send("surprise", source, cause, why, state, fmt.Sprintf("## Live update from your body\n\n%s\n\nCurrent state:\n\n%s\n", why, state))
 	return true
 }
 
-func (s *session) send(kind, source, why string, state []byte, prompt string) {
-	msg, _ := json.Marshal(map[string]any{"kind": kind, "source": source, "why": why, "state": json.RawMessage(state), "prompt": prompt})
+func (s *session) send(kind, source, cause, why string, state []byte, prompt string) {
+	msg, _ := json.Marshal(caused(cause, map[string]any{"kind": kind, "source": source, "why": why, "state": json.RawMessage(state), "prompt": prompt}))
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.closed {
@@ -204,14 +220,14 @@ func (s *session) closeStdin() {
 	s.closed = true
 }
 
-func (a *agent) startMind(source, why string, state []byte, refused string, attempt int) {
-	if !a.announce(why, state, refused) {
+func (a *agent) startMind(source, cause, why string, state []byte, refused string, attempt int) {
+	if !a.announce(cause, why, state, refused) {
 		return
 	}
 	if len(state) == 0 {
 		state = []byte("{}")
 	}
-	s := &session{source: source, why: why, state: slices.Clone(state), refused: refused, attempt: attempt,
+	s := &session{source: source, cause: cause, why: why, state: slices.Clone(state), refused: refused, attempt: attempt,
 		try: filepath.Join(a.dir, "try"), closed: !a.limits.WarmMind,
 		lastSent: map[string]time.Time{source: time.Now()}, lastWhy: map[string]string{source: why}}
 	if a.limits.WarmMind {
@@ -240,7 +256,7 @@ func (a *agent) spawnMind(s *session) error {
 	if err != nil {
 		return fmt.Errorf("could not copy the body: %w", err)
 	}
-	prompt := a.buildPrompt(s.try, s.why, s.state, s.refused)
+	prompt := a.buildPrompt(s.try, s.cause, s.why, s.state, s.refused)
 	stamp := filepath.Join(a.runs, time.Now().UTC().Format("20060102T150405.000"))
 	os.WriteFile(stamp+".prompt", []byte(prompt), 0o644)
 	log, err := os.Create(stamp + ".mind")
@@ -281,7 +297,7 @@ func (s *session) feed(stdin io.WriteCloser, prompt string) {
 		io.WriteString(stdin, prompt)
 		return
 	}
-	msg, _ := json.Marshal(map[string]any{"kind": "wake", "source": s.source, "why": s.why, "state": json.RawMessage(s.state), "prompt": prompt})
+	msg, _ := json.Marshal(caused(s.cause, map[string]any{"kind": "wake", "source": s.source, "why": s.why, "state": json.RawMessage(s.state), "prompt": prompt}))
 	if _, err := stdin.Write(append(msg, '\n')); err != nil {
 		return
 	}
@@ -300,7 +316,7 @@ func (a *agent) deadline(s *session, timeout time.Duration) {
 			if !sleepCtx(s.ctx, timeout-time.Minute) {
 				return
 			}
-			s.send("surprise", "embody", "session time limit approaching (60s left): run embody apply for any staged changes, save key facts, and call embody sleep", nil, "")
+			s.send("surprise", "embody", "clock", "session time limit approaching (60s left): run embody apply for any staged changes, save key facts, and call embody sleep", nil, "")
 			timeout = time.Minute
 		}
 	}
@@ -340,9 +356,9 @@ func (a *agent) ended(s *session, t *thought, g map[string]*edge, err error) {
 		return
 	}
 	if t != nil && g == nil && t.bad != "" && s.attempt < a.retries() {
-		a.startMind(s.source, s.why, s.state, t.bad, s.attempt+1)
-	} else if why, st := a.popLater(); why != "" {
-		a.startMind("", why, st, "", 0)
+		a.startMind(s.source, s.cause, s.why, s.state, t.bad, s.attempt+1)
+	} else if cause, why, st := a.popLater(); why != "" {
+		a.startMind("", cause, why, st, "", 0)
 	}
 }
 
@@ -364,7 +380,8 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 	a.installs++
 	a.lastWake, a.lastWakeAt = a.step, time.Now()
 	for _, name := range names {
-		delete(a.deopted, name)
+		delete(a.withdrawn, name)
+		delete(a.held, name)
 		delete(a.asked, name)
 		delete(a.scores, name)
 		a.pool.Drop(name)
@@ -469,9 +486,20 @@ func (a *agent) syncTry(try string) (int64, string, error) {
 	return size, graphHash, nil
 }
 
-func (a *agent) buildPrompt(try, why string, state []byte, refused string) string {
+var impasseLine = map[string]string{
+	"empty":     "An impasse: nothing on the menu applies.",
+	"failed":    "An impasse: what applied failed.",
+	"surprised": "An impasse: what applied lost its bets.",
+	"unsure":    "An impasse: the decider did not recognise the state.",
+}
+
+func (a *agent) buildPrompt(try, cause, why string, state []byte, refused string) string {
 	var prompt strings.Builder
-	fmt.Fprintf(&prompt, "## Why you were woken\n\n%s\n\nThe state at that moment:\n\n%s\n\n", why, state)
+	prompt.WriteString("## Why you were woken\n\n")
+	if line := impasseLine[cause]; line != "" {
+		prompt.WriteString(line + "\n\n")
+	}
+	fmt.Fprintf(&prompt, "%s\n\nThe state at that moment:\n\n%s\n\n", why, state)
 	if refused != "" {
 		fmt.Fprintf(&prompt, "## Your last change was refused\n\n%s\n\nNothing from it was installed. Your files in your workshop are still here.\n\n", refused)
 	}
@@ -488,7 +516,6 @@ func (a *agent) buildPrompt(try, why string, state []byte, refused string) strin
 			}
 		}
 	}
-	prompt.WriteString(lesson)
 	return prompt.String()
 }
 

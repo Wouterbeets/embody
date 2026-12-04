@@ -28,6 +28,12 @@ type belief struct {
 	expect   []string
 	deadline int
 	until    time.Time
+	state    []byte
+}
+
+type forecast struct {
+	*resident.Predict
+	state []byte
 }
 
 type score struct {
@@ -59,7 +65,7 @@ func (a *agent) once(name string, state []byte) ([]byte, error) {
 	return out, nil
 }
 
-func parseOut(out []byte) (acts []json.RawMessage, wake string) {
+func parseOut(out []byte) (acts []json.RawMessage, wake string, err error) {
 	for _, l := range bytes.Split(out, []byte("\n")) {
 		var ev struct {
 			Name    string
@@ -70,6 +76,9 @@ func parseOut(out []byte) (acts []json.RawMessage, wake string) {
 		}
 		switch ev.Name {
 		case "embody.act":
+			if resident.Wrapped(ev.Payload) {
+				err = resident.ErrWrapped
+			}
 			acts = append(acts, ev.Payload)
 		case "embody.wake":
 			var w struct{ Why string }
@@ -79,7 +88,10 @@ func parseOut(out []byte) (acts []json.RawMessage, wake string) {
 			}
 		}
 	}
-	return acts, wake
+	if err != nil {
+		return nil, wake, fmt.Errorf("read the reflex's output: %w", err)
+	}
+	return acts, wake, nil
 }
 
 func (a *agent) act(e *edge, state map[string]any, line []byte) ([]json.RawMessage, *resident.Predict, string, error) {
@@ -97,7 +109,10 @@ func (a *agent) act(e *edge, state map[string]any, line []byte) ([]json.RawMessa
 	if err != nil {
 		return nil, nil, "", fmt.Errorf("reflex: %w", err)
 	}
-	acts, wake := parseOut(out)
+	acts, wake, err := parseOut(out)
+	if err != nil {
+		return nil, nil, wake, fmt.Errorf("reflex: %s: %w", e.name, err)
+	}
 	return acts, nil, wake, nil
 }
 
@@ -139,11 +154,15 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 				a.note("embody.failed", map[string]any{"name": reflex, "why": err.Error()})
 				continue
 			}
-			got, wake := parseOut(out)
+			got, wake, err := parseOut(out)
+			if err != nil {
+				a.note("embody.failed", map[string]any{"name": reflex, "why": err.Error()})
+				continue
+			}
 			a.note("embody.triggered", map[string]any{"reflex": reflex, "event": "world." + name})
 			acts = append(acts, a.deliver(e, got)...)
 			if wake != "" {
-				a.callFrom("", wake, line, false)
+				a.callFrom("", "asked", wake, line, false)
 			}
 		}
 	}
@@ -157,11 +176,11 @@ func (a *agent) timed(line []byte) {
 	} else if a.limits.WakeEvery.Steps > 0 && a.step-a.lastWake >= a.limits.WakeEvery.Steps {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
-		a.callFrom("_timer", fmt.Sprintf("%d states have passed since you last looked", a.limits.WakeEvery.Steps), line, false)
+		a.callFrom("_timer", "clock", fmt.Sprintf("%d states have passed since you last looked", a.limits.WakeEvery.Steps), line, false)
 	} else if a.limits.WakeEvery.Dur > 0 && time.Since(a.lastWakeAt) >= a.limits.WakeEvery.Dur {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
-		a.callFrom("_timer", fmt.Sprintf("%v has passed since you last looked", a.limits.WakeEvery.Dur), line, false)
+		a.callFrom("_timer", "clock", fmt.Sprintf("%v has passed since you last looked", a.limits.WakeEvery.Dur), line, false)
 	}
 	if at, err := time.Parse("15:04", a.limits.WakeDaily); err == nil {
 		now := time.Now()
@@ -170,7 +189,7 @@ func (a *agent) timed(line []byte) {
 		done, _ := os.ReadFile(stamp)
 		if string(done) != today && now.Hour()*60+now.Minute() >= at.Hour()*60+at.Minute() {
 			os.WriteFile(stamp, []byte(today), 0o644)
-			a.callFrom("_timer", "the daily review: look over what the body did and what it should do better", line, false)
+			a.callFrom("_timer", "clock", "the daily review: look over what the body did and what it should do better", line, false)
 		}
 	}
 }
@@ -227,11 +246,28 @@ func (a *agent) allowed(act json.RawMessage) (ok, counted bool) {
 	return true, true
 }
 
-func (a *agent) deopt(name, why string, line []byte) {
-	a.deopted[name] = true
+func (a *agent) standIn(name string) *edge {
+	if e := a.graph[name]; e != nil {
+		if fb := a.graph[e.fallback]; fb != nil && fb.name != name && !a.withdrawn[fb.name] {
+			return fb
+		}
+	}
+	return nil
+}
+
+func (a *agent) withdraw(name, impasse, why string, line []byte) {
+	if a.standIn(name) == nil {
+		if a.held[name] == "" {
+			a.held[name] = impasse
+			a.record("embody.held", map[string]any{"reflex": name, "impasse": impasse, "why": why, "step": a.step})
+			a.callFrom(name, impasse, fmt.Sprintf("the reflex %s would have been taken off the menu, but it has no fallback, so it stays on: %s", name, why), line, true)
+		}
+		return
+	}
+	a.withdrawn[name] = true
 	a.pool.Drop(name)
-	a.record("embody.deopt", map[string]any{"reflex": name, "why": why, "step": a.step})
-	a.callFrom(name, fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line, true)
+	a.record("embody.withdrawn", map[string]any{"reflex": name, "impasse": impasse, "why": why, "step": a.step})
+	a.callFrom(name, impasse, fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line, true)
 }
 
 func (a *agent) score(name string) *score {
@@ -241,15 +277,19 @@ func (a *agent) score(name string) *score {
 	return a.scores[name]
 }
 
-func (a *agent) bet(reflex, subject, expected string, kept, fast bool, line []byte) {
+func (a *agent) bet(reflex, subject, expected string, kept, fast bool, made, line []byte) {
 	s, key := a.score(reflex), reflex+"\x00"+subject
 	if fast {
 		key += "\x00"
 	}
 	a.scored[reflex] = true
+	a.decide.settle(reflex, subject, kept, made, a.step)
 	if kept {
 		s.Kept++
 		delete(a.misses, key)
+		if a.held[reflex] == "surprised" {
+			delete(a.held, reflex)
+		}
 		return
 	}
 	bits := -math.Log2(1 - s.precision())
@@ -257,9 +297,11 @@ func (a *agent) bet(reflex, subject, expected string, kept, fast bool, line []by
 	if a.misses[key] == 0 && !fast {
 		a.note("embody.surprised", map[string]any{"reflex": reflex, "subject": subject, "expected": expected, "bits": math.Round(bits*10) / 10, "state": json.RawMessage(line), "step": a.step})
 	}
-	if a.misses[key] += bits; a.misses[key] >= a.limits.Surprise && !a.deopted[reflex] {
-		a.deopt(reflex, fmt.Sprintf("it expected %s and the world did not do that; its misses in a row carried %.1f bits of surprise (precision %.2f over %d bets)", expected, a.misses[key], s.precision(), s.Kept+s.Missed), line)
-		delete(a.misses, key)
+	if a.misses[key] += bits; a.misses[key] >= a.limits.Surprise && !a.withdrawn[reflex] {
+		a.withdraw(reflex, "surprised", fmt.Sprintf("it expected %s and the world did not do that; its misses in a row carried %.1f bits of surprise (precision %.2f over %d bets)", expected, a.misses[key], s.precision(), s.Kept+s.Missed), line)
+		if a.withdrawn[reflex] {
+			delete(a.misses, key)
+		}
 	}
 }
 
@@ -295,17 +337,17 @@ func (a *agent) check(state map[string]any, line []byte) {
 		if !ok {
 			expected = fmt.Sprintf("%s=%g±%g (got %g)", field, want, tol, got)
 		}
-		a.bet(p.Reflex, "", expected, ok, true, line)
+		a.bet(p.Reflex, "", expected, ok, true, p.state, line)
 	}
 	delete(a.due, a.step)
 	for key, b := range a.owed {
 		late := (b.until.IsZero() && a.step >= b.deadline) || (!b.until.IsZero() && time.Now().After(b.until))
 		if here := b.subject == subjectOf(state); here && holds(b.expect, state) {
 			delete(a.owed, key)
-			a.bet(b.reflex, b.subject, "", true, false, line)
+			a.bet(b.reflex, b.subject, "", true, false, b.state, line)
 		} else if late && (here || !b.until.IsZero()) {
 			delete(a.owed, key)
-			a.bet(b.reflex, b.subject, strings.Join(b.expect, " "), false, false, line)
+			a.bet(b.reflex, b.subject, strings.Join(b.expect, " "), false, false, b.state, line)
 		}
 	}
 }
@@ -317,12 +359,12 @@ func subjectOf(state map[string]any) string {
 	return ""
 }
 
-func (a *agent) owe(e *edge, state map[string]any) {
+func (a *agent) owe(e *edge, state map[string]any, line []byte) {
 	key := e.name + "\x00" + subjectOf(state)
 	if len(e.expect) == 0 || a.owed[key] != nil {
 		return
 	}
-	b := &belief{reflex: e.name, subject: subjectOf(state), expect: e.expect, deadline: a.step + 1}
+	b := &belief{reflex: e.name, subject: subjectOf(state), expect: e.expect, deadline: a.step + 1, state: a.decide.keep(line)}
 	if n, err := strconv.Atoi(e.within); err == nil && n > 0 {
 		b.deadline = a.step + n
 	} else if d, err := time.ParseDuration(e.within); err == nil {
@@ -331,17 +373,7 @@ func (a *agent) owe(e *edge, state map[string]any) {
 	a.owed[key] = b
 }
 
-func (a *agent) choose(menu []string, state []byte) string {
-	if a.decider {
-		c := exec.Command(filepath.Join(a.dir, "decide"))
-		c.Dir = a.dir
-		c.Env = append(os.Environ(), "SELF_HOME="+a.home)
-		c.Stdin = strings.NewReader(strings.Join(menu, "\n") + "\n" + string(state) + "\n")
-		out, err := c.Output()
-		if pick := strings.TrimSpace(string(out)); err == nil && slices.Contains(menu, pick) {
-			return pick
-		}
-	}
+func (a *agent) best(menu []string) string {
 	return slices.MaxFunc(menu, func(x, y string) int { return cmp.Compare(a.score(x).precision(), a.score(y).precision()) })
 }
 
@@ -482,21 +514,21 @@ func (a *agent) run() error {
 		if why, ok := state["wake_mind"]; ok && truthy(why) {
 			if !a.asked[""] {
 				a.asked[""] = true
-				a.callFrom("_sense", fmt.Sprint(why), line, false)
+				a.callFrom("_sense", "asked", fmt.Sprint(why), line, false)
 			}
 		} else {
 			delete(a.asked, "")
 		}
-		pick := ""
+		pick, unsure := "", false
 		if menu := a.menu(state); off {
 			pick = "off: " + strings.Join(menu, " ")
 		} else if len(menu) == 0 {
 			if a.limits.WarmMind || a.mind == nil {
 				if stalled++; stalled >= patience {
 					if !a.limits.WarmMind && (a.limits.WaitOnEmpty == nil || *a.limits.WaitOnEmpty) {
-						a.wake("no reflex applies to this state", line)
+						a.wake("_empty", "empty", "no reflex applies to this state", line)
 					} else {
-						a.callFrom("_empty", "no reflex applies to this state", line, true)
+						a.callFrom("_empty", "empty", "no reflex applies to this state", line, true)
 					}
 					stalled, patience = 0, patience*2
 				}
@@ -504,22 +536,29 @@ func (a *agent) run() error {
 		} else {
 			stalled, patience = 0, a.limits.Stall
 			pick = menu[0]
-			if len(menu) > 1 {
-				pick = a.choose(menu, line)
+			if a.decide.asks(menu) {
+				if pick = a.choose(menu, line); pick == "" {
+					pick, unsure = a.best(menu), true
+				}
+			} else if len(menu) > 1 {
+				pick = a.best(menu)
 			}
 			e := a.graph[pick]
 			got, pred, wake, err := a.act(e, state, line)
 			if err != nil {
-				a.deopt(pick, err.Error(), line)
-				if fb := a.graph[e.fallback]; fb != nil {
+				fb := a.standIn(pick)
+				a.withdraw(pick, "failed", err.Error(), line)
+				if fb != nil {
 					pick, e = fb.name, fb
 					got, pred, wake, _ = a.act(fb, state, line)
 				}
+			} else if a.held[pick] == "failed" {
+				delete(a.held, pick)
 			}
 			if pred != nil {
-				a.due[a.step+pred.Horizon] = append(a.due[a.step+pred.Horizon], pred)
+				a.due[a.step+pred.Horizon] = append(a.due[a.step+pred.Horizon], forecast{pred, a.decide.keep(line)})
 			}
-			a.owe(e, state)
+			a.owe(e, state, line)
 			if len(e.expect) == 0 && pred == nil {
 				a.score(e.name).Unbet++
 				a.scored[e.name] = true
@@ -527,7 +566,7 @@ func (a *agent) run() error {
 			acts = append(acts, a.deliver(e, got)...)
 			if wake != "" && !a.asked[pick] {
 				a.asked[pick] = true
-				a.callFrom(pick, wake, line, false)
+				a.callFrom(pick, "asked", wake, line, false)
 			} else if wake == "" {
 				delete(a.asked, pick)
 			}
@@ -550,7 +589,7 @@ func (a *agent) run() error {
 			why = "writing to the world failed: " + err.Error()
 			break
 		}
-		fmt.Fprintf(trace, `{"step":%d,"reflex":%q,"acts":%d,"skipped":%d,"reflex_us":%.1f,"step_us":%.1f}`+"\n", a.step, pick, len(acts), skipped, a.reflexUs, us)
+		fmt.Fprintf(trace, `{"step":%d,"reflex":%q,"unsure":%t,"acts":%d,"skipped":%d,"reflex_us":%.1f,"step_us":%.1f}`+"\n", a.step, pick, unsure, len(acts), skipped, a.reflexUs, us)
 		if time.Since(flushed) > time.Second {
 			trace.Flush()
 			flushed = time.Now()

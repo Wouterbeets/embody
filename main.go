@@ -20,9 +20,6 @@ import (
 //go:embed README.md
 var contract string
 
-//go:embed mind.md
-var lesson string
-
 type wakeEvery struct {
 	Steps int
 	Dur   time.Duration
@@ -71,7 +68,8 @@ type agent struct {
 	dir, home, work, runs, sock string
 	limits                      limits
 	graph                       map[string]*edge
-	deopted                     map[string]bool
+	withdrawn                   map[string]bool
+	held                        map[string]string
 	scores                      map[string]*score
 	scored                      map[string]bool
 	misses                      map[string]float64
@@ -79,7 +77,7 @@ type agent struct {
 	step, stepSent              int
 	sent                        []time.Time
 	owed                        map[string]*belief
-	due                         map[int][]*resident.Predict
+	due                         map[int][]forecast
 	pending                     []byte
 	reflexUs                    float64
 	mind                        *session
@@ -90,7 +88,7 @@ type agent struct {
 	lastWake                    int
 	lastWakeAt                  time.Time
 	asked                       map[string]bool
-	decider                     bool
+	decide                      *decider
 	lastState                   []byte
 	inbox                       chan func()
 	done                        chan struct{}
@@ -104,10 +102,10 @@ func open(dir string) (*agent, error) {
 	}
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), work: filepath.Join(dir, "work"), runs: filepath.Join(dir, "runs"),
-		deopted: map[string]bool{}, owed: map[string]*belief{}, scored: map[string]bool{}, misses: map[string]float64{},
-		asked: map[string]bool{}, due: map[int][]*resident.Predict{},
+		withdrawn: map[string]bool{}, held: map[string]string{}, owed: map[string]*belief{}, scored: map[string]bool{}, misses: map[string]float64{},
+		asked: map[string]bool{}, due: map[int][]forecast{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}),
-		decider: exists(filepath.Join(dir, "decide")),
+		decide: openDecider(dir),
 	}
 	a.sock = filepath.Join(a.runs, "embody.sock")
 	if h := sha256.Sum256([]byte(a.runs)); len(a.sock) >= 95 {
@@ -165,7 +163,7 @@ func main() {
 				why = "you were asked to look at this agent"
 			}
 			if err = a.startCtl(); err == nil {
-				installed := a.wake(why, []byte("{}"))
+				installed := a.wake("_nudge", "nudge", why, []byte("{}"))
 				a.stopCtl()
 				if !installed {
 					err = fmt.Errorf("nothing was installed; see embody.refused in the log and runs/")

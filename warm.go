@@ -78,7 +78,7 @@ func (a *agent) serve(conn net.Conn) {
 		a.do(func() { resp = a.sleep(req.Note) })
 	} else if req.Op == "nudge" {
 		a.do(func() {
-			a.callFrom(or(req.Source, "_nudge"), req.Note, []byte(or(string(a.lastState), "{}")), false)
+			a.callFrom(or(req.Source, "_nudge"), "nudge", req.Note, []byte(or(string(a.lastState), "{}")), false)
 			resp = ctlResponse{OK: true, Message: "nudged"}
 		})
 	} else {

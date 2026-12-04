@@ -24,23 +24,58 @@ var graphView string
 //go:embed ledger.sh
 var ledgerView string
 
-const defaultCraft = `#!/bin/sh
-cat <<'EOF'
-When your body does not yet meet its open intents:
-1. Bet in the world: give each reflex an expect, and probe with short, bounded reflexes that have a # fallback:. view/ledger shows how often each bet held.
-2. Learn from what the world did: read the misses and the traces, and keep verified facts in self.
-3. A simulator can help you think, but it only shows what you already believe. The world decides.
-4. Apply, watch the ledger, and sleep once the body meets its intents.
-EOF
-`
+//go:embed init.jsonl
+var initial []byte
+
+func ensureInit(dir, home string) error {
+	raw, _ := os.ReadFile(filepath.Join(home, "events.jsonl"))
+	if bytes.Contains(raw, []byte(`"name":"embody.initialised"`)) {
+		return nil
+	}
+	seed, source := initial, "embody"
+	if own, err := os.ReadFile(filepath.Join(dir, "init.jsonl")); err == nil {
+		seed, source = own, "init.jsonl"
+	}
+	have := map[string]bool{}
+	for _, line := range bytes.Split(raw, []byte("\n")) {
+		var e struct {
+			Name    string
+			Payload struct{ Name string }
+		}
+		if json.Unmarshal(line, &e) == nil && (e.Name == "command.declared" || e.Name == "view.declared") {
+			have[strings.TrimSuffix(e.Name, ".declared")+"/"+e.Payload.Name] = true
+		}
+	}
+	var keep []byte
+	for _, line := range bytes.Split(seed, []byte("\n")) {
+		var e struct {
+			Name    string
+			Payload struct{ Name, Type string }
+		}
+		if json.Unmarshal(line, &e) != nil {
+			continue
+		}
+		key := ""
+		switch e.Name {
+		case "command.declared", "view.declared":
+			key = strings.TrimSuffix(e.Name, ".declared") + "/" + e.Payload.Name
+		case "script.authored":
+			key = e.Payload.Type + "/" + e.Payload.Name
+		}
+		if key == "" || !have[key] {
+			keep = append(append(keep, bytes.TrimSpace(line)...), '\n')
+		}
+	}
+	keep = append(keep, event("embody.initialised", map[string]any{"from": source})...)
+	if _, err := self(home, keep, "hear"); err != nil {
+		return fmt.Errorf("seed the body from %s: %w", source, err)
+	}
+	return nil
+}
 
 func ensureDefaults(dir, home string) error {
-	rawEvents, _ := os.ReadFile(filepath.Join(home, "events.jsonl"))
-	if !bytes.Contains(rawEvents, []byte(`"name":"craft"`)) {
-		if _, err := self(home, []byte(defaultCraft), "make", "view", "craft",
-			"how this agent probes, models, and evolves its body (yours to refine)", "--brief"); err != nil {
-			return fmt.Errorf("seed craft view: %w", err)
-		}
+	if err := ensureInit(dir, home); err != nil {
+		return fmt.Errorf("seed the body: %w", err)
 	}
 	if goal, err := os.ReadFile(filepath.Join(dir, "goal.md")); err == nil {
 		if out, err := self(home, nil, "brief", "intent/"); err == nil && strings.Contains(string(out), "No open intents") {
@@ -305,8 +340,8 @@ func (a *agent) menu(state map[string]any) []string {
 		if !e.reflex || e.on != "" || !holds(e.when, state) {
 			continue
 		}
-		if a.deopted[name] {
-			if fb := a.graph[e.fallback]; fb != nil && !a.deopted[e.fallback] {
+		if a.withdrawn[name] {
+			if fb := a.graph[e.fallback]; fb != nil && !a.withdrawn[e.fallback] {
 				seen[e.fallback] = true
 			}
 			continue

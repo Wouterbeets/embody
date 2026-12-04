@@ -2,6 +2,7 @@ package resident
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -235,6 +236,22 @@ static void embody_step(const double *in, double *out) {
 			if (pred != nil) != wantPred || (wantPred && (pred.Expect["vx"] != 1 || pred.Horizon != 10)) {
 				t.Fatalf("%s tick %v: prediction %+v, want one: %v", proto, tick, pred, wantPred)
 			}
+		}
+	}
+}
+
+func TestAWrappedActIsRefused(t *testing.T) {
+	for line, wrapped := range map[string]bool{
+		`{"name":"embody.act","payload":{"acts":[{"a":"block","ip":"1.2.3.4"}]}}`: true,
+		`{"name":"embody.act","payload":{"a":"block","ip":"1.2.3.4"}}`:            false,
+		`{"acts":[{"a":"block","ip":"1.2.3.4"}]}`:                                 false,
+	} {
+		acts, _, _, err := ParseLine("gate", []byte(line))
+		if wrapped != errors.Is(err, ErrWrapped) {
+			t.Fatalf("%s: err %v", line, err)
+		}
+		if !wrapped && (len(acts) != 1 || !strings.Contains(string(acts[0]), `"a":"block"`)) {
+			t.Fatalf("%s: acts %s", line, acts)
 		}
 	}
 }

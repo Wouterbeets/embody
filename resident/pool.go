@@ -197,6 +197,14 @@ func (p *Pool) Act(name string, t Target, state map[string]any, line []byte) ([]
 	return acts, pred, wake, us, nil
 }
 
+func (p *Pool) Ask(name string, t Target, line []byte) ([]byte, error) {
+	r, _, err := p.exchange(name, t, nil, line)
+	if err != nil {
+		return nil, fmt.Errorf("ask: %w", err)
+	}
+	return r.raw, nil
+}
+
 func (p *Pool) Sense(name string, t Target, state map[string]any, line []byte) (map[string]any, float64, error) {
 	r, us, err := p.exchange(name, t, state, line)
 	if err != nil {

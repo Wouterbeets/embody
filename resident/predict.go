@@ -2,6 +2,7 @@ package resident
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -42,6 +43,17 @@ func clampHorizon(h int) int {
 	return min(max(h, 1), 500)
 }
 
+var ErrWrapped = errors.New(`an embody.act payload is one act, such as {"a":"block"}, not {"acts":[...]}: print one embody.act line per act, or reply {"acts":[...]} without the embody.act wrapper`)
+
+func Wrapped(payload json.RawMessage) bool {
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(payload, &obj) != nil {
+		return false
+	}
+	_, ok := obj["acts"]
+	return ok
+}
+
 func ParseLine(reflex string, raw []byte) ([]json.RawMessage, *Predict, string, error) {
 	if len(raw) == 0 {
 		return nil, nil, "", nil
@@ -67,6 +79,9 @@ func ParseLine(reflex string, raw []byte) ([]json.RawMessage, *Predict, string, 
 		var evName string
 		if json.Unmarshal(nameRaw, &evName) == nil && evName == "embody.act" {
 			if payload, has := obj["payload"]; has {
+				if Wrapped(payload) {
+					return nil, pred, wake, fmt.Errorf("resident %s: %w", reflex, ErrWrapped)
+				}
 				return []json.RawMessage{payload}, pred, wake, nil
 			}
 		}
