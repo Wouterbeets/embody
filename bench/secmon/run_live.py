@@ -415,7 +415,7 @@ for line in sys.stdin:
         k = (shape(s.get("state") or {}), s["reflex"])
         kept, n = record.get(k, (0, 0))
         record[k] = (kept + bool(s["kept"]), n + 1)
-    st, menu = r["state"], r["menu"]
+    st, menu = r["state"], [p["reflex"] for p in r["proposals"]]
     sh = shape(st)
     asked += 1
     seen[sh] = seen.get(sh, 0) + 1
@@ -429,7 +429,7 @@ for line in sys.stdin:
             kept, n = record.get((sh, m), (0, 0))
             return (kept + 1) / (n + 2)
         picks += 1
-        reply = {"pick": max(menu, key=rate)}
+        reply = {"trust": {m: rate(m) for m in menu}}
     if asked % 100 == 0:
         log.write(json.dumps({"ts": time.time(), "t": st.get("t"), "asked": asked, "picks": picks, "abstains": abstains,
                               "settled": settled_n, "shapes": len(seen)}) + "\n")
@@ -686,7 +686,7 @@ def main() -> int:
     p.add_argument("--llm-bin", default="", help="the CLI the LLM shim wraps (default: the harness on PATH), e.g. ~/.local/bin/claude-bedrock")
     p.add_argument("--init", default="", help="an init.jsonl that seeds the body in place of embody's own")
     p.add_argument("--body", default="", help="an agent folder whose home/ replaces the new body, with the mind switched off (off-mind): a replay of a body that was built before")
-    p.add_argument("--decide", choices=["none", "novelty"], default="none", help="novelty: a resident decide that abstains on state shapes it has not seen 3 times")
+    p.add_argument("--decide", choices=["none", "novelty"], default="none", help="novelty: a resident decide that abstains on state shapes it has not seen 3 times, and otherwise trusts each proposal by how its bets settled on that shape")
     a = p.parse_args()
     run_live(a)
     return 0
