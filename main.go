@@ -2,13 +2,16 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"embody/resident"
@@ -47,24 +50,16 @@ func (w *wakeEvery) UnmarshalJSON(b []byte) error {
 	return fmt.Errorf("wake_every must be an integer (steps) or duration string (e.g. \"5m\")")
 }
 
-type wakeNotice struct {
-	source string
-	rev    string
-	why    string
-	state  []byte
-}
-
 type limits struct {
 	PerStep     int       `json:"per_step"`
 	PerDay      int       `json:"per_day"`
 	Free        []string  `json:"free"`
 	Stall       int       `json:"stall"`
-	Deopt       int       `json:"deopt"`
+	Surprise    float64   `json:"surprise"`
 	MindPerDay  int       `json:"mind_per_day"`
 	MindTimeout string    `json:"mind_timeout"`
 	GateTimeout string    `json:"gate_timeout"`
 	Retries     *int      `json:"retries"`
-	Patient     bool      `json:"patient"`
 	WakeEvery   wakeEvery `json:"wake_every"`
 	WakeDaily   string    `json:"wake_daily"`
 	WaitOnEmpty *bool     `json:"wait_on_empty"`
@@ -73,30 +68,33 @@ type limits struct {
 }
 
 type agent struct {
-	dir, home, work, runs string
-	limits                limits
-	graph                 map[string]*edge
-	tampered              map[string]bool
-	deopted               map[string]bool
-	pool                  *resident.Pool
-	step, stepSent        int
-	sent                  []time.Time
-	owed                  map[string]*belief
-	surprised             map[string]bool
-	due                   map[int][]*resident.Predict
-	misses                map[string]int
-	pending               []byte
-	reflexUs              float64
-	thinking              chan *thought
-	later                 []wakeNotice
-	lastWake              int
-	lastWakeAt            time.Time
-	asked                 map[string]bool
-	warm                  *warmMind
-	applyCh               chan applyReq
-	sleepCh               chan sleepReq
-	nudgeCh               chan nudgeReq
-	lastState             []byte
+	dir, home, work, runs, sock string
+	limits                      limits
+	graph                       map[string]*edge
+	deopted                     map[string]bool
+	scores                      map[string]*score
+	scored                      map[string]bool
+	misses                      map[string]float64
+	pool                        *resident.Pool
+	step, stepSent              int
+	sent                        []time.Time
+	owed                        map[string]*belief
+	due                         map[int][]*resident.Predict
+	pending                     []byte
+	reflexUs                    float64
+	mind                        *session
+	later                       []wakeNotice
+	stopping                    bool
+	installs                    int
+	installMu                   sync.Mutex
+	lastWake                    int
+	lastWakeAt                  time.Time
+	asked                       map[string]bool
+	decider                     bool
+	lastState                   []byte
+	inbox                       chan func()
+	done                        chan struct{}
+	ctl                         net.Listener
 }
 
 func open(dir string) (*agent, error) {
@@ -106,11 +104,16 @@ func open(dir string) (*agent, error) {
 	}
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), work: filepath.Join(dir, "work"), runs: filepath.Join(dir, "runs"),
-		tampered: map[string]bool{}, deopted: map[string]bool{}, owed: map[string]*belief{},
-		asked: map[string]bool{}, surprised: map[string]bool{}, due: map[int][]*resident.Predict{}, misses: map[string]int{},
-		lastWakeAt: time.Now(), applyCh: make(chan applyReq), sleepCh: make(chan sleepReq), nudgeCh: make(chan nudgeReq),
+		deopted: map[string]bool{}, owed: map[string]*belief{}, scored: map[string]bool{}, misses: map[string]float64{},
+		asked: map[string]bool{}, due: map[int][]*resident.Predict{},
+		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}),
+		decider: exists(filepath.Join(dir, "decide")),
 	}
-	a.limits = limits{Stall: 3, Deopt: 3}
+	a.sock = filepath.Join(a.runs, "embody.sock")
+	if h := sha256.Sum256([]byte(a.runs)); len(a.sock) >= 95 {
+		a.sock = filepath.Join(os.TempDir(), fmt.Sprintf("embody-%x.sock", h[:6]))
+	}
+	a.limits = limits{Stall: 3, Surprise: 10}
 	if raw, err := os.ReadFile(filepath.Join(dir, "limits.json")); err == nil {
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.DisallowUnknownFields()
@@ -126,8 +129,8 @@ func open(dir string) (*agent, error) {
 			return nil, fmt.Errorf("make %s: %w", d, err)
 		}
 	}
-	if err := ensureGraphView(a.home); err != nil {
-		return nil, fmt.Errorf("install the graph view: %w", err)
+	if err := ensureViews(a.home); err != nil {
+		return nil, fmt.Errorf("install embody's views: %w", err)
 	}
 	if err := ensureDefaults(a.dir, a.home); err != nil {
 		return nil, fmt.Errorf("seed defaults: %w", err)
@@ -138,9 +141,10 @@ func open(dir string) (*agent, error) {
 		}
 	}
 	a.pool = resident.NewPool(a.work, []string{"SELF_HOME=" + a.home})
-	if err := a.load(); err != nil {
+	if a.graph, err = loadGraph(a.home); err != nil {
 		return nil, fmt.Errorf("read the body: %w", err)
 	}
+	a.scores = readLedger(a.home, a.graph)
 	return a, nil
 }
 
@@ -160,8 +164,12 @@ func main() {
 			if why == "" {
 				why = "you were asked to look at this agent"
 			}
-			if !a.wake(why, []byte("{}")) {
-				err = fmt.Errorf("nothing was installed; see embody.refused in the log and runs/")
+			if err = a.startCtl(); err == nil {
+				installed := a.wake(why, []byte("{}"))
+				a.stopCtl()
+				if !installed {
+					err = fmt.Errorf("nothing was installed; see embody.refused in the log and runs/")
+				}
 			}
 		}
 	case len(args) == 3 && args[0] == "revert":
@@ -175,7 +183,7 @@ func main() {
 		err = ctlCall(ctlRequest{Op: "sleep", Note: strings.Join(args[1:], " ")})
 	case len(args) >= 1 && args[0] == "pack":
 		if len(args) < 3 || strings.HasPrefix(args[1], "-") {
-			err = fmt.Errorf("usage: embody pack <name> <main source> [--build LINE] [--file HEADER]… [--resident jsonl|shm] [--when GUARDS] [--expect GUARDS] [--within N] [--fallback NAME] [--deopt N] [--sense GUARDS]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm")
+			err = fmt.Errorf("usage: embody pack <name> <main source> [--build LINE] [--file HEADER]… [--resident jsonl|shm] [--when GUARDS] [--expect GUARDS] [--within N] [--fallback NAME] [--sense GUARDS]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm")
 		} else {
 			err = pack(args[1:])
 		}
@@ -245,7 +253,7 @@ func pack(args []string) error {
 			extra = append(extra, rest[1])
 		case "--resident":
 			resProto = rest[1]
-		case "--when", "--expect", "--within", "--fallback", "--deopt", "--sense", "--on":
+		case "--when", "--expect", "--within", "--fallback", "--sense", "--on":
 			head = append(head, "# "+rest[0][2:]+": "+rest[1])
 		default:
 			return fmt.Errorf("pack: unknown option %s", rest[0])

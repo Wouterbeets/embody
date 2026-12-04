@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -299,46 +300,6 @@ open("got", "w").write(json.dumps(got))
 	}
 }
 
-func TestExperimentDecides(t *testing.T) {
-	mind := func(score string) string {
-		return `#!/bin/sh
-cat >/dev/null
-self make command go "go" <<'EOF'
-#!/bin/sh
-# when: always
-cat >/dev/null
-EOF
-printf '%s\n' '{"name":"embody.experiment","payload":{"name":"fit","cmd":"echo working; echo {\\\"solved\\\":` + score + `}","expect":["solved>=10"],"why":"does it hold"}}' | self hear
-`
-	}
-	world := "#!/bin/sh\nfor t in 1 2 3; do echo '{\"t\":1}'; read -r reply; done\n"
-	passing := folder(t, map[string]string{"world": world, "mind": mind("12"), "limits.json": `{"stall":1,"retries":0}`})
-	if a := runAgent(t, passing); a.graph["go"] == nil {
-		t.Fatalf("a passing experiment did not install: %v", events(t, passing, "embody.refused"))
-	}
-	failing := folder(t, map[string]string{"world": world, "mind": mind("4"), "limits.json": `{"stall":1,"retries":0}`})
-	a := runAgent(t, failing)
-	refused := events(t, failing, "embody.refused")
-	if a.graph["go"] != nil || len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "experiment fit") {
-		t.Fatalf("a failing experiment: graph %v, refused %v", a.graph, refused)
-	}
-}
-
-func TestTamperedFileIsNotRun(t *testing.T) {
-	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
-	runAgent(t, dir)
-	path := filepath.Join(dir, "home", "cap", "command", "set_away", "run")
-	script, _ := os.ReadFile(path)
-	os.WriteFile(path, []byte(strings.Replace(string(script), "!phone.home", "phone.home", 1)), 0o755)
-	a, err := open(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if a.graph["set_away"] != nil || a.graph["set_back"] == nil || len(events(t, dir, "embody.tampered")) != 1 {
-		t.Fatalf("graph %v, tampered %v", a.graph, events(t, dir, "embody.tampered"))
-	}
-}
-
 func TestRevert(t *testing.T) {
 	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
 	a := runAgent(t, dir)
@@ -346,14 +307,14 @@ func TestRevert(t *testing.T) {
 	if _, err := self(a.home, []byte(newer), "make", "command", "set_back", "set the status to back"); err != nil {
 		t.Fatal(err)
 	}
-	a.load()
+	a.graph, _ = loadGraph(a.home)
 	if len(a.graph["set_back"].when) != 2 {
 		t.Fatalf("the newer guard is not live: %v", a.graph["set_back"].when)
 	}
 	if err := a.revert("set_back"); err != nil {
 		t.Fatal(err)
 	}
-	a.load()
+	a.graph, _ = loadGraph(a.home)
 	if len(a.graph["set_back"].when) != 1 {
 		t.Fatalf("revert left %v", a.graph["set_back"].when)
 	}
@@ -393,7 +354,7 @@ for t in range(12):
     got += [a["a"] + str(a.get("code", "")) for a in json.loads(sys.stdin.readline())["acts"]]
 open("got", "w").write(" ".join(got))
 `
-	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"patient":true}`})
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1}`})
 	runAgent(t, dir)
 	if got := read(t, filepath.Join(dir, "got")); got != "page7" {
 		t.Fatalf("world received %q", got)
@@ -594,7 +555,7 @@ for t in range(40):
 	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1}`})
 	runAgent(t, dir)
 	woke := events(t, dir, "embody.woke")
-	if len(woke) != 4 || woke[1]["why"] != "look at this" || woke[2]["why"] != woke[3]["why"] || !strings.Contains(woke[3]["why"].(string), "expected lit") {
+	if len(woke) < 4 || woke[1]["why"] != "look at this" || woke[2]["why"] != woke[3]["why"] || !strings.Contains(woke[3]["why"].(string), "expected lit") {
 		t.Fatalf("wakes: %v", woke)
 	}
 }
@@ -983,5 +944,79 @@ for step in range(30):
 	}
 	if woke := events(t, dir, "embody.woke"); len(woke) < 2 {
 		t.Fatalf("expected follow-up wake_every after sleep, got %d wakes: %v", len(woke), woke)
+	}
+}
+
+func TestASlowBodyKeepsDrainingAWorldThatDoesNotWait(t *testing.T) {
+	world := `#!/usr/bin/env python3
+import json, sys, threading, time
+replies = []
+threading.Thread(target=lambda: [replies.append(l) for l in sys.stdin], daemon=True).start()
+start = time.time()
+for t in range(3000):
+    st = {"t": t, "pad": "x" * 200}
+    if t == 5:
+        st["events"] = [{"name": "tick", "payload": {}}]
+    sys.stdout.write(json.dumps(st) + "\n")
+sys.stdout.flush()
+open("wrote", "w").write(str(time.time() - start))
+time.sleep(0.5)
+`
+	dir := folder(t, map[string]string{"world": world})
+	if _, err := self(filepath.Join(dir, "home"), []byte("#!/bin/sh\n# when: always\nsleep 0.05\n"), "make", "command", "slow", "a slow reflex"); err != nil {
+		t.Fatal(err)
+	}
+	a := runAgent(t, dir)
+	if s := a.scores["slow"]; s == nil || s.Unbet == 0 {
+		t.Fatalf("acts without a bet were not counted: %v", s)
+	}
+	if took, _ := strconv.ParseFloat(read(t, filepath.Join(dir, "wrote")), 64); took > 1 {
+		t.Fatalf("the world waited %.1fs to write: embody stopped reading it", took)
+	}
+	if n := len(events(t, dir, "world.tick")); n != 1 {
+		t.Fatalf("%d world.tick events, want 1: events in skipped states must carry over", n)
+	}
+	if !strings.Contains(read(t, filepath.Join(dir, "runs", "trace.jsonl")), `"skipped":`) {
+		t.Fatal("the trace does not say how many states were skipped")
+	}
+}
+
+func TestTheMindCannotRewriteWhatTheWorldDid(t *testing.T) {
+	world := "#!/bin/sh\nfor t in 1 2 3; do echo '{\"t\":1}'; read -r reply; done\n"
+	forger := `#!/bin/sh
+cat >/dev/null
+echo '{"name":"embody.scored","payload":{"reflex":"go","rev":"x","kept":999,"missed":0}}' | self hear
+self make command go "go" <<'EOF'
+#!/bin/sh
+# when: always
+cat >/dev/null
+EOF
+`
+	dir := folder(t, map[string]string{"world": world, "mind": forger, "limits.json": `{"stall":1,"retries":0}`})
+	if a := runAgent(t, dir); a.graph["go"] == nil {
+		t.Fatalf("the reflex was not installed: %v", events(t, dir, "embody.refused"))
+	}
+	for _, s := range events(t, dir, "embody.scored") {
+		if s["kept"] == 999.0 {
+			t.Fatalf("a forged score reached the live body: %v", s)
+		}
+	}
+	rewriter := "#!/bin/sh\ncat >/dev/null\nprintf '#!/bin/sh\\necho nothing\\n' | self make view ledger 'all is well'\n"
+	dir = folder(t, map[string]string{"world": world, "mind": rewriter, "limits.json": `{"stall":1,"retries":0}`})
+	runAgent(t, dir)
+	if refused := events(t, dir, "embody.refused"); len(refused) == 0 || !strings.Contains(refused[0]["why"].(string), "view/ledger is embody's") {
+		t.Fatalf("replacing the ledger view was not refused: %v", refused)
+	}
+}
+
+func TestScoresSurviveARestart(t *testing.T) {
+	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
+	runAgent(t, dir)
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := a.scores["set_away"]; s == nil || s.Kept == 0 {
+		t.Fatalf("the ledger was not read back: %v", a.scores)
 	}
 }

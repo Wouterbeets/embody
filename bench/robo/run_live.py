@@ -369,11 +369,9 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
     warm_timeout_m = max(60, int(round(duration_min)))
     limits = {
         "stall": 250,
-        "deopt": 3,
         "mind_timeout": f"{warm_timeout_m}m" if warm_mind else "15m",
         "mind_per_day": 120,
         "retries": 2,
-        "patient": False,
         "wait_on_empty": False,
         "warm_mind": bool(warm_mind),
     }

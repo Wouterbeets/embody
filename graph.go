@@ -21,13 +21,16 @@ import (
 //go:embed graph.sh
 var graphView string
 
+//go:embed ledger.sh
+var ledgerView string
+
 const defaultCraft = `#!/bin/sh
 cat <<'EOF'
-When your body does not yet meet its open intents, treat the workshop as a scientific lab:
-1. Probe safely: deploy a short, bounded live probe guarded by predict + # fallback:, log traces to the workshop, and emit "wake_mind" when done.
-2. Model from data: extract exact signs, dynamics, and failure modes from recorded traces, and save verified facts in self.
-3. Verify offline: test candidate reflexes against recorded traces or a local simulator before touching the live body.
-4. Apply, refine, and sleep: ship with embody apply, watch live performance, and call embody sleep once the body meets its intents cleanly.
+When your body does not yet meet its open intents:
+1. Bet in the world: give each reflex an expect, and probe with short, bounded reflexes that have a # fallback:. view/ledger shows how often each bet held.
+2. Learn from what the world did: read the misses and the traces, and keep verified facts in self.
+3. A simulator can help you think, but it only shows what you already believe. The world decides.
+4. Apply, watch the ledger, and sleep once the body meets its intents.
 EOF
 `
 
@@ -63,8 +66,8 @@ func ensureDefaults(dir, home string) error {
 	return nil
 }
 
-var header = regexp.MustCompile(`^# (when|expect|within|fallback|deopt|sense|on|resident): \S`)
-var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|deopt|sense|on|resident)\s*:`)
+var header = regexp.MustCompile(`^# (when|expect|within|fallback|sense|on|resident): \S`)
+var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|sense|on|resident)\s*:`)
 
 type edge struct {
 	name     string
@@ -77,7 +80,6 @@ type edge struct {
 	resident string
 	fallback string
 	on       string
-	deopt    int
 	rev      string
 }
 
@@ -85,16 +87,17 @@ func (a *agent) path(name string) string {
 	return filepath.Join(a.home, "cap", "command", name, "run")
 }
 
-func ensureGraphView(home string) error {
-	have, _ := os.ReadFile(filepath.Join(home, "cap", "view", "graph", "run"))
-	if string(have) == graphView {
-		return nil
-	}
-	_, err := self(home, []byte(graphView), "make", "view", "graph",
-		"every reflex and sense, when it applies and what it expects",
-		"--brief", "--consumes", "command.declared,script.installed,capability.retired")
-	if err != nil {
-		return fmt.Errorf("make the graph view: %w", err)
+func ensureViews(home string) error {
+	for _, v := range []struct{ name, script, summary, consumes string }{
+		{"graph", graphView, "every reflex and sense, when it applies and what it expects", "command.declared,script.installed,capability.retired"},
+		{"ledger", ledgerView, "how often each reflex's bets held in the world: name, kept, missed, unbet (acts that predicted nothing), precision, rev", "embody.scored"},
+	} {
+		if have, _ := os.ReadFile(filepath.Join(home, "cap", "view", v.name, "run")); string(have) == v.script {
+			continue
+		}
+		if _, err := self(home, []byte(v.script), "make", "view", v.name, v.summary, "--brief", "--consumes", v.consumes); err != nil {
+			return fmt.Errorf("make the %s view: %w", v.name, err)
+		}
 	}
 	if usage, _ := self(home, nil, "make"); !strings.Contains(string(usage), "--resident") {
 		return fmt.Errorf("the self on PATH is too old for embody: it has no resident commands. Build self from its main branch (github.com/wouterbeets/self) and put it first on PATH")
@@ -133,8 +136,6 @@ func readGraph(home string) (map[string]*edge, string, error) {
 			e.fallback = strings.TrimSpace(f[2])
 		case "on":
 			e.on = strings.TrimSpace(f[2])
-		case "deopt":
-			e.deopt, _ = strconv.Atoi(strings.TrimSpace(f[2]))
 		}
 	}
 	return g, fmt.Sprintf("%x", sha256.Sum256(out)), nil
@@ -177,30 +178,20 @@ func installedScripts(home string) (map[string][]string, error) {
 	}
 }
 
-func (a *agent) load() error {
-	g, _, err := readGraph(a.home)
+func loadGraph(home string) (map[string]*edge, error) {
+	g, _, err := readGraph(home)
 	if err != nil {
-		return fmt.Errorf("load the graph: %w", err)
-	}
-	scripts, err := installedScripts(a.home)
-	if err != nil {
-		return fmt.Errorf("load the installed scripts: %w", err)
+		return nil, fmt.Errorf("load the graph: %w", err)
 	}
 	for name, e := range g {
-		onDisk, err := os.ReadFile(a.path(name))
-		versions := scripts[name]
-		if err != nil || len(versions) == 0 || string(onDisk) != versions[len(versions)-1] {
+		script, err := os.ReadFile(filepath.Join(home, "cap", "command", name, "run"))
+		if err != nil {
 			delete(g, name)
-			if !a.tampered[name] {
-				a.tampered[name] = true
-				a.record("embody.tampered", map[string]any{"name": name, "why": "the installed file is not the script the log installed"})
-			}
 			continue
 		}
-		e.rev = fmt.Sprintf("%x", sha256.Sum256(onDisk))[:16]
+		e.rev = fmt.Sprintf("%x", sha256.Sum256(script))[:16]
 	}
-	a.graph = g
-	return nil
+	return g, nil
 }
 
 func lookup(state map[string]any, key string) (any, bool) {

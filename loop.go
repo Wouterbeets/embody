@@ -3,16 +3,20 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"embody/resident"
@@ -24,6 +28,14 @@ type belief struct {
 	expect   []string
 	deadline int
 	until    time.Time
+}
+
+type score struct {
+	Kept, Missed, Unbet int
+}
+
+func (s *score) precision() float64 {
+	return float64(s.Kept+9) / float64(s.Kept+s.Missed+10)
 }
 
 func (a *agent) target(e *edge) resident.Target {
@@ -131,7 +143,7 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 			a.note("embody.triggered", map[string]any{"reflex": reflex, "event": "world." + name})
 			acts = append(acts, a.deliver(e, got)...)
 			if wake != "" {
-				a.call(wake, line)
+				a.callFrom("", wake, line, false)
 			}
 		}
 	}
@@ -139,7 +151,7 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 }
 
 func (a *agent) timed(line []byte) {
-	if a.warmActive() || a.thinking != nil {
+	if a.mind != nil {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
 	} else if a.limits.WakeEvery.Steps > 0 && a.step-a.lastWake >= a.limits.WakeEvery.Steps {
@@ -222,42 +234,78 @@ func (a *agent) deopt(name, why string, line []byte) {
 	a.callFrom(name, fmt.Sprintf("the reflex %s was taken off the menu: %s", name, why), line, true)
 }
 
+func (a *agent) score(name string) *score {
+	if a.scores[name] == nil {
+		a.scores[name] = &score{}
+	}
+	return a.scores[name]
+}
+
+func (a *agent) bet(reflex, subject, expected string, kept, fast bool, line []byte) {
+	s, key := a.score(reflex), reflex+"\x00"+subject
+	if fast {
+		key += "\x00"
+	}
+	a.scored[reflex] = true
+	if kept {
+		s.Kept++
+		delete(a.misses, key)
+		return
+	}
+	bits := -math.Log2(1 - s.precision())
+	s.Missed++
+	if a.misses[key] == 0 && !fast {
+		a.note("embody.surprised", map[string]any{"reflex": reflex, "subject": subject, "expected": expected, "bits": math.Round(bits*10) / 10, "state": json.RawMessage(line), "step": a.step})
+	}
+	if a.misses[key] += bits; a.misses[key] >= a.limits.Surprise && !a.deopted[reflex] {
+		a.deopt(reflex, fmt.Sprintf("it expected %s and the world did not do that; its misses in a row carried %.1f bits of surprise (precision %.2f over %d bets)", expected, a.misses[key], s.precision(), s.Kept+s.Missed), line)
+		delete(a.misses, key)
+	}
+}
+
+func (a *agent) keepScores() {
+	for name := range a.scored {
+		if e, s := a.graph[name], a.scores[name]; e != nil && s != nil {
+			a.note("embody.scored", map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet})
+		}
+	}
+	clear(a.scored)
+}
+
+func readLedger(home string, g map[string]*edge) map[string]*score {
+	scores := map[string]*score{}
+	out, _ := self(home, nil, "view", "ledger")
+	for _, line := range strings.Split(string(out), "\n") {
+		f := strings.Split(line, "\t")
+		if len(f) != 6 || g[f[0]] == nil || g[f[0]].rev != f[5] {
+			continue
+		}
+		kept, _ := strconv.Atoi(f[1])
+		missed, _ := strconv.Atoi(f[2])
+		unbet, _ := strconv.Atoi(f[3])
+		scores[f[0]] = &score{Kept: kept, Missed: missed, Unbet: unbet}
+	}
+	return scores
+}
+
 func (a *agent) check(state map[string]any, line []byte) {
 	for _, p := range a.due[a.step] {
 		field, want, got, _, tol, ok := p.Check(state)
-		if ok {
-			a.misses[p.Reflex] = 0
-			continue
+		expected := ""
+		if !ok {
+			expected = fmt.Sprintf("%s=%g±%g (got %g)", field, want, tol, got)
 		}
-		a.misses[p.Reflex]++
-		threshold := a.limits.Deopt
-		if e := a.graph[p.Reflex]; e != nil && e.deopt > 0 {
-			threshold = e.deopt
-		}
-		if a.misses[p.Reflex] == 1 {
-			a.note("embody.surprised", map[string]any{"reflex": p.Reflex, "field": field, "expected": want, "got": got, "tol": tol, "step": a.step})
-		}
-		if a.misses[p.Reflex] >= threshold && !a.deopted[p.Reflex] {
-			a.deopt(p.Reflex, fmt.Sprintf("%d predictions in a row missed; last: %s expected %g, got %g (tolerance %g)", a.misses[p.Reflex], field, want, got, tol), line)
-		}
+		a.bet(p.Reflex, "", expected, ok, true, line)
 	}
 	delete(a.due, a.step)
 	for key, b := range a.owed {
 		late := (b.until.IsZero() && a.step >= b.deadline) || (!b.until.IsZero() && time.Now().After(b.until))
-		if b.subject != subjectOf(state) && (b.until.IsZero() || !late) {
-			continue
-		}
-		switch {
-		case b.subject == subjectOf(state) && holds(b.expect, state):
+		if here := b.subject == subjectOf(state); here && holds(b.expect, state) {
 			delete(a.owed, key)
-			a.surprised[key] = false
-		case late:
+			a.bet(b.reflex, b.subject, "", true, false, line)
+		} else if late && (here || !b.until.IsZero()) {
 			delete(a.owed, key)
-			if !a.surprised[key] {
-				a.surprised[key] = true
-				a.record("embody.surprised", map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": b.expect, "state": json.RawMessage(line), "step": a.step})
-				a.callFrom(b.reflex, fmt.Sprintf("the reflex %s expected %s and the world did not do that", b.reflex, strings.Join(b.expect, " ")), line, true)
-			}
+			a.bet(b.reflex, b.subject, strings.Join(b.expect, " "), false, false, line)
 		}
 	}
 }
@@ -283,19 +331,81 @@ func (a *agent) owe(e *edge, state map[string]any) {
 	a.owed[key] = b
 }
 
-func (a *agent) decide(menu []string, state []byte) string {
-	c := exec.Command(filepath.Join(a.dir, "decide"))
-	c.Dir = a.dir
-	c.Env = append(os.Environ(), "SELF_HOME="+a.home)
-	c.Stdin = strings.NewReader(strings.Join(menu, "\n") + "\n" + string(state) + "\n")
-	out, err := c.Output()
-	pick := strings.TrimSpace(string(out))
-	for _, name := range menu {
-		if err == nil && name == pick {
-			return name
+func (a *agent) choose(menu []string, state []byte) string {
+	if a.decider {
+		c := exec.Command(filepath.Join(a.dir, "decide"))
+		c.Dir = a.dir
+		c.Env = append(os.Environ(), "SELF_HOME="+a.home)
+		c.Stdin = strings.NewReader(strings.Join(menu, "\n") + "\n" + string(state) + "\n")
+		out, err := c.Output()
+		if pick := strings.TrimSpace(string(out)); err == nil && slices.Contains(menu, pick) {
+			return pick
 		}
 	}
-	return menu[0]
+	return slices.MaxFunc(menu, func(x, y string) int { return cmp.Compare(a.score(x).precision(), a.score(y).precision()) })
+}
+
+type latest struct {
+	mu      sync.Mutex
+	line    []byte
+	skipped int
+	end     error
+	ready   chan struct{}
+	done    chan struct{}
+}
+
+func drain(r io.Reader) *latest {
+	l := &latest{ready: make(chan struct{}, 1), done: make(chan struct{})}
+	go func() {
+		lines := bufio.NewScanner(r)
+		lines.Buffer(make([]byte, 1<<20), 1<<24)
+		for lines.Scan() {
+			next := bytes.Clone(lines.Bytes())
+			l.mu.Lock()
+			if l.line != nil {
+				next = carry(l.line, next)
+				l.skipped++
+			}
+			l.line = next
+			l.mu.Unlock()
+			select {
+			case l.ready <- struct{}{}:
+			default:
+			}
+		}
+		l.mu.Lock()
+		l.end = lines.Err()
+		l.mu.Unlock()
+		close(l.done)
+	}()
+	return l
+}
+
+func (l *latest) take() (line []byte, skipped int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	line, skipped, l.line, l.skipped = l.line, l.skipped, nil, 0
+	return line, skipped
+}
+
+func carry(old, next []byte) []byte {
+	if !bytes.Contains(old, []byte(`"events"`)) {
+		return next
+	}
+	var o, n map[string]any
+	if json.Unmarshal(old, &o) != nil || json.Unmarshal(next, &n) != nil {
+		return next
+	}
+	kept, _ := o["events"].([]any)
+	if len(kept) == 0 {
+		return next
+	}
+	more, _ := n["events"].([]any)
+	n["events"] = append(kept, more...)
+	if b, err := json.Marshal(n); err == nil {
+		return b
+	}
+	return next
 }
 
 func (a *agent) run() error {
@@ -328,53 +438,31 @@ func (a *agent) run() error {
 	defer traceFile.Close()
 	defer trace.Flush()
 
-	stalled, patience, flushed := 0, a.limits.Stall, time.Now()
-	stateCh := make(chan []byte, 1)
-	go func() {
-		defer close(stateCh)
-		lines := bufio.NewScanner(out)
-		lines.Buffer(make([]byte, 1<<20), 1<<24)
-		for lines.Scan() {
-			stateCh <- append([]byte(nil), lines.Bytes()...)
-		}
-	}()
+	frames := drain(out)
+	stalled, patience, flushed, scored := 0, a.limits.Stall, time.Now(), time.Now()
 	reply := make([]byte, 0, 256)
-	var warmExited <-chan warmExit
-	if a.warm != nil {
-		warmExited = a.warm.exited
-	}
-loop:
+	why := "the world closed its output"
 	for {
-		var line []byte
 		select {
-		case l, ok := <-stateCh:
-			if !ok {
-				break loop
-			}
-			line = l
-			a.lastState = l
-		case req := <-a.applyCh:
-			req.reply <- a.handleApplyCommit(req.t)
-			continue
-		case sl := <-a.sleepCh:
-			sl.reply <- a.handleSleep(sl.note)
-			continue
-		case nu := <-a.nudgeCh:
-			st := a.lastState
-			if len(st) == 0 {
-				st = []byte("{}")
-			}
-			src := nu.source
-			if src == "" {
-				src = "_nudge"
-			}
-			a.warmNotify(src, nu.note, st, false)
-			nu.reply <- ctlResponse{OK: true, Message: "nudged"}
-			continue
-		case ex := <-warmExited:
-			a.handleWarmExit(ex)
+		case <-frames.ready:
+		case <-frames.done:
+		case f := <-a.inbox:
+			f()
 			continue
 		}
+		line, skipped := frames.take()
+		if line == nil {
+			select {
+			case <-frames.done:
+			default:
+				continue
+			}
+			if frames.end != nil {
+				why = "reading the world failed: " + frames.end.Error()
+			}
+			break
+		}
+		a.lastState = line
 		t0 := time.Now()
 		var state map[string]any
 		if json.Unmarshal(line, &state) != nil {
@@ -382,7 +470,6 @@ loop:
 		}
 		a.step++
 		a.stepSent, a.reflexUs = 0, 0
-		a.settle(false)
 		off := exists(filepath.Join(a.dir, "off"))
 		var acts []json.RawMessage
 		if events, ok := state["events"].([]any); ok && len(events) > 0 {
@@ -404,7 +491,7 @@ loop:
 		if menu := a.menu(state); off {
 			pick = "off: " + strings.Join(menu, " ")
 		} else if len(menu) == 0 {
-			if a.limits.WarmMind || a.thinking == nil {
+			if a.limits.WarmMind || a.mind == nil {
 				if stalled++; stalled >= patience {
 					if !a.limits.WarmMind && (a.limits.WaitOnEmpty == nil || *a.limits.WaitOnEmpty) {
 						a.wake("no reflex applies to this state", line)
@@ -418,7 +505,7 @@ loop:
 			stalled, patience = 0, a.limits.Stall
 			pick = menu[0]
 			if len(menu) > 1 {
-				pick = a.decide(menu, line)
+				pick = a.choose(menu, line)
 			}
 			e := a.graph[pick]
 			got, pred, wake, err := a.act(e, state, line)
@@ -433,6 +520,10 @@ loop:
 				a.due[a.step+pred.Horizon] = append(a.due[a.step+pred.Horizon], pred)
 			}
 			a.owe(e, state)
+			if len(e.expect) == 0 && pred == nil {
+				a.score(e.name).Unbet++
+				a.scored[e.name] = true
+			}
 			acts = append(acts, a.deliver(e, got)...)
 			if wake != "" && !a.asked[pick] {
 				a.asked[pick] = true
@@ -456,22 +547,30 @@ loop:
 		reply = append(reply, "]}\n"...)
 		us := float64(time.Since(t0).Nanoseconds()) / 1000
 		if _, err := in.Write(reply); err != nil {
+			why = "writing to the world failed: " + err.Error()
 			break
 		}
-		fmt.Fprintf(trace, `{"step":%d,"reflex":%q,"acts":%d,"reflex_us":%.1f,"step_us":%.1f}`+"\n", a.step, pick, len(acts), a.reflexUs, us)
+		fmt.Fprintf(trace, `{"step":%d,"reflex":%q,"acts":%d,"skipped":%d,"reflex_us":%.1f,"step_us":%.1f}`+"\n", a.step, pick, len(acts), skipped, a.reflexUs, us)
 		if time.Since(flushed) > time.Second {
 			trace.Flush()
 			flushed = time.Now()
 		}
+		if time.Since(scored) > time.Minute {
+			a.keepScores()
+			scored = time.Now()
+		}
 		a.flush()
 	}
 	in.Close()
-	for a.thinking != nil {
-		a.settle(true)
+	a.shutdown()
+	a.keepScores()
+	err = world.Wait()
+	if err != nil {
+		why += "; the world exited with " + err.Error()
 	}
-	a.shutdownWarmMind()
-	a.flush()
-	if err := world.Wait(); err != nil {
+	fmt.Fprintf(os.Stderr, "embody: the world ended after step %d: %s\n", a.step, why)
+	a.record("embody.ended", map[string]any{"step": a.step, "why": why})
+	if err != nil {
 		return fmt.Errorf("the world ended badly: %w", err)
 	}
 	return nil

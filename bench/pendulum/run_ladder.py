@@ -503,11 +503,9 @@ def run_ladder(a) -> dict:
         warm_timeout_m = min(120, max(60, int(round(a.duration_min))))
         limits = {
             "stall": 250,
-            "deopt": 3,
             "mind_timeout": f"{warm_timeout_m}m" if a.warm_mind else "15m",
             "mind_per_day": 120,
             "retries": 2,
-            "patient": False,
             "wait_on_empty": False,
             "warm_mind": bool(a.warm_mind),
         }

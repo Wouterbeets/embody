@@ -31,7 +31,7 @@ agent/
   limits.json  optional: what crosses to the world, and how often the mind is woken
   home/        the body
   work/        the mind's workshop; it stays between wakes
-  runs/        every mind session, gate and experiment output, trace.jsonl
+  runs/        every mind session and gate output, trace.jsonl
   off, off-mind  present when the agent, or only its mind, is switched off
 ```
 
@@ -72,7 +72,6 @@ It reads the state on stdin and prints `embody.act` events; each payload goes to
 | `# sense:` | not a reflex but a sense: it prints one JSON object, merged into the state before guards and reflexes see it |
 | `# on:` | not on the menu: it runs when the world reports that event, such as `world.error`, with the event on stdin; `# when:` then guards the event's payload |
 | `# fallback:` | the reflex that stands in when this one is taken off the menu. It is a reflex like any other; give it `# when: never` to keep it off the menu until then |
-| `# deopt:` | how many missed predictions in a row take it off the menu (default 3) |
 | `# resident:` | `jsonl` or `shm`; keeps the reflex process alive across ticks (also emitted automatically by `embody pack`). Reinstalling an existing resident command without `--resident` or `# resident:` is refused |
 
 A command with none of `# when:`, `# sense:` or `# on:` is an ordinary command and `embody` leaves it alone. Header lines are read up to the first line that is not a comment. One that cannot be read refuses the change that carries it.
@@ -87,18 +86,21 @@ For each state: take in the world's events, run the senses in name order, check 
 
 - One reflex on the menu runs. Several are a choice for `decide`, or the first by name.
 - None, for `stall` states in a row (default 3), wakes the mind, then after twice as many each time.
-- A reflex that fails, takes longer than a minute, or misses its predictions `deopt` times in a row, is taken off the menu until it is installed again; its fallback stands in and the mind is woken.
-- An `expect` that does not come true wakes the mind once, and again only after it has held and failed anew, or the reflex has been installed again.
+- Every `expect` and every resident `predict` is a bet, settled against the world: kept when it comes true in time, missed when it does not. The ledger counts each reflex's kept and missed bets; its precision starts at 0.9, the bet its author made that it works.
+- A miss carries `-log2(1 - precision)` bits of surprise: a trusted reflex that misses surprises a lot, a noisy one little. A kept bet ends the run of misses. When a run (per reflex and subject) reaches `surprise` bits (default 10), the reflex is taken off the menu until it is installed again, its fallback stands in, and the mind is woken. A reflex that fails or takes longer than a minute is taken off at once.
+- An act with no bet, from a reflex with no `expect` that returned no `predict`, is counted as `unbet`: it ruled nothing out. When several reflexes apply, `decide` picks one if the agent has it; otherwise the one with the best record.
 - The body can ask for the mind: a sense, or the world, puts `"wake_mind": "<why>"` in the state, or a reflex prints `{"name":"embody.wake","payload":{"why":"…"}}`. It wakes the mind once when it starts, not on every state.
 - `wake_every` wakes the mind every that many states (integer) or wall-clock duration (e.g. `"5m"`), `wake_daily` once a day at that local time.
-- Only an empty menu makes the loop wait for the mind. For every other wake the world keeps running on the body as it is, unless `patient` is set. A wake that comes while the mind is at work waits, and goes to the next mind.
+- Only an empty menu makes the loop wait for the mind. For every other wake the world keeps running on the body as it is. A wake that comes while the mind is at work waits, and goes to the next mind.
 - Every action is counted against `per_step` and `per_day` unless a `free` guard matches it. What is refused is recorded as `embody.limited`.
 
-When it reads the body, at start and after each install, `embody` checks that every installed file is the script the log installed. One that differs is not run, and is recorded as `embody.tampered`.
+`embody` always reads the world, even while a reflex or an install is slow: it works on the newest state, carries the events of the states it skipped into it, and counts them as `skipped` in the trace. When the world ends, it says why and after which step, on stderr and as `embody.ended`.
+
+The boundary is the box, not `embody`: run the mind where it can read the live body but not write it. Then the only way into the body is an install, and the record of what the world did, `embody.*` and `world.*` events and `view/ledger`, is not the mind's to write. A candidate's `embody.*` and `world.*` events are dropped, and one that changes `view/graph` or `view/ledger` is refused.
 
 The daily count is taken from the counted `embody.sent` events of the last 24 hours, so a restart does not reset it. While `off` is present nothing acts and the mind is not woken; the trace still records, as `off: <names>`, what the menu held.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "deopt": 3, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "patient": false, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"]}`. `try_skip` names what in the body's folder is not copied into try. A key `embody` does not know is refused.
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "surprise": 10, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"]}`. `try_skip` names what in the body's folder is not copied into try. A key `embody` does not know is refused.
 
 ## Many subjects
 
@@ -119,15 +121,14 @@ Waking the mind runs `./mind` in `work/` with a prompt on stdin: the body's own 
 In **warm-mind mode** (`"warm_mind": true` in `limits.json` or `# mode: stream` at the top of `./mind`), the mind stays open across turns over JSONL on stdin:
 
 - **Live surprise injection**: while the mind is awake, new surprises, deopts, timers, or external `{"op":"nudge","source":"…","note":"…"}` messages on `runs/embody.sock` are recorded as `embody.alert` and injected straight into the open mind without restarting it.
-- **Atomic live hot-swap (`embody apply`)**: validates, builds, experiments, and gates staged changes in `try/` off the tick loop, then commits and hot-swaps reflexes atomically while keeping working memory intact.
+- **Atomic live hot-swap (`embody apply`)**: validates, builds, gates and installs staged changes in `try/` off the tick loop; the loop only swaps in the new graph while keeping working memory intact.
 - **Voluntary sleep (`embody sleep [note]`)**: records `embody.slept` and closes the mind's stdin so it finishes its turn and exits cleanly (`0` idle compute) until the next surprise or check-in wakes it.
 
 When a one-shot mind exits (or a warm mind calls `embody apply` / exits with staged changes), what it added to try is the **candidate**. `embody` then:
 
 1. reads the headers of every script in it,
-2. runs any `embody.experiment {name, cmd, expect, timeout, why}` the mind left, with no mind attached, and checks `expect` against the last JSON object it prints,
-3. builds every reflex that carries source, so one that does not compile is refused here,
-4. runs every `gate/*` with `SELF_HOME` set to try, once per changed command, with `EMBODY_REFLEX`, `EMBODY_CANDIDATE` and `EMBODY_PREV` naming it and its installed predecessor.
+2. builds every reflex that carries source, so one that does not compile is refused here,
+3. runs every `gate/*` with `SELF_HOME` set to try, once per changed command, with `EMBODY_REFLEX`, `EMBODY_CANDIDATE` and `EMBODY_PREV` naming it and its installed predecessor.
 
 If all of that passes and the body's graph has not changed meanwhile, the candidate is **installed** into the body, whole, and recorded as `embody.installed`. Otherwise all of it is dropped, recorded as `embody.refused`, and the mind is woken again with the reason, `retries` times.
 
@@ -135,7 +136,7 @@ A gate that runs a candidate against a model the mind built can only find where 
 
 ## What is recorded
 
-In the body's log: `embody.woke`, `embody.installed`, `embody.refused`, `embody.experimented`, `embody.surprised`, `embody.deopt`, `embody.alert`, `embody.slept`, `embody.limited`, `embody.tampered`, `embody.failed`, `embody.reverted`, and `embody.sent` for each action of a reflex that is not resident, and for each resident action counted against `per_day`. Every decision, with its latency, goes to `runs/trace.jsonl`, so a reflex answering 500 times a second does not flood the log.
+In the body's log: `embody.woke`, `embody.installed`, `embody.refused`, `embody.surprised` (the first miss of a run, for bets that are not resident predictions), `embody.deopt`, `embody.scored` (each reflex's record, every minute and at the end), `embody.ended`, `embody.alert`, `embody.slept`, `embody.limited`, `embody.failed`, `embody.reverted`, and `embody.sent` for each action of a reflex that is not resident, and for each resident action counted against `per_day`. Every decision, with its latency, goes to `runs/trace.jsonl`, so a reflex answering 500 times a second does not flood the log.
 
 ## Bench
 

@@ -417,11 +417,9 @@ def prepare_embody_agent(work: Path, goal: str, harness: str, model: str, wake_t
         )
     limits = {
         "stall": 1,
-        "deopt": 3,
         "mind_timeout": "60m" if warm_mind else "10m",
         "mind_per_day": 120,
         "retries": 2,
-        "patient": False,
         "wait_on_empty": False,
         "warm_mind": bool(warm_mind),
     }
