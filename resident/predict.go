@@ -24,13 +24,7 @@ func (p *Predict) Check(state map[string]any) (field string, expected, actual, e
 		if math.IsNaN(got) {
 			continue
 		}
-		t := p.Tol[k]
-		if t <= 0 {
-			t = p.Tol["*"]
-		}
-		if t <= 0 {
-			t = 0.25
-		}
+		t := p.tolerance(k)
 		diff := math.Abs(got - want)
 		if diff > t {
 			return k, want, got, diff, t, false
@@ -176,4 +170,30 @@ func fromRecord(reflex string, names []string, vals []float64) (json.RawMessage,
 		return nil, pred, fmt.Errorf("resident %s marshal action: %w", reflex, err)
 	}
 	return raw, pred, nil
+}
+
+func (p *Predict) Holds(state map[string]any) bool {
+	if p == nil || len(p.Expect) == 0 {
+		return false
+	}
+	for k, want := range p.Expect {
+		got := lookup(state, splitPath(k))
+		if math.IsNaN(got) {
+			return false
+		}
+		if math.Abs(got-want) > p.tolerance(k) {
+			return false
+		}
+	}
+	return true
+}
+
+func (p *Predict) tolerance(k string) float64 {
+	if t := p.Tol[k]; t > 0 {
+		return t
+	}
+	if t := p.Tol["*"]; t > 0 {
+		return t
+	}
+	return 0.25
 }

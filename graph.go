@@ -125,7 +125,7 @@ func (a *agent) path(name string) string {
 func ensureViews(home string) error {
 	for _, v := range []struct{ name, script, summary, consumes string }{
 		{"graph", graphView, "every reflex and sense, when it applies and what it expects", "command.declared,script.installed,capability.retired"},
-		{"ledger", ledgerView, "how often each reflex's bets held in the world: name, kept, missed, unbet (acts that predicted nothing), precision, rev", "embody.scored"},
+		{"ledger", ledgerView, "how often each reflex's bets held in the world: name, kept, missed, unbet (acts that ruled nothing out), precision, rev, wanted (its guards held), chosen (it ran)", "embody.scored"},
 	} {
 		if have, _ := os.ReadFile(filepath.Join(home, "cap", "view", v.name, "run")); string(have) == v.script {
 			continue

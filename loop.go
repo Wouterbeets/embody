@@ -29,15 +29,17 @@ type belief struct {
 	deadline int
 	until    time.Time
 	state    []byte
+	held     bool
 }
 
 type forecast struct {
 	*resident.Predict
 	state []byte
+	held  bool
 }
 
 type score struct {
-	Kept, Missed, Unbet int
+	Kept, Missed, Unbet, Wanted, Chosen int
 }
 
 func (s *score) precision() float64 {
@@ -277,7 +279,7 @@ func (a *agent) score(name string) *score {
 	return a.scores[name]
 }
 
-func (a *agent) bet(reflex, subject, expected string, kept, fast bool, made, line []byte) {
+func (a *agent) bet(reflex, subject, expected string, kept, fast, held bool, made, line []byte) {
 	s, key := a.score(reflex), reflex+"\x00"+subject
 	if fast {
 		key += "\x00"
@@ -285,7 +287,11 @@ func (a *agent) bet(reflex, subject, expected string, kept, fast bool, made, lin
 	a.scored[reflex] = true
 	a.decide.settle(reflex, subject, kept, made, a.step)
 	if kept {
-		s.Kept++
+		if held {
+			s.Unbet++
+		} else {
+			s.Kept++
+		}
 		delete(a.misses, key)
 		if a.held[reflex] == "surprised" {
 			delete(a.held, reflex)
@@ -293,7 +299,9 @@ func (a *agent) bet(reflex, subject, expected string, kept, fast bool, made, lin
 		return
 	}
 	bits := -math.Log2(1 - s.precision())
-	s.Missed++
+	if !held {
+		s.Missed++
+	}
 	if a.misses[key] == 0 && !fast {
 		a.note("embody.surprised", map[string]any{"reflex": reflex, "subject": subject, "expected": expected, "bits": math.Round(bits*10) / 10, "state": json.RawMessage(line), "step": a.step})
 	}
@@ -308,7 +316,7 @@ func (a *agent) bet(reflex, subject, expected string, kept, fast bool, made, lin
 func (a *agent) keepScores() {
 	for name := range a.scored {
 		if e, s := a.graph[name], a.scores[name]; e != nil && s != nil {
-			a.note("embody.scored", map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet})
+			a.note("embody.scored", map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet, "wanted": s.Wanted, "chosen": s.Chosen})
 		}
 	}
 	clear(a.scored)
@@ -319,13 +327,14 @@ func readLedger(home string, g map[string]*edge) map[string]*score {
 	out, _ := self(home, nil, "view", "ledger")
 	for _, line := range strings.Split(string(out), "\n") {
 		f := strings.Split(line, "\t")
-		if len(f) != 6 || g[f[0]] == nil || g[f[0]].rev != f[5] {
+		if len(f) < 6 || g[f[0]] == nil || g[f[0]].rev != f[5] {
 			continue
 		}
-		kept, _ := strconv.Atoi(f[1])
-		missed, _ := strconv.Atoi(f[2])
-		unbet, _ := strconv.Atoi(f[3])
-		scores[f[0]] = &score{Kept: kept, Missed: missed, Unbet: unbet}
+		n := make([]int, 8)
+		for i := 1; i < min(len(f), 8); i++ {
+			n[i], _ = strconv.Atoi(f[i])
+		}
+		scores[f[0]] = &score{Kept: n[1], Missed: n[2], Unbet: n[3], Wanted: n[6], Chosen: n[7]}
 	}
 	return scores
 }
@@ -337,17 +346,17 @@ func (a *agent) check(state map[string]any, line []byte) {
 		if !ok {
 			expected = fmt.Sprintf("%s=%g±%g (got %g)", field, want, tol, got)
 		}
-		a.bet(p.Reflex, "", expected, ok, true, p.state, line)
+		a.bet(p.Reflex, "", expected, ok, true, p.held, p.state, line)
 	}
 	delete(a.due, a.step)
 	for key, b := range a.owed {
 		late := (b.until.IsZero() && a.step >= b.deadline) || (!b.until.IsZero() && time.Now().After(b.until))
 		if here := b.subject == subjectOf(state); here && holds(b.expect, state) {
 			delete(a.owed, key)
-			a.bet(b.reflex, b.subject, "", true, false, b.state, line)
+			a.bet(b.reflex, b.subject, "", true, false, b.held, b.state, line)
 		} else if late && (here || !b.until.IsZero()) {
 			delete(a.owed, key)
-			a.bet(b.reflex, b.subject, strings.Join(b.expect, " "), false, false, b.state, line)
+			a.bet(b.reflex, b.subject, strings.Join(b.expect, " "), false, false, b.held, b.state, line)
 		}
 	}
 }
@@ -364,7 +373,7 @@ func (a *agent) owe(e *edge, state map[string]any, line []byte) {
 	if len(e.expect) == 0 || a.owed[key] != nil {
 		return
 	}
-	b := &belief{reflex: e.name, subject: subjectOf(state), expect: e.expect, deadline: a.step + 1, state: a.decide.keep(line)}
+	b := &belief{reflex: e.name, subject: subjectOf(state), expect: e.expect, deadline: a.step + 1, state: a.decide.keep(line), held: holds(e.expect, state)}
 	if n, err := strconv.Atoi(e.within); err == nil && n > 0 {
 		b.deadline = a.step + n
 	} else if d, err := time.ParseDuration(e.within); err == nil {
@@ -543,6 +552,11 @@ func (a *agent) run() error {
 			} else if len(menu) > 1 {
 				pick = a.best(menu)
 			}
+			for _, name := range menu {
+				a.score(name).Wanted++
+				a.scored[name] = true
+			}
+			a.score(pick).Chosen++
 			e := a.graph[pick]
 			got, pred, wake, err := a.act(e, state, line)
 			if err != nil {
@@ -550,13 +564,15 @@ func (a *agent) run() error {
 				a.withdraw(pick, "failed", err.Error(), line)
 				if fb != nil {
 					pick, e = fb.name, fb
+					a.score(pick).Chosen++
+					a.scored[pick] = true
 					got, pred, wake, _ = a.act(fb, state, line)
 				}
 			} else if a.held[pick] == "failed" {
 				delete(a.held, pick)
 			}
 			if pred != nil {
-				a.due[a.step+pred.Horizon] = append(a.due[a.step+pred.Horizon], forecast{pred, a.decide.keep(line)})
+				a.due[a.step+pred.Horizon] = append(a.due[a.step+pred.Horizon], forecast{pred, a.decide.keep(line), pred.Holds(state)})
 			}
 			a.owe(e, state, line)
 			if len(e.expect) == 0 && pred == nil {
