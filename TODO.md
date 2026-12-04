@@ -112,15 +112,16 @@ A reflex proposes; the loop chooses. Every reflex reads every state and proposes
 
 ### Step 1: show the choice
 
-- [ ] `embody.scored` and `view/ledger` give each reflex `wanted` (it was on the menu: its guards held) and `chosen`, next to kept, missed and unbet.
-- [ ] An expectation that already holds when it is made (a header `# expect:` whose guards hold on that state, or a `predict` whose fields are already within tolerance) earns nothing when kept. When missed it still adds surprise and wakes the mind, but does not move precision.
+- [x] `embody.scored` and `view/ledger` give each reflex `wanted` (it was on the menu: its guards held) and `chosen`, next to kept, missed and unbet.
+- [x] An expectation that already holds when it is made (a header `# expect:` whose guards hold on that state, or a `predict` whose fields are already within tolerance) earns nothing when kept. When missed it still adds surprise and wakes the mind, but does not move precision.
 - Done when tests show a `when: always` catch-all and a specialist reading "specialist: wanted N, chosen 0" off the ledger, and a kept `# expect:` that already held leaving precision where it was.
 
 ### Step 2: a static want, tested where the idea failed
 
-- [ ] A `# want: <0..1>` header, 1 when absent. When several reflexes apply, the loop picks the highest `want × trust` (trust is today's precision); the reflex in control keeps it unless beaten by a margin; the name breaks only exact ties. `decide`, when there is one, still picks as today.
-- [ ] Replay `v2b-compound` with the mind off: copy its body from `bench/secmon/results/20261204T120146Z-live0-night20m-v2b-compound-embody-claude-eu.anthropic.claude-sonnet-5-5/work/agent`, give `calm` `# want: 0.1` and the specialists `# want: 0.9`, and run it against the same world (seed 101) with `off-mind`. Compare breaches and the ledger with the original run.
+- [x] A `# want: <0..1>` header, 1 when absent. When several reflexes apply, the loop picks the highest `want × trust` (trust is today's precision); the reflex in control keeps it unless beaten by a margin; the name breaks only exact ties. `decide`, when there is one, still picks as today.
+- [x] Replay `v2b-compound` with the mind off: copy its body from `bench/secmon/results/20261204T120146Z-live0-night20m-v2b-compound-embody-claude-eu.anthropic.claude-sonnet-5-5/work/agent`, give `calm` `# want: 0.1` and the specialists `# want: 0.9`, and run it against the same world (seed 101) with `off-mind`. Compare breaches and the ledger with the original run.
 - Done when the specialists are chosen on their sources and the ledger shows it.
+- Replayed 4 December 2026 (seed 101, 20 min, mind off, no `decide`). The body as it was reproduced the trap: `calm` chose all 5,999 states, every attack landed, score -1150, as in the original. With `calm` at `# want: 0.1` and the specialists at 0.9 the same reflexes scored +1285: breaches 0, 1, 2, 4 per epoch against 17, 7, 7, 15, 10 false blocks in epochs 3 and 4, and `calm` read wanted 5,999, chosen 0. `sqli` kept control at precision 0.62, as its want carried it over the catch-all. `sshflood` tied `sshbrute` on want and precision and never ran: equal specialists still split by name.
 
 ### Step 3: a reflex proposes
 

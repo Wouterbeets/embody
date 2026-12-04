@@ -525,6 +525,11 @@ def run_live(a) -> dict:
     if a.arm == "embody":
         prompt = base_goal + EMBODY_SECMON_NOTES
         prepare_embody_agent(work, prompt, a.harness, a.model, a.wake_turns, a.rate, a.wake_every_s, observe_script, warm_mind=a.warm_mind, craft=not a.no_craft, decide=a.decide, init=a.init)
+        if a.body:
+            agent = work / "agent"
+            shutil.rmtree(agent / "home")
+            shutil.copytree(Path(a.body) / "home", agent / "home")
+            (agent / "off-mind").touch()
     else:
         secmon_run.write_exec(work / "world_observe", observe_script)
         prompt = base_goal + NAKED_SECMON_NOTES.replace("{harness}", a.harness).replace(
@@ -630,7 +635,7 @@ def run_live(a) -> dict:
             "events": counts,
         }
     report = {
-        "mode": "live_at_t0", "arm": a.arm, "harness": a.harness, "model": a.model, "decide": a.decide, "init": a.init,
+        "mode": "live_at_t0", "arm": a.arm, "harness": a.harness, "model": a.model, "decide": a.decide, "init": a.init, "body": a.body,
         "prompt": a.prompt, "schedule": a.schedule, "campaign_gap_s": a.campaign_gap_s,
         "llm_budget_usd": a.llm_budget_usd, "attacks": summ.get("attacks"), "recall": summ.get("recall"),
         "llm_refused": sum(1 for c in calls if c.get("refused")),
@@ -680,6 +685,7 @@ def main() -> int:
     p.add_argument("--no-craft", action="store_true", help="skip seeding view/craft in self")
     p.add_argument("--llm-bin", default="", help="the CLI the LLM shim wraps (default: the harness on PATH), e.g. ~/.local/bin/claude-bedrock")
     p.add_argument("--init", default="", help="an init.jsonl that seeds the body in place of embody's own")
+    p.add_argument("--body", default="", help="an agent folder whose home/ replaces the new body, with the mind switched off (off-mind): a replay of a body that was built before")
     p.add_argument("--decide", choices=["none", "novelty"], default="none", help="novelty: a resident decide that abstains on state shapes it has not seen 3 times")
     a = p.parse_args()
     run_live(a)
