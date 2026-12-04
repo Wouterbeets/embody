@@ -1116,6 +1116,56 @@ for step in range(45):
 	}
 }
 
+func TestTheClockReachesAQuietWarmMindOncePerQuietSpell(t *testing.T) {
+	binDir := t.TempDir()
+	bin := filepath.Join(binDir, "embody")
+	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
+	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build embody: %v %s", err, out)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+	mind := `#!/usr/bin/env python3
+# mode: stream
+import json, subprocess, sys
+
+for line in sys.stdin:
+    msg = json.loads(line)
+    if msg["kind"] == "surprise" and msg.get("cause") == "clock":
+        open("clocked", "a").write(msg["why"] + "\n")
+        heard = open("clocked").read().count("\n")
+        if heard == 1:
+            print("looked, still waiting", flush=True)
+            continue
+        subprocess.run(["embody", "sleep", "heard the clock twice"], check=True, capture_output=True)
+        break
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(30):
+    st = {"step": step}
+    if step == 1:
+        st["wake_mind"] = "initial boot"
+    print(json.dumps(st), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.03)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":100,"wake_every":"150ms","retries":0}`})
+	runAgent(t, dir)
+	clocked := read(t, filepath.Join(dir, "work", "clocked"))
+	if strings.Count(clocked, "\n") < 1 || !strings.Contains(clocked, "without calling embody sleep") {
+		t.Fatalf("a warm mind that goes quiet again after answering should hear the clock again, heard %q", clocked)
+	}
+	timers := 0
+	for _, al := range events(t, dir, "embody.alert") {
+		if al["source"] == "_timer" && al["cause"] == "clock" {
+			timers++
+		}
+	}
+	if timers < 2 {
+		t.Fatalf("%d clock alerts while awake, want one per quiet spell, so at least 2", timers)
+	}
+}
+
 func TestWarmMindWakeEveryPausedWhileAwake(t *testing.T) {
 	binDir := t.TempDir()
 	bin := filepath.Join(binDir, "embody")
@@ -1136,7 +1186,9 @@ for line in sys.stdin:
         n = int(open("wakes").read()) + 1 if os.path.exists("wakes") else 1
         open("wakes", "w").write(str(n))
         if n == 1:
-            time.sleep(0.45)
+            for _ in range(9):
+                print("working", flush=True)
+                time.sleep(0.05)
         subprocess.run(["embody", "sleep", f"done wake {n}"], check=True, capture_output=True)
         break
 `

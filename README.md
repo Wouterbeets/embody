@@ -147,7 +147,7 @@ For each state: take in the world's events, run the senses in name order, check 
 - A chosen proposal with no expectation is counted as `unbet`: it ruled nothing out.
 - An expectation that already holds when it is made, on the state the act was made on, earns nothing when kept: it is counted as `unbet`. When it is missed it carries its surprise bits as any miss does, and can wake the mind or take the reflex off the menu, but it does not change the reflex's precision. A bet that nothing will go wrong is an alarm; a bet on a change is what earns trust.
 - The body can ask for the mind: a sense, or the world, puts `"wake_mind": "<why>"` in the state, or a reflex, chosen or not, puts it in its proposal or prints `{"name":"embody.wake","payload":{"why":"…"}}`. It wakes the mind once when it starts, not on every state.
-- `wake_every` wakes the mind every that many states (integer) or wall-clock duration (e.g. `"5m"`), `wake_daily` once a day at that local time.
+- `wake_every` wakes the mind every that many states (integer) or wall-clock duration (e.g. `"5m"`), `wake_daily` once a day at that local time. While a warm mind is open the clock waits, but a warm mind whose log has been silent for a whole `wake_every` duration, without calling `embody sleep`, hears the clock once, and again only after it has written something since.
 - Only an empty state makes the loop wait for the mind. For every other wake the world keeps running on the body as it is. A wake that comes while the mind is at work waits, and goes to the next mind.
 - Every action is counted against `per_step` and `per_day` unless a `free` guard matches it. What is refused is recorded as `embody.limited`.
 

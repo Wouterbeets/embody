@@ -68,6 +68,22 @@ type session struct {
 	env         []string
 	lastSent    map[string]time.Time
 	lastWhy     map[string]string
+	log         string
+	clocked     time.Time
+}
+
+func (s *session) quietSince() (time.Time, bool) {
+	s.mu.Lock()
+	path := s.log
+	s.mu.Unlock()
+	if path == "" {
+		return time.Time{}, false
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return fi.ModTime(), true
 }
 
 var (
@@ -282,7 +298,7 @@ func (a *agent) spawnMind(s *session) error {
 		return fmt.Errorf("start the mind: %w", err)
 	}
 	s.mu.Lock()
-	s.cmd, s.ctx, s.offset, s.graphBefore, s.env = cmd, ctx, off, graphHash, env
+	s.cmd, s.ctx, s.offset, s.graphBefore, s.env, s.log = cmd, ctx, off, graphHash, env, log.Name()
 	s.mu.Unlock()
 	go s.feed(stdin, prompt)
 	go a.deadline(s, duration(a.limits.MindTimeout, 30*time.Minute))

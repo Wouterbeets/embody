@@ -322,9 +322,15 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 }
 
 func (a *agent) timed(line []byte) {
-	if a.mind != nil {
+	if s := a.mind; s != nil {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
+		if d := a.limits.WakeEvery.Dur; d > 0 && a.limits.WarmMind {
+			if last, ok := s.quietSince(); ok && time.Since(last) >= d && last.After(s.clocked) {
+				s.clocked = time.Now()
+				a.callFrom("_timer", "clock", fmt.Sprintf("you have been quiet since %s, %v ago, without calling embody sleep: look at the world again, then sleep or watch", last.Format("15:04:05.000"), time.Since(last).Round(time.Second)), line, true)
+			}
+		}
 	} else if a.limits.WakeEvery.Steps > 0 && a.step-a.lastWake >= a.limits.WakeEvery.Steps {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
