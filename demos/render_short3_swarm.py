@@ -216,7 +216,7 @@ def main() -> int:
                 by = py + PH + 14
                 d.rectangle([18, by, W - 18, H - 14], fill=(14, 22, 34), outline=(56, 78, 112), width=2)
                 d.text((34, by + 16), "3-HOP EMERGENT LINEAGE:  robo-04 (gait)  ->  robo-05 (+fw v2 adapter)  ->  robo-03 (woke from sleep, patched 59s early, +71 m / 19 wp)", fill=(238, 244, 255), font=fonts["md"])
-                d.text((34, by + 46), "Solo Sonnet 5.5 ceiling: 0 waypoints (20m & 60m)   ·   10-Sonnet Swarm: 27 waypoints across 5/10 robots for $5.25 total   ·   github.com/Wouterbeets/saa", fill=(110, 240, 180), font=fonts["sm"])
+                d.text((34, by + 46), "Solo Sonnet 5.5 ceiling: 0 waypoints (20m & 60m)   ·   10-Sonnet Swarm: 27 waypoints across 5/10 robots for $5.25 total   ·   github.com/Wouterbeets/embody", fill=(110, 240, 180), font=fonts["sm"])
 
                 canvas.save(os.path.join(frames_dir, f"f_{f_idx:05d}.png"))
                 f_idx += 1

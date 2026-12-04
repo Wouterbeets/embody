@@ -198,7 +198,7 @@ def main() -> int:
     d.text((84, 285), "•  embody + self: 2 -> 5 links solved (53.8 us C, $12.16, 1 L5 OOB)", fill=(72, 245, 162), font=fonts["md"])
     d.text((84, 325), "•  Modular reflexes persisted in self (balance .. balance5)", fill=(120, 225, 255), font=fonts["md"])
     d.text((84, 365), "•  12-hour continuation resumed from 5-rung metis climbing L6+ now", fill=(252, 235, 95), font=fonts["md"])
-    d.text((84, 425), "github.com/Wouterbeets/saa", fill=(180, 195, 220), font=fonts["sm"])
+    d.text((84, 425), "github.com/Wouterbeets/embody", fill=(180, 195, 220), font=fonts["sm"])
     for _ in range(int(FPS * 2.4)):
         card.save(os.path.join(frames_dir, f"f_{f_idx:05d}.png"))
         f_idx += 1

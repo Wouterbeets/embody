@@ -29,6 +29,15 @@ DT = 1.0 / HZ
 MAX_LEVEL = 20
 
 
+def _send_latest(sock: socket.socket, pending: bytes, frame: bytes) -> bytes:
+    out = pending or frame
+    try:
+        n = sock.send(out)
+    except BlockingIOError:
+        return pending
+    return out[n:]
+
+
 class LivePendulumLadder:
     def __init__(
         self,
@@ -250,7 +259,9 @@ def serve(args) -> None:
 
     client: socket.socket | None = None
     client_buf = b""
-    observers: list[socket.socket] = []
+    client_out = b""
+    observers: list[list] = []
+    backpressure_drops = 0
 
     last_u = 0.0
     last_cmd_t = 0.0
@@ -279,6 +290,7 @@ def serve(args) -> None:
                         pass
                 client = c
                 client_buf = b""
+                client_out = b""
                 if not ever_connected:
                     ever_connected = True
                     first_connect_s = round(time.perf_counter() - t0, 3)
@@ -288,7 +300,7 @@ def serve(args) -> None:
             try:
                 oc, _ = obs_srv.accept()
                 oc.setblocking(False)
-                observers.append(oc)
+                observers.append([oc, b""])
             except BlockingIOError:
                 break
 
@@ -335,26 +347,27 @@ def serve(args) -> None:
 
         if client is not None:
             try:
-                client.sendall(encoded)
-            except (BlockingIOError, BrokenPipeError, ConnectionResetError, OSError):
+                if client_out:
+                    backpressure_drops += 1
+                client_out = _send_latest(client, client_out, encoded)
+            except OSError:
                 try:
                     client.close()
                 except OSError:
                     pass
                 client = None
                 client_buf = b""
+                client_out = b""
 
         if observers:
             alive = []
-            for oc in observers:
+            for ob in observers:
                 try:
-                    oc.sendall(encoded)
-                    alive.append(oc)
-                except BlockingIOError:
-                    alive.append(oc)
+                    ob[1] = _send_latest(ob[0], ob[1], encoded)
+                    alive.append(ob)
                 except OSError:
                     try:
-                        oc.close()
+                        ob[0].close()
                     except OSError:
                         pass
             observers = alive
@@ -373,6 +386,7 @@ def serve(args) -> None:
                 "per_level": sim.per_level,
                 "fresh_cmd_pct": round(100.0 * fresh_ticks / max(1, sim.t), 2),
                 "watchdog_trips": watchdog_trips,
+                "backpressure_drops": backpressure_drops,
                 "first_connect_s": first_connect_s,
             }
             tmp = live_path.with_suffix(".tmp")
@@ -396,7 +410,7 @@ def serve(args) -> None:
             client.close()
         except OSError:
             pass
-    for oc in observers:
+    for oc, _ in observers:
         try:
             oc.close()
         except OSError:
@@ -417,6 +431,7 @@ def serve(args) -> None:
         "per_level": sim.per_level,
         "fresh_cmd_pct": round(100.0 * fresh_ticks / max(1, sim.t), 2),
         "watchdog_trips": watchdog_trips,
+        "backpressure_drops": backpressure_drops,
         "first_connect_s": first_connect_s,
         "world_overruns": overruns,
     }

@@ -50,6 +50,9 @@ def main() -> int:
     ap.add_argument("--n", type=int, default=10)
     ap.add_argument("--harness", default="claude")
     ap.add_argument("--model", default="claude-sonnet-5-5")
+    ap.add_argument("--models", default="", help="comma-separated models assigned to the peers in turn, e.g. claude-sonnet-5-5,claude-haiku-5-5")
+    ap.add_argument("--bedrock", action="store_true", help="every peer's mind on Bedrock")
+    ap.add_argument("--no-exchange", action="store_true", help="the same peers and schedules with no /exchange and no relay: the control for learning from each other")
     ap.add_argument("--duration-min", type=float, default=30.0)
     ap.add_argument("--wake-every-s", type=float, default=180.0)
     ap.add_argument("--budget-per-robot", type=float, default=6.0)
@@ -57,6 +60,9 @@ def main() -> int:
     ap.add_argument("--fuzz-seed", type=int, default=42)
     ap.add_argument("--tag", default="swarm10")
     args = ap.parse_args()
+    models = [m for m in args.models.split(",") if m] or [args.model]
+    if args.models:
+        args.model = "mixed"
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     swarm_id = f"{stamp}-{args.tag}-{args.model.replace('/', '_')}"
@@ -84,29 +90,31 @@ def main() -> int:
     for row in plan:
         print(f"  {row['peer_id']} seed={row['seed']:2d} fault_gap={row['fault_gap_s']:5.1f}s fw2={row['firmware_at_s'][0]:5.0f}s fw3={row['firmware_at_s'][1]:5.0f}s", flush=True)
 
-    # Start pure-self exchange relay
+    relay = None
     relay_log = open(swarm_dir / "relay.stdout.log", "w")
-    relay = subprocess.Popen(
-        [
-            PY, str(ROBO / "swarm_relay.py"),
-            "--exchange-dir", str(exchange_dir),
-            "--results-dir", str(ROBO / "results"),
-            "--tag-prefix", f"{args.tag}-{stamp}",
-            "--log", str(swarm_dir / "relay.jsonl"),
-        ],
-        stdout=relay_log, stderr=subprocess.STDOUT, start_new_session=True,
-    )
+    if not args.no_exchange:
+        relay = subprocess.Popen(
+            [
+                PY, str(ROBO / "swarm_relay.py"),
+                "--exchange-dir", str(exchange_dir),
+                "--results-dir", str(ROBO / "results"),
+                "--tag-prefix", f"{args.tag}-{stamp}",
+                "--log", str(swarm_dir / "relay.jsonl"),
+            ],
+            stdout=relay_log, stderr=subprocess.STDOUT, start_new_session=True,
+        )
 
     procs: list[tuple[dict, subprocess.Popen, any]] = []
     try:
-        for row in plan:
+        for n, row in enumerate(plan):
             pid = row["peer_id"]
+            row["model"] = models[n % len(models)]
             env = dict(os.environ, ROBO_TAG=f"{args.tag}-{stamp}-{pid}")
             cmd = [
                 PY, str(ROBO / "run_live.py"),
                 "--arm", "embody",
                 "--harness", args.harness,
-                "--model", args.model,
+                "--model", row["model"],
                 "--start", "stand",
                 "--seed", str(row["seed"]),
                 "--duration-min", str(args.duration_min),
@@ -116,10 +124,11 @@ def main() -> int:
                 "--warm-mind",
                 "--craft", args.craft,
                 "--llm-budget-usd", str(args.budget_per_robot),
-                "--exchange-dir", str(exchange_dir),
-                "--peer-id", pid,
-                "--swarm-size", str(args.n),
             ]
+            if args.bedrock:
+                cmd += ["--bedrock"]
+            if not args.no_exchange:
+                cmd += ["--exchange-dir", str(exchange_dir), "--peer-id", pid, "--swarm-size", str(args.n)]
             lf = open(swarm_dir / f"{pid}.stdout.log", "w")
             p = subprocess.Popen(cmd, cwd=str(ROBO), env=env, stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
             procs.append((row, p, lf))
@@ -131,10 +140,11 @@ def main() -> int:
             lf.close()
             print(f"[swarm] {row['peer_id']} exited rc={rc}", flush=True)
     finally:
-        try:
-            os.killpg(relay.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
+        if relay is not None:
+            try:
+                os.killpg(relay.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
         relay_log.close()
 
     # Aggregate results

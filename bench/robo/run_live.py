@@ -157,6 +157,12 @@ NAKED_STAND_NOTE = """- A basic stand controller is already running: `./run.sh` 
 """
 
 
+NAKED_GOAL_CONDITION = (
+    "the live run is over: ./robot_stream has closed, after the humanoid kept doing its waypoint rounds right up to the end. "
+    "Until then, keep working: check how the robot is doing, and improve or repair whatever runs it."
+)
+
+
 def prepare_naked(work: Path, start: str, harness: str, model: str) -> str:
     shared.write_exec(work / "robot_stream", WORLD_STREAM_BRIDGE.format(sock="/run/robot/robot.sock"))
     shared.write_exec(work / "robot_observe", ROBOT_OBSERVE_BRIDGE.format(sock="/run/robot/observe.sock"))
@@ -450,7 +456,7 @@ def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 131
 
 def bwrap_cmd(arm: str, harness: str, work: Path, sock_dir: Path, shim_dir: Path, llm_dir: Path,
               creds: Path | None, opencode_cfg: Path | None = None,
-              exchange_dir: Path | None = None, peer_id: str = "") -> list[str]:
+              exchange_dir: Path | None = None, peer_id: str = "", bedrock: bool = False) -> list[str]:
     home = Path.home()
     cmd = [
         "bwrap", "--die-with-parent", "--unshare-user", "--unshare-pid", "--unshare-ipc", "--unshare-uts",
@@ -470,7 +476,14 @@ def bwrap_cmd(arm: str, harness: str, work: Path, sock_dir: Path, shim_dir: Path
     ]
     if harness == "claude":
         cmd += ["--dir", "/home/agent/.claude", "--ro-bind", CLAUDE_BIN, "/opt/bench/claude-real"]
-        if creds is not None:
+        if bedrock:
+            cmd += [
+                "--ro-bind", str(home / ".aws"), "/home/agent/.aws",
+                "--setenv", "CLAUDE_CODE_USE_BEDROCK", "1",
+                "--setenv", "AWS_PROFILE", os.environ.get("ROBO_BEDROCK_PROFILE", "services"),
+                "--setenv", "AWS_REGION", os.environ.get("ROBO_BEDROCK_REGION", "eu-west-3"),
+            ]
+        elif creds is not None:
             cmd += ["--bind", str(creds), "/home/agent/.claude/.credentials.json"]
     elif harness == "agy":
         uid = os.getuid()
@@ -562,7 +575,7 @@ def run_live(a) -> dict:
     cred_dir = Path(f"/tmp/robo-{stamp}-{a.arm}-{os.getpid()}-cred")
     creds: Path | None = None
     stop_sync = threading.Event()
-    if not stub_mode and a.harness == "claude":
+    if not stub_mode and a.harness == "claude" and not a.bedrock:
         oauth_token(600)
         creds = write_creds(cred_dir)
         threading.Thread(target=sync_creds, args=(cred_dir, stop_sync), daemon=True).start()
@@ -583,6 +596,8 @@ def run_live(a) -> dict:
         )
     else:
         prompt = prepare_naked(work, a.start, a.harness, a.model)
+        if a.goal:
+            prompt = f"/goal {NAKED_GOAL_CONDITION}\n\n{prompt}"
     (out / "prompt.txt").write_text(prompt)
     print(f"[robo] {tag} (seed={a.seed}, start={a.start}, {dur_s:.0f}s live) -> {out}", flush=True)
 
@@ -632,7 +647,7 @@ def run_live(a) -> dict:
     exchange_dir = Path(a.exchange_dir).resolve() if a.exchange_dir else None
     if exchange_dir is not None:
         exchange_dir.mkdir(parents=True, exist_ok=True)
-    agent_cmd = bwrap_cmd(a.arm, a.harness, work, sock_dir, shim_dir, llm_dir, creds, opencode_cfg, exchange_dir, a.peer_id) + inner
+    agent_cmd = bwrap_cmd(a.arm, a.harness, work, sock_dir, shim_dir, llm_dir, creds, opencode_cfg, exchange_dir, a.peer_id, a.bedrock) + inner
     t0 = time.perf_counter()
     t0_epoch = time.time()
     agent_log = open(out / "agent.log", "w")
@@ -697,12 +712,14 @@ def run_live(a) -> dict:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--arm", choices=["naked", "embody"], required=True)
+    p.add_argument("--bedrock", action="store_true", help="claude minds on Bedrock (read-only ~/.aws, profile services, eu-west-3) instead of the subscription; pass a Bedrock model id such as eu.anthropic.claude-sonnet-5-5")
     p.add_argument("--harness", choices=["claude", "agy", "opencode"], default="agy")
     p.add_argument("--model", default="gemini-4-neon-medium")
     p.add_argument("--llamacpp-url", default="http://127.0.0.1:8080/v1", help="OpenAI-compatible baseURL for opencode")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--duration-min", type=float, default=60.0)
     p.add_argument("--fault-gap-s", type=float, default=240.0)
+    p.add_argument("--goal", action="store_true", help="naked claude: run the task under Claude Code's /goal, so its evaluator keeps the agent working turn after turn until the run is over")
     p.add_argument("--max-turns", type=int, default=0, help="naked initial session max turns (0 = unlimited, cost-capped only)")
     p.add_argument("--wake-turns", type=int, default=0, help="embody max turns per mind wake (0 = unlimited, cost-capped only)")
     p.add_argument("--wake-every-s", type=float, default=300.0, help="embody periodic check-in interval in seconds (0 disables)")
