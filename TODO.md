@@ -125,12 +125,14 @@ A reflex proposes; the loop chooses. Every reflex reads every state and proposes
 
 ### Step 3: a reflex proposes
 
-- [ ] Every reflex reads every state; `# when:` stays as a free prefilter, so a forked reflex is not run for a state it cannot want. A reply is `{"want", "acts", "expect", "wake_mind"}`. Only the chosen reflex's acts are delivered, and every reflex is told which one was chosen.
-- [ ] One expectation format; `# expect:`, `# within:` and `predict` map onto it. A reflex in today's form keeps working.
-- [ ] Void expectations of a reflex that was outscored.
-- [ ] Impasses: `empty` (nothing wants the state), `unsure` (the top two within a margin, or `decide` abstains), `failed`, `surprised`.
-- [ ] `decide` from picking to trusting, with the settled feed and the novelty check kept.
+- [x] Every reflex reads every state; `# when:` stays as a free prefilter, so a forked reflex is not run for a state it cannot want. A reply is `{"want", "acts", "expect", "wake_mind"}`. Only the chosen reflex's acts are delivered, and every reflex is told which one was chosen.
+- [x] One expectation format; `# expect:`, `# within:` and `predict` map onto it. A reflex in today's form keeps working.
+- [x] Void expectations of a reflex that was outscored.
+- [x] Impasses: `empty` (nothing wants the state), `unsure` (the top two within a margin, or `decide` abstains), `failed`, `surprised`.
+- [x] `decide` from picking to trusting, with the settled feed and the novelty check kept.
 - Done when tests show the robot: `walk` wants 0.8 while `speed<2` and expects x to advance; `stand` wants 0.1 and is `walk`'s fallback. On a fall `walk` misses, `stand` takes over, and the mind is woken. A per-source reflex sees the other sources' states. A specialist with an intact record beats a low-want catch-all; one that has lost most of its bets loses to it.
+- Done 4 December 2026. A `# want:` header makes a command a reflex without `# when:`; such a reflex answering no want and no acts is not proposing, while one with `# when:` that answers nothing keeps its header want, so today's do-nothing catch-alls still work. Reflexes are told through `"embody": {"step", "chosen", "mine"}` in the next state they read. `within` settles on the first state that holds, `at` (what `predict` becomes) on exactly that state. A near-tie of the two best proposals is `unsure` and counts against the body's own record, as an abstaining `decide` does. `decide` reads `{"proposals", "state", "settled"}` and answers `{"trust": {...}}`; `pick` still works.
+- Replayed step 2's bodies with this build (seed 101, 20 min, mind off, no `decide`). The old-form treatment scored +1285 again: breaches 0, 1, 2, 4, 10 false blocks in epochs 3 and 4, `sqli` at precision 0.615, `calm` wanted 5,999, chosen 0, no void. The control reproduced the trap at -1150: `calm` chose all 5,999 states and every attack landed. Every reflex whose guards held was now asked: 13,541 proposals in 5,999 states, p99 720 µs. The body read `unsure` on every control state (`calm` and each specialist tie) and on the 1,543 ssh states of the treatment (`sshbrute` and `sshflood` tie); with a mind those runs would wake it.
 
 ### Step 4: what the mind reads
 
