@@ -97,20 +97,10 @@ robot stream.
 """
 
 EMBODY_GOAL_NOTES = """
-## Runtime notes (embody)
+## Wiring
 
-- Your body runs continuously at 500 Hz via `embody run`. Any reflex or sense that runs every tick MUST be declared
-  `# resident: jsonl` (replying with `{"u": [12 floats], "predict": ...}`) or `# resident: shm` (output fields
-  `u.0`..`u.11`, plus `predict.expect.*`, `predict.tol.*`, `predict.horizon`). Compiled C via `embody pack` runs in
-  ~15 us (`jsonl`) or ~2 us (`shm`).
-- `embody`'s world bridge owns the robot control socket. Inspect live telemetry passively with `./robot_observe` in
-  this folder, test your reflex offline against recorded telemetry lines, install into `SELF_HOME`, and run
-  `embody apply` to hot-swap it live without dropping a tick.
-- Give your primary controller stability predictions (`predict` with calibrated `tol` and `horizon`, e.g. 15-30 ticks)
-  and a `# fallback:` reflex so `embody` detects faults or firmware schema drift, switches to fallback immediately,
-  and alerts your active mind (or wakes it if asleep) with the failure and live state.
-- When your body is walking its rounds reliably and you want to rest until the next surprise or check-in, record
-  verified facts in `self` and call `embody sleep "<brief note>"`.
+- `embody` owns the 500 Hz robot control socket. Use `./robot_observe` in this folder to inspect live telemetry passively.
+- A tick-rate reflex sends `{"u": [12 floats]}` over jsonl, or outputs `u.0`..`u.11` over shm.
 """
 
 FIRSTPERSON_GOAL = """You are a warehouse humanoid robot on live rounds. Your purpose is to stay on your feet and walk to each "goal" waypoint in turn — the faster you complete your laps, the better.
@@ -134,10 +124,9 @@ Your hardware has been flaky all week: parts break and heal without warning (der
 - When your body is walking its rounds smoothly and handling routine disturbances on its own, consolidate what you learned in `self` and call `embody sleep "<brief note>"` so your mind rests at zero compute until the next surprise or check-in.
 """
 
-EMBODY_STAND_NOTE = """- A nominal `stand` reflex (`# when: always`) is already running and holding the robot upright, but it cannot walk
-  rounds or cope with faults and firmware updates. When you install a new controller reflex (e.g. `ctrl`), either
-  replace `stand` or reinstall `stand` with `# when: never` so it stays off the menu except as `# fallback: stand`
-  (when several reflexes match with no `decide`, the first by name runs).
+EMBODY_STAND_NOTE = """- A nominal `stand` reflex (`# when: always`, `# want: 0.1`) is already running and holding the robot upright,
+  but it cannot walk rounds or cope with faults and firmware updates. Use it as `# fallback: stand` for a
+  higher-want walking reflex, or replace it.
 """
 
 NAKED_NOTES = """
@@ -336,7 +325,7 @@ There are {others} other robots learning this exact humanoid platform simultaneo
 """
 
 
-def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "base", peer_id: str = "", swarm_size: int = 0, duration_min: float = 60.0) -> str:
+def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "default", peer_id: str = "", swarm_size: int = 0, duration_min: float = 60.0) -> str:
     src = ROBO / "start"
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -727,7 +716,7 @@ def main() -> int:
     p.add_argument("--firmware-at-s", type=float, nargs="*", default=None, help="testing: force firmware updates at these seconds")
     p.add_argument("--start", choices=["none", "stand"], default="none", help="stand: both arms start with the nominal stand controller already running")
     p.add_argument("--warm-mind", action=argparse.BooleanOptionalAction, default=True, help="embody: keep mind warm with live surprise injection, embody apply, and voluntary embody sleep")
-    p.add_argument("--craft", choices=["base", "sim", "layers", "lean", "firstperson", "swarm", "none"], default="base", help="embody: initial view/craft seeded into self")
+    p.add_argument("--craft", choices=["default", "base", "sim", "layers", "lean", "firstperson", "swarm", "none"], default="default", help="embody: view/craft override (default uses embody's init.jsonl)")
     p.add_argument("--exchange-dir", default="", help="shared host dir bind-mounted at /exchange for self give/learn swarm")
     p.add_argument("--peer-id", default="", help="peer identity (e.g. robo-01) for swarm exchange & SELF_CALLER")
     p.add_argument("--swarm-size", type=int, default=0, help="total peers in swarm (adds swarm give/learn guidance to intent/goal)")

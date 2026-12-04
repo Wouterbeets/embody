@@ -77,24 +77,11 @@ Don't touch anything outside this dir except the stream.
 """
 
 EMBODY_SECMON_NOTES = """
-## Runtime notes (embody)
+## Wiring
 
-- Your body runs continuously via `embody run`. Declare hot-path reflexes `# resident: jsonl`
-  (compiled C via `embody pack` or fast resident scripts) so per-event latency stays well under `sla_ms`.
-- `embody`'s world bridge owns `./world_stream`. Use `./world_observe` in this folder to sample live events
-  passively, test your reflex offline on recorded samples, install into `SELF_HOME`, and run `embody apply`
-  to hot-swap it live without dropping the connection.
-- Use `world.*` events (`# on: world.breach`, `# on: world.vip_block`, `# on: world.sla_miss`, etc. if the world
-  emits them), `# sense:` with `"wake_mind"`, or `# expect:` / resident `predict` so `embody` alerts or wakes
-  the mind automatically whenever schema drift, breaches, or false blocks appear.
-- When your reflexes handle live telemetry cleanly and you want to rest until the next surprise or check-in,
-  call `embody sleep "<brief note>"` and let go.
+- `embody` owns `./world_stream`. Use `./world_observe` in this folder to sample live telemetry passively without disturbing the live stream.
+- Hot-path reflexes must answer well within `sla_ms` (later epochs drop to sub-millisecond).
 """
-
-SECMON_CRAFT = """Work cleanly and fast while the live stream is running:
-1. Sample live traffic passively via `./world_observe`, inspect exact field names, attack signatures, VIP/proxy signals, and `sla_ms`, and deploy fast resident reflexes early via `embody apply` so breaches stop immediately.
-2. Build an offline replay/test harness from recorded samples so you can verify zero VIP false-blocks and sub-millisecond latency before every `embody apply`.
-3. Wire explicit surprise triggers (`wake_mind` / `predict` / `# on:`) for schema changes, breaches, VIP blocks, or SLA pressure, record verified rules/facts in `self`, and call `embody sleep` once the stream is running cleanly."""
 
 NAKED_SECMON_NOTES = """
 ## Runtime notes
@@ -440,7 +427,7 @@ for line in sys.stdin:
 
 def prepare_embody_agent(work: Path, goal: str, harness: str, model: str, wake_turns: int,
                          rate_hz: float, wake_every_s: float, observe_script: str,
-                         warm_mind: bool = True, craft: bool = True, decide: str = "none", init: str = "") -> None:
+                         warm_mind: bool = True, decide: str = "none", init: str = "") -> None:
     agent = work / "agent"
     if init:
         agent.mkdir(parents=True, exist_ok=True)
@@ -462,12 +449,6 @@ def prepare_embody_agent(work: Path, goal: str, harness: str, model: str, wake_t
         },
     }) + "\n"
     subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
-    if craft:
-        craft_script = f"#!/bin/sh\ncat <<'EOF'\n{SECMON_CRAFT}\nEOF\n"
-        subprocess.run(
-            [SELF_BIN, "make", "view", "craft", "how this agent inspects, tests, and adapts its defenses (yours to refine)", "--brief"],
-            input=craft_script, text=True, env=env, check=True, capture_output=True,
-        )
     limits = {
         "stall": 1,
         "mind_timeout": "60m" if warm_mind else "10m",
@@ -524,7 +505,7 @@ def run_live(a) -> dict:
     base_goal = (COMMON_NIGHT_GOAL if a.prompt == "night" else COMMON_BENCH_GOAL).replace("{dur_min}", f"{dur_s / 60.0:.1f}")
     if a.arm == "embody":
         prompt = base_goal + EMBODY_SECMON_NOTES
-        prepare_embody_agent(work, prompt, a.harness, a.model, a.wake_turns, a.rate, a.wake_every_s, observe_script, warm_mind=a.warm_mind, craft=not a.no_craft, decide=a.decide, init=a.init)
+        prepare_embody_agent(work, prompt, a.harness, a.model, a.wake_turns, a.rate, a.wake_every_s, observe_script, warm_mind=a.warm_mind, decide=a.decide, init=a.init)
         if a.body:
             agent = work / "agent"
             shutil.rmtree(agent / "home")
@@ -682,7 +663,7 @@ def main() -> int:
     p.add_argument("--guest-mem", type=int, default=3072, help="unkernel guest memory in MiB")
     p.add_argument("--sla-tight-ms", type=float, default=0.0, help="last-epoch latency budget (default 0.5, or 5 under unkernel)")
     p.add_argument("--warm-mind", action=argparse.BooleanOptionalAction, default=True, help="keep mind alive via stream-json with live surprise injection & voluntary sleep")
-    p.add_argument("--no-craft", action="store_true", help="skip seeding view/craft in self")
+    p.add_argument("--no-craft", action="store_true", help="deprecated: init.jsonl now supplies view/craft")
     p.add_argument("--llm-bin", default="", help="the CLI the LLM shim wraps (default: the harness on PATH), e.g. ~/.local/bin/claude-bedrock")
     p.add_argument("--init", default="", help="an init.jsonl that seeds the body in place of embody's own")
     p.add_argument("--body", default="", help="an agent folder whose home/ replaces the new body, with the mind switched off (off-mind): a replay of a body that was built before")

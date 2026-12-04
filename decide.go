@@ -86,11 +86,14 @@ func (a *agent) doubted(answer string, tie []*proposal, line []byte) {
 	if d.bits < a.limits.Surprise {
 		return
 	}
-	tally := fmt.Sprintf("they carried %.1f bits of surprise (the body chose clearly on %d states and was unsure on %d)", d.bits, d.record.Kept, d.record.Missed)
 	if answer != "" {
-		a.callFrom("_decide", "unsure", fmt.Sprintf("the decider did not recognise %d states in a row (its last answer: %s); %s", d.run, answer, tally), line, true)
+		a.callFrom("_decide", "unsure", fmt.Sprintf("the decider did not recognise the state (last answer: %s)", answer), line, true)
 	} else {
-		a.callFrom("_unsure", "unsure", fmt.Sprintf("the body could not choose on %d states in a row: %s (%.2f) and %s (%.2f) were within hold_margin %.2f of each other; %s", d.run, tie[0].e.name, tie[0].worth(), tie[1].e.name, tie[1].worth(), a.limits.HoldMargin, tally), line, true)
+		first, second := tie[0].e.name, tie[1].e.name
+		if second < first {
+			first, second = second, first
+		}
+		a.callFrom("_unsure", "unsure", fmt.Sprintf("the body could not choose between %s and %s (within hold_margin %.2f)", first, second, a.limits.HoldMargin), line, true)
 	}
 	d.bits = 0
 }

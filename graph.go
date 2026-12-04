@@ -42,8 +42,13 @@ func ensureInit(dir, home string) error {
 			Name    string
 			Payload struct{ Name string }
 		}
-		if json.Unmarshal(line, &e) == nil && (e.Name == "command.declared" || e.Name == "view.declared") {
-			have[strings.TrimSuffix(e.Name, ".declared")+"/"+e.Payload.Name] = true
+		if json.Unmarshal(line, &e) == nil {
+			switch e.Name {
+			case "command.declared", "view.declared":
+				have[strings.TrimSuffix(e.Name, ".declared")+"/"+e.Payload.Name] = true
+			case "brief.prepend":
+				have["brief.prepend"] = true
+			}
 		}
 	}
 	var keep []byte
@@ -61,6 +66,8 @@ func ensureInit(dir, home string) error {
 			key = strings.TrimSuffix(e.Name, ".declared") + "/" + e.Payload.Name
 		case "script.authored":
 			key = e.Payload.Type + "/" + e.Payload.Name
+		case "brief.prepend":
+			key = "brief.prepend"
 		}
 		if key == "" || !have[key] {
 			keep = append(append(keep, bytes.TrimSpace(line)...), '\n')

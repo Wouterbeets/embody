@@ -175,9 +175,14 @@ func TestANewBodyLearnsEmbodyFromItsOwnBrief(t *testing.T) {
 		t.Fatal("no prompt")
 	}
 	p := read(t, prompts[0])
-	for _, want := range []string{"## embody — `self view embody`", "## craft — `self view craft`", `{"name":"embody.act","payload":{"a":"step"}}`, `"embody":{"step":n,"chosen":"<name>","mine":true}`} {
+	for _, want := range []string{"`self make` adds or replaces the tools you have", "`self brief command/<name>`", "## embody — `self view embody`", "## craft — `self view craft`", `{"name":"embody.act","payload":{"a":"step"}}`, `"embody":{"step":n,"chosen":"<name>","mine":true}`} {
 		if !strings.Contains(p, want) {
 			t.Fatalf("the prompt lacks %q:\n%s", want, p)
+		}
+	}
+	for _, unwanted := range []string{"the person's files", "Do what the person asked"} {
+		if strings.Contains(p, unwanted) {
+			t.Fatalf("a body's prompt still carried the conversational layer %q:\n%s", unwanted, p)
 		}
 	}
 	runAgent(t, dir)
@@ -604,7 +609,7 @@ func TestADeciderThatAbstainsIsAnImpasse(t *testing.T) {
 		t.Fatalf("unsure: %v", unsure)
 	}
 	woke := events(t, dir, "embody.woke")
-	if len(woke) != 2 || woke[1]["impasse"] != "unsure" || !strings.Contains(woke[1]["why"].(string), "did not recognise 5 states in a row") {
+	if len(woke) != 2 || woke[1]["impasse"] != "unsure" || !strings.Contains(woke[1]["why"].(string), "the decider did not recognise the state") {
 		t.Fatalf("wakes: %v", woke)
 	}
 	prompts, _ := filepath.Glob(filepath.Join(dir, "runs", "*.prompt"))
@@ -1044,7 +1049,7 @@ for step in range(4):
 		t.Fatalf("read received_prompt.txt: %v", err)
 	}
 	s := string(got)
-	if !strings.Contains(s, "CUSTOM_MISSION_BODY_42") || !strings.Contains(s, "CUSTOM_CRAFT_SEED_99") || !strings.Contains(s, "This is you:") {
+	if !strings.Contains(s, "CUSTOM_MISSION_BODY_42") || !strings.Contains(s, "CUSTOM_CRAFT_SEED_99") || !strings.Contains(s, "This is your body:") {
 		t.Fatalf("expected self arrival, intent body, and custom view/craft in wake prompt, got:\n%s", s)
 	}
 }
@@ -1163,6 +1168,51 @@ for step in range(30):
 	}
 	if timers < 2 {
 		t.Fatalf("%d clock alerts while awake, want one per quiet spell, so at least 2", timers)
+	}
+}
+
+func TestImpasseAlertsMergeWithinFiveSeconds(t *testing.T) {
+	binDir := t.TempDir()
+	bin := filepath.Join(binDir, "embody")
+	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
+	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build embody: %v %s", err, out)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+	mind := `#!/usr/bin/env python3
+# mode: stream
+import json, subprocess, sys
+
+def install(name):
+    script = f"#!/bin/sh\n# when: lit\n# want: 0.8\necho '{{\"acts\":[{{\"a\":\"{name}\"}}]}}'\n"
+    subprocess.run(["self", "make", "command", name, f"propose {name}"], input=script, text=True, check=True, capture_output=True)
+
+for line in sys.stdin:
+    msg = json.loads(line)
+    if msg["kind"] == "wake":
+        install("a")
+        install("b")
+        subprocess.run(["embody", "apply"], check=True, capture_output=True)
+    elif msg["kind"] == "surprise" and msg.get("impasse") == "unsure":
+        open("alerts", "a").write(msg["why"] + "\n")
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(40):
+    print(json.dumps({"step": step, "lit": True}), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.01)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1,"retries":0,"surprise":1}`})
+	runAgent(t, dir)
+	alerts := 0
+	for _, al := range events(t, dir, "embody.alert") {
+		if al["impasse"] == "unsure" {
+			alerts++
+		}
+	}
+	if alerts != 1 {
+		t.Fatalf("got %d unsure alerts in <1s while awake, want 1 (stable why must merge under 5s dedup)", alerts)
 	}
 }
 

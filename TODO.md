@@ -136,11 +136,11 @@ A reflex proposes; the loop chooses. Every reflex reads every state and proposes
 
 ### Step 4: what the mind reads
 
-- [ ] `view/embody` in `init.jsonl` rewritten for steps 1 to 3, with the robot as its one example. Every example stays domain-free: none may hint at a bench's answer.
-- [ ] `self brief command/<name>` prints the script, so a mind does not dig in `cap/blob` (minds patched the installed copy and left the workshop copy stale). The workshop stays a bench, not memory.
-- [ ] The brief a body's mind gets opens with `self`'s conversational layers: "the person's files stay theirs", "Do what the person asked". No person is there. `self` needs a way to print the brief without that layer, or a layer for a body. The wording is Wouter's (his draft: "`self make` adds or replaces the tools you have").
-- [ ] Impasse alerts carry a running count in their `why`, so the 5 s dedup never merges them: 3 to 5 a second while the mind is awake. Give them a stable `why`.
-- [ ] The bench says the task, not the runtime: `run_live.py`'s craft and runtime notes overlap with `view/embody` in a third voice.
+- [x] `view/embody` in `init.jsonl` rewritten for steps 1 to 3, with the robot as its one example. Every example stays domain-free: none may hint at a bench's answer.
+- [x] `self brief command/<name>` prints the script, so a mind does not dig in `cap/blob` (minds patched the installed copy and left the workshop copy stale). The workshop stays a bench, not memory.
+- [x] The brief a body's mind gets opens with `self`'s conversational layers: "the person's files stay theirs", "Do what the person asked". No person is there. `self` now takes a `brief.prepend` event (`{"text": "..."}`) that replaces the opening prose when set (quarantined in accounts); `init.jsonl` sets it with Wouter's wording (`self make` adds or replaces the tools you have).
+- [x] Impasse alerts carry a running count in their `why`, so the 5 s dedup never merges them: 3 to 5 a second while the mind is awake. Give them a stable `why`.
+- [x] The bench says the task, not the runtime: `run_live.py`'s craft and runtime notes overlap with `view/embody` in a third voice.
 
 ### Step 5: outcomes a part can own, decided in secmon
 

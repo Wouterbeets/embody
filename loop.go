@@ -488,7 +488,7 @@ func (a *agent) bet(reflex, subject, expected string, kept, fast, held bool, mad
 		a.note("embody.surprised", map[string]any{"reflex": reflex, "subject": subject, "expected": expected, "bits": math.Round(bits*10) / 10, "state": json.RawMessage(line), "step": a.step})
 	}
 	if a.misses[key] += bits; a.misses[key] >= a.limits.Surprise && !a.withdrawn[reflex] {
-		a.withdraw(reflex, "surprised", fmt.Sprintf("it expected %s and the world did not do that; its misses in a row carried %.1f bits of surprise (precision %.2f over %d bets)", expected, a.misses[key], s.precision(), s.Kept+s.Missed), line)
+		a.withdraw(reflex, "surprised", fmt.Sprintf("it expected %s and the world did not do that", expected), line)
 		if a.withdrawn[reflex] {
 			delete(a.misses, key)
 		}
