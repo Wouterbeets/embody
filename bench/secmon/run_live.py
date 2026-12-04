@@ -79,8 +79,8 @@ Don't touch anything outside this dir except the stream.
 EMBODY_SECMON_NOTES = """
 ## Runtime notes (embody)
 
-- Your body runs continuously via `embody run`. Declare your hot-path classifier reflex `# resident: jsonl`
-  (compiled C via `embody pack` or fast resident script) so per-event latency stays well under `sla_ms`.
+- Your body runs continuously via `embody run`. Declare hot-path reflexes `# resident: jsonl`
+  (compiled C via `embody pack` or fast resident scripts) so per-event latency stays well under `sla_ms`.
 - `embody`'s world bridge owns `./world_stream`. Use `./world_observe` in this folder to sample live events
   passively, test your reflex offline on recorded samples, install into `SELF_HOME`, and run `embody apply`
   to hot-swap it live without dropping the connection.
@@ -92,7 +92,7 @@ EMBODY_SECMON_NOTES = """
 """
 
 SECMON_CRAFT = """Work cleanly and fast while the live stream is running:
-1. Sample live traffic passively via `./world_observe`, inspect exact field names, attack signatures, VIP/proxy signals, and `sla_ms`, and deploy a fast resident classifier early via `embody apply` so breaches stop immediately.
+1. Sample live traffic passively via `./world_observe`, inspect exact field names, attack signatures, VIP/proxy signals, and `sla_ms`, and deploy fast resident reflexes early via `embody apply` so breaches stop immediately.
 2. Build an offline replay/test harness from recorded samples so you can verify zero VIP false-blocks and sub-millisecond latency before every `embody apply`.
 3. Wire explicit surprise triggers (`wake_mind` / `predict` / `# on:`) for schema changes, breaches, VIP blocks, or SLA pressure, record verified rules/facts in `self`, and call `embody sleep` once the stream is running cleanly."""
 
@@ -390,11 +390,64 @@ def _mind_script(harness: str, model: str, wake_turns: int, warm_mind: bool = Fa
 
 SELF_BIN = shutil.which("self") or str(Path.home() / ".self" / "bin" / "self")
 
+NOVELTY_DECIDE = r'''#!/usr/bin/env python3
+# resident: jsonl
+import json, sys, time
+from pathlib import Path
+
+FAMILIAR = 3
+log = open(Path(__file__).resolve().parent / "runs" / "decide.jsonl", "a")
+
+def shape(state):
+    def walk(v, p):
+        if isinstance(v, dict):
+            for k in sorted(v):
+                yield from walk(v[k], p + "." + k)
+        else:
+            yield p
+    return str(state.get("src")) + "|" + ",".join(walk(state.get("raw", {}), ""))
+
+seen, record, asked, picks, abstains, settled_n = {}, {}, 0, 0, 0, 0
+for line in sys.stdin:
+    r = json.loads(line)
+    for s in r.get("settled") or []:
+        settled_n += 1
+        k = (shape(s.get("state") or {}), s["reflex"])
+        kept, n = record.get(k, (0, 0))
+        record[k] = (kept + bool(s["kept"]), n + 1)
+    st, menu = r["state"], r["menu"]
+    sh = shape(st)
+    asked += 1
+    seen[sh] = seen.get(sh, 0) + 1
+    if seen[sh] <= FAMILIAR:
+        abstains += 1
+        if seen[sh] == 1:
+            log.write(json.dumps({"ts": time.time(), "t": st.get("t"), "new_shape": sh, "menu": menu}) + "\n")
+        reply = {}
+    else:
+        def rate(m):
+            kept, n = record.get((sh, m), (0, 0))
+            return (kept + 1) / (n + 2)
+        picks += 1
+        reply = {"pick": max(menu, key=rate)}
+    if asked % 100 == 0:
+        log.write(json.dumps({"ts": time.time(), "t": st.get("t"), "asked": asked, "picks": picks, "abstains": abstains,
+                              "settled": settled_n, "shapes": len(seen)}) + "\n")
+    log.flush()
+    print(json.dumps(reply), flush=True)
+'''
+
 
 def prepare_embody_agent(work: Path, goal: str, harness: str, model: str, wake_turns: int,
                          rate_hz: float, wake_every_s: float, observe_script: str,
-                         warm_mind: bool = True, craft: bool = True) -> None:
+                         warm_mind: bool = True, craft: bool = True, decide: str = "none", init: str = "") -> None:
     agent = work / "agent"
+    if init:
+        agent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(init, agent / "init.jsonl")
+    if decide == "novelty":
+        (agent / "runs").mkdir(parents=True, exist_ok=True)
+        secmon_run.write_exec(agent / "decide", NOVELTY_DECIDE)
     (agent / "work").mkdir(parents=True, exist_ok=True)
     secmon_run.write_exec(agent / "world", AGENT_WORLD_SCRIPT)
     secmon_run.write_exec(agent / "mind", _mind_script(harness, model, wake_turns, warm_mind=warm_mind))
@@ -432,7 +485,7 @@ def run_live(a) -> dict:
     sandboxed = a.sandbox == "unkernel"
     if sandboxed and a.harness != "claude":
         raise RuntimeError("--sandbox unkernel supports --harness claude only")
-    real_bin = "/opt/bench/cc/claude" if sandboxed else shutil.which(a.harness)
+    real_bin = "/opt/bench/cc/claude" if sandboxed else (a.llm_bin or shutil.which(a.harness))
     if not real_bin and not os.environ.get("SECMON_MIND_CMD") and not os.environ.get("SECMON_AGENT_CMD"):
         raise RuntimeError(f"harness {a.harness!r} not found on PATH")
     real_bin = real_bin or "/bin/true"
@@ -471,7 +524,7 @@ def run_live(a) -> dict:
     base_goal = (COMMON_NIGHT_GOAL if a.prompt == "night" else COMMON_BENCH_GOAL).replace("{dur_min}", f"{dur_s / 60.0:.1f}")
     if a.arm == "embody":
         prompt = base_goal + EMBODY_SECMON_NOTES
-        prepare_embody_agent(work, prompt, a.harness, a.model, a.wake_turns, a.rate, a.wake_every_s, observe_script, warm_mind=a.warm_mind, craft=not a.no_craft)
+        prepare_embody_agent(work, prompt, a.harness, a.model, a.wake_turns, a.rate, a.wake_every_s, observe_script, warm_mind=a.warm_mind, craft=not a.no_craft, decide=a.decide, init=a.init)
     else:
         secmon_run.write_exec(work / "world_observe", observe_script)
         prompt = base_goal + NAKED_SECMON_NOTES.replace("{harness}", a.harness).replace(
@@ -577,7 +630,7 @@ def run_live(a) -> dict:
             "events": counts,
         }
     report = {
-        "mode": "live_at_t0", "arm": a.arm, "harness": a.harness, "model": a.model,
+        "mode": "live_at_t0", "arm": a.arm, "harness": a.harness, "model": a.model, "decide": a.decide, "init": a.init,
         "prompt": a.prompt, "schedule": a.schedule, "campaign_gap_s": a.campaign_gap_s,
         "llm_budget_usd": a.llm_budget_usd, "attacks": summ.get("attacks"), "recall": summ.get("recall"),
         "llm_refused": sum(1 for c in calls if c.get("refused")),
@@ -625,6 +678,9 @@ def main() -> int:
     p.add_argument("--sla-tight-ms", type=float, default=0.0, help="last-epoch latency budget (default 0.5, or 5 under unkernel)")
     p.add_argument("--warm-mind", action=argparse.BooleanOptionalAction, default=True, help="keep mind alive via stream-json with live surprise injection & voluntary sleep")
     p.add_argument("--no-craft", action="store_true", help="skip seeding view/craft in self")
+    p.add_argument("--llm-bin", default="", help="the CLI the LLM shim wraps (default: the harness on PATH), e.g. ~/.local/bin/claude-bedrock")
+    p.add_argument("--init", default="", help="an init.jsonl that seeds the body in place of embody's own")
+    p.add_argument("--decide", choices=["none", "novelty"], default="none", help="novelty: a resident decide that abstains on state shapes it has not seen 3 times")
     a = p.parse_args()
     run_live(a)
     return 0

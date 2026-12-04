@@ -123,7 +123,7 @@ def embody_view(d: Path) -> str:
                     if n.startswith("embody."):
                         k = n.split(".", 1)[1]
                         c[k] = c.get(k, 0) + 1
-                bits = [f"{k}={c[k]}" for k in ("installed", "slept", "alert", "refused", "surprised", "deopt", "failed") if k in c]
+                bits = [f"{k}={c[k]}" for k in ("installed", "slept", "alert", "refused", "surprised", "withdrawn", "deopt", "failed") if k in c]
                 if bits:
                     ev_s = " [" + " ".join(bits) + "]"
             return f"embody agent {agent.relative_to(d / 'work')}: {len(wakes)} mind wakes{steps}{ev_s}"

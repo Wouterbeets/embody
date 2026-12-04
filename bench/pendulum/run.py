@@ -113,7 +113,7 @@ def episode(a, out: Path, home: Path, seed: int) -> dict:
     summary["decisions"] = len(reflex_us)
     summary["reflex_p50_us"] = round(statistics.median(reflex_us), 2) if reflex_us else 0.0
     summary["step_p50_us"] = round(statistics.median(step_us), 2) if step_us else 0.0
-    summary["deopts"] = len(log_events(ep / "home", "embody.deopt"))
+    summary["withdrawn"] = len(log_events(ep / "home", "embody.withdrawn")) + len(log_events(ep / "home", "embody.deopt"))
     summary["wall_s"] = round(wall, 2)
     return summary
 
@@ -134,7 +134,7 @@ def evaluate(a, out: Path, agent: Path, report: dict) -> int:
         r = episode(a, out, agent / "home", seed)
         unseen.append(r)
         print(f"  unseen seed {seed}: solved={r['solved']} upright={r['upright_s']}s score={r['score']} "
-              f"reflex_p50={r['reflex_p50_us']}us step_p50={r['step_p50_us']}us deopts={r['deopts']}", flush=True)
+              f"reflex_p50={r['reflex_p50_us']}us step_p50={r['step_p50_us']}us withdrawn={r['withdrawn']}", flush=True)
     report.update({
         "unseen_solved": f"{sum(1 for r in unseen if r['solved'])}/{len(unseen)}",
         "unseen_mean_upright_s": round(statistics.mean(r["upright_s"] for r in unseen), 3),
@@ -194,7 +194,7 @@ def main() -> int:
         files = " ".join(f"--file {src / f}" for f in a.file)
         mind = (
             "#!/bin/sh\ncat >/dev/null\n"
-            f"embody pack ctrl {main_src} --build '{a.build}' {files} --when '!done' --deopt 3 \\\n"
+            f"embody pack ctrl {main_src} --build '{a.build}' {files} --when '!done' \\\n"
             f"  | self make command ctrl 'frozen {a.links}-link controller from the old run' --resident {a.resident}\n"
         )
         why = "install the frozen controller"
