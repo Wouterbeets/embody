@@ -83,62 +83,78 @@ What is not in that lineage, as far as we know, is this combination:
 - [x] **A wrapped act is a failed reflex.** An `embody.act` payload carrying `acts` is refused, and the mind is woken with impasse `failed`.
 - [x] **embody tells the mind nothing the body does not hold.** `mind.md` is gone from the code: a new body is seeded from `init.jsonl` (`view/embody`, `view/craft`), the operator's or embody's own.
 
-## Plan: one reflex function
+## Plan: a reflex proposes, the loop chooses
 
-Written 4 December 2026, after the secmon prompt batches (`bench/secmon/results/*novelty*`, `*lesson-*`, `*v2*`, `*opus-*`). The score there only tells us so much; the batches were for judging the shape of the setup. What they showed:
+Written 4 December 2026 after the secmon prompt batches, and revised the same day after a review by Fable. The runs are under `bench/secmon/results/` on Wouter's machine, which git ignores, so the findings below are the record. The score there only tells us so much; the batches were for judging the shape of the setup.
 
-- Minds build one `when: always` reflex that does everything, so the ledger has one row and the decider nothing to choose.
-- The one run that built a graph (`v2b-compound`: one reflex per `src`, plus a catch-all) scored worst. One reflex runs per state, ties go by name, and the catch-all `calm` won 5,403 states while the specialists won none.
+What the batches showed:
+
+- Minds build one `when: always` reflex that does everything, so the ledger has one row and nothing is ever chosen.
+- Every run that built a graph scored worst, for one reason. In `v2b-compound` (one reflex per `src`, plus a catch-all `calm`), and in `v2c-all`, `v2c-compound` and `v2c-para` (with `allow`, `allow_rest`), the `when: always` catch-all sorted first by name and won about 5,900 of 6,000 states. The specialists almost never ran.
+- A reflex runs only when it is chosen, so a per-source reflex never sees the other sources. Spotting an attack that crosses sources (a session hijack runs across auth, http and db) then needs one reflex that sees everything. That makes the monolith the rational design, as much as habit does.
 - The mind saw a breach "while only calm ran" and added another specialist. The ledger lists only reflexes that ran, so "applied a thousand times, chosen never" cannot be seen.
 - Bets are mostly on harm (`vip_complaints=0`) or absent. Where a mind bet on the job, the world's counters are global, so one part's bet was lost over another part's failure, and the mind removed it.
-- Opus understood the world better (it solved epoch 3 and fixed its own bets) and still lost its first minutes: its first bet was too precise, the reflex was taken off the menu 16 s after install, and nothing stood in. The hold rule above is the answer.
+- Opus understood the world better (it solved epoch 3 and fixed its own bets) but lost its first minutes: its first bet was too precise, the reflex came off the menu 16 s after install, and nothing stood in. The hold rule above is the answer to that.
+- Three of ten minds built graphs once the contract came from the body's own brief (`v2c`), against one of ten before (`v2b`).
 
-### Phase 1: a reflex is one function
+### The design
 
-- [ ] A reflex reads a state and replies `{"want": w, "acts": [...], "expect": {...}, "tol": {...}, "horizon": n}`, optionally with `"wake_mind"`. `w` is in [-1, 1]; at or below 0 the reflex does not apply. "I want this because I expect this outcome."
-- [ ] The loop asks every reflex, runs the acts of the one with the highest `want × trust`, and owes only that reflex's expectation. The want is the mind's call (purpose); the trust is the world's (competence). A detour that moves away from the goal for a while is not punished, because the want is the mind's, not a function of distance to the goal.
-- [ ] `# when:` stays, optional, as a free prefilter, so a forked reflex is not run for a state it cannot want. `# expect:`, `# within:` and the resident `predict` become the reply above. A reflex in today's form keeps working: guards that hold count as want 1, and its header bet stays its expectation.
-- [ ] `decide` goes. Impasses become: `empty` (nothing wants the state), `unsure` (the top two `want × trust` within a margin), `failed`, `surprised`.
-- [ ] The fallback stays a hard edge: surprise past the limit swaps to the fallback at once, and only when there is one.
-- [ ] The novelty check survives as a sense seeded from `init.jsonl`: it puts `wake_mind` in the state when a state's shape is new. The mind may refine it like any skill.
-- Done when a test runs the robot: `walk` wants 0.8 while `speed<2` and expects x to advance; `stand` wants 0.1 and is `walk`'s fallback. On a fall `walk` misses, `stand` takes over, and the mind is woken. A catch-all with a low want never beats a specialist that wants the state.
+A reflex proposes; the loop chooses. Every reflex reads every state and proposes its acts, how much it wants them to run, and what it expects to follow. The loop runs the proposal with the highest `want × trust`. Want is what the outcome is worth, and it is the mind's. Trust is how often the reflex gets it, and it is the world's. Only the chosen reflex's acts reach the world, and only its expectation is owed.
 
-### Phase 2: trust is earned against "nothing changes"
+- Want is in [0, 1] and means purpose only. 0 means "not me". Applicability is `# when:` or a want of 0; confidence is trust. A detour that moves away from the goal for a while is not punished, because the want is the mind's call, not a distance to the goal.
+- Every reflex is told which proposal was chosen.
+- The reflex in control keeps it unless it is beaten by a margin, so two near-equal reflexes do not flip every state. A swap to the fallback on surprise overrides that.
+- An expectation whose reflex was outscored before it settled is void, not missed. One that missed and caused its own swap counts.
+- An expectation that already holds when it is made earns nothing when kept; when missed, it wakes the mind and does not move trust. Harm and persistence bets ("the pole stays upright") become alarms; bets on a change earn trust.
+- A reflex comes off the menu only when a fallback can stand in (the hold rule, already in).
+- One expectation format, carrying what headers carry today: guard strings (`k`, `!k`, `k=a|b`, inequalities, nested keys), durations, subjects, and numeric tolerances. Otherwise both forms stay forever.
+- `decide` stays the operator's and changes job: from picking a reflex to trusting proposals. It may give a trust per proposal for this state, or abstain. It keeps the settled feed, and the novelty check stays there, on the record side: the mind cannot edit its own alarm.
 
-- [ ] A settled expectation earns credit only for fields it predicted would change and that did change. Predicting that the state stays as it is earns nothing. Trust is the precision over credited expectations, with today's 0.9 prior.
-- Done when a test shows a reflex that always predicts persistence staying at its prior, and one that predicts motion climbing.
+### Step 1: show the choice
 
-### Phase 3: the record shows the choice
+- [ ] `embody.scored` and `view/ledger` give each reflex `wanted` (it was on the menu: its guards held) and `chosen`, next to kept, missed and unbet.
+- [ ] An expectation that already holds when it is made (a header `# expect:` whose guards hold on that state, or a `predict` whose fields are already within tolerance) earns nothing when kept. When missed it still adds surprise and wakes the mind, but does not move precision.
+- Done when tests show a `when: always` catch-all and a specialist reading "specialist: wanted N, chosen 0" off the ledger, and a kept `# expect:` that already held leaving precision where it was.
 
-- [ ] `embody.scored` and `view/ledger` give each reflex: wanted (states where its want was above 0), chosen, kept, missed, unbet, trust, and calibration (mean want when kept against when missed).
-- Done when `v2b-compound` replayed would read "sqli wanted 1,180, chosen 0" off the ledger.
+### Step 2: a static want, tested where the idea failed
 
-### Phase 4: what the mind reads
+- [ ] A `# want: <0..1>` header, 1 when absent. When several reflexes apply, the loop picks the highest `want × trust` (trust is today's precision); the reflex in control keeps it unless beaten by a margin; the name breaks only exact ties. `decide`, when there is one, still picks as today.
+- [ ] Replay `v2b-compound` with the mind off: copy its body from `bench/secmon/results/20261204T120146Z-live0-night20m-v2b-compound-embody-claude-eu.anthropic.claude-sonnet-5-5/work/agent`, give `calm` `# want: 0.1` and the specialists `# want: 0.9`, and run it against the same world (seed 101) with `off-mind`. Compare breaches and the ledger with the original run.
+- Done when the specialists are chosen on their sources and the ledger shows it.
 
-- [ ] `view/embody` in `init.jsonl` rewritten for phases 1–3, with the robot as its one example. Every example stays domain-free: none may hint at the bench's answer.
+### Step 3: a reflex proposes
+
+- [ ] Every reflex reads every state; `# when:` stays as a free prefilter, so a forked reflex is not run for a state it cannot want. A reply is `{"want", "acts", "expect", "wake_mind"}`. Only the chosen reflex's acts are delivered, and every reflex is told which one was chosen.
+- [ ] One expectation format; `# expect:`, `# within:` and `predict` map onto it. A reflex in today's form keeps working.
+- [ ] Void expectations of a reflex that was outscored.
+- [ ] Impasses: `empty` (nothing wants the state), `unsure` (the top two within a margin, or `decide` abstains), `failed`, `surprised`.
+- [ ] `decide` from picking to trusting, with the settled feed and the novelty check kept.
+- Done when tests show the robot: `walk` wants 0.8 while `speed<2` and expects x to advance; `stand` wants 0.1 and is `walk`'s fallback. On a fall `walk` misses, `stand` takes over, and the mind is woken. A per-source reflex sees the other sources' states. A specialist with an intact record beats a low-want catch-all; one that has lost most of its bets loses to it.
+
+### Step 4: what the mind reads
+
+- [ ] `view/embody` in `init.jsonl` rewritten for steps 1 to 3, with the robot as its one example. Every example stays domain-free: none may hint at a bench's answer.
+- [ ] `self brief command/<name>` prints the script, so a mind does not dig in `cap/blob` (minds patched the installed copy and left the workshop copy stale). The workshop stays a bench, not memory.
 - [ ] The brief a body's mind gets opens with `self`'s conversational layers: "the person's files stay theirs", "Do what the person asked". No person is there. `self` needs a way to print the brief without that layer, or a layer for a body. The wording is Wouter's (his draft: "`self make` adds or replaces the tools you have").
-- [ ] A mind should not have to dig in `cap/blob` for its own reflex: minds patched the installed copy and left the workshop copy stale. Either `self brief command/<name>` prints the script, or the contract says to install only from the workshop file.
 - [ ] Impasse alerts carry a running count in their `why`, so the 5 s dedup never merges them: 3 to 5 a second while the mind is awake. Give them a stable `why`.
 - [ ] The bench says the task, not the runtime: `run_live.py`'s craft and runtime notes overlap with `view/embody` in a third voice.
 
-### Phase 5: a world where the choice matters
+### Step 5: outcomes a part can own, decided in secmon
 
-- [ ] A walker or pendulum world under `bench/` with reflexes in real competition: walk, turn, stand, a detour.
-- [ ] Decide there how a part can own its outcome: expectations that settle on world events (`world.breach` already carries a `kind`), or worlds that report outcomes per subject.
+- [ ] secmon's counters are global, so one part's bet is lost over another part's failure. Let an expectation settle on world events (`world.breach` carries a `kind`), or have the world report outcomes per subject. Decide it in secmon, where the problem is. A new world built so that the choice matters would only show what we already believe.
 
-### Housekeeping, first
+### Housekeeping
 
 - [x] Delete `mind.md`. `bench/secmon/lessons/make.py` built the first variants from it and no longer runs; the variants it made are kept.
-- [ ] Commit this branch in pieces: the framing words; wake causes and `embody.withdrawn`; `decide` abstaining and resident (phase 1 removes it); the hold rule; refusing wrapped acts; `init.jsonl`; the bench options and variants. The note in `self-autonomous-agent` goes on a branch there.
-- [ ] Drop the specificity proposal: phase 1 replaces it.
-
-Order: housekeeping, then phases 1 to 3 as one change, since none makes sense alone, then phase 4, then phase 5, then the benches again.
+- [x] Commit and push this branch (PR #2).
+- [x] Drop the specificity proposal: the design above replaces it.
+- [ ] The note in `self-autonomous-agent` ("body" there means "world" here) goes on a branch there.
 
 ## Later: emera
 
-Out of scope until phases 1 and 5 exist. Then it comes in as a second, learned want per reflex, next to the mind's, trained on the settled expectations of phase 2.
+Out of scope until steps 1 to 3 exist. Then it comes in through `decide`, as a learned trust per state, grown from the settled feed.
 
-- [ ] **Grow the decider from the record.** It needs three things: the whole state in, not guarded keys; every settled bet as a labelled example (state, reflex, kept or missed); abstention out. The mind writes narrow, explicit rules. The decider is the other kind of attention: broad, unwritten, learned only by living.
+- [ ] **Grow the trust from the record.** It needs three things: the whole state in, not guarded keys; every settled expectation as a labelled example (state, reflex, kept or missed); abstention out. The mind writes narrow, explicit rules. The trust is the other kind of attention: broad, unwritten, learned only by living.
 - [ ] **Close the circle.** `emera`'s population prints as text. Make it a view the mind reads, so the mind can write the rules that last down as guards. Written rules get a lived record; lived rules get written down.
 - [ ] **Fitness from accuracy, not wealth.** XCS made this move in 1995. `emera`'s RESULTS.md found it again: wealth is a noisy fitness signal, return on stake is not.
 
