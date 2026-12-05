@@ -325,7 +325,7 @@ There are {others} other robots learning this exact humanoid platform simultaneo
 """
 
 
-def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "default", peer_id: str = "", swarm_size: int = 0, duration_min: float = 60.0) -> str:
+def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "default", peer_id: str = "", swarm_size: int = 0, duration_min: float = 60.0, goal_note: str = "") -> str:
     src = ROBO / "start"
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -339,6 +339,8 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
         goal = COMMON_GOAL + EMBODY_GOAL_NOTES
         if start == "stand":
             goal += EMBODY_STAND_NOTE
+    if goal_note.strip():
+        goal += "\n" + goal_note.strip() + "\n"
     if peer_id and swarm_size > 1:
         goal += SWARM_GOAL_TEMPLATE.format(peer_id=peer_id, swarm_size=swarm_size, others=swarm_size - 1)
     env = dict(os.environ, SELF_HOME=str(agent / "home"))
@@ -581,10 +583,12 @@ def run_live(a) -> dict:
         prompt = prepare_embody(
             work, a.start, a.harness, a.model, a.wake_turns, a.wake_every_s,
             warm_mind=warm, craft=a.craft, peer_id=a.peer_id, swarm_size=a.swarm_size,
-            duration_min=a.duration_min,
+            duration_min=a.duration_min, goal_note=a.goal_note,
         )
     else:
         prompt = prepare_naked(work, a.start, a.harness, a.model)
+        if a.goal_note.strip():
+            prompt += "\n" + a.goal_note.strip() + "\n"
         if a.goal:
             prompt = f"/goal {NAKED_GOAL_CONDITION}\n\n{prompt}"
     (out / "prompt.txt").write_text(prompt)
@@ -709,6 +713,7 @@ def main() -> int:
     p.add_argument("--duration-min", type=float, default=60.0)
     p.add_argument("--fault-gap-s", type=float, default=240.0)
     p.add_argument("--goal", action="store_true", help="naked claude: run the task under Claude Code's /goal, so its evaluator keeps the agent working turn after turn until the run is over")
+    p.add_argument("--goal-note", default="", help="extra guidance appended to the task goal")
     p.add_argument("--max-turns", type=int, default=0, help="naked initial session max turns (0 = unlimited, cost-capped only)")
     p.add_argument("--wake-turns", type=int, default=0, help="embody max turns per mind wake (0 = unlimited, cost-capped only)")
     p.add_argument("--wake-every-s", type=float, default=300.0, help="embody periodic check-in interval in seconds (0 disables)")
