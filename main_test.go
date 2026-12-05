@@ -1216,6 +1216,36 @@ for step in range(40):
 	}
 }
 
+func TestWakeMindReWakesWhenReasonChanges(t *testing.T) {
+	mind := `#!/bin/sh
+cat >/dev/null
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+reasons = ["p95 high", "p95 high", "p95 high", "p95 high; new ask", "p95 high; new ask"]
+for step, why in enumerate(reasons):
+    print(json.dumps({"step": step, "wake_mind": why}), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.05)
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":100,"retries":0,"warm_mind":false}`})
+	os.MkdirAll(filepath.Join(dir, "home"), 0o755)
+	if _, err := self(filepath.Join(dir, "home"), []byte("#!/bin/sh\n# when: always\n"), "make", "command", "idle", "do nothing"); err != nil {
+		t.Fatal(err)
+	}
+	runAgent(t, dir)
+	woke := events(t, dir, "embody.woke")
+	var whys []string
+	for _, w := range woke {
+		if w["cause"] == "asked" {
+			whys = append(whys, w["why"].(string))
+		}
+	}
+	if len(whys) != 2 || whys[0] != "p95 high" || whys[1] != "p95 high; new ask" {
+		t.Fatalf("asked wakes = %v, want [\"p95 high\", \"p95 high; new ask\"]", whys)
+	}
+}
+
 func TestWarmMindWakeEveryPausedWhileAwake(t *testing.T) {
 	binDir := t.TempDir()
 	bin := filepath.Join(binDir, "embody")

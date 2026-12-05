@@ -751,9 +751,10 @@ func (a *agent) run() error {
 		line = a.sense(state, line)
 		a.check(state, line)
 		if why, ok := state["wake_mind"]; ok && truthy(why) {
-			if !a.asked[""] {
-				a.asked[""] = true
-				a.callFrom("_sense", "asked", fmt.Sprint(why), line, false)
+			reason := fmt.Sprint(why)
+			if a.asked[""] != reason {
+				a.asked[""] = reason
+				a.callFrom("_sense", "asked", reason, line, false)
 			}
 		} else {
 			delete(a.asked, "")
@@ -811,8 +812,8 @@ func (a *agent) run() error {
 					continue
 				}
 				asking[name] = true
-				if !a.asked[name] {
-					a.asked[name] = true
+				if a.asked[name] != p.wake {
+					a.asked[name] = p.wake
 					a.callFrom(name, "asked", p.wake, line, false)
 				}
 			}

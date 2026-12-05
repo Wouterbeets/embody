@@ -91,7 +91,7 @@ type agent struct {
 	installMu                   sync.Mutex
 	lastWake                    int
 	lastWakeAt                  time.Time
-	asked                       map[string]bool
+	asked                       map[string]string
 	control                     map[string]string
 	decide                      *decider
 	lastState                   []byte
@@ -108,7 +108,7 @@ func open(dir string) (*agent, error) {
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), work: filepath.Join(dir, "work"), runs: filepath.Join(dir, "runs"),
 		withdrawn: map[string]bool{}, held: map[string]string{}, owed: map[string]*belief{}, scored: map[string]bool{}, misses: map[string]float64{},
-		asked: map[string]bool{}, control: map[string]string{}, due: map[int][]forecast{}, forecasts: map[string]int{}, tell: map[string]told{},
+		asked: map[string]string{}, control: map[string]string{}, due: map[int][]forecast{}, forecasts: map[string]int{}, tell: map[string]told{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}),
 		decide: openDecider(dir),
 	}
