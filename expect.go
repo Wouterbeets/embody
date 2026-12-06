@@ -20,6 +20,7 @@ type expectation struct {
 	Tol     map[string]float64 `json:"tol,omitempty"`
 	Within  any                `json:"within,omitempty"`
 	At      int                `json:"at,omitempty"`
+	Hold    bool               `json:"hold,omitempty"`
 	Subject *string            `json:"subject,omitempty"`
 	steps   int
 	until   time.Duration
@@ -42,13 +43,25 @@ func (x *expectation) setWithin(w string) error {
 	return nil
 }
 
-func headerExpectation(e *edge) *expectation {
-	if len(e.expect) == 0 {
-		return nil
+func headerExpectations(e *edge) []*expectation {
+	var out []*expectation
+	if len(e.expect) > 0 {
+		x := &expectation{Guards: e.expect}
+		x.setWithin(e.within)
+		out = append(out, x)
 	}
-	x := &expectation{Guards: e.expect}
-	x.setWithin(e.within)
-	return x
+	if len(e.hold) > 0 {
+		x := &expectation{Guards: e.hold, Hold: true}
+		if e.holdFor != "" {
+			x.setWithin(e.holdFor)
+		} else if e.within != "" {
+			x.setWithin(e.within)
+		} else {
+			x.steps, x.Within = 1, 1
+		}
+		out = append(out, x)
+	}
+	return out
 }
 
 func predictExpectation(p *resident.Predict) *expectation {
@@ -78,7 +91,7 @@ func parseExpect(raw json.RawMessage) (*expectation, error) {
 	case '{':
 		return parseExpectObject(raw)
 	default:
-		return nil, fmt.Errorf("expect is %s: give guards as a string or list, or an object with guards, near, tol, within, at, subject", resident.Tail(raw, 80))
+		return nil, fmt.Errorf("expect is %s: give guards as a string or list, or an object with guards, near, tol, within, at, hold, subject", resident.Tail(raw, 80))
 	}
 	if len(guards) == 0 {
 		return nil, nil
@@ -109,7 +122,7 @@ func parseExpectObject(raw json.RawMessage) (*expectation, error) {
 			} else {
 				err = json.Unmarshal(v, &x.Tol)
 			}
-		case "within":
+		case "within", "for":
 			var n float64
 			var s string
 			if json.Unmarshal(v, &n) == nil {
@@ -122,13 +135,21 @@ func parseExpectObject(raw json.RawMessage) (*expectation, error) {
 			if err = json.Unmarshal(v, &n); err == nil {
 				x.At = min(max(int(math.Round(n)), 1), 500)
 			}
+		case "hold":
+			if err = json.Unmarshal(v, &x.Hold); err != nil {
+				var g *expectation
+				if g, err = parseExpect(v); err == nil && g != nil {
+					x.Guards = append(x.Guards, g.Guards...)
+					x.Hold = true
+				}
+			}
 		case "subject":
 			var s string
 			if err = json.Unmarshal(v, &s); err == nil {
 				x.Subject = &s
 			}
 		default:
-			err = fmt.Errorf("unknown field: expect takes guards, near, tol, within, at and subject")
+			err = fmt.Errorf("unknown field: expect takes guards, near, tol, within, for, at, hold and subject")
 		}
 		if err != nil {
 			return nil, fmt.Errorf("expect.%s: %w", k, err)
@@ -153,8 +174,93 @@ func (x *expectation) tolerance(k string) float64 {
 	return 0.25
 }
 
+func (x *expectation) snapshot(state map[string]any) map[string]float64 {
+	var snap map[string]float64
+	for _, g := range x.Guards {
+		if !strings.Contains(g, "@0") {
+			continue
+		}
+		if i := strings.IndexAny(g, "<>="); i > 0 {
+			key := strings.TrimSuffix(g[:i], "!")
+			if v, ok := lookup(state, key); ok {
+				if n, isNum := number(v); isNum {
+					if snap == nil {
+						snap = map[string]float64{}
+					}
+					snap[key] = n
+				}
+			}
+		}
+	}
+	return snap
+}
+
+func holdsWithSnap(guards []string, state map[string]any, snap map[string]float64) bool {
+	for _, g := range guards {
+		if !holdsOneSnap(g, state, snap) {
+			return false
+		}
+	}
+	return true
+}
+
+func holdsOneSnap(g string, state map[string]any, snap map[string]float64) bool {
+	if !strings.Contains(g, "@0") {
+		return holdsOne(g, state)
+	}
+	i := strings.IndexAny(g, "<>=")
+	if i <= 0 {
+		return false
+	}
+	key, op, rest := g[:i], g[i:i+1], g[i+1:]
+	if op != "=" && strings.HasPrefix(rest, "=") {
+		op, rest = op+"=", rest[1:]
+	}
+	if !strings.HasPrefix(rest, "@0") {
+		return holdsOne(g, state)
+	}
+	base, ok := snap[key]
+	if !ok {
+		return false
+	}
+	delta := 0.0
+	if tail := rest[2:]; tail != "" {
+		d, err := strconv.ParseFloat(tail, 64)
+		if err != nil {
+			return false
+		}
+		delta = d
+	}
+	v, found := lookup(state, key)
+	if !found {
+		return false
+	}
+	got, isNum := number(v)
+	if !isNum {
+		return false
+	}
+	target := base + delta
+	switch op {
+	case "<":
+		return got < target
+	case "<=":
+		return got <= target
+	case ">":
+		return got > target
+	case ">=":
+		return got >= target
+	case "=":
+		return got == target
+	}
+	return false
+}
+
 func (x *expectation) settle(state map[string]any) (bool, string) {
-	if !holds(x.Guards, state) {
+	return x.settleSnap(state, nil)
+}
+
+func (x *expectation) settleSnap(state map[string]any, snap map[string]float64) (bool, string) {
+	if !holdsWithSnap(x.Guards, state, snap) {
 		return false, x.String()
 	}
 	for _, k := range slices.Sorted(maps.Keys(x.Near)) {
@@ -175,7 +281,11 @@ func (x *expectation) settle(state map[string]any) (bool, string) {
 }
 
 func (x *expectation) holdsOn(state map[string]any) bool {
-	if !holds(x.Guards, state) {
+	return x.holdsOnSnap(state, nil)
+}
+
+func (x *expectation) holdsOnSnap(state map[string]any, snap map[string]float64) bool {
+	if !holdsWithSnap(x.Guards, state, snap) {
 		return false
 	}
 	for k, want := range x.Near {
@@ -188,10 +298,26 @@ func (x *expectation) holdsOn(state map[string]any) bool {
 	return true
 }
 
+func (x *expectation) timeframeSec(dt float64) float64 {
+	if x.until > 0 {
+		return x.until.Seconds()
+	}
+	if x.At > 0 {
+		return float64(x.At) * dt
+	}
+	if x.steps > 0 {
+		return float64(x.steps) * dt
+	}
+	return dt
+}
+
 func (x *expectation) String() string {
 	parts := slices.Clone(x.Guards)
 	for _, k := range slices.Sorted(maps.Keys(x.Near)) {
 		parts = append(parts, fmt.Sprintf("%s=%g±%g", k, x.Near[k], x.tolerance(k)))
+	}
+	if x.Hold {
+		return "hold " + strings.Join(parts, " ")
 	}
 	return strings.Join(parts, " ")
 }

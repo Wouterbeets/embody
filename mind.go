@@ -394,16 +394,28 @@ func (a *agent) shutdown() {
 
 func (a *agent) swap(names []string, g map[string]*edge) {
 	a.graph = g
+	a.slots = slotOrder(g)
 	a.installs++
 	a.lastWake, a.lastWakeAt = a.step, time.Now()
+	a.mindSignal = 0
 	for _, name := range names {
 		delete(a.withdrawn, name)
+		delete(a.withdrawnUntil, name)
+		delete(a.withdrawnStep, name)
+		delete(a.strikes, name)
 		delete(a.held, name)
 		delete(a.asked, name)
 		delete(a.scores, name)
 		a.pool.Drop(name)
 		maps.DeleteFunc(a.owed, func(key string, _ *belief) bool { return strings.HasPrefix(key, name+"\x00") })
 		maps.DeleteFunc(a.misses, func(key string, _ float64) bool { return strings.HasPrefix(key, name+"\x00") })
+		if e := g[name]; e != nil {
+			s := e.slot()
+			delete(a.lastFrame, s)
+			delete(a.lastSlotStep, s)
+			delete(a.lastSlotTime, s)
+			delete(a.fallbackOn, s)
+		}
 	}
 	if len(names) == 0 {
 		return
@@ -475,6 +487,43 @@ func (a *agent) vet(c candidate, try string, env []string, before string) string
 		if script, _ := os.ReadFile(path); bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
 			if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), 15*time.Minute, nil); err != nil {
 				return fmt.Sprintf("%s does not build: %s", name, tail(out, 800))
+			}
+		}
+	}
+	candGraph, _, err := readGraph(try)
+	if err != nil {
+		return err.Error()
+	}
+	if _, cycle := orderSlots(candGraph); len(cycle) > 0 {
+		return fmt.Sprintf("the slots %s wait on each other through # after: or # when:, so none of them can run first", strings.Join(cycle, ", "))
+	}
+	if a.limits.RequireBets {
+		fallbacks := map[string]bool{}
+		for _, e := range candGraph {
+			if e.fallback != "" {
+				fallbacks[e.fallback] = true
+			}
+		}
+		for _, name := range c.commands {
+			if c.retired[name] || fallbacks[name] {
+				continue
+			}
+			e := candGraph[name]
+			if e == nil || !e.reflex || e.sense || e.on != "" || slices.Contains(e.when, "never") {
+				continue
+			}
+			if len(e.expectations) > 0 {
+				continue
+			}
+			script, _ := os.ReadFile(filepath.Join(try, "cap", "command", name, "run"))
+			hasDynamic := false
+			if bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
+				hasDynamic = bytes.Contains(script, []byte(`"predict.expect.`))
+			} else {
+				hasDynamic = bytes.Contains(script, []byte(`"expect"`)) || bytes.Contains(script, []byte(`"predict"`)) || bytes.Contains(script, []byte(`'expect'`)) || bytes.Contains(script, []byte(`'predict'`))
+			}
+			if !hasDynamic {
+				return fmt.Sprintf("%s has no bet/expectation (require_bets is enabled): add '# expect: <guards>' + '# within: <dur|steps>' (supports '@0' relative progress, e.g. 'task.dist_m<@0-0.2') or '# hold: <guards>' + '# for: <dur|steps>', or emit predict.expect.* outputs (fallbacks targeted by '# fallback: %s' are exempt)", name, name)
 			}
 		}
 	}

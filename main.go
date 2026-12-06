@@ -63,13 +63,22 @@ type limits struct {
 	WarmMind    bool      `json:"warm_mind"`
 	TrySkip     []string  `json:"try_skip"`
 	HoldMargin  float64   `json:"hold_margin"`
+	RequireBets bool      `json:"require_bets"`
+	MindSignal  float64   `json:"mind_signal"`
+	RearmAfter  wakeEvery `json:"rearm_after"`
+	Strikes     int       `json:"strikes"`
+	DT          float64   `json:"dt"`
 }
 
 type agent struct {
 	dir, home, work, runs, sock string
 	limits                      limits
 	graph                       map[string]*edge
+	slots                       []string
 	withdrawn                   map[string]bool
+	withdrawnUntil              map[string]time.Time
+	withdrawnStep               map[string]int
+	strikes                     map[string]int
 	held                        map[string]string
 	scores                      map[string]*score
 	scored                      map[string]bool
@@ -93,6 +102,12 @@ type agent struct {
 	lastWakeAt                  time.Time
 	asked                       map[string]string
 	control                     map[string]string
+	lastFrame                   map[string]map[string]any
+	lastSlotStep                map[string]int
+	lastSlotTime                map[string]time.Time
+	fallbackOn                  map[string]bool
+	mindSignal                  float64
+	dt                          float64
 	decide                      *decider
 	lastState                   []byte
 	inbox                       chan func()
@@ -107,8 +122,10 @@ func open(dir string) (*agent, error) {
 	}
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), work: filepath.Join(dir, "work"), runs: filepath.Join(dir, "runs"),
-		withdrawn: map[string]bool{}, held: map[string]string{}, owed: map[string]*belief{}, scored: map[string]bool{}, misses: map[string]float64{},
+		withdrawn: map[string]bool{}, withdrawnUntil: map[string]time.Time{}, withdrawnStep: map[string]int{}, strikes: map[string]int{},
+		held: map[string]string{}, owed: map[string]*belief{}, scored: map[string]bool{}, misses: map[string]float64{},
 		asked: map[string]string{}, control: map[string]string{}, due: map[int][]forecast{}, forecasts: map[string]int{}, tell: map[string]told{},
+		lastFrame: map[string]map[string]any{}, lastSlotStep: map[string]int{}, lastSlotTime: map[string]time.Time{}, fallbackOn: map[string]bool{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}),
 		decide: openDecider(dir),
 	}
@@ -116,7 +133,7 @@ func open(dir string) (*agent, error) {
 	if h := sha256.Sum256([]byte(a.runs)); len(a.sock) >= 95 {
 		a.sock = filepath.Join(os.TempDir(), fmt.Sprintf("embody-%x.sock", h[:6]))
 	}
-	a.limits = limits{Stall: 3, Surprise: 10, HoldMargin: 0.1}
+	a.limits = limits{Stall: 3, Surprise: 10, HoldMargin: 0.1, Strikes: 5}
 	if raw, err := os.ReadFile(filepath.Join(dir, "limits.json")); err == nil {
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.DisallowUnknownFields()
@@ -147,6 +164,7 @@ func open(dir string) (*agent, error) {
 	if a.graph, err = loadGraph(a.home); err != nil {
 		return nil, fmt.Errorf("read the body: %w", err)
 	}
+	a.slots = slotOrder(a.graph)
 	a.scores = readLedger(a.home, a.graph)
 	return a, nil
 }
@@ -186,7 +204,7 @@ func main() {
 		err = ctlCall(ctlRequest{Op: "sleep", Note: strings.Join(args[1:], " ")})
 	case len(args) >= 1 && args[0] == "pack":
 		if len(args) < 3 || strings.HasPrefix(args[1], "-") {
-			err = fmt.Errorf("usage: embody pack <name> <main source> [--build LINE] [--file HEADER]… [--resident jsonl|shm] [--when GUARDS] [--expect GUARDS] [--within N] [--want W] [--fallback NAME] [--sense GUARDS]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm")
+			err = fmt.Errorf("usage: embody pack <name> <main source> [--build LINE] [--file HEADER]… [--resident jsonl|shm] [--when GUARDS] [--want W] [--expect GUARDS] [--within N] [--hold GUARDS] [--for N] [--owns SLOT] [--after SLOT] [--every N] [--fallback NAME] [--sense GUARDS] [--on EVENT]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm")
 		} else {
 			err = pack(args[1:])
 		}
@@ -256,7 +274,7 @@ func pack(args []string) error {
 			extra = append(extra, rest[1])
 		case "--resident":
 			resProto = rest[1]
-		case "--when", "--expect", "--within", "--want", "--fallback", "--sense", "--on":
+		case "--when", "--expect", "--within", "--hold", "--for", "--owns", "--after", "--every", "--want", "--fallback", "--sense", "--on":
 			head = append(head, "# "+rest[0][2:]+": "+rest[1])
 		default:
 			return fmt.Errorf("pack: unknown option %s", rest[0])

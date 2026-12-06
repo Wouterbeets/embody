@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -108,23 +109,36 @@ func ensureDefaults(dir, home string) error {
 	return nil
 }
 
-var header = regexp.MustCompile(`^# (when|expect|within|fallback|sense|on|resident|want): \S`)
-var headerish = regexp.MustCompile(`^#\s*(when|expect|within|fallback|sense|on|resident|want)\s*:`)
+var header = regexp.MustCompile(`^# (when|expect|within|hold|for|owns|after|every|fallback|sense|on|resident|want): \S`)
+var headerish = regexp.MustCompile(`^#\s*(when|expect|within|hold|for|owns|after|every|fallback|sense|on|resident|want)\s*:`)
 
 type edge struct {
-	name        string
-	reflex      bool
-	when        []string
-	expect      []string
-	within      string
-	sense       bool
-	senses      []string
-	resident    string
-	fallback    string
-	on          string
-	rev         string
-	want        float64
-	expectation *expectation
+	name         string
+	reflex       bool
+	when         []string
+	expect       []string
+	within       string
+	hold         []string
+	holdFor      string
+	owns         string
+	after        []string
+	everySteps   int
+	everyDur     time.Duration
+	sense        bool
+	senses       []string
+	resident     string
+	fallback     string
+	on           string
+	rev          string
+	want         float64
+	expectations []*expectation
+}
+
+func (e *edge) slot() string {
+	if e.owns != "" {
+		return e.owns
+	}
+	return "world"
 }
 
 func (a *agent) path(name string) string {
@@ -172,6 +186,21 @@ func readGraph(home string) (map[string]*edge, string, error) {
 			e.reflex, e.expect = true, append(e.expect, strings.Fields(f[2])...)
 		case "within":
 			e.within = strings.TrimSpace(f[2])
+		case "hold":
+			e.reflex, e.hold = true, append(e.hold, strings.Fields(f[2])...)
+		case "for":
+			e.holdFor = strings.TrimSpace(f[2])
+		case "owns":
+			e.reflex, e.owns = true, strings.TrimSpace(f[2])
+		case "after":
+			e.after = append(e.after, strings.Fields(f[2])...)
+		case "every":
+			v := strings.TrimSpace(f[2])
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				e.everySteps = n
+			} else if d, err := time.ParseDuration(v); err == nil && d > 0 {
+				e.everyDur = d
+			}
 		case "sense":
 			e.sense, e.senses = true, append(e.senses, strings.Fields(f[2])...)
 		case "resident":
@@ -188,7 +217,7 @@ func readGraph(home string) (map[string]*edge, string, error) {
 		}
 	}
 	for _, e := range g {
-		e.expectation = headerExpectation(e)
+		e.expectations = headerExpectations(e)
 	}
 	return g, fmt.Sprintf("%x", sha256.Sum256(out)), nil
 }
@@ -351,10 +380,87 @@ func holds(when []string, state map[string]any) bool {
 	return true
 }
 
+func guardRoot(g string) string {
+	g = strings.TrimPrefix(g, "!")
+	if i := strings.IndexAny(g, "<>="); i > 0 {
+		g = strings.TrimSuffix(g[:i], "!")
+	}
+	if dot := strings.IndexByte(g, '.'); dot > 0 {
+		return g[:dot]
+	}
+	return g
+}
+
+func slotOrder(g map[string]*edge) []string {
+	order, _ := orderSlots(g)
+	return order
+}
+
+func orderSlots(g map[string]*edge) (order, cycle []string) {
+	deps := map[string]map[string]bool{}
+	for _, e := range g {
+		if e.reflex && !e.sense && e.on == "" && e.slot() != "world" {
+			deps[e.slot()] = map[string]bool{}
+		}
+	}
+	for _, e := range g {
+		s := e.slot()
+		if !e.reflex || e.sense || e.on != "" || s == "world" {
+			continue
+		}
+		for _, d := range e.after {
+			if d != s && deps[d] != nil {
+				deps[s][d] = true
+			}
+		}
+		for _, w := range e.when {
+			if r := guardRoot(w); r != s && deps[r] != nil {
+				deps[s][r] = true
+			}
+		}
+	}
+	all := slices.Sorted(maps.Keys(deps))
+	placed := map[string]bool{}
+	ready := func(s string) bool {
+		for d := range deps[s] {
+			if !placed[d] {
+				return false
+			}
+		}
+		return true
+	}
+	for len(order) < len(all) {
+		next := ""
+		for _, s := range all {
+			if !placed[s] && ready(s) {
+				next = s
+				break
+			}
+		}
+		if next == "" {
+			for _, s := range all {
+				if !placed[s] && next == "" {
+					next = s
+				}
+				if !placed[s] && !slices.Contains(cycle, s) {
+					cycle = append(cycle, s)
+				}
+			}
+		}
+		order = append(order, next)
+		placed[next] = true
+	}
+	return append(order, "world"), cycle
+}
+
 func (a *agent) menu(state map[string]any) []string {
+	return a.menuForSlot("world", state)
+}
+
+func (a *agent) menuForSlot(slot string, state map[string]any) []string {
 	seen := map[string]bool{}
 	for name, e := range a.graph {
-		if !e.reflex || e.sense || e.on != "" || !holds(e.when, state) {
+		if !e.reflex || e.sense || e.on != "" || e.slot() != slot || !holds(e.when, state) {
 			continue
 		}
 		if a.withdrawn[name] {

@@ -146,6 +146,13 @@ A reflex proposes; the loop chooses. Every reflex reads every state and proposes
 
 - [ ] secmon's counters are global, so one part's bet is lost over another part's failure. Let an expectation settle on world events (`world.breach` carries a `kind`), or have the world report outcomes per subject. Decide it in secmon, where the problem is. A new world built so that the choice matters would only show what we already believe.
 
+### Slots
+
+- [x] `# owns:`, `# after:` and `# every:` make the body a tree: a slot's chosen first act is the frame the slots below and the world read on the same state. Slots that wait on each other are refused at install.
+- [x] `# hold:` and `# for:` bet that something stays true; `@0` in a guard is the value when the bet was made.
+- [x] One rule for every body: a reflex taken off the menu re-arms by itself, twice as late for each strike, and stays off at `strikes`. The mind is woken when the escalation signal reaches `mind_signal`, a reflex fails, or it runs out of strikes.
+- [x] Misses are weighted by how far their bet looked ahead only when the world gives its tick (`dt` in the state or in `limits.json`). Guessing the tick from the wall clock took a bursty world such as `worlds/subjects` for a 500 Hz robot.
+
 ### Housekeeping
 
 - [x] Delete `mind.md`. `bench/secmon/lessons/make.py` built the first variants from it and no longer runs; the variants it made are kept.

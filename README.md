@@ -102,14 +102,19 @@ echo '{"name":"embody.act","payload":{"a":"stand"}}'
 |---|---|
 | `# when:` | a free prefilter: guards that must all hold for the reflex to be run on a state at all: `key` (present and truthy), `!key` (present and falsy), `key=value` (or `key=a|b` for either), `key!=value`, `key<n`, `key<=n`, `key>n`, `key>=n`, `always`. Nested fields `a.b`, list items `q.3`. A key the state lacks matches nothing. Without it the reflex reads every state |
 | `# want:` | how much the outcome of this reflex is worth, from 0 to 1 (default 1), when its reply does not say. It is the author's call, not a measure of confidence: the world's measure is precision |
-| `# expect:` | guards that must hold on a later state, when the reply carries no `expect` |
+| `# expect:` | guards that must hold on a later state, when the reply carries no `expect`. `@0` is a field's value when the bet was made: `x>@0+1` bets that `x` grows by more than 1 |
 | `# within:` | how many states later at most (default 1), or a time such as `2m` |
+| `# hold:` | guards that must hold on every state of this subject until `# for:` has passed: an invariant, missed on the first state that breaks it |
+| `# for:` | how many states, or how long, a `# hold:` lasts |
+| `# owns:` | the slot this reflex proposes for (default `world`); see Slots below |
+| `# after:` | slots this one runs after, besides those its `# when:` reads |
+| `# every:` | how many states, or how long, a slot keeps its last frame before its reflexes are asked again |
 | `# fallback:` | the reflex that stands in when this one is taken off the menu. Without one, a reflex is never taken off. It is a reflex like any other; give it `# when: never` to keep it off the menu until then |
 | `# sense:` | not a reflex but a sense: it prints one JSON object, merged into the state before reflexes see it |
 | `# on:` | not on the menu: it runs when the world reports that event, such as `world.error`, with the event on stdin; `# when:` then guards the event's payload |
 | `# resident:` | `jsonl` or `shm`; keeps the reflex process alive across ticks (also emitted automatically by `embody pack`). Reinstalling an existing resident command without `--resident` or `# resident:` is refused |
 
-A command with none of `# when:`, `# want:`, `# expect:`, `# fallback:`, `# sense:` or `# on:` is an ordinary command and `embody` leaves it alone. Header lines are read up to the first line that is not a comment. One that cannot be read refuses the change that carries it.
+A command with none of `# when:`, `# want:`, `# expect:`, `# hold:`, `# owns:`, `# fallback:`, `# sense:` or `# on:` is an ordinary command and `embody` leaves it alone. Header lines are read up to the first line that is not a comment. One that cannot be read refuses the change that carries it.
 
 A reflex answers a state with one proposal, `{"want": 0.8, "acts": [...], "expect": ..., "wake_mind": "<why>"}`, every field optional:
 
@@ -128,7 +133,7 @@ A reflex answers a state with one proposal, `{"want": 0.8, "acts": [...], "expec
 
 A one-shot reflex reads the state on stdin and prints its proposal as one line, or one `{"name":"embody.act","payload":{...}}` line per act (a payload that carries `acts` is a failure of the reflex), or both. A command declared `--resident jsonl` or `--resident shm` is kept running: one state line in, one proposal line out, about 15 µs a step, or about 2 µs over shared memory with `embody_resident.h`. A resident reply that is neither a proposal nor carries `acts` is one act. Over shared memory, an output named `want` is the want, and the others are the act's fields. A resident reply may still carry `"predict": {"expect": {field: value}, "tol": {field: tolerance}, "horizon": n}` (over shared memory, outputs `predict.expect.<field>`, `predict.tol.<field>`, `predict.horizon`): it is the expectation `{"near": …, "tol": …, "at": n}`, and is owed next to `expect`.
 
-Every reflex is told which proposal was chosen. The next state it reads carries `"embody": {"step": n, "chosen": "<name>", "mine": true}`: on step `n`, the last state this reflex read, the proposal of `<name>` ran, and `mine` says whether it was this reflex's own. Over shared memory, name `embody.mine` and `embody.step` among the inputs. A resident reflex without `# when:` reads every state, so a reflex for one source can keep what it saw on the others' and act on it when its own comes. Guards are checked on the state without this field.
+Every reflex is told which proposal was chosen. The next state it reads carries `"embody": {"step": n, "chosen": "<name>", "mine": true}`: on step `n`, the last state this reflex read, the proposal of `<name>` ran, and `mine` says whether it was this reflex's own. It also carries `signal`, the escalation signal so far, and `fallback`, the slots whose fallback stands in now, as `{"<slot>": 1}`. Over shared memory, name `embody.mine`, `embody.step`, `embody.signal` or `embody.fallback.<slot>` among the inputs. A resident reflex without `# when:` reads every state, so a reflex for one source can keep what it saw on the others' and act on it when its own comes. Guards are checked on the state without this field.
 
 Every reflex whose guards admit a state is run on it, chosen or not. A one-shot reflex is a new process each time, so its `# when:` is what keeps the cost down: guard it to the states it can want, or make it resident. Its script runs whether or not it is chosen; only its acts are dropped, so keep side effects in acts.
 
@@ -143,7 +148,8 @@ For each state: take in the world's events, run the senses in name order, check 
 - An expectation whose reflex was outscored before it settled is void, not missed: it is dropped, and counted as `void` in the ledger. One that missed and took its own reflex off the menu counts as missed.
 - No proposal that wants the state, for `stall` states in a row (default 3), wakes the mind, impasse `empty`, then after twice as many each time. A state on which a reflex failed is not empty: the failure is the impasse.
 - Every expectation is a bet, settled against the world: kept when it comes true in time, missed when it does not. The ledger counts each reflex's kept and missed bets; its precision starts at 0.9, the bet its author made that it works.
-- A miss carries `-log2(1 - precision)` bits of surprise: a trusted reflex that misses surprises a lot, a noisy one little. A kept bet ends the run of misses. When a run (per reflex and subject) reaches `surprise` bits (default 10), the mind is woken, and if the reflex has a fallback it is taken off the menu until it is installed again, with the fallback standing in. A reflex that fails or takes longer than a minute is treated the same way at once. Taking a reflex off is recorded as `embody.withdrawn`. A reflex with no fallback stays on the menu, since nothing would answer the world in its place; that is recorded as `embody.held`, and the mind is woken once, until the reflex keeps a bet or acts without failing again.
+- A miss carries `-log2(1 - precision)` bits of surprise: a trusted reflex that misses surprises a lot, a noisy one little. A kept bet ends the run of misses. When a run (per reflex and subject) reaches `surprise` bits (default 10), a reflex with a fallback is taken off the menu, with the fallback standing in, recorded as `embody.withdrawn`. A reflex that fails or takes longer than a minute is taken off at once. Each time counts a strike, and a kept bet takes one away. The reflex comes back by itself, recorded as `embody.rearmed`, after `rearm_after` (by default once both 10 states and 2 s have passed), twice as long for each further strike it holds. At `strikes` strikes (default 5) it stays off until it is installed again. A reflex with no fallback stays on the menu, since nothing would answer the world in its place; that is recorded as `embody.held`, and the mind is woken once, until the reflex keeps a bet or acts without failing again.
+- Taking a reflex off wakes the mind when the reflex failed, when it reached its last strike, or when the escalation signal reaches `mind_signal` (default `surprise`). The signal adds up the surprise of the reflexes taken off, each weighted by how far its bet looked ahead: the horizon over 0.5 s, from 0.01 to 4, so a 2 ms bet that misses counts for little and a bet over seconds for a lot. The weighting needs the world's tick: `dt` in the state, or `dt` in `limits.json`, in seconds per state. Without one every miss counts in full, so with the default `mind_signal` a reflex taken off for its misses always wakes the mind. Each kept bet lets the signal fade by 1.5%, and waking the mind clears it.
 - A chosen proposal with no expectation is counted as `unbet`: it ruled nothing out.
 - An expectation that already holds when it is made, on the state the act was made on, earns nothing when kept: it is counted as `unbet`. When it is missed it carries its surprise bits as any miss does, and can wake the mind or take the reflex off the menu, but it does not change the reflex's precision. A bet that nothing will go wrong is an alarm; a bet on a change is what earns trust.
 - The body can ask for the mind: a sense, or the world, puts `"wake_mind": "<why>"` in the state, or a reflex, chosen or not, puts it in its proposal or prints `{"name":"embody.wake","payload":{"why":"…"}}`. It wakes the mind once when it starts or its reason changes, not on every state.
@@ -161,7 +167,30 @@ The boundary is the box, not `embody`: run the mind where it can read the live b
 
 The daily count is taken from the counted `embody.sent` events of the last 24 hours, so a restart does not reset it. While `off` is present nothing runs or acts and the mind is not woken; the trace still records, as `off: <names>`, the reflexes whose guards held.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "surprise": 10, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"], "hold_margin": 0.1}`. `try_skip` names what in the body's folder is not copied into try. A key `embody` does not know is refused.
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "surprise": 10, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"], "hold_margin": 0.1, "rearm_after": "30s", "strikes": 5, "mind_signal": 10, "dt": 0.002, "require_bets": false}`. `try_skip` names what in the body's folder is not copied into try. `require_bets` refuses a change that installs a reflex with no bet, unless it is another reflex's fallback or `# when: never`; it also trusts a proposal with no bet at 0.15. A key `embody` does not know is refused.
+
+## Slots
+
+A body that does everything in one reflex is hard to trust and hard to fix. Slots let it be a tree instead: a slow reflex sets a frame, faster ones carry it out, and each bets at its own timescale.
+
+A reflex with `# owns: tactic` proposes for the slot `tactic` instead of the world. The loop asks the slots in order, then the world. In each slot it chooses one proposal as it does for the world, and the first act of the chosen proposal becomes `state.tactic` (a key `a.b` becomes nested), so the reflexes of later slots and of the world read it on the same state. Nothing a slot proposes reaches the world. A slot runs after the slots its reflexes' `# when:` read and those named in `# after:`; slots that wait on each other are refused when the change is installed. With `# every: 4` (or `# every: 2s`), a slot keeps its last frame for that long before its reflexes are asked again.
+
+```sh
+# owns: tactic
+# every: 1s
+# expect: x>@0+1
+# within: 5s
+```
+
+```sh
+# owns: gait
+# when: tactic.vx>1
+# hold: up
+# for: 200ms
+# fallback: stand_still
+```
+
+Each slot has its own fallbacks, misses and strikes, so a stumble low in the tree is caught there and the reflex re-arms, while the frame above it holds. A broken frame high in the tree, a bet that looked far ahead, wakes the mind.
 
 ## Many subjects
 
@@ -197,7 +226,7 @@ If all of that passes and the body's graph has not changed meanwhile, the candid
 
 ## What is recorded
 
-In the body's log: `embody.woke` and `embody.alert`, each with its `cause` (`impasse`, `asked`, `clock`, `nudge`) and, for an impasse, which one, `embody.installed`, `embody.refused`, `embody.surprised` (the first miss of a run, for bets that are not resident predictions), `embody.withdrawn` (earlier logs call it `embody.deopt`), `embody.held`, `embody.unsure`, `embody.initialised`, `embody.scored` (each reflex's record, every minute and at the end: `kept`, `missed`, `unbet`, `wanted`, the states it proposed on, `chosen`, the states its proposal ran on, and `void`, its bets dropped because another reflex outscored it), `embody.ended`, `embody.slept`, `embody.limited`, `embody.failed`, `embody.reverted`, and `embody.sent` for each action of a reflex that is not resident, and for each resident action counted against `per_day`. Every decision, with its latency, how many reflexes proposed and whether the body was unsure, goes to `runs/trace.jsonl`, so a reflex answering 500 times a second does not flood the log.
+In the body's log: `embody.woke` and `embody.alert`, each with its `cause` (`impasse`, `asked`, `clock`, `nudge`) and, for an impasse, which one, `embody.installed`, `embody.refused`, `embody.surprised` (the first miss of a run, for bets that are not resident predictions), `embody.withdrawn` (earlier logs call it `embody.deopt`) with its `strikes`, `embody.rearmed`, `embody.held`, `embody.unsure`, `embody.initialised`, `embody.scored` (each reflex's record, every minute and at the end: `kept`, `missed`, `unbet`, `wanted`, the states it proposed on, `chosen`, the states its proposal ran on, and `void`, its bets dropped because another reflex outscored it), `embody.ended`, `embody.slept`, `embody.limited`, `embody.failed`, `embody.reverted`, and `embody.sent` for each action of a reflex that is not resident, and for each resident action counted against `per_day`. Every decision, with its latency, how many reflexes proposed and whether the body was unsure, goes to `runs/trace.jsonl`, so a reflex answering 500 times a second does not flood the log.
 
 `self view ledger` prints one line per reflex: name, kept, missed, unbet, precision, rev, wanted, chosen, void. A reflex that proposed a thousand times and was chosen never reads `wanted 1000, chosen 0`: another reflex won those states.
 

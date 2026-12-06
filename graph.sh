@@ -7,5 +7,5 @@ jq -rs '
     else . end)
   | to_entries[] | .key as $n | .value
   | (select((.resident // "") != "") | [$n, "resident", .resident]),
-    ((.head // "") | split("\n") | .[:(map(test("^(#|$)") | not) | index(true)) // length][] | capture("^# (?<k>when|expect|within|fallback|sense|on|resident|want): *(?<v>.*)$") | [$n, .k, .v])
+    ((.head // "") | split("\n") | .[:(map(test("^(#|$)") | not) | index(true)) // length][] | capture("^# (?<k>when|expect|within|hold|for|owns|after|every|fallback|sense|on|resident|want): *(?<v>.*)$") | [$n, .k, .v])
   | @tsv'
