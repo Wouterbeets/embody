@@ -680,7 +680,7 @@ jq -cs 'reduce .[] as $e ({}; .[$e.payload.id] = (if $e.name == "ticket.closed" 
 EOF
 self hear <<'EOF'
 {"name":"command.declared","payload":{"name":"close","summary":"record that a ticket is closed","description":"reads the subject on stdin","stdin":true}}
-{"name":"script.authored","payload":{"type":"command","name":"close","script":"#!/bin/sh\njq -c '{name:\"ticket.closed\",payload:{id:.subject}}'\n"}}
+{"name":"script.authored","payload":{"type":"command","name":"close","script":"#!/bin/sh\njq -c '{name:\"ticket.closed\",payload:{id:.subject,terminal:(env.HC_TERMINAL_ID // \"\"),pane:(env.HERDR_PANE_ID // \"\")}}'\n"}}
 EOF
 self make command close_it "close an open ticket" <<'EOF'
 #!/bin/sh
@@ -717,9 +717,17 @@ EOF
 			t.Fatal(err)
 		}
 	}
+	t.Setenv("HC_TERMINAL_ID", "t-caller")
+	t.Setenv("HERDR_PANE_ID", "p-caller")
 	a.run()
-	if n := len(events(t, dir, "ticket.closed")); n != 3 {
+	closed := events(t, dir, "ticket.closed")
+	if n := len(closed); n != 3 {
 		t.Fatalf("%d tickets closed, want 3; sent %v failed %v", n, events(t, dir, "embody.sent"), events(t, dir, "world.failed"))
+	}
+	for _, c := range closed {
+		if c["terminal"] != "" || c["pane"] != "" {
+			t.Fatalf("an act ran with the caller's herdr identity: %v", c)
+		}
 	}
 	if n := len(events(t, dir, "embody.surprised")); n != 0 {
 		t.Fatalf("surprised %d times: %v", n, events(t, dir, "embody.surprised"))

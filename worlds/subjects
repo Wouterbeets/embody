@@ -10,11 +10,12 @@ CFG = json.load(open(os.path.join(DIR, "subjects.json")))
 POLL = float(CFG.get("poll", 5))
 TICK = float(CFG.get("tick", 60))
 RETRY = float(CFG.get("retry", 300))
+ENV = {k: v for k, v in os.environ.items() if k != "HC_TERMINAL_ID" and not k.startswith("HERDR_")}
 
 
 def self_(*args, stdin=None, timeout=300):
     try:
-        return subprocess.run(["self", *args], input=stdin, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(["self", *args], input=stdin, capture_output=True, text=True, timeout=timeout, env=ENV)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(args, 124, "", "timed out")
 
@@ -41,13 +42,35 @@ def step(state):
             pending.append({"name": "failed", "payload": {"run": act["run"], "subject": state.get("subject"), "edge": act.get("edge"), "why": (r.stderr or r.stdout)[-400:]}})
 
 
-seen, due, pending, last_step = {}, {}, [], 0.0
+SENSOR_TIMEOUT = float(CFG.get("sensor_timeout", 900))
+
+
+def sense_in_background(s, now):
+    name = s["run"]
+    job = running.get(name)
+    if job:
+        proc, started = job
+        if proc.poll() is None:
+            if now - started < SENSOR_TIMEOUT:
+                return
+            proc.kill()
+            proc.wait()
+            pending.append({"name": "sensor_timed_out", "payload": {"run": name, "after": round(now - started)}})
+        running.pop(name, None)
+    if now < due.get(name, 0):
+        return
+    proc = subprocess.Popen(["self", "run", name, *[str(a) for a in s.get("args", [])]], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env=ENV)
+    running[name] = (proc, now)
+    due[name] = now + seconds(s.get("every", 60))
+
+
+seen, due, pending, last_step, running = {}, {}, [], 0.0, {}
 while True:
     now = time.time()
     for s in CFG.get("sensors", []):
-        if now >= due.get(s["run"], 0):
-            self_("run", s["run"], *[str(a) for a in s.get("args", [])])
-            due[s["run"]] = now + seconds(s.get("every", 60))
+        sense_in_background(s, now)
     for d in CFG["domains"]:
         r = self_("view", d["sense"])
         try:
