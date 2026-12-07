@@ -1,0 +1,14 @@
+#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+N=$PWD/nerve
+S=${STATE:-run3}
+mkdir -p "$N" "$S/home" "$S/runs" "$S/work" "$S/try"
+for f in states acts infer.req infer.res quiet; do
+  [ -p "$N/$f" ] || mkfifo "$N/$f"
+done
+bash ./pump "$N" &
+PUMP=$!
+python3 ./world < "$N/acts" > "$N/states" &
+if [ $# -eq 0 ]; then set -- embody run /os; fi
+systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -p TasksMax=256 ./enter "$@"
+kill "$PUMP" 2>/dev/null

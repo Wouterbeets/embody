@@ -29,6 +29,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -366,12 +367,17 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
     warm_timeout_m = max(60, int(round(duration_min)))
     limits = {
         "stall": 250,
-        "mind_timeout": f"{warm_timeout_m}m" if warm_mind else "15m",
+        "dt": 0.002,
+        "mind_timeout": f"{warm_timeout_m}m" if warm_mind else "90m",
         "mind_per_day": 120,
         "retries": 2,
         "wait_on_empty": False,
         "warm_mind": bool(warm_mind),
     }
+    if os.environ.get("EMBODY_SUBSIDIARY") == "1":
+        limits["require_bets"] = True
+        limits["surprise"] = 3.0
+        limits["mind_signal"] = 8.0
     if wake_every_s > 0:
         limits["wake_every"] = f"{max(1, int(round(wake_every_s)))}s"
     (agent / "limits.json").write_text(json.dumps(limits, indent=2) + "\n")
@@ -415,8 +421,21 @@ def sync_creds(cred_dir: Path, stop: threading.Event, every_s: float = 20.0) -> 
             write_creds(cred_dir)
 
 
-def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 131072) -> Path:
+def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 0, output_tokens: int = 8192) -> Path:
     provider, model_id = model.split("/", 1) if "/" in model else ("llamacpp", model)
+    if ctx_len <= 0:
+        ctx_len = 131072
+        try:
+            with urllib.request.urlopen(base_url.rstrip("/") + "/models", timeout=3) as r:
+                data = json.loads(r.read().decode()).get("data") or []
+                for m in data:
+                    if m.get("id") == model_id or len(data) == 1:
+                        n_ctx = int((m.get("meta") or {}).get("n_ctx") or 0)
+                        if n_ctx > 0:
+                            ctx_len = n_ctx
+                            break
+        except Exception:
+            pass
     full = f"{provider}/{model_id}"
     cfg = {
         "$schema": "https://opencode.ai/config.json",
@@ -435,7 +454,7 @@ def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 131
                 "models": {
                     model_id: {
                         "name": model_id,
-                        "limit": {"context": ctx_len, "output": 16384},
+                        "limit": {"context": ctx_len, "output": output_tokens},
                     }
                 },
             }

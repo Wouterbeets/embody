@@ -1,0 +1,4 @@
+#!/bin/sh
+exec 3<&0
+while IFS= read -r l <&3; do printf '%s\n' "$l"; done > /nerve/acts &
+while IFS= read -r l; do printf '%s\n' "$l"; done < /nerve/states

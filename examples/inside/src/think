@@ -1,0 +1,40 @@
+#!/bin/sh
+set -u
+if [ -n "${THINKING:-}" ]; then echo "think is already running, and you are in it"; exit 0; fi
+export THINKING=1
+T=/tmp/think.$$
+exec 8<>/nerve/quiet
+tools='{"tools":[{"toolSpec":{"name":"self","description":"Run the self CLI in your body. argv is its argument list. stdin is optional text piped to it: a script for `self make`, event lines for `self hear`.","inputSchema":{"json":{"type":"object","properties":{"argv":{"type":"array","items":{"type":"string"}},"stdin":{"type":"string"}},"required":["argv"]}}}}]}'
+jq -Rs '[{role:"user",content:[{text:.}]}]' > "$T.m"
+n=0
+while [ "$n" -lt "${THINK_TURNS:-40}" ]; do
+  n=$((n+1))
+  jq -c --argjson t "$tools" '{messages:.,toolConfig:$t}' "$T.m" > /nerve/infer.req
+  IFS= read -r said < /nerve/infer.res
+  printf '%s\n' "$said" > "$T.r"
+  jq -e '.output' "$T.r" > /dev/null || { printf '%s\n' "$said"; exit 1; }
+  jq -c --argjson n "$n" '{name:"mind.said",payload:{turn:$n,stop:.stopReason,usage:.usage,content:.output.message.content}}' "$T.r" | self hear >/dev/null
+  jq -c --slurpfile r "$T.r" '. + [$r[0].output.message]' "$T.m" > "$T.n" && jq -c . "$T.n" > "$T.m"
+  [ "$(jq -r .stopReason "$T.r")" = tool_use ] || break
+  printf '[]\n' > "$T.res"
+  jq -c '.output.message.content[] | select(.toolUse) | .toolUse' "$T.r" > "$T.calls"
+  while IFS= read -r call <&7; do
+    eval "set -- $(printf %s "$call" | jq -r '.input.argv | @sh')"
+    printf %s "$call" | jq -j '.input.stdin // ""' > "$T.in"
+    set -m
+    self "$@" < "$T.in" > "$T.out" 2>&1 &
+    p=$!
+    set +m
+    end=$((SECONDS+60))
+    while kill -0 "$p" 2>/dev/null; do
+      if [ "$SECONDS" -ge "$end" ]; then kill -KILL -- "-$p" 2>/dev/null; break; fi
+      read -r -t 0.1 -u 8 _
+    done
+    wait "$p" 2>/dev/null
+    rc=$?
+    printf %s "$call" | jq -c --argjson rc "$rc" --rawfile out "$T.out" '{name:"mind.did",payload:{argv:.input.argv,stdin:(.input.stdin // null),rc:$rc,out:$out[0:12000]}}' | self hear >/dev/null
+    jq -c --arg id "$(printf %s "$call" | jq -r .toolUseId)" --argjson rc "$rc" --rawfile out "$T.out" \
+      '. + [{toolResult:{toolUseId:$id,content:[{text:("exit \($rc)\n" + $out[0:12000])}]}}]' "$T.res" > "$T.n" && jq -c . "$T.n" > "$T.res"
+  done 7< "$T.calls"
+  jq -c --slurpfile c "$T.res" '. + [{role:"user",content:$c[0]}]' "$T.m" > "$T.n" && jq -c . "$T.n" > "$T.m"
+done

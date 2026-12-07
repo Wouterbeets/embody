@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+# mode: stream
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+
+CMD = [
+    "agy",
+    "--input-format", "stream-json",
+    "--output-format", "stream-json",
+    "--dangerously-skip-permissions",
+    "--disable-slash-commands",
+    "--print=",
+]
+p = subprocess.Popen(
+    CMD,
+    stdin=subprocess.PIPE,
+    stdout=subprocess.PIPE,
+    stderr=sys.stderr,
+    text=True,
+    bufsize=1,
+    start_new_session=True,
+)
+stdin_closed = threading.Event()
+result_after_close = threading.Event()
+
+
+def pump_stdout():
+    try:
+        for line in p.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            if stdin_closed.is_set():
+                try:
+                    ev = json.loads(line)
+                    if ev.get("type") == "result" or ev.get("event") == "result" or ("stop_reason" in ev and "total_cost_usd" in ev):
+                        result_after_close.set()
+                except ValueError:
+                    pass
+    except Exception:
+        pass
+
+
+t_out = threading.Thread(target=pump_stdout, daemon=True)
+t_out.start()
+
+try:
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        msg = json.loads(line)
+        prompt = msg.get("prompt") or msg.get("why") or ""
+        turn = {"event": "user", "message": {"role": "user", "content": prompt}}
+        p.stdin.write(json.dumps(turn) + "\n")
+        p.stdin.flush()
+finally:
+    stdin_closed.set()
+    try:
+        p.stdin.close()
+    except Exception:
+        pass
+
+reaped = False
+while p.poll() is None:
+    if result_after_close.wait(timeout=1.0):
+        try:
+            p.wait(timeout=3.0)
+        except subprocess.TimeoutExpired:
+            reaped = True
+            try:
+                os.killpg(p.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                p.wait(timeout=5.0)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        break
+t_out.join(timeout=2.0)
+sys.exit(0 if reaped else (p.returncode if p.returncode is not None else 0))

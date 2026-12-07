@@ -457,6 +457,10 @@ def prepare_embody_agent(work: Path, goal: str, harness: str, model: str, wake_t
         "wait_on_empty": False,
         "warm_mind": bool(warm_mind),
     }
+    if os.environ.get("EMBODY_SUBSIDIARY") == "1":
+        limits["require_bets"] = True
+        limits["surprise"] = 3.0
+        limits["mind_signal"] = 8.0
     if wake_every_s > 0:
         limits["wake_every"] = f"{max(5, int(round(wake_every_s)))}s"
     (agent / "limits.json").write_text(json.dumps(limits, indent=2) + "\n")
@@ -569,7 +573,7 @@ def run_live(a) -> dict:
             cmd = ["/bin/sh", "-c", os.environ["SECMON_AGENT_CMD"]]
             cwd = work
         elif a.arm == "embody":
-            embody_bin = str(REPO / "embody") if (REPO / "embody").exists() else "embody"
+            embody_bin = os.environ.get("SECMON_EMBODY_BIN") or (str(REPO / "embody") if (REPO / "embody").exists() else "embody")
             cmd = [embody_bin, "run", "."]
             cwd = work / "agent"
         else:

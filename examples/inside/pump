@@ -1,0 +1,21 @@
+#!/bin/bash
+N=$1
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+exec 3<>"$N/infer.req" 4<>"$N/infer.res"
+ask() {
+  aws bedrock-runtime converse --model-id "${THINK_MODEL:-eu.anthropic.claude-sonnet-5-5}" \
+    --messages "file://$1" --tool-config "file://$T/t" \
+    --inference-config '{"maxTokens":8000}' --output json > "$T/r" 2> "$T/e"
+}
+while IFS= read -r req <&3; do
+  printf '%s' "$req" | jq '.messages' > "$T/m"
+  printf '%s' "$req" | jq '.toolConfig' > "$T/t"
+  jq '.[-1].content += [{cachePoint:{type:"default"}}]' "$T/m" > "$T/mc"
+  if ask "$T/mc" || ask "$T/m"; then
+    jq -c . "$T/r" >&4
+    jq -c '.usage' "$T/r" >&2
+  else
+    cat "$T/e" >&2
+    jq -nc --rawfile e "$T/e" '{error:$e}' >&4
+  fi
+done

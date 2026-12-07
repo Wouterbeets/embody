@@ -1,0 +1,14 @@
+#!/bin/sh
+D=$(cd "$(dirname "$0")" && pwd)
+E=$D/../../embody-tree
+set -- --bind "$D/nerve" /nerve --setenv PATH /bin --setenv HOME /os/work --setenv USER mind --chdir /os "$@"
+for f in world mind limits.json init.jsonl; do
+  set -- --ro-bind "$D/box/$f" "/os/$f" "$@"
+done
+set -- --ro-bind /usr/bin/bash /bin/sh --ro-bind /usr/bin/jq /bin/jq --ro-bind /usr/bin/cp /bin/cp \
+  --ro-bind "$(command -v self)" /bin/self --ro-bind "$E" /bin/embody \
+  --proc /proc --dev /dev --tmpfs /tmp --bind "$D/${STATE:-run3}" /os "$@"
+for lib in $(ldd /usr/bin/bash /usr/bin/jq /usr/bin/cp "$E" | grep -o '/[^ ]*\.so[^ ]*' | sort -u); do
+  set -- --ro-bind "$lib" "$lib" "$@"
+done
+exec bwrap --unshare-all --die-with-parent --clearenv --dir /bin --dir /usr/lib --symlink usr/lib /lib --symlink usr/lib /lib64 "$@"

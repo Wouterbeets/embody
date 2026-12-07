@@ -1,0 +1,500 @@
+#!/usr/bin/env python3
+"""Embody world bridge for the ESP32 Flix Wi-Fi quadcopter.
+
+Comms:
+  - MAVLink v2 over UDP 14550 (10 Hz telemetry: attitude, IMU, motors, heartbeat)
+  - Web RC HTTP API on :8080 (/web_rc for control & e-stop, /console/cmd for read-only CLI)
+
+Operator safety frame (enforced here, outside the body/mind):
+  - Kill switch: creating <agent>/kill (or SIGINT/SIGTERM/EOF) immediately sends e-stop + disarm.
+  - Flight lock: armed/throttle acts are blocked unless <agent>/ARM_OK exists (or DRONE_ALLOW_ARM=1).
+  - IMU gate: refuses arming while imu_ok is false.
+  - Throttle & tilt clamps: clamps throttle <= DRONE_MAX_THROTTLE (default 0.35),
+    auto-estops if |roll| or |pitch| > DRONE_MAX_TILT_DEG (default 40 deg) while armed.
+"""
+import json
+import math
+import os
+import signal
+import socket
+import struct
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DRONE_IP = os.environ.get("DRONE_IP", "192.168.1.5")
+MAV_PORT = int(os.environ.get("DRONE_MAV_PORT", "14550"))
+HTTP_PORT = int(os.environ.get("DRONE_HTTP_PORT", "8080"))
+TICK_HZ = float(os.environ.get("DRONE_TICK_HZ", "10"))
+MAX_THROTTLE = float(os.environ.get("DRONE_MAX_THROTTLE", "0.35"))
+MAX_TILT_DEG = float(os.environ.get("DRONE_MAX_TILT_DEG", "40.0"))
+KILL_FILE = os.path.join(HERE, "kill")
+ARM_FILE = os.path.join(HERE, "ARM_OK")
+PROPS_OFF_FILE = os.path.join(HERE, "PROPS_OFF")
+MAX_THR_FILE = os.path.join(HERE, "MAX_THROTTLE")
+BOOT_WAKE_FILE = os.path.join(HERE, "boot_wake")
+TELEM_LOG = os.path.join(HERE, "runs", "telemetry.jsonl")
+
+
+def current_max_throttle() -> float:
+    try:
+        if os.path.exists(MAX_THR_FILE):
+            val = float(open(MAX_THR_FILE).read().strip())
+            return max(0.0, min(0.75, val))
+    except Exception:
+        pass
+    return MAX_THROTTLE
+
+MODE_NAMES = {0: "raw", 1: "acro", 2: "stab", 3: "althold", 4: "auto"}
+SAFE_CONSOLE_CMDS = {"wifi", "sys", "imu", "ps", "psq", "p", "mot", "rc", "time", "disarm"}
+MOTOR_TEST_CMDS = {"fl": "mfl", "fr": "mfr", "rl": "mrl", "rr": "mrr"}
+
+# MAVLink v2 X.25 CRC-16/MCRF4XX
+CRC_EXTRAS = {0: 50, 26: 170, 31: 246, 140: 181, 245: 130}
+
+
+def crc_x25(data: bytes, extra: int) -> int:
+    crc = 0xFFFF
+    for b in data:
+        tmp = b ^ (crc & 0xFF)
+        tmp ^= (tmp << 4) & 0xFF
+        crc = ((crc >> 8) ^ (tmp << 8) ^ (tmp << 3) ^ (tmp >> 4)) & 0xFFFF
+    tmp = extra ^ (crc & 0xFF)
+    tmp ^= (tmp << 4) & 0xFF
+    crc = ((crc >> 8) ^ (tmp << 8) ^ (tmp << 3) ^ (tmp >> 4)) & 0xFFFF
+    return crc
+
+
+def pack_gcs_heartbeat(seq: int) -> bytes:
+    payload = struct.pack("<IBBBBB", 0, 6, 8, 0, 4, 3)  # GCS, INVALID, base=0, ACTIVE, v3
+    hdr = bytes([0xFD, len(payload), 0, 0, seq & 0xFF, 255, 190, 0, 0, 0])
+    crc = crc_x25(hdr[1:] + payload, CRC_EXTRAS[0])
+    return hdr + payload + struct.pack("<H", crc)
+
+
+def quat_to_euler_deg(q1: float, q2: float, q3: float, q4: float):
+    # w=q1, x=q2, y=q3, z=q4
+    sinr_cosp = 2.0 * (q1 * q2 + q3 * q4)
+    cosr_cosp = 1.0 - 2.0 * (q2 * q2 + q3 * q3)
+    roll = math.atan2(sinr_cosp, cosr_cosp)
+
+    sinp = 2.0 * (q1 * q3 - q4 * q2)
+    pitch = math.copysign(math.pi / 2.0, sinp) if abs(sinp) >= 1.0 else math.asin(sinp)
+
+    siny_cosp = 2.0 * (q1 * q4 + q2 * q3)
+    cosy_cosp = 1.0 - 2.0 * (q3 * q3 + q4 * q4)
+    yaw = math.atan2(siny_cosp, cosy_cosp)
+    return (
+        round(math.degrees(roll), 2),
+        round(math.degrees(pitch), 2),
+        round(math.degrees(yaw), 2),
+    )
+
+
+def http_post(path: str, payload, ctype: str = "application/json", timeout: float = 1.0):
+    url = f"http://{DRONE_IP}:{HTTP_PORT}{path}"
+    data = json.dumps(payload).encode() if isinstance(payload, dict) else payload.encode()
+    req = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": ctype})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", errors="replace")
+
+
+def http_get(path: str, timeout: float = 1.0):
+    url = f"http://{DRONE_IP}:{HTTP_PORT}{path}"
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return r.read().decode("utf-8", errors="replace")
+
+
+def run_console_cmd(cmd: str):
+    http_post("/console/enable", "", ctype="text/plain", timeout=1.0)
+    cur = json.loads(http_get("/console?since=0&limit=1", timeout=1.0))
+    since = cur.get("total", 0)
+    http_post("/console/cmd", cmd, ctype="text/plain", timeout=1.0)
+    time.sleep(0.25)
+    raw = http_get(f"/console?since={since}&limit=50", timeout=1.0)
+    try:
+        http_post("/console/disable", "", ctype="text/plain", timeout=0.5)
+    except Exception:
+        pass
+    return json.loads(raw).get("lines", [])
+
+
+def send_button(idx: int):
+    ts = int(time.monotonic() * 1000)
+    http_post("/web_rc", {"t": 2, "b": idx, "s": 1, "ts": ts}, timeout=0.8)
+    time.sleep(0.06)
+    return http_post("/web_rc", {"t": 2, "b": idx, "s": 0, "ts": ts + 60}, timeout=0.8)
+
+
+def send_estop():
+    try:
+        send_button(2)  # Web RC Emergency Stop
+    except Exception:
+        pass
+    try:
+        send_button(1)  # Web RC Disarm
+    except Exception:
+        pass
+
+
+def send_rc(throttle: float, roll: float, pitch: float, yaw: float):
+    # throttle in [0.0, 1.0] -> Web RC th in [-100, +100]
+    th = max(-100, min(100, int(round(throttle * 200.0 - 100.0))))
+    r = max(-100, min(100, int(round(roll * 100.0))))
+    p = max(-100, min(100, int(round(pitch * 100.0))))
+    y = max(-100, min(100, int(round(yaw * 100.0))))
+    return http_post(
+        "/web_rc",
+        {"t": 1, "th": th, "r": r, "p": p, "y": y, "ts": int(time.monotonic() * 1000)},
+        timeout=0.5,
+    )
+
+
+class DroneState:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.last_pkt_t = 0.0
+        self.armed = False
+        self.base_mode = 0
+        self.mode = "stab"
+        self.system_status = 0
+        self.landed_state = 0
+        self.imu_ok = False
+        self.imu_status_raw = "unknown"
+        self.att = {
+            "roll_deg": 0.0, "pitch_deg": 0.0, "yaw_deg": 0.0,
+            "rollspeed": 0.0, "pitchspeed": 0.0, "yawspeed": 0.0,
+            "q": [1.0, 0.0, 0.0, 0.0],
+        }
+        self.imu = {"ax": 0.0, "ay": 0.0, "az": 0.0, "gx": 0.0, "gy": 0.0, "gz": 0.0}
+        self.motors = [0.0, 0.0, 0.0, 0.0]
+        self.pkts = {"hb": 0, "att": 0, "imu": 0, "act": 0}
+        self.events = []
+
+    def push_event(self, name: str, payload: dict):
+        with self.lock:
+            self.events.append({"name": name, "payload": payload})
+
+    def parse_mavlink(self, data: bytes):
+        i = 0
+        n = len(data)
+        while i + 12 <= n:
+            if data[i] != 0xFD:
+                i += 1
+                continue
+            plen = data[i + 1]
+            incompat = data[i + 2]
+            sig_len = 13 if (incompat & 0x01) else 0
+            frame_len = 10 + plen + 2 + sig_len
+            if i + frame_len > n:
+                break
+            msgid = data[i + 7] | (data[i + 8] << 8) | (data[i + 9] << 16)
+            payload = data[i + 10 : i + 10 + plen]
+            crc_rx = struct.unpack_from("<H", data, i + 10 + plen)[0]
+            extra = CRC_EXTRAS.get(msgid)
+            if extra is not None and crc_x25(data[i + 1 : i + 10 + plen], extra) == crc_rx:
+                self._apply_msg(msgid, payload)
+            i += frame_len
+
+    def _apply_msg(self, msgid: int, payload: bytes):
+        now = time.time()
+        with self.lock:
+            self.last_pkt_t = now
+            if msgid == 0:  # HEARTBEAT
+                p = payload.ljust(9, b"\x00")
+                custom_mode, _mtype, _ap, base_mode, sys_status, _ver = struct.unpack("<IBBBBB", p[:9])
+                self.armed = bool(base_mode & 0x80)
+                self.base_mode = base_mode
+                self.mode = MODE_NAMES.get(custom_mode, f"mode_{custom_mode}")
+                self.system_status = sys_status
+                self.pkts["hb"] += 1
+            elif msgid == 26:  # SCALED_IMU
+                p = payload.ljust(24, b"\x00")
+                _, xacc, yacc, zacc, xgyro, ygyro, zgyro, _xm, _ym, _zm, _temp = struct.unpack("<Ihhhhhhhhhh", p[:24])
+                self.imu = {
+                    "ax": round(xacc / 1000.0, 4),
+                    "ay": round(yacc / 1000.0, 4),
+                    "az": round(zacc / 1000.0, 4),
+                    "gx": round(xgyro / 1000.0, 4),
+                    "gy": round(ygyro / 1000.0, 4),
+                    "gz": round(zgyro / 1000.0, 4),
+                }
+                self.pkts["imu"] += 1
+            elif msgid == 31:  # ATTITUDE_QUATERNION
+                p = payload.ljust(32, b"\x00")
+                _, q1, q2, q3, q4, rs, ps, ys = struct.unpack("<Ifffffff", p[:32])
+                rdeg, pdeg, ydeg = quat_to_euler_deg(q1, q2, q3, q4)
+                self.att = {
+                    "roll_deg": rdeg, "pitch_deg": pdeg, "yaw_deg": ydeg,
+                    "rollspeed": round(rs, 4), "pitchspeed": round(ps, 4), "yawspeed": round(ys, 4),
+                    "q": [round(q1, 4), round(q2, 4), round(q3, 4), round(q4, 4)],
+                }
+                self.pkts["att"] += 1
+            elif msgid == 140:  # ACTUATOR_CONTROL_TARGET
+                p = payload.ljust(41, b"\x00")
+                vals = struct.unpack("<QffffffffB", p[:41])
+                self.motors = [round(v, 4) for v in vals[1:5]]
+                self.pkts["act"] += 1
+            elif msgid == 245:  # EXTENDED_SYS_STATE
+                p = payload.ljust(2, b"\x00")
+                _vtol, landed = struct.unpack("<BB", p[:2])
+                self.landed_state = landed
+
+    def snapshot(self, step: int, flight_unlocked: bool, kill_active: bool, props_off: bool, max_thr: float) -> dict:
+        now = time.time()
+        with self.lock:
+            age = round(now - self.last_pkt_t, 3) if self.last_pkt_t > 0 else 999.0
+            link = "ok" if age < 1.5 else "lost"
+            evs = self.events
+            self.events = []
+            # Dynamic sanity check: if IMU reports near-1g norm and status wasn't ERROR
+            acc_norm = math.sqrt(self.imu["ax"] ** 2 + self.imu["ay"] ** 2 + self.imu["az"] ** 2)
+            imu_ok = (self.imu_status_raw == "OK") or (self.imu_status_raw == "unknown" and 0.6 <= acc_norm <= 1.4)
+            snap = {
+                "t": round(now, 3),
+                "step": step,
+                "drone_ip": DRONE_IP,
+                "link": link,
+                "link_age_s": age,
+                "armed": self.armed,
+                "mode": self.mode,
+                "landed_state": self.landed_state,
+                "imu_ok": imu_ok,
+                "imu_status": self.imu_status_raw,
+                "att": dict(self.att),
+                "imu": dict(self.imu),
+                "motors": list(self.motors),
+                "props_off": props_off,
+                "flight_unlocked": flight_unlocked,
+                "kill_active": kill_active,
+                "max_throttle": max_thr if flight_unlocked else 0.0,
+                "pkts": dict(self.pkts),
+            }
+            if evs:
+                snap["events"] = evs
+            return snap
+
+
+def probe_imu_status(state: DroneState):
+    try:
+        lines = run_console_cmd("imu")
+        status = "unknown"
+        for ln in lines:
+            if ln.startswith("status:"):
+                status = ln.split(":", 1)[1].strip()
+                break
+        with state.lock:
+            state.imu_status_raw = status
+            state.imu_ok = (status == "OK")
+        state.push_event("imu_probe", {"status": status, "lines": lines[:12]})
+    except Exception as e:
+        state.push_event("error", {"where": "imu_probe", "msg": str(e)})
+
+
+def main():
+    state = DroneState()
+    stop = threading.Event()
+
+    def on_signal(_signum, _frame):
+        stop.set()
+        send_estop()
+
+    signal.signal(signal.SIGINT, on_signal)
+    signal.signal(signal.SIGTERM, on_signal)
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind(("0.0.0.0", MAV_PORT))
+    except OSError:
+        sock.bind(("0.0.0.0", 0))
+    sock.settimeout(0.25)
+
+    def mav_loop():
+        seq = 0
+        last_hb = 0.0
+        while not stop.is_set():
+            now = time.monotonic()
+            if now - last_hb >= 1.0:
+                try:
+                    sock.sendto(pack_gcs_heartbeat(seq), (DRONE_IP, MAV_PORT))
+                    seq = (seq + 1) & 0xFF
+                    last_hb = now
+                except OSError:
+                    pass
+            try:
+                data, _addr = sock.recvfrom(4096)
+                state.parse_mavlink(data)
+            except socket.timeout:
+                continue
+            except OSError:
+                time.sleep(0.1)
+
+    threading.Thread(target=mav_loop, daemon=True).start()
+    threading.Thread(target=probe_imu_status, args=(state,), daemon=True).start()
+
+    # Wait briefly for initial MAVLink packet so step 1 starts with live telemetry
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < 1.5 and state.last_pkt_t == 0.0 and not stop.is_set():
+        time.sleep(0.05)
+
+    boot_wake = os.environ.get("EMBODY_BOOT_WAKE", "").strip()
+    if not boot_wake and os.path.exists(BOOT_WAKE_FILE):
+        try:
+            boot_wake = open(BOOT_WAKE_FILE).read().strip()
+            os.unlink(BOOT_WAKE_FILE)
+        except OSError:
+            boot_wake = ""
+
+    period = 1.0 / max(1.0, TICK_HZ)
+    step = 0
+    os.makedirs(os.path.dirname(TELEM_LOG), exist_ok=True)
+    telem_fp = open(TELEM_LOG, "a", buffering=1)
+
+    try:
+        while not stop.is_set():
+            tick_start = time.monotonic()
+            step += 1
+            kill_active = os.path.exists(KILL_FILE)
+            props_off = os.path.exists(PROPS_OFF_FILE)
+            max_thr = current_max_throttle()
+            flight_unlocked = (not kill_active) and (
+                os.environ.get("DRONE_ALLOW_ARM") == "1" or os.path.exists(ARM_FILE)
+            )
+            snap = state.snapshot(step, flight_unlocked, kill_active, props_off, max_thr)
+
+            # Operator safety guardrails enforced on every tick
+            if kill_active and snap["armed"]:
+                send_estop()
+                snap.setdefault("events", []).append({"name": "kill_switch", "payload": {"action": "estop"}})
+            elif snap["armed"] and (
+                abs(snap["att"]["roll_deg"]) > MAX_TILT_DEG
+                or abs(snap["att"]["pitch_deg"]) > MAX_TILT_DEG
+            ):
+                send_estop()
+                snap.setdefault("events", []).append({
+                    "name": "safety_cutoff",
+                    "payload": {"reason": "max_tilt", "roll_deg": snap["att"]["roll_deg"], "pitch_deg": snap["att"]["pitch_deg"]},
+                })
+
+            if step == 1 and boot_wake:
+                snap["wake_mind"] = boot_wake
+
+            sys.stdout.write(json.dumps(snap, separators=(",", ":")) + "\n")
+            sys.stdout.flush()
+
+            reply = sys.stdin.readline()
+            if not reply:
+                break
+
+            try:
+                msg = json.loads(reply)
+            except ValueError:
+                msg = {}
+            acts = msg.get("acts") if isinstance(msg, dict) else []
+            if not isinstance(acts, list):
+                acts = []
+
+            for act in acts:
+                if not isinstance(act, dict):
+                    continue
+                kind = act.get("a", "noop")
+                if kind in ("noop", "idle"):
+                    continue
+                elif kind == "estop":
+                    send_estop()
+                elif kind == "disarm":
+                    try:
+                        send_button(1)
+                    except Exception as e:
+                        state.push_event("error", {"act": "disarm", "msg": str(e)})
+                elif kind == "query":
+                    cmd = str(act.get("cmd", "")).strip()
+                    if cmd in SAFE_CONSOLE_CMDS:
+                        try:
+                            lines = run_console_cmd(cmd)
+                            if cmd == "imu":
+                                for ln in lines:
+                                    if ln.startswith("status:"):
+                                        with state.lock:
+                                            state.imu_status_raw = ln.split(":", 1)[1].strip()
+                                            state.imu_ok = (state.imu_status_raw == "OK")
+                                        break
+                            state.push_event("console", {"cmd": cmd, "lines": lines})
+                        except Exception as e:
+                            state.push_event("error", {"act": "query", "cmd": cmd, "msg": str(e)})
+                    else:
+                        state.push_event("safety_blocked", {"act": act, "reason": "console_cmd_not_whitelisted"})
+                elif kind == "ping":
+                    msg_txt = str(act.get("msg", "Drone agent ready")).strip()[:200]
+                    state.push_event("ping", {"msg": msg_txt})
+                    try:
+                        import subprocess
+                        env = dict(os.environ, SELF_HOME="/home/wouter/.self")
+                        subprocess.Popen(["self", "run", "speak", msg_txt], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    except Exception as e:
+                        state.push_event("error", {"act": "ping", "msg": str(e)})
+                elif kind == "motor_test":
+                    m = str(act.get("motor", "")).lower().strip()
+                    if not props_off:
+                        state.push_event("safety_blocked", {"act": act, "reason": "props_not_confirmed_off"})
+                    elif not flight_unlocked:
+                        state.push_event("safety_blocked", {"act": act, "reason": "flight_locked"})
+                    elif m not in MOTOR_TEST_CMDS:
+                        state.push_event("safety_blocked", {"act": act, "reason": "invalid_motor"})
+                    else:
+                        try:
+                            lines = run_console_cmd(MOTOR_TEST_CMDS[m])
+                            state.push_event("motor_test", {"motor": m, "lines": lines})
+                        except Exception as e:
+                            state.push_event("error", {"act": "motor_test", "motor": m, "msg": str(e)})
+                elif kind == "arm":
+                    if not flight_unlocked:
+                        state.push_event("safety_blocked", {"act": act, "reason": "flight_locked"})
+                    elif not snap["imu_ok"]:
+                        state.push_event("safety_blocked", {"act": act, "reason": "imu_not_ok", "imu_status": snap["imu_status"]})
+                    else:
+                        try:
+                            send_button(0)
+                        except Exception as e:
+                            state.push_event("error", {"act": "arm", "msg": str(e)})
+                elif kind == "rc":
+                    thr = float(act.get("throttle", 0.0))
+                    roll = max(-0.5, min(0.5, float(act.get("roll", 0.0))))
+                    pitch = max(-0.5, min(0.5, float(act.get("pitch", 0.0))))
+                    yaw = max(-0.5, min(0.5, float(act.get("yaw", 0.0))))
+                    if thr > 0.0 and not flight_unlocked:
+                        state.push_event("safety_blocked", {"act": act, "reason": "flight_locked"})
+                        continue
+                    thr = max(0.0, min(max_thr if flight_unlocked else 0.0, thr))
+                    try:
+                        send_rc(thr, roll, pitch, yaw)
+                    except Exception as e:
+                        state.push_event("error", {"act": "rc", "msg": str(e)})
+                else:
+                    state.push_event("safety_blocked", {"act": act, "reason": "unknown_act"})
+
+            try:
+                telem_fp.write(json.dumps({"state": snap, "acts": acts}, separators=(",", ":")) + "\n")
+            except OSError:
+                pass
+
+            elapsed = time.monotonic() - tick_start
+            if elapsed < period:
+                time.sleep(period - elapsed)
+    finally:
+        stop.set()
+        if state.armed:
+            send_estop()
+        try:
+            telem_fp.close()
+        except OSError:
+            pass
+        sock.close()
+
+
+if __name__ == "__main__":
+    main()
