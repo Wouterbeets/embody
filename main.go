@@ -20,59 +20,33 @@ import (
 //go:embed README.md
 var contract string
 
-type wakeEvery struct {
-	Steps int
-	Dur   time.Duration
-}
-
-func (w *wakeEvery) UnmarshalJSON(b []byte) error {
-	var n int
-	if err := json.Unmarshal(b, &n); err == nil {
-		w.Steps, w.Dur = n, 0
-		return nil
-	}
-	var s string
-	if err := json.Unmarshal(b, &s); err == nil {
-		if s == "" {
-			w.Steps, w.Dur = 0, 0
-			return nil
-		}
-		d, err := time.ParseDuration(s)
-		if err != nil {
-			return fmt.Errorf("wake_every: %w", err)
-		}
-		w.Steps, w.Dur = 0, d
-		return nil
-	}
-	return fmt.Errorf("wake_every must be an integer (steps) or duration string (e.g. \"5m\")")
-}
-
 type limits struct {
-	PerStep     int       `json:"per_step"`
-	PerDay      int       `json:"per_day"`
-	Free        []string  `json:"free"`
-	Stall       int       `json:"stall"`
-	Surprise    float64   `json:"surprise"`
-	MindPerDay  int       `json:"mind_per_day"`
-	MindTimeout string    `json:"mind_timeout"`
-	GateTimeout string    `json:"gate_timeout"`
-	Retries     *int      `json:"retries"`
-	WakeEvery   wakeEvery `json:"wake_every"`
-	WakeDaily   string    `json:"wake_daily"`
-	WaitOnEmpty *bool     `json:"wait_on_empty"`
-	WarmMind    bool      `json:"warm_mind"`
-	TrySkip     []string  `json:"try_skip"`
-	HoldMargin  float64   `json:"hold_margin"`
-	RequireBets bool      `json:"require_bets"`
-	MindSignal  float64   `json:"mind_signal"`
-	RearmAfter  wakeEvery `json:"rearm_after"`
-	Strikes     int       `json:"strikes"`
-	DT          float64   `json:"dt"`
+	PerStep     int      `json:"per_step"`
+	PerDay      int      `json:"per_day"`
+	Free        []string `json:"free"`
+	Stall       int      `json:"stall"`
+	Surprise    float64  `json:"surprise"`
+	MindPerDay  int      `json:"mind_per_day"`
+	MindTimeout string   `json:"mind_timeout"`
+	GateTimeout string   `json:"gate_timeout"`
+	Retries     *int     `json:"retries"`
+	WakeEvery   span     `json:"wake_every"`
+	WakeDaily   string   `json:"wake_daily"`
+	WaitOnEmpty *bool    `json:"wait_on_empty"`
+	WarmMind    bool     `json:"warm_mind"`
+	TrySkip     []string `json:"try_skip"`
+	HoldMargin  float64  `json:"hold_margin"`
+	RequireBets bool     `json:"require_bets"`
+	MindSignal  float64  `json:"mind_signal"`
+	RearmAfter  span     `json:"rearm_after"`
+	Strikes     int      `json:"strikes"`
+	DT          float64  `json:"dt"`
 }
 
 type agent struct {
 	dir, home, work, runs, sock string
 	limits                      limits
+	free                        []guard
 	graph                       map[string]*edge
 	slots                       []string
 	withdrawn                   map[string]bool
@@ -141,6 +115,7 @@ func open(dir string) (*agent, error) {
 			return nil, fmt.Errorf("limits.json: %w", err)
 		}
 	}
+	a.free = parseGuards(false, a.limits.Free...)
 	if !a.limits.WarmMind && mindWantsStream(filepath.Join(dir, "mind")) {
 		a.limits.WarmMind = true
 	}

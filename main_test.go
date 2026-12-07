@@ -123,7 +123,7 @@ func TestGuards(t *testing.T) {
 		"n=3": true, "n=4": false, "s=x": true, "n>2": true, "n>=3": true, "n<3": false, "n<=3": true,
 		"q.1>0.5": true, "q.2>0.5": false, "!done": true, "missing=1": false, "s>1": false,
 	} {
-		if got := holdsOne(guard, state); got != want {
+		if got := parseGuards(false, guard)[0].holds(state, nil); got != want {
 			t.Errorf("%s: got %v, want %v", guard, got, want)
 		}
 	}

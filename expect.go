@@ -2,18 +2,21 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"embody/resident"
 )
 
+// An expectation is what a reflex bets the world will do: guards that will
+// hold, fields that will be near values, within a span or at a state.
 type expectation struct {
 	Guards  []string           `json:"guards,omitempty"`
 	Near    map[string]float64 `json:"near,omitempty"`
@@ -22,146 +25,155 @@ type expectation struct {
 	At      int                `json:"at,omitempty"`
 	Hold    bool               `json:"hold,omitempty"`
 	Subject *string            `json:"subject,omitempty"`
-	steps   int
-	until   time.Duration
+	rules   []guard
+	within  span
 }
 
 func (x *expectation) setWithin(w string) error {
 	w = strings.TrimSpace(w)
-	if w == "" {
-		return nil
-	}
-	if n, err := strconv.Atoi(w); err == nil && n > 0 {
-		x.steps, x.Within = n, n
-		return nil
-	}
-	d, err := time.ParseDuration(w)
-	if err != nil || d <= 0 {
+	sp, ok := parseSpan(w)
+	switch {
+	case w == "":
+	case !ok:
 		return fmt.Errorf("within %q is neither a number of states nor a duration such as 2m", w)
+	case sp.steps > 0:
+		x.within, x.Within = sp, sp.steps
+	default:
+		x.within, x.Within = sp, w
 	}
-	x.until, x.Within = d, w
 	return nil
 }
 
+// headerExpectations are the bets a script's header makes: # expect: within
+// # within:, and # hold: for # for:, else # within:, else one state.
 func headerExpectations(e *edge) []*expectation {
 	var out []*expectation
 	if len(e.expect) > 0 {
-		x := &expectation{Guards: e.expect}
-		x.setWithin(e.within)
-		out = append(out, x)
+		out = append(out, newExpectation(e.expect, false, e.within))
 	}
 	if len(e.hold) > 0 {
-		x := &expectation{Guards: e.hold, Hold: true}
-		if e.holdFor != "" {
-			x.setWithin(e.holdFor)
-		} else if e.within != "" {
-			x.setWithin(e.within)
-		} else {
-			x.steps, x.Within = 1, 1
-		}
-		out = append(out, x)
+		out = append(out, newExpectation(e.hold, true, cmp.Or(e.holdFor, e.within, "1")))
 	}
 	return out
 }
 
-func predictExpectation(p *resident.Predict) *expectation {
-	if p == nil || len(p.Expect) == 0 {
+func newExpectation(guards []string, hold bool, within string) *expectation {
+	x := &expectation{Guards: guards, Hold: hold, rules: parseGuards(true, guards...)}
+	_ = x.setWithin(within) // a span that does not parse leaves the bet due on the next state
+	return x
+}
+
+func predictExpectation(p *resident.Predict) []*expectation {
+	if p == nil {
 		return nil
 	}
-	return &expectation{Near: p.Expect, Tol: p.Tol, At: p.Horizon}
+	return []*expectation{{Near: p.Expect, Tol: p.Tol, At: p.Horizon}}
 }
 
-func parseExpect(raw json.RawMessage) (*expectation, error) {
+// parseExpect reads a reply's expect: guards as a string or a list, or an
+// object. An expect that says nothing is no bet.
+func parseExpect(raw json.RawMessage) ([]*expectation, error) {
 	raw = bytes.TrimSpace(raw)
-	if len(raw) == 0 || string(raw) == "null" {
+	x := &expectation{}
+	var err error
+	switch {
+	case len(raw) == 0 || string(raw) == "null":
 		return nil, nil
-	}
-	var guards []string
-	switch raw[0] {
-	case '"':
+	case raw[0] == '{':
+		err = x.fill(raw)
+	case raw[0] == '"':
 		var s string
-		if err := json.Unmarshal(raw, &s); err != nil {
-			return nil, fmt.Errorf("read expect: %w", err)
+		if err = json.Unmarshal(raw, &s); err != nil {
+			err = fmt.Errorf("read expect: %w", err)
 		}
-		guards = strings.Fields(s)
-	case '[':
-		if err := json.Unmarshal(raw, &guards); err != nil {
-			return nil, fmt.Errorf("expect as a list holds guard strings: %w", err)
+		x.Guards = strings.Fields(s)
+	case raw[0] == '[':
+		if err = json.Unmarshal(raw, &x.Guards); err != nil {
+			err = fmt.Errorf("expect as a list holds guard strings: %w", err)
 		}
-	case '{':
-		return parseExpectObject(raw)
 	default:
-		return nil, fmt.Errorf("expect is %s: give guards as a string or list, or an object with guards, near, tol, within, at, hold, subject", resident.Tail(raw, 80))
+		err = fmt.Errorf("expect is %s: give guards as a string or list, or an object with guards, near, tol, within, at, hold, subject", resident.Tail(raw, 80))
 	}
-	if len(guards) == 0 {
-		return nil, nil
+	if err != nil || len(x.Guards) == 0 && len(x.Near) == 0 {
+		return nil, err
 	}
-	return &expectation{Guards: guards}, nil
+	x.rules = parseGuards(true, x.Guards...)
+	return []*expectation{x}, nil
 }
 
-func parseExpectObject(raw json.RawMessage) (*expectation, error) {
+// guardsIn reads the guards of an expect nested in another, and whether it said anything.
+func guardsIn(raw json.RawMessage) ([]string, bool, error) {
+	xs, err := parseExpect(raw)
+	if len(xs) == 0 {
+		return nil, false, err
+	}
+	return xs[0].Guards, true, nil
+}
+
+// setField reads one field of an expect object.
+func (x *expectation) setField(k string, v json.RawMessage) error {
+	var n float64
+	switch k {
+	case "guards":
+		guards, _, err := guardsIn(v)
+		x.Guards = guards
+		return err
+	case "near":
+		return json.Unmarshal(v, &x.Near)
+	case "tol":
+		if json.Unmarshal(v, &n) != nil {
+			return json.Unmarshal(v, &x.Tol)
+		}
+		x.Tol = map[string]float64{"*": n}
+		return nil
+	case "within", "for":
+		return x.fillWithin(v)
+	case "at":
+		err := json.Unmarshal(v, &n)
+		x.At = min(max(int(math.Round(n)), 1), 500)
+		return err
+	case "hold":
+		if json.Unmarshal(v, &x.Hold) == nil {
+			return nil
+		}
+		guards, said, err := guardsIn(v)
+		x.Guards, x.Hold = append(x.Guards, guards...), said
+		return err
+	case "subject":
+		var s string
+		x.Subject = &s
+		return json.Unmarshal(v, &s)
+	}
+	return errors.New("unknown field: expect takes guards, near, tol, within, for, at, hold and subject")
+}
+
+func (x *expectation) fillWithin(v json.RawMessage) error {
+	var n float64
+	var s string
+	if json.Unmarshal(v, &n) == nil {
+		return x.setWithin(strconv.Itoa(int(math.Round(n))))
+	}
+	if err := json.Unmarshal(v, &s); err != nil {
+		return err
+	}
+	return x.setWithin(s)
+}
+
+// fill reads an expect object, field by field in the order of their names.
+func (x *expectation) fill(raw json.RawMessage) error {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
-		return nil, fmt.Errorf("read expect: %w", err)
+		return fmt.Errorf("read expect: %w", err)
 	}
-	x := &expectation{}
-	for k, v := range fields {
-		var err error
-		switch k {
-		case "guards":
-			var g *expectation
-			if g, err = parseExpect(v); err == nil && g != nil {
-				x.Guards = g.Guards
-			}
-		case "near":
-			err = json.Unmarshal(v, &x.Near)
-		case "tol":
-			var all float64
-			if json.Unmarshal(v, &all) == nil {
-				x.Tol = map[string]float64{"*": all}
-			} else {
-				err = json.Unmarshal(v, &x.Tol)
-			}
-		case "within", "for":
-			var n float64
-			var s string
-			if json.Unmarshal(v, &n) == nil {
-				err = x.setWithin(strconv.Itoa(int(math.Round(n))))
-			} else if err = json.Unmarshal(v, &s); err == nil {
-				err = x.setWithin(s)
-			}
-		case "at":
-			var n float64
-			if err = json.Unmarshal(v, &n); err == nil {
-				x.At = min(max(int(math.Round(n)), 1), 500)
-			}
-		case "hold":
-			if err = json.Unmarshal(v, &x.Hold); err != nil {
-				var g *expectation
-				if g, err = parseExpect(v); err == nil && g != nil {
-					x.Guards = append(x.Guards, g.Guards...)
-					x.Hold = true
-				}
-			}
-		case "subject":
-			var s string
-			if err = json.Unmarshal(v, &s); err == nil {
-				x.Subject = &s
-			}
-		default:
-			err = fmt.Errorf("unknown field: expect takes guards, near, tol, within, for, at, hold and subject")
-		}
-		if err != nil {
-			return nil, fmt.Errorf("expect.%s: %w", k, err)
+	for _, k := range slices.Sorted(maps.Keys(fields)) {
+		if err := x.setField(k, fields[k]); err != nil {
+			return fmt.Errorf("expect.%s: %w", k, err)
 		}
 	}
 	if x.At > 0 && x.Within != nil {
-		return nil, fmt.Errorf("expect takes within (by then) or at (on that state), not both")
+		return errors.New("expect takes within (by then) or at (on that state), not both")
 	}
-	if len(x.Guards) == 0 && len(x.Near) == 0 {
-		return nil, nil
-	}
-	return x, nil
+	return nil
 }
 
 func (x *expectation) tolerance(k string) float64 {
@@ -174,141 +186,46 @@ func (x *expectation) tolerance(k string) float64 {
 	return 0.25
 }
 
+// snapshot notes the numbers that the bet's @0 guards measure from.
 func (x *expectation) snapshot(state map[string]any) map[string]float64 {
 	var snap map[string]float64
-	for _, g := range x.Guards {
-		if !strings.Contains(g, "@0") {
-			continue
-		}
-		if i := strings.IndexAny(g, "<>="); i > 0 {
-			key := strings.TrimSuffix(g[:i], "!")
-			if v, ok := lookup(state, key); ok {
-				if n, isNum := number(v); isNum {
-					if snap == nil {
-						snap = map[string]float64{}
-					}
-					snap[key] = n
-				}
+	for _, g := range x.rules {
+		m, relative := g.test.(moved)
+		key := strings.TrimSuffix(m.key, "!")
+		if n, ok := numberAt(state, key); relative && ok {
+			if snap == nil {
+				snap = map[string]float64{}
 			}
+			snap[key] = n
 		}
 	}
 	return snap
 }
 
-func holdsWithSnap(guards []string, state map[string]any, snap map[string]float64) bool {
-	for _, g := range guards {
-		if !holdsOneSnap(g, state, snap) {
-			return false
-		}
-	}
-	return true
-}
-
-func holdsOneSnap(g string, state map[string]any, snap map[string]float64) bool {
-	if !strings.Contains(g, "@0") {
-		return holdsOne(g, state)
-	}
-	i := strings.IndexAny(g, "<>=")
-	if i <= 0 {
-		return false
-	}
-	key, op, rest := g[:i], g[i:i+1], g[i+1:]
-	if op != "=" && strings.HasPrefix(rest, "=") {
-		op, rest = op+"=", rest[1:]
-	}
-	if !strings.HasPrefix(rest, "@0") {
-		return holdsOne(g, state)
-	}
-	base, ok := snap[key]
-	if !ok {
-		return false
-	}
-	delta := 0.0
-	if tail := rest[2:]; tail != "" {
-		d, err := strconv.ParseFloat(tail, 64)
-		if err != nil {
-			return false
-		}
-		delta = d
-	}
-	v, found := lookup(state, key)
-	if !found {
-		return false
-	}
-	got, isNum := number(v)
-	if !isNum {
-		return false
-	}
-	target := base + delta
-	switch op {
-	case "<":
-		return got < target
-	case "<=":
-		return got <= target
-	case ">":
-		return got > target
-	case ">=":
-		return got >= target
-	case "=":
-		return got == target
-	}
-	return false
-}
-
-func (x *expectation) settle(state map[string]any) (bool, string) {
-	return x.settleSnap(state, nil)
-}
-
-func (x *expectation) settleSnap(state map[string]any, snap map[string]float64) (bool, string) {
-	if !holdsWithSnap(x.Guards, state, snap) {
+// settle reports whether the expectation holds of state and, when it does
+// not, what was expected. A forecast passes over a field the state lacks.
+func (x *expectation) settle(state map[string]any, snap map[string]float64) (bool, string) {
+	if !holdsAll(x.rules, state, snap) {
 		return false, x.String()
 	}
 	for _, k := range slices.Sorted(maps.Keys(x.Near)) {
 		want, t := x.Near[k], x.tolerance(k)
-		v, found := lookup(state, k)
-		got, isNum := number(v)
-		if !found || !isNum {
-			if x.At > 0 {
-				continue
-			}
+		got, ok := numberAt(state, k)
+		switch {
+		case !ok && x.At == 0:
 			return false, x.String()
-		}
-		if math.Abs(got-want) > t {
+		case ok && math.Abs(got-want) > t:
 			return false, fmt.Sprintf("%s=%g±%g (got %g)", k, want, t, got)
 		}
 	}
 	return true, ""
 }
 
-func (x *expectation) holdsOn(state map[string]any) bool {
-	return x.holdsOnSnap(state, nil)
-}
-
-func (x *expectation) holdsOnSnap(state map[string]any, snap map[string]float64) bool {
-	if !holdsWithSnap(x.Guards, state, snap) {
-		return false
-	}
-	for k, want := range x.Near {
-		v, found := lookup(state, k)
-		got, isNum := number(v)
-		if !found || !isNum || math.Abs(got-want) > x.tolerance(k) {
-			return false
-		}
-	}
-	return true
-}
-
 func (x *expectation) timeframeSec(dt float64) float64 {
-	if x.until > 0 {
-		return x.until.Seconds()
+	if x.within.dur > 0 {
+		return x.within.dur.Seconds()
 	}
-	if x.At > 0 {
-		return float64(x.At) * dt
-	}
-	if x.steps > 0 {
-		return float64(x.steps) * dt
-	}
-	return dt
+	return float64(max(x.At, x.within.steps, 1)) * dt
 }
 
 func (x *expectation) String() string {

@@ -509,7 +509,7 @@ func (a *agent) vet(c candidate, try string, env []string, before string) string
 				continue
 			}
 			e := candGraph[name]
-			if e == nil || !e.reflex || e.sense || e.on != "" || slices.Contains(e.when, "never") {
+			if e == nil || !e.reflex || e.sense || e.on != "" || slices.ContainsFunc(e.when, func(g guard) bool { return g.text == "never" }) {
 				continue
 			}
 			if len(e.expectations) > 0 {
@@ -701,11 +701,19 @@ func (a *agent) gates(try string, commands []string, env []string) string {
 }
 
 func (a *agent) revert(name string) error {
-	scripts, err := installedScripts(a.home)
+	var versions []string
+	err := eachEvent(a.home, `"command"`, func(e logEvent) {
+		switch {
+		case e.Payload.Type != "command" || e.Payload.Name != name:
+		case e.Name == "script.installed":
+			versions = append(versions, e.Payload.Script)
+		case e.Name == "capability.retired":
+			versions = nil
+		}
+	})
 	if err != nil {
 		return fmt.Errorf("find earlier versions of %s: %w", name, err)
 	}
-	versions := scripts[name]
 	for i := len(versions) - 2; i >= 0; i-- {
 		if versions[i] != versions[len(versions)-1] {
 			if _, err := self(a.home, event("script.authored", map[string]any{"type": "command", "name": name, "script": versions[i]}), "hear"); err != nil {

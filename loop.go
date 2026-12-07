@@ -126,7 +126,7 @@ func (a *agent) fallbackFlags() map[string]any {
 }
 
 func (a *agent) target(e *edge) resident.Target {
-	return resident.Target{Path: a.path(e.name), Rev: e.rev, Protocol: resident.Protocol(e.resident)}
+	return resident.Target{Path: a.path(e.name), Rev: e.rev, Protocol: e.resident}
 }
 
 func (a *agent) once(name string, state []byte) ([]byte, error) {
@@ -267,20 +267,13 @@ func (a *agent) propose(e *edge, state map[string]any, line []byte) (*proposal, 
 	case len(e.when) > 0 || len(r.Acts) > 0:
 		p.want = e.want
 	}
+	p.expects = slices.Clip(e.expectations)
 	if r.Expect != nil {
-		x, err := parseExpect(r.Expect)
-		if err != nil {
+		if p.expects, err = parseExpect(r.Expect); err != nil {
 			return nil, fmt.Errorf("reflex: %s: %w", e.name, err)
 		}
-		if x != nil {
-			p.expects = append(p.expects, x)
-		}
-	} else if len(e.expectations) > 0 {
-		p.expects = append(p.expects, e.expectations...)
 	}
-	if x := predictExpectation(r.Predict); x != nil {
-		p.expects = append(p.expects, x)
-	}
+	p.expects = append(p.expects, predictExpectation(r.Predict)...)
 	return p, nil
 }
 
@@ -366,7 +359,7 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 		payload, _ := ev["payload"].(map[string]any)
 		for _, reflex := range names {
 			e := a.graph[reflex]
-			if off || e.on != "world."+name || !holds(e.when, payload) {
+			if off || e.on != "world."+name || !holdsAll(e.when, payload, nil) {
 				continue
 			}
 			in, _ := json.Marshal(map[string]any{"name": "world." + name, "payload": ev["payload"]})
@@ -394,20 +387,20 @@ func (a *agent) timed(line []byte) {
 	if s := a.mind; s != nil {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
-		if d := a.limits.WakeEvery.Dur; d > 0 && a.limits.WarmMind {
+		if d := a.limits.WakeEvery.dur; d > 0 && a.limits.WarmMind {
 			if last, ok := s.quietSince(); ok && time.Since(last) >= d && last.After(s.clocked) {
 				s.clocked = time.Now()
 				a.callFrom("_timer", "clock", fmt.Sprintf("you have been quiet since %s, %v ago, without calling embody sleep: look at the world again, then sleep or watch", last.Format("15:04:05.000"), time.Since(last).Round(time.Second)), line, true)
 			}
 		}
-	} else if a.limits.WakeEvery.Steps > 0 && a.step-a.lastWake >= a.limits.WakeEvery.Steps {
+	} else if a.limits.WakeEvery.steps > 0 && a.step-a.lastWake >= a.limits.WakeEvery.steps {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
-		a.callFrom("_timer", "clock", fmt.Sprintf("%d states have passed since you last looked", a.limits.WakeEvery.Steps), line, false)
-	} else if a.limits.WakeEvery.Dur > 0 && time.Since(a.lastWakeAt) >= a.limits.WakeEvery.Dur {
+		a.callFrom("_timer", "clock", fmt.Sprintf("%d states have passed since you last looked", a.limits.WakeEvery.steps), line, false)
+	} else if a.limits.WakeEvery.dur > 0 && time.Since(a.lastWakeAt) >= a.limits.WakeEvery.dur {
 		a.lastWake = a.step
 		a.lastWakeAt = time.Now()
-		a.callFrom("_timer", "clock", fmt.Sprintf("%v has passed since you last looked", a.limits.WakeEvery.Dur), line, false)
+		a.callFrom("_timer", "clock", fmt.Sprintf("%v has passed since you last looked", a.limits.WakeEvery.dur), line, false)
 	}
 	if at, err := time.Parse("15:04", a.limits.WakeDaily); err == nil {
 		now := time.Now()
@@ -425,7 +418,7 @@ func (a *agent) sense(state map[string]any, line []byte) []byte {
 	changed := false
 	for _, name := range slices.Sorted(maps.Keys(a.graph)) {
 		e := a.graph[name]
-		if !e.sense || !holds(e.senses, state) {
+		if !e.sense || !holdsAll(e.senses, state, nil) {
 			continue
 		}
 		var seen map[string]any
@@ -458,7 +451,7 @@ func (a *agent) allowed(act json.RawMessage) (ok, counted bool) {
 		return true, false
 	}
 	var fields map[string]any
-	if json.Unmarshal(act, &fields) == nil && slices.ContainsFunc(a.limits.Free, func(g string) bool { return holdsOne(g, fields) }) {
+	if json.Unmarshal(act, &fields) == nil && slices.ContainsFunc(a.free, func(g guard) bool { return g.holds(fields, nil) }) {
 		return true, false
 	}
 	now := time.Now()
@@ -484,7 +477,7 @@ func (a *agent) standIn(name string) *edge {
 
 func (a *agent) scheduleRearm(name string, strikes int) {
 	mult := 1 << min(max(strikes-1, 0), 16)
-	steps, dur := a.limits.RearmAfter.Steps, a.limits.RearmAfter.Dur
+	steps, dur := a.limits.RearmAfter.steps, a.limits.RearmAfter.dur
 	if steps == 0 && dur == 0 {
 		steps, dur = rearmSteps, rearmDur
 	}
@@ -675,7 +668,7 @@ func readLedger(home string, g map[string]*edge) map[string]*score {
 func (a *agent) check(state map[string]any, line []byte) {
 	for _, f := range a.due[a.step] {
 		a.forecasts[f.reflex]--
-		ok, expected := f.x.settleSnap(state, f.snap)
+		ok, expected := f.x.settle(state, f.snap)
 		a.bet(f.reflex, f.subject, expected, ok, true, f.held, f.horizonSec, f.state, line)
 	}
 	delete(a.due, a.step)
@@ -683,7 +676,7 @@ func (a *agent) check(state map[string]any, line []byte) {
 		late := (b.until.IsZero() && a.step >= b.deadline) || (!b.until.IsZero() && time.Now().After(b.until))
 		here := b.subject == subjectOf(state)
 		if b.x.Hold {
-			kept, expected := b.x.settleSnap(state, b.snap)
+			kept, expected := b.x.settle(state, b.snap)
 			if here && !kept {
 				delete(a.owed, key)
 				a.bet(b.reflex, b.subject, expected, false, false, false, b.horizonSec, b.state, line)
@@ -693,7 +686,7 @@ func (a *agent) check(state map[string]any, line []byte) {
 			}
 			continue
 		}
-		if kept, _ := b.x.settleSnap(state, b.snap); here && kept {
+		if kept, _ := b.x.settle(state, b.snap); here && kept {
 			delete(a.owed, key)
 			a.bet(b.reflex, b.subject, "", true, false, b.held, b.horizonSec, b.state, line)
 		} else if late && (here || !b.until.IsZero()) {
@@ -718,7 +711,8 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 		dt = 1
 	}
 	hSec := x.timeframeSec(dt)
-	held := !x.Hold && x.At == 0 && subject == subjectOf(state) && x.holdsOnSnap(state, snap)
+	holds, _ := x.settle(state, snap)
+	held := !x.Hold && x.At == 0 && subject == subjectOf(state) && holds
 	if x.At > 0 {
 		a.due[a.step+x.At] = append(a.due[a.step+x.At], forecast{reflex, subject, x, a.decide.keep(line), snap, hSec, held})
 		a.forecasts[reflex]++
@@ -732,10 +726,10 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 		return
 	}
 	b := &belief{reflex: reflex, subject: subject, x: x, deadline: a.step + 1, state: a.decide.keep(line), snap: snap, horizonSec: hSec, held: held}
-	if x.steps > 0 {
-		b.deadline = a.step + x.steps
-	} else if x.until > 0 {
-		b.until = time.Now().Add(x.until)
+	if x.within.steps > 0 {
+		b.deadline = a.step + x.within.steps
+	} else if x.within.dur > 0 {
+		b.until = time.Now().Add(x.within.dur)
 	}
 	a.owed[key] = b
 }
@@ -923,13 +917,13 @@ func (a *agent) slotDue(slot string, admitted []string) bool {
 		if e == nil {
 			continue
 		}
-		if e.everySteps == 0 && e.everyDur == 0 {
+		if e.every == (span{}) {
 			return true
 		}
-		if e.everySteps > 0 && a.step-lastStep >= e.everySteps {
+		if e.every.steps > 0 && a.step-lastStep >= e.every.steps {
 			return true
 		}
-		if e.everyDur > 0 && now.Sub(lastTime) >= e.everyDur {
+		if e.every.dur > 0 && now.Sub(lastTime) >= e.every.dur {
 			return true
 		}
 	}
@@ -1085,7 +1079,7 @@ func (a *agent) run() error {
 		}
 		pick, unsure, proposed := "", false, 0
 		if off {
-			admitted := a.menu(state)
+			admitted := a.menuForSlot("world", state)
 			pick = "off: " + strings.Join(admitted, " ")
 		} else {
 			asking := map[string]bool{}

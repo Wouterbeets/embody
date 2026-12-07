@@ -365,15 +365,15 @@ func TestAReplyExpectationSettlesLikeAHeader(t *testing.T) {
 		if err != nil || x == nil {
 			t.Fatalf("%s: %v", c.raw, err)
 		}
-		if ok, _ := x.settle(c.kept); !ok {
+		if ok, _ := x[0].settle(c.kept, nil); !ok {
 			t.Fatalf("%s should hold on %v", c.raw, c.kept)
 		}
-		if ok, _ := x.settle(c.miss); ok {
+		if ok, _ := x[0].settle(c.miss, nil); ok {
 			t.Fatalf("%s should not hold on %v", c.raw, c.miss)
 		}
 	}
 	x, _ := parseExpect(json.RawMessage(`{"guards": ["state=done"], "within": "3m", "subject": "pr-7"}`))
-	if x.until.Minutes() != 3 || *x.Subject != "pr-7" {
+	if x[0].within.dur.Minutes() != 3 || *x[0].Subject != "pr-7" {
 		t.Fatalf("a duration and a subject should be read: %+v", x)
 	}
 	for _, bad := range []string{`{"guard": "x"}`, `{"guards": "x", "within": 2, "at": 2}`, `{"guards": "x", "within": "soon"}`, `7`} {
@@ -391,15 +391,15 @@ func TestAPredictionSettlesAgainstTheState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pred := predictExpectation(r.Predict)
-	if ok, _ := pred.settle(map[string]any{"dx": 1.1}); !ok {
+	pred := predictExpectation(r.Predict)[0]
+	if ok, _ := pred.settle(map[string]any{"dx": 1.1}, nil); !ok {
 		t.Fatal("dx=1.1 is within 0.2 of 1.0")
 	}
-	if ok, why := pred.settle(map[string]any{"dx": 1.6}); ok || !strings.HasPrefix(why, "dx=") {
+	if ok, why := pred.settle(map[string]any{"dx": 1.6}, nil); ok || !strings.HasPrefix(why, "dx=") {
 		t.Fatal("dx=1.6 should surprise")
 	}
-	nested := predictExpectation(&resident.Predict{Expect: map[string]float64{"pole.dx": 1}, Tol: map[string]float64{"pole.dx": 0.2}})
-	if ok, _ := nested.settle(map[string]any{"pole": map[string]any{"dx": 1.6}}); ok {
+	nested := predictExpectation(&resident.Predict{Expect: map[string]float64{"pole.dx": 1}, Tol: map[string]float64{"pole.dx": 0.2}})[0]
+	if ok, _ := nested.settle(map[string]any{"pole": map[string]any{"dx": 1.6}}, nil); ok {
 		t.Fatal("a prediction about a nested field should be checked")
 	}
 }

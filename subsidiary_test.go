@@ -11,9 +11,9 @@ import (
 
 func TestSlotOrderDAG(t *testing.T) {
 	g := map[string]*edge{
-		"motor":  {name: "motor", reflex: true, when: []string{"gait.phase=1"}},
-		"gait":   {name: "gait", reflex: true, owns: "gait", when: []string{"tactic.vx>0"}},
-		"tactic": {name: "tactic", reflex: true, owns: "tactic", when: []string{"always"}},
+		"motor":  {name: "motor", reflex: true, when: parseGuards(false, "gait.phase=1")},
+		"gait":   {name: "gait", reflex: true, owns: "gait", when: parseGuards(false, "tactic.vx>0")},
+		"tactic": {name: "tactic", reflex: true, owns: "tactic", when: parseGuards(false, "always")},
 	}
 	got := slotOrder(g)
 	want := []string{"tactic", "gait", "world"}
@@ -23,19 +23,19 @@ func TestSlotOrderDAG(t *testing.T) {
 }
 
 func TestRelativeAtZeroExpectation(t *testing.T) {
-	x := &expectation{Guards: []string{"x>@0+0.5", "d<@0-0.2"}, steps: 4}
+	x := newExpectation([]string{"x>@0+0.5", "d<@0-0.2"}, false, "4")
 	s0 := map[string]any{"x": 1.0, "d": 5.0}
 	snap := x.snapshot(s0)
 	if snap["x"] != 1.0 || snap["d"] != 5.0 {
 		t.Fatalf("unexpected snapshot: %v", snap)
 	}
-	if x.holdsOnSnap(s0, snap) {
+	if ok, _ := x.settle(s0, snap); ok {
 		t.Fatalf("relative progress guard should not hold at t=0")
 	}
-	if ok, _ := x.settleSnap(map[string]any{"x": 1.4, "d": 4.9}, snap); ok {
+	if ok, _ := x.settle(map[string]any{"x": 1.4, "d": 4.9}, snap); ok {
 		t.Fatalf("should not settle before both thresholds crossed")
 	}
-	if ok, _ := x.settleSnap(map[string]any{"x": 1.6, "d": 4.7}, snap); !ok {
+	if ok, _ := x.settle(map[string]any{"x": 1.6, "d": 4.7}, snap); !ok {
 		t.Fatalf("should settle once x>1.5 and d<4.8")
 	}
 }
@@ -371,7 +371,7 @@ func TestTickAndRearmBackoff(t *testing.T) {
 	if !a.withdrawn["walk"] {
 		t.Fatal("re-armed on time alone, before its steps came round")
 	}
-	a.limits.RearmAfter = wakeEvery{Steps: 2}
+	a.limits.RearmAfter = span{steps: 2}
 	delete(a.withdrawnUntil, "walk")
 	a.scheduleRearm("walk", 2)
 	if a.withdrawnStep["walk"] != 9 || !a.withdrawnUntil["walk"].IsZero() {
@@ -422,9 +422,9 @@ done
 
 func TestSlotCycleIsRefused(t *testing.T) {
 	g := map[string]*edge{
-		"plan": {name: "plan", reflex: true, owns: "plan", when: []string{"gait.ok"}},
+		"plan": {name: "plan", reflex: true, owns: "plan", when: parseGuards(false, "gait.ok")},
 		"gait": {name: "gait", reflex: true, owns: "gait", after: []string{"plan"}},
-		"look": {name: "look", reflex: true, owns: "look", when: []string{"always"}},
+		"look": {name: "look", reflex: true, owns: "look", when: parseGuards(false, "always")},
 	}
 	order, cycle := orderSlots(g)
 	if strings.Join(cycle, ",") != "gait,plan" {
