@@ -208,11 +208,10 @@ func (p *Pool) Ask(name string, t Target, line []byte) ([]byte, error) {
 }
 
 // Sense sends a state and reads the fields the resident adds to it.
-func (p *Pool) Sense(name string, t Target, state map[string]any, line []byte) (map[string]any, float64, error) {
-	r, us, err := p.exchange(name, t, state, line)
+func (p *Pool) Sense(name string, t Target, state map[string]any, line []byte) (map[string]any, error) {
+	r, _, err := p.exchange(name, t, state, line)
 	if err != nil {
-		return nil, us, fmt.Errorf("sense %s: %w", name, err)
+		return nil, fmt.Errorf("sense %s: %w", name, err)
 	}
-	out, err := r.fields(name)
-	return out, us, err
+	return r.fields(name)
 }

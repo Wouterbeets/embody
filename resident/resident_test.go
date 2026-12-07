@@ -155,7 +155,7 @@ static void embody_step(const double *in, double *out) { out[0] = 2 * in[0]; }
 	state := map[string]any{"a": map[string]any{"b": 4.0}}
 	line, _ := json.Marshal(state)
 	for _, proto := range []string{"jsonl", "shm"} {
-		got, _, err := pool.Sense("sense-"+proto, Target{Path: path, Protocol: Protocol(proto)}, state, line)
+		got, err := pool.Sense("sense-"+proto, Target{Path: path, Protocol: Protocol(proto)}, state, line)
 		if err != nil {
 			t.Fatalf("%s: %v", proto, err)
 		}

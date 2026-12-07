@@ -122,8 +122,7 @@ func (a *agent) sense(state map[string]any, line []byte) []byte {
 
 func (a *agent) look(e *edge, state map[string]any, line []byte) (map[string]any, error) {
 	if e.resident != resident.OneShot {
-		seen, _, err := a.pool.Sense(e.name, a.target(e), state, line)
-		return seen, err
+		return a.pool.Sense(e.name, a.target(e), state, line)
 	}
 	var seen map[string]any
 	out, err := a.once(e.name, line)
