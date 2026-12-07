@@ -16,8 +16,62 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"embody/resident"
 )
 
+// A cause is why the mind is woken: an impasse of the body, or something asking.
+type cause string
+
+const (
+	causeEmpty     cause = "empty"
+	causeFailed    cause = "failed"
+	causeSurprised cause = "surprised"
+	causeUnsure    cause = "unsure"
+	causeAsked     cause = "asked"
+	causeClock     cause = "clock"
+	causeNudge     cause = "nudge"
+)
+
+// impasses are the causes that mean the body is stuck, each with the line
+// that opens the mind's prompt.
+var impasses = map[cause]string{
+	causeEmpty:     "An impasse: no reflex wants this state.",
+	causeFailed:    "An impasse: what applied failed.",
+	causeSurprised: "An impasse: what applied lost its bets.",
+	causeUnsure:    "An impasse: the body could not choose: the decider did not recognise the state, or the two best proposals were within the margin.",
+}
+
+func (c cause) impasse() bool { return impasses[c] != "" }
+
+// into adds the cause to an event's payload: an impasse under its own name.
+func (c cause) into(p map[string]any) map[string]any {
+	p["cause"] = c
+	if c.impasse() {
+		p["cause"], p["impasse"] = "impasse", c
+	}
+	return p
+}
+
+// A notice is a reason to wake the mind or, when it is awake, to tell it something.
+type notice struct {
+	source string
+	cause  cause
+	why    string
+	state  []byte
+}
+
+// message is the notice as a line for a warm mind.
+func (n notice) message(kind, prompt string) []byte {
+	msg, _ := json.Marshal(n.cause.into(map[string]any{"kind": kind, "source": n.source, "why": n.why, "state": json.RawMessage(n.state), "prompt": prompt}))
+	return append(msg, '\n')
+}
+
+func (a *agent) alert(n notice) {
+	a.record("embody.alert", n.cause.into(map[string]any{"source": n.source, "why": n.why, "state": json.RawMessage(n.state), "step": a.step}))
+}
+
+// candidate is what a mind staged in try: the events to install and what they declare.
 type candidate struct {
 	lines       []byte
 	names       []string
@@ -28,28 +82,20 @@ type candidate struct {
 	bad         string
 }
 
+// thought is a candidate with the verdict on it.
 type thought struct {
 	why, bad string
 	c        candidate
 }
 
-type wakeNotice struct {
-	source, cause, why string
-	state              []byte
+type said struct {
+	why string
+	at  time.Time
 }
 
-var impasses = []string{"empty", "failed", "surprised", "unsure"}
-
-func caused(cause string, p map[string]any) map[string]any {
-	if slices.Contains(impasses, cause) {
-		p["cause"], p["impasse"] = "impasse", cause
-	} else {
-		p["cause"] = cause
-	}
-	return p
-}
-
+// session is one waking of the mind.
 type session struct {
+	notice
 	mu          sync.Mutex
 	cmd         *exec.Cmd
 	ctx         context.Context
@@ -57,17 +103,13 @@ type session struct {
 	closed      bool
 	slept       bool
 	reaped      bool
-	source, why string
-	cause       string
-	state       []byte
 	refused     string
 	attempt     int
 	try         string
 	offset      int64
 	graphBefore string
 	env         []string
-	lastSent    map[string]time.Time
-	lastWhy     map[string]string
+	said        map[string]said // what each source last told it, and when
 	log         string
 	clocked     time.Time
 }
@@ -76,9 +118,6 @@ func (s *session) quietSince() (time.Time, bool) {
 	s.mu.Lock()
 	path := s.log
 	s.mu.Unlock()
-	if path == "" {
-		return time.Time{}, false
-	}
 	fi, err := os.Stat(path)
 	if err != nil {
 		return time.Time{}, false
@@ -109,122 +148,130 @@ func sleepCtx(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-func headerSays(path, want string) bool {
-	raw, _ := os.ReadFile(path)
-	for _, line := range strings.Split(string(raw[:min(len(raw), 2048)]), "\n") {
-		if line != "" && !strings.HasPrefix(line, "#") {
-			break
-		}
-		if strings.TrimSpace(line) == want {
-			return true
-		}
+// headerLines are the lines a script opens with, comments and blanks, within its first limit bytes.
+func headerLines(script string, limit int) []string {
+	lines := strings.Split(script[:min(len(script), limit)], "\n")
+	if code := slices.IndexFunc(lines, func(l string) bool { return l != "" && !strings.HasPrefix(l, "#") }); code >= 0 {
+		return lines[:code]
 	}
-	return false
+	return lines
 }
 
-func mindWantsStream(path string) bool { return headerSays(path, "# mode: stream") }
+func headerSays(path, want string) bool {
+	raw, _ := os.ReadFile(path)
+	return slices.ContainsFunc(headerLines(string(raw), 2048), func(l string) bool { return strings.TrimSpace(l) == want })
+}
 
 func (a *agent) mindful() bool {
 	return exists(filepath.Join(a.dir, "mind")) && !exists(filepath.Join(a.dir, "off-mind")) && !exists(filepath.Join(a.dir, "off"))
 }
 
-func (a *agent) retries() int {
-	if a.limits.Retries != nil {
-		return *a.limits.Retries
-	}
-	return 1
-}
+// looked notes that the mind has just seen the world, for the clocks that wake it.
+func (a *agent) looked() { a.lastWake, a.lastWakeAt = a.step, time.Now() }
 
-func (a *agent) announce(cause, why string, state []byte, refused string) bool {
+// announce logs a waking, unless the mind has been woken too often today.
+func (a *agent) announce(n notice, refused string) bool {
 	a.flush()
 	today, _ := filepath.Glob(filepath.Join(a.runs, time.Now().UTC().Format("20060102")+"T*.mind"))
 	if a.limits.MindPerDay > 0 && len(today) >= a.limits.MindPerDay {
 		a.record("embody.refused", map[string]any{"why": fmt.Sprintf("the mind was already woken %d times today", len(today))})
 		return false
 	}
-	a.record("embody.woke", caused(cause, map[string]any{"why": why, "state": json.RawMessage(state), "refused": refused}))
-	a.lastWake = a.step
-	a.lastWakeAt = time.Now()
+	a.record("embody.woke", n.cause.into(map[string]any{"why": n.why, "state": json.RawMessage(n.state), "refused": refused}))
+	a.looked()
 	return true
 }
 
-func (a *agent) callFrom(source, cause, why string, state []byte, urgent bool) {
-	if !a.mindful() {
-		return
-	}
-	if a.mind == nil {
-		a.startMind(source, cause, why, state, "", 0)
-	} else if !a.inject(source, cause, why, state, urgent) {
-		a.queue(source, cause, why, state)
+// callFrom brings a notice to the mind: it wakes it, tells it if it is awake
+// and listening, or keeps the notice for when it has finished.
+func (a *agent) callFrom(n notice, urgent bool) {
+	switch {
+	case !a.mindful():
+	case a.mind == nil:
+		a.startMind(n, "", 0)
+	case !a.inject(n, urgent):
+		a.queue(n)
 	}
 }
 
-func (a *agent) wake(source, cause, why string, state []byte) bool {
-	n := a.installs
-	a.callFrom(source, cause, why, state, true)
+// wake brings a notice to the mind and waits until no mind is awake; it
+// reports whether anything was installed meanwhile.
+func (a *agent) wake(n notice) bool {
+	before := a.installs
+	a.callFrom(n, true)
 	for a.mind != nil {
 		(<-a.inbox)()
 	}
-	return a.installs > n
+	return a.installs > before
 }
 
-func (a *agent) queue(source, cause, why string, state []byte) {
-	st := slices.Clone(state)
-	for i, n := range a.later {
-		if (source != "" && n.source == source) || (source == "" && n.why == why) {
-			a.later[i] = wakeNotice{source, cause, why, st}
-			return
-		}
+func (a *agent) queue(n notice) {
+	n.state = slices.Clone(n.state)
+	i := slices.IndexFunc(a.later, func(l notice) bool {
+		return n.source != "" && l.source == n.source || n.source == "" && l.why == n.why
+	})
+	if i >= 0 {
+		a.later[i] = n
+		return
 	}
-	a.later = append(a.later, wakeNotice{source, cause, why, st})
-	a.record("embody.alert", caused(cause, map[string]any{"source": source, "why": why, "state": json.RawMessage(state), "step": a.step}))
+	a.later = append(a.later, n)
+	a.alert(n)
 }
 
-func (a *agent) popLater() (cause, why string, state []byte) {
+// popLater merges the notices that waited into one: every reason, the latest
+// state, and an impasse before any other cause.
+func (a *agent) popLater() notice {
+	var n notice
 	var whys []string
-	for _, n := range a.later {
-		if n.why != "" && !slices.Contains(whys, n.why) {
-			whys = append(whys, n.why)
+	for _, l := range a.later {
+		if l.why != "" && !slices.Contains(whys, l.why) {
+			whys = append(whys, l.why)
 		}
-		if len(n.state) > 0 {
-			state = n.state
+		if len(l.state) > 0 {
+			n.state = l.state
 		}
-		if cause == "" || (slices.Contains(impasses, n.cause) && !slices.Contains(impasses, cause)) {
-			cause = n.cause
+		if n.cause == "" || l.cause.impasse() && !n.cause.impasse() {
+			n.cause = l.cause
 		}
 	}
-	a.later = nil
-	return cause, strings.Join(whys, "\n"), state
+	a.later, n.why = nil, strings.Join(whys, "\n")
+	return n
 }
 
-func (a *agent) inject(source, cause, why string, state []byte, urgent bool) bool {
-	s := a.mind
-	s.mu.Lock()
-	if s.closed {
-		s.mu.Unlock()
-		return false
-	}
-	same, recent := s.lastWhy[source] == why, time.Since(s.lastSent[source]) < 5*time.Second
-	if (!urgent && (same || recent)) || (urgent && same && recent) {
-		s.mu.Unlock()
-		return true
-	}
-	s.lastWhy[source], s.lastSent[source] = why, time.Now()
-	s.mu.Unlock()
-	a.record("embody.alert", caused(cause, map[string]any{"source": source, "why": why, "state": json.RawMessage(state), "step": a.step}))
-	s.send("surprise", source, cause, why, state, fmt.Sprintf("## Live update from your body\n\n%s\n\nCurrent state:\n\n%s\n", why, state))
-	return true
-}
-
-func (s *session) send(kind, source, cause, why string, state []byte, prompt string) {
-	msg, _ := json.Marshal(caused(cause, map[string]any{"kind": kind, "source": source, "why": why, "state": json.RawMessage(state), "prompt": prompt}))
+// hears reports whether the session still listens, and whether it should be
+// told n now: not what it heard from this source last, nor anything within
+// five seconds of that, unless n is urgent and differs in either.
+func (s *session) hears(n notice, urgent bool) (bool, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.closed {
-		select {
-		case s.sendCh <- append(msg, '\n'):
-		default:
-		}
+	last := s.said[n.source]
+	same, recent := last.why == n.why, time.Since(last.at) < 5*time.Second
+	if s.closed || !urgent && (same || recent) || urgent && same && recent {
+		return !s.closed, false
+	}
+	s.said[n.source] = said{n.why, time.Now()}
+	return true, true
+}
+
+// inject tells a mind that is awake; it reports false when the mind no longer listens.
+func (a *agent) inject(n notice, urgent bool) bool {
+	listens, news := a.mind.hears(n, urgent)
+	if news {
+		a.alert(n)
+		a.mind.send(n.message("surprise", fmt.Sprintf("## Live update from your body\n\n%s\n\nCurrent state:\n\n%s\n", n.why, n.state)))
+	}
+	return listens
+}
+
+func (s *session) send(msg []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return
+	}
+	select {
+	case s.sendCh <- msg:
+	default:
 	}
 }
 
@@ -237,16 +284,16 @@ func (s *session) closeStdin() {
 	s.closed = true
 }
 
-func (a *agent) startMind(source, cause, why string, state []byte, refused string, attempt int) {
-	if !a.announce(cause, why, state, refused) {
+func (a *agent) startMind(n notice, refused string, attempt int) {
+	if !a.announce(n, refused) {
 		return
 	}
-	if len(state) == 0 {
-		state = []byte("{}")
+	if len(n.state) == 0 {
+		n.state = []byte("{}")
 	}
-	s := &session{source: source, cause: cause, why: why, state: slices.Clone(state), refused: refused, attempt: attempt,
-		try: filepath.Join(a.dir, "try"), closed: !a.limits.WarmMind,
-		lastSent: map[string]time.Time{source: time.Now()}, lastWhy: map[string]string{source: why}}
+	n.state = slices.Clone(n.state)
+	s := &session{notice: n, refused: refused, attempt: attempt, try: filepath.Join(a.dir, "try"), closed: !a.limits.WarmMind,
+		said: map[string]said{n.source: {n.why, time.Now()}}}
 	if a.limits.WarmMind {
 		s.sendCh = make(chan []byte, 64)
 	}
@@ -254,6 +301,7 @@ func (a *agent) startMind(source, cause, why string, state []byte, refused strin
 	go a.live(s)
 }
 
+// live runs a mind to its end, installs what it staged, and hands the result to the loop.
 func (a *agent) live(s *session) {
 	err := a.spawnMind(s)
 	s.mu.Lock()
@@ -273,9 +321,9 @@ func (a *agent) spawnMind(s *session) error {
 	if err != nil {
 		return fmt.Errorf("could not copy the body: %w", err)
 	}
-	prompt := a.buildPrompt(s.try, s.cause, s.why, s.state, s.refused)
+	prompt := a.buildPrompt(s)
 	stamp := filepath.Join(a.runs, time.Now().UTC().Format("20060102T150405.000"))
-	os.WriteFile(stamp+".prompt", []byte(prompt), 0o644)
+	_ = os.WriteFile(stamp+".prompt", []byte(prompt), 0o644) // a copy for people: the mind gets the prompt on stdin
 	log, err := os.Create(stamp + ".mind")
 	if err != nil {
 		return fmt.Errorf("open the mind's log: %w", err)
@@ -308,14 +356,15 @@ func (a *agent) spawnMind(s *session) error {
 	return nil
 }
 
+// feed gives the mind its prompt: a cold mind as plain text, a warm one as a
+// message, followed by whatever the body tells it while it is awake.
 func (s *session) feed(stdin io.WriteCloser, prompt string) {
 	defer stdin.Close()
-	if s.sendCh == nil {
-		io.WriteString(stdin, prompt)
-		return
+	first := []byte(prompt)
+	if s.sendCh != nil {
+		first = s.message("wake", prompt)
 	}
-	msg, _ := json.Marshal(caused(s.cause, map[string]any{"kind": "wake", "source": s.source, "why": s.why, "state": json.RawMessage(s.state), "prompt": prompt}))
-	if _, err := stdin.Write(append(msg, '\n')); err != nil {
+	if _, err := stdin.Write(first); err != nil || s.sendCh == nil {
 		return
 	}
 	for b := range s.sendCh {
@@ -325,17 +374,18 @@ func (s *session) feed(stdin io.WriteCloser, prompt string) {
 	}
 }
 
+// deadline ends a mind that outstays its timeout; a warm mind is warned a minute before.
 func (a *agent) deadline(s *session, timeout time.Duration) {
 	grace := time.Duration(0)
 	if s.sendCh != nil {
 		grace = 30 * time.Second
-		if timeout >= 2*time.Minute {
-			if !sleepCtx(s.ctx, timeout-time.Minute) {
-				return
-			}
-			s.send("surprise", "embody", "clock", "session time limit approaching (60s left): run embody apply for any staged changes, save key facts, and call embody sleep", nil, "")
-			timeout = time.Minute
+	}
+	if s.sendCh != nil && timeout >= 2*time.Minute {
+		if !sleepCtx(s.ctx, timeout-time.Minute) {
+			return
 		}
+		s.send(notice{"embody", causeClock, "session time limit approaching (60s left): run embody apply for any staged changes, save key facts, and call embody sleep", nil}.message("surprise", ""))
+		timeout = time.Minute
 	}
 	if sleepCtx(s.ctx, timeout) {
 		s.closeStdin()
@@ -343,6 +393,8 @@ func (a *agent) deadline(s *session, timeout time.Duration) {
 	}
 }
 
+// reap stops a mind that has not left within its grace: its whole process
+// group is asked to end, then killed.
 func (a *agent) reap(s *session, grace time.Duration) {
 	s.mu.Lock()
 	cmd, ctx := s.cmd, s.ctx
@@ -353,16 +405,18 @@ func (a *agent) reap(s *session, grace time.Duration) {
 	s.mu.Lock()
 	s.reaped = s.slept
 	s.mu.Unlock()
-	syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) // the group may be gone already
 	if sleepCtx(ctx, warmTermGrace) {
-		syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	}
 }
 
+// ended is the loop taking a finished mind's result: the new body if one was
+// installed, another try if it was refused, or the next notice that waited.
 func (a *agent) ended(s *session, t *thought, g map[string]*edge, err error) {
 	s.closeStdin()
 	a.mind = nil
-	a.lastWake, a.lastWakeAt = a.step, time.Now()
+	a.looked()
 	if err != nil {
 		a.record("embody.refused", map[string]any{"why": "the mind ended badly: " + err.Error()})
 	}
@@ -372,10 +426,10 @@ func (a *agent) ended(s *session, t *thought, g map[string]*edge, err error) {
 	if a.stopping && a.limits.WarmMind {
 		return
 	}
-	if t != nil && g == nil && t.bad != "" && s.attempt < a.retries() {
-		a.startMind(s.source, s.cause, s.why, s.state, t.bad, s.attempt+1)
-	} else if cause, why, st := a.popLater(); why != "" {
-		a.startMind("", cause, why, st, "", 0)
+	if t != nil && g == nil && t.bad != "" && s.attempt < a.limits.Retries {
+		a.startMind(s.notice, t.bad, s.attempt+1)
+	} else if n := a.popLater(); n.why != "" {
+		a.startMind(n, "", 0)
 	}
 }
 
@@ -392,44 +446,35 @@ func (a *agent) shutdown() {
 	}
 }
 
+// swap puts a new body in place. What the loop remembered of the commands
+// that changed starts afresh, with the notices that the change may have answered.
 func (a *agent) swap(names []string, g map[string]*edge) {
-	a.graph = g
-	a.slots = slotOrder(g)
+	a.graph, a.slots = g, slotOrder(g)
 	a.installs++
-	a.lastWake, a.lastWakeAt = a.step, time.Now()
+	a.looked()
 	a.mindSignal = 0
 	for _, name := range names {
-		delete(a.withdrawn, name)
-		delete(a.withdrawnUntil, name)
-		delete(a.withdrawnStep, name)
-		delete(a.strikes, name)
-		delete(a.held, name)
-		delete(a.asked, name)
-		delete(a.scores, name)
+		r := a.reflex(name)
+		*r = reflexState{told: r.told, forecasts: r.forecasts}
 		a.pool.Drop(name)
-		maps.DeleteFunc(a.owed, func(key string, _ *belief) bool { return strings.HasPrefix(key, name+"\x00") })
-		maps.DeleteFunc(a.misses, func(key string, _ float64) bool { return strings.HasPrefix(key, name+"\x00") })
+		maps.DeleteFunc(a.owed, func(k owedKey, _ *bet) bool { return k.reflex == name })
+		maps.DeleteFunc(a.misses, func(k missKey, _ float64) bool { return k.reflex == name })
 		if e := g[name]; e != nil {
-			s := e.slot()
-			delete(a.lastFrame, s)
-			delete(a.lastSlotStep, s)
-			delete(a.lastSlotTime, s)
-			delete(a.fallbackOn, s)
+			*a.slot(e.slot()) = slotState{}
 		}
 	}
 	if len(names) == 0 {
 		return
 	}
-	delete(a.asked, "")
-	kept := a.later[:0]
-	for _, n := range a.later {
-		if !slices.Contains([]string{"_timer", "_empty", "_sense"}, n.source) && !slices.Contains(names, n.source) {
-			kept = append(kept, n)
-		}
-	}
-	a.later = kept
+	a.worldAsked = ""
+	a.later = slices.DeleteFunc(a.later, func(n notice) bool {
+		return slices.Contains(append([]string{"_timer", "_empty", "_sense"}, names...), n.source)
+	})
 }
 
+// install takes what a mind staged in try into the live body, if it passes
+// every check. It returns nothing when nothing was staged, and no graph when
+// the change was refused.
 func (a *agent) install(s *session) (*thought, map[string]*edge) {
 	a.installMu.Lock()
 	defer a.installMu.Unlock()
@@ -437,10 +482,7 @@ func (a *agent) install(s *session) (*thought, map[string]*edge) {
 	try, off, before, env := s.try, s.offset, s.graphBefore, slices.Clone(s.env)
 	s.mu.Unlock()
 	raw, _ := os.ReadFile(filepath.Join(try, "events.jsonl"))
-	if int64(len(raw)) <= off {
-		return nil, nil
-	}
-	t := &thought{why: s.why, c: parseCandidate(raw[off:])}
+	t := &thought{why: s.why, c: parseCandidate(raw[min(int64(len(raw)), off):])}
 	if len(t.c.lines) == 0 {
 		return nil, nil
 	}
@@ -450,22 +492,31 @@ func (a *agent) install(s *session) (*thought, map[string]*edge) {
 		}
 	}
 	if t.bad != "" {
-		self(a.home, event("embody.refused", map[string]any{"why": t.bad, "names": t.c.names}), "hear")
+		a.hear(event("embody.refused", map[string]any{"why": t.bad, "names": t.c.names}))
 		return t, nil
 	}
-	if builds, _ := filepath.Glob(filepath.Join(try, "cap", "build", "*")); len(builds) > 0 {
-		os.MkdirAll(filepath.Join(a.home, "cap", "build"), 0o755)
-		exec.Command("cp", append(append([]string{"-an"}, builds...), filepath.Join(a.home, "cap", "build"))...).Run()
-	}
+	a.carryBuilds(try)
 	g, err := loadGraph(a.home)
 	if err != nil {
 		t.bad = err.Error()
 		return t, nil
 	}
-	self(a.home, event("embody.installed", map[string]any{"names": t.c.names, "why": t.why}), "hear")
+	a.hear(event("embody.installed", map[string]any{"names": t.c.names, "why": t.why}))
 	return t, g
 }
 
+// carryBuilds copies what the candidate's commands built in try into the
+// live body, so that they do not build again on their first state.
+func (a *agent) carryBuilds(try string) {
+	builds, _ := filepath.Glob(filepath.Join(try, "cap", "build", "*"))
+	dst := filepath.Join(a.home, "cap", "build")
+	if len(builds) == 0 || os.MkdirAll(dst, 0o755) != nil {
+		return
+	}
+	_ = exec.Command("cp", append(append([]string{"-an"}, builds...), dst)...).Run() // what is not carried is built again
+}
+
+// vet checks a candidate before it is installed, and says what is wrong with it.
 func (a *agent) vet(c candidate, try string, env []string, before string) string {
 	if c.bad != "" {
 		return c.bad
@@ -477,59 +528,76 @@ func (a *agent) vet(c candidate, try string, env []string, before string) string
 	if now != before {
 		return "the body changed while the mind was working"
 	}
-	for _, name := range c.commands {
-		if prev := live[name]; prev != nil && prev.resident != "" && c.declaredCmd[name] && !c.retired[name] && c.resProto[name] == "" {
-			return fmt.Sprintf("%s was resident (%s); pass --resident %s or add '# resident: %s' in the script header (or retire it first to switch to one-shot)", name, prev.resident, prev.resident, prev.resident)
-		}
+	if bad := c.losesResidency(live); bad != "" {
+		return bad
 	}
-	for _, name := range c.commands {
-		path := filepath.Join(try, "cap", "command", name, "run")
-		if script, _ := os.ReadFile(path); bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
-			if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), 15*time.Minute, nil); err != nil {
-				return fmt.Sprintf("%s does not build: %s", name, tail(out, 800))
-			}
-		}
+	if bad := a.unbuilt(c.commands, try, env); bad != "" {
+		return bad
 	}
-	candGraph, _, err := readGraph(try)
+	staged, _, err := readGraph(try)
 	if err != nil {
 		return err.Error()
 	}
-	if _, cycle := orderSlots(candGraph); len(cycle) > 0 {
+	if _, cycle := orderSlots(staged); len(cycle) > 0 {
 		return fmt.Sprintf("the slots %s wait on each other through # after: or # when:, so none of them can run first", strings.Join(cycle, ", "))
 	}
-	if a.limits.RequireBets {
-		fallbacks := map[string]bool{}
-		for _, e := range candGraph {
-			if e.fallback != "" {
-				fallbacks[e.fallback] = true
-			}
-		}
-		for _, name := range c.commands {
-			if c.retired[name] || fallbacks[name] {
-				continue
-			}
-			e := candGraph[name]
-			if e == nil || !e.reflex || e.sense || e.on != "" || slices.ContainsFunc(e.when, func(g guard) bool { return g.text == "never" }) {
-				continue
-			}
-			if len(e.expectations) > 0 {
-				continue
-			}
-			script, _ := os.ReadFile(filepath.Join(try, "cap", "command", name, "run"))
-			hasDynamic := false
-			if bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
-				hasDynamic = bytes.Contains(script, []byte(`"predict.expect.`))
-			} else {
-				hasDynamic = bytes.Contains(script, []byte(`"expect"`)) || bytes.Contains(script, []byte(`"predict"`)) || bytes.Contains(script, []byte(`'expect'`)) || bytes.Contains(script, []byte(`'predict'`))
-			}
-			if !hasDynamic {
-				return fmt.Sprintf("%s has no bet/expectation (require_bets is enabled): add '# expect: <guards>' + '# within: <dur|steps>' (supports '@0' relative progress, e.g. 'task.dist_m<@0-0.2') or '# hold: <guards>' + '# for: <dur|steps>', or emit predict.expect.* outputs (fallbacks targeted by '# fallback: %s' are exempt)", name, name)
-			}
-		}
+	if bad := a.unbet(&c, staged, try); bad != "" {
+		return bad
 	}
 	return a.gates(try, c.commands, env)
 }
 
+// losesResidency names a command that was resident and is declared again without saying how it runs now.
+func (c *candidate) losesResidency(live map[string]*edge) string {
+	for _, name := range c.commands {
+		if prev := live[name]; prev != nil && prev.resident != resident.OneShot && c.declaredCmd[name] && !c.retired[name] && c.resProto[name] == "" {
+			return fmt.Sprintf("%s was resident (%s); pass --resident %s or add '# resident: %s' in the script header (or retire it first to switch to one-shot)", name, prev.resident, prev.resident, prev.resident)
+		}
+	}
+	return ""
+}
+
+// unbuilt builds each staged command that carries its source, and names one that does not build.
+func (a *agent) unbuilt(commands []string, try string, env []string) string {
+	for _, name := range commands {
+		path := filepath.Join(try, "cap", "command", name, "run")
+		if script, _ := os.ReadFile(path); !bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
+			continue
+		}
+		if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), 15*time.Minute, nil); err != nil {
+			return fmt.Sprintf("%s does not build: %s", name, resident.Tail(out, 800))
+		}
+	}
+	return ""
+}
+
+// unbet names a staged reflex that stakes nothing, where limits.json requires
+// bets: no bet in its header, and none that its script could print. Fallbacks
+// and reflexes that never apply are exempt.
+func (a *agent) unbet(c *candidate, g map[string]*edge, try string) string {
+	if !a.limits.RequireBets {
+		return ""
+	}
+	for _, name := range c.commands {
+		e := g[name]
+		if c.retired[name] || fallsBackTo(g, name) || e == nil || !e.onMenu() || len(e.expectations) > 0 ||
+			slices.ContainsFunc(e.when, func(w guard) bool { return w.text == "never" }) {
+			continue
+		}
+		script, _ := os.ReadFile(filepath.Join(try, "cap", "command", name, "run"))
+		bets := []string{`"expect"`, `"predict"`, `'expect'`, `'predict'`}
+		if bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
+			bets = []string{`"predict.expect.`}
+		}
+		if !slices.ContainsFunc(bets, func(b string) bool { return bytes.Contains(script, []byte(b)) }) {
+			return fmt.Sprintf("%s has no bet/expectation (require_bets is enabled): add '# expect: <guards>' + '# within: <dur|steps>' (supports '@0' relative progress, e.g. 'task.dist_m<@0-0.2') or '# hold: <guards>' + '# for: <dur|steps>', or emit predict.expect.* outputs (fallbacks targeted by '# fallback: %s' are exempt)", name, name)
+		}
+	}
+	return ""
+}
+
+// syncTry makes try a fresh copy of the live body, and returns where its log
+// ends and the hash of the graph it was copied at.
 func (a *agent) syncTry(try string) (int64, string, error) {
 	os.RemoveAll(try)
 	if err := os.MkdirAll(try, 0o755); err != nil {
@@ -541,57 +609,46 @@ func (a *agent) syncTry(try string) (int64, string, error) {
 			continue
 		}
 		if out, err := exec.Command("cp", "-a", filepath.Join(a.home, entry.Name()), try).CombinedOutput(); err != nil {
-			return 0, "", fmt.Errorf("copy the body: %s", tail(out, 300))
+			return 0, "", fmt.Errorf("copy the body: %s", resident.Tail(out, 300))
 		}
 	}
 	log := filepath.Join(try, "events.jsonl")
 	raw, _ := os.ReadFile(log)
 	size := int64(bytes.LastIndexByte(raw, '\n') + 1)
-	os.Truncate(log, size)
+	_ = os.Truncate(log, size) // cuts a line the copy caught half written; there is no log when try_skip names it
 	_, graphHash, _ := readGraph(a.home)
 	return size, graphHash, nil
 }
 
-var impasseLine = map[string]string{
-	"empty":     "An impasse: no reflex wants this state.",
-	"failed":    "An impasse: what applied failed.",
-	"surprised": "An impasse: what applied lost its bets.",
-	"unsure":    "An impasse: the body could not choose: the decider did not recognise the state, or the two best proposals were within the margin.",
-}
-
-func (a *agent) buildPrompt(try, cause, why string, state []byte, refused string) string {
+// buildPrompt is what a mind reads when it wakes: why, the state, what was
+// refused last time, and the body's own account of itself and its intents.
+func (a *agent) buildPrompt(s *session) string {
 	var prompt strings.Builder
 	prompt.WriteString("## Why you were woken\n\n")
-	if line := impasseLine[cause]; line != "" {
+	if line := impasses[s.cause]; line != "" {
 		prompt.WriteString(line + "\n\n")
 	}
-	fmt.Fprintf(&prompt, "%s\n\nThe state at that moment:\n\n%s\n\n", why, state)
-	if refused != "" {
-		fmt.Fprintf(&prompt, "## Your last change was refused\n\n%s\n\nNothing from it was installed. Your files in your workshop are still here.\n\n", refused)
+	fmt.Fprintf(&prompt, "%s\n\nThe state at that moment:\n\n%s\n\n", s.why, s.state)
+	if s.refused != "" {
+		fmt.Fprintf(&prompt, "## Your last change was refused\n\n%s\n\nNothing from it was installed. Your files in your workshop are still here.\n\n", s.refused)
 	}
-	if arrival, err := self(try, nil); err == nil {
-		prompt.Write(append(bytes.TrimSpace(arrival), "\n\n"...))
+	says := func(args ...string) []byte {
+		out, err := self(s.try, nil, args...)
+		if err != nil {
+			return nil
+		}
+		return append(bytes.TrimSpace(out), "\n\n"...)
 	}
-	if list, err := self(try, nil, "brief", "intent/"); err == nil {
-		for _, line := range strings.Split(string(list), "\n") {
-			if line = strings.TrimSpace(line); strings.HasPrefix(line, "- intent/") {
-				fields := strings.Fields(line[2:])
-				if detail, err := self(try, nil, "brief", fields[0]); err == nil {
-					prompt.Write(append(bytes.TrimSpace(detail), "\n\n"...))
-				}
-			}
+	prompt.Write(says())
+	for _, line := range strings.Split(string(says("brief", "intent/")), "\n") {
+		if line = strings.TrimSpace(line); strings.HasPrefix(line, "- intent/") {
+			prompt.Write(says("brief", strings.Fields(line[2:])[0]))
 		}
 	}
 	return prompt.String()
 }
 
-func tail(b []byte, n int) string {
-	if len(b) > n {
-		b = b[len(b)-n:]
-	}
-	return string(b)
-}
-
+// spawn runs a build or a gate in its own process group, so that a timeout stops all of it.
 func (a *agent) spawn(argv []string, env []string, timeout time.Duration, log *os.File) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -616,6 +673,22 @@ func (a *agent) spawn(argv []string, env []string, timeout time.Duration, log *o
 	return out.Bytes(), nil
 }
 
+// staged is the payload of an event a mind staged, as far as embody reads it.
+type staged struct {
+	Type     string `json:"type"`
+	Name     string `json:"name"`
+	Resident string `json:"resident"`
+	Script   string `json:"script"`
+}
+
+// passesOn reports whether a staged event is one a mind may install: not
+// embody's or the world's record, and not a script self already rejected.
+func passesOn(name string) bool {
+	return name != "" && name != "script.rejected" && !strings.HasPrefix(name, "embody.") && !strings.HasPrefix(name, "world.")
+}
+
+// parseCandidate reads the events a mind added to try's log. Installed
+// scripts become script.authored again, for the live body to install itself.
 func parseCandidate(added []byte) candidate {
 	c := candidate{declaredCmd: map[string]bool{}, retired: map[string]bool{}, resProto: map[string]string{}}
 	for _, raw := range bytes.Split(added, []byte("\n")) {
@@ -623,60 +696,60 @@ func parseCandidate(added []byte) candidate {
 			Name    string          `json:"name"`
 			Payload json.RawMessage `json:"payload"`
 		}
-		if json.Unmarshal(raw, &e) != nil || e.Name == "" || e.Name == "script.rejected" || strings.HasPrefix(e.Name, "embody.") || strings.HasPrefix(e.Name, "world.") {
+		var p staged
+		if json.Unmarshal(raw, &e) != nil || !passesOn(e.Name) {
 			continue
 		}
-		var p struct {
-			Type     string `json:"type"`
-			Name     string `json:"name"`
-			Resident string `json:"resident"`
-			Script   string `json:"script"`
-		}
-		json.Unmarshal(e.Payload, &p)
+		_ = json.Unmarshal(e.Payload, &p) // a payload of another shape is passed on as it is
 		if (e.Name == "view.declared" || p.Type == "view") && (p.Name == "graph" || p.Name == "ledger") {
 			c.bad = fmt.Sprintf("view/%s is embody's: what the body bet and what the world did is not yours to rewrite", p.Name)
 		}
 		switch e.Name {
 		case "command.declared":
-			c.declaredCmd[p.Name] = true
-			c.resProto[p.Name] = p.Resident
+			c.declaredCmd[p.Name], c.resProto[p.Name] = true, p.Resident
 		case "capability.retired":
 			if p.Type == "command" {
 				c.retired[p.Name] = true
 			}
 		case "script.installed":
-			for _, l := range strings.Split(p.Script[:min(len(p.Script), 4000)], "\n") {
-				if l != "" && !strings.HasPrefix(l, "#") {
-					break
-				}
-				if headerish.MatchString(l) && !header.MatchString(l) {
-					c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", p.Name, l)
-				}
-				if w, ok := strings.CutPrefix(l, "# want: "); ok {
-					if n, err := strconv.ParseFloat(strings.TrimSpace(w), 64); err != nil || n < 0 || n > 1 {
-						c.bad = fmt.Sprintf("%s: # want: %s is not a number from 0 to 1", p.Name, strings.TrimSpace(w))
-					}
-				}
-				if proto, ok := strings.CutPrefix(l, "# resident: "); ok && p.Type == "command" {
-					if proto = strings.TrimSpace(proto); proto != "jsonl" && proto != "shm" {
-						c.bad = fmt.Sprintf("%s: unknown resident protocol %q; expected jsonl or shm", p.Name, proto)
-					}
-					c.resProto[p.Name] = proto
-				}
-			}
+			c.script(p)
 			e.Name = "script.authored"
 			e.Payload, _ = json.Marshal(map[string]string{"type": p.Type, "name": p.Name, "script": p.Script})
-			c.names = append(c.names, p.Type+"/"+p.Name)
-			if p.Type == "command" {
-				c.commands = append(c.commands, p.Name)
-			}
 		}
 		line, _ := json.Marshal(e)
-		c.lines = append(c.lines, append(line, '\n')...)
+		c.lines = append(append(c.lines, line...), '\n')
 	}
 	return c
 }
 
+// script takes a staged script into the candidate, refusing a header that
+// embody could not read the way it was meant.
+func (c *candidate) script(p staged) {
+	for _, l := range headerLines(p.Script, 4000) {
+		want, isWant := strings.CutPrefix(l, "# want: ")
+		proto, isProto := strings.CutPrefix(l, "# resident: ")
+		want, proto = strings.TrimSpace(want), strings.TrimSpace(proto)
+		if headerish.MatchString(l) && !header.MatchString(l) {
+			c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", p.Name, l)
+		}
+		if n, err := strconv.ParseFloat(want, 64); isWant && (err != nil || n < 0 || n > 1) {
+			c.bad = fmt.Sprintf("%s: # want: %s is not a number from 0 to 1", p.Name, want)
+		}
+		if isProto && p.Type == "command" && proto != "jsonl" && proto != "shm" {
+			c.bad = fmt.Sprintf("%s: unknown resident protocol %q; expected jsonl or shm", p.Name, proto)
+		}
+		if isProto && p.Type == "command" {
+			c.resProto[p.Name] = proto
+		}
+	}
+	c.names = append(c.names, p.Type+"/"+p.Name)
+	if p.Type == "command" {
+		c.commands = append(c.commands, p.Name)
+	}
+}
+
+// gates runs every executable in gate/ against the candidate, once for each
+// command it changes, and reports the first that refuses.
 func (a *agent) gates(try string, commands []string, env []string) string {
 	entries, _ := os.ReadDir(filepath.Join(a.dir, "gate"))
 	if len(commands) == 0 {
@@ -693,13 +766,14 @@ func (a *agent) gates(try string, commands []string, env []string) string {
 			out, err := a.spawn([]string{filepath.Join(a.dir, "gate", entry.Name())}, genv, duration(a.limits.GateTimeout, 30*time.Minute), log)
 			log.Close()
 			if err != nil {
-				return fmt.Sprintf("gate %s refused %s: %s", entry.Name(), name, tail(out, 1200))
+				return fmt.Sprintf("gate %s refused %s: %s", entry.Name(), name, resident.Tail(out, 1200))
 			}
 		}
 	}
 	return ""
 }
 
+// revert installs again the version of a command before its latest.
 func (a *agent) revert(name string) error {
 	var versions []string
 	err := eachEvent(a.home, `"command"`, func(e logEvent) {
@@ -715,13 +789,14 @@ func (a *agent) revert(name string) error {
 		return fmt.Errorf("find earlier versions of %s: %w", name, err)
 	}
 	for i := len(versions) - 2; i >= 0; i-- {
-		if versions[i] != versions[len(versions)-1] {
-			if _, err := self(a.home, event("script.authored", map[string]any{"type": "command", "name": name, "script": versions[i]}), "hear"); err != nil {
-				return fmt.Errorf("reinstall %s: %w", name, err)
-			}
-			a.record("embody.reverted", map[string]any{"name": name})
-			return nil
+		if versions[i] == versions[len(versions)-1] {
+			continue
 		}
+		if _, err := self(a.home, event("script.authored", map[string]any{"type": "command", "name": name, "script": versions[i]}), "hear"); err != nil {
+			return fmt.Errorf("reinstall %s: %w", name, err)
+		}
+		a.record("embody.reverted", map[string]any{"name": name})
+		return nil
 	}
 	return fmt.Errorf("%s has no earlier version", name)
 }

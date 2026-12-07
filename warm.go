@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,8 +14,17 @@ import (
 	"time"
 )
 
+// A ctlOp is what a mind, or a person, asks of a running embody over its socket.
+type ctlOp string
+
+const (
+	opApply ctlOp = "apply" // install what is staged in try
+	opSleep ctlOp = "sleep" // the mind is done for now
+	opNudge ctlOp = "nudge" // tell the mind something
+)
+
 type ctlRequest struct {
-	Op     string `json:"op"`
+	Op     ctlOp  `json:"op"`
 	Source string `json:"source,omitempty"`
 	Note   string `json:"note,omitempty"`
 }
@@ -25,6 +35,9 @@ type ctlResponse struct {
 	Message string   `json:"message,omitempty"`
 }
 
+var shuttingDown = ctlResponse{Message: "embody is shutting down"}
+
+// do runs f in the loop, and reports false when the loop ended first.
 func (a *agent) do(f func()) bool {
 	ran := make(chan struct{})
 	select {
@@ -68,37 +81,41 @@ func (a *agent) stopCtl() {
 func (a *agent) serve(conn net.Conn) {
 	defer conn.Close()
 	line, _ := bufio.NewReader(conn).ReadBytes('\n')
-	resp := ctlResponse{Message: "embody is shutting down"}
 	var req ctlRequest
+	resp := ctlResponse{}
 	if err := json.Unmarshal(bytes.TrimSpace(line), &req); err != nil {
 		resp.Message = "bad request: " + err.Error()
-	} else if req.Op == "apply" {
-		resp = a.apply()
-	} else if req.Op == "sleep" {
-		a.do(func() { resp = a.sleep(req.Note) })
-	} else if req.Op == "nudge" {
-		a.do(func() {
-			a.callFrom(or(req.Source, "_nudge"), "nudge", req.Note, []byte(or(string(a.lastState), "{}")), false)
-			resp = ctlResponse{OK: true, Message: "nudged"}
-		})
 	} else {
-		resp.Message = "unknown op: " + req.Op
+		resp = a.answer(req)
 	}
 	b, _ := json.Marshal(resp)
 	conn.Write(append(b, '\n'))
 }
 
-func or(s, fallback string) string {
-	if s == "" {
-		return fallback
+// answer does what a request asks, in the loop where it touches what the loop keeps.
+func (a *agent) answer(req ctlRequest) ctlResponse {
+	resp := shuttingDown
+	switch req.Op {
+	case opApply:
+		return a.apply()
+	case opSleep:
+		a.do(func() { resp = a.sleep(req.Note) })
+	case opNudge:
+		a.do(func() {
+			a.callFrom(notice{cmp.Or(req.Source, "_nudge"), causeNudge, req.Note, []byte(cmp.Or(string(a.lastState), "{}"))}, false)
+			resp = ctlResponse{OK: true, Message: "nudged"}
+		})
+	default:
+		resp.Message = "unknown op: " + string(req.Op)
 	}
-	return s
+	return resp
 }
 
+// apply installs what the mind that is awake has staged, and gives it a fresh try.
 func (a *agent) apply() ctlResponse {
 	var s *session
 	if !a.do(func() { s = a.mind }) {
-		return ctlResponse{Message: "embody is shutting down"}
+		return shuttingDown
 	}
 	if s == nil {
 		return ctlResponse{Message: "no mind is awake"}
@@ -108,14 +125,13 @@ func (a *agent) apply() ctlResponse {
 		return ctlResponse{OK: true, Message: "nothing staged in try"}
 	}
 	if g != nil && !a.do(func() { a.swap(t.c.commands, g) }) {
-		return ctlResponse{Message: "embody is shutting down"}
+		return shuttingDown
 	}
 	if off, graphHash, err := a.syncTry(s.try); err == nil {
 		s.mu.Lock()
 		s.offset, s.graphBefore = off, graphHash
 		for _, name := range append(t.c.commands, "_empty", "_sense") {
-			delete(s.lastWhy, name)
-			delete(s.lastSent, name)
+			delete(s.said, name)
 		}
 		s.mu.Unlock()
 	}
@@ -125,6 +141,7 @@ func (a *agent) apply() ctlResponse {
 	return ctlResponse{OK: true, Names: t.c.names, Message: "installed: " + strings.Join(t.c.names, ", ")}
 }
 
+// sleep ends the mind's waking once its turn is over.
 func (a *agent) sleep(note string) ctlResponse {
 	s := a.mind
 	if s == nil {
@@ -135,7 +152,7 @@ func (a *agent) sleep(note string) ctlResponse {
 	s.slept = true
 	s.mu.Unlock()
 	s.closeStdin()
-	a.lastWake, a.lastWakeAt = a.step, time.Now()
+	a.looked()
 	if !already {
 		a.record("embody.slept", map[string]any{"note": note, "step": a.step})
 		go a.reap(s, warmSleepGrace)
@@ -143,6 +160,7 @@ func (a *agent) sleep(note string) ctlResponse {
 	return ctlResponse{OK: true, Message: "sleeping once this turn ends"}
 }
 
+// ctlCall sends a request to the embody that woke this process, and prints its answer.
 func ctlCall(req ctlRequest) error {
 	sock := os.Getenv("EMBODY_SOCK")
 	if dir := os.Getenv("EMBODY_DIR"); sock == "" && dir != "" {

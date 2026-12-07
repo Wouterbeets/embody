@@ -1,0 +1,388 @@
+package main
+
+import (
+	"cmp"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// reflexState is what the loop remembers about one reflex between states.
+type reflexState struct {
+	score     score
+	scored    bool      // the score changed since it was last written to the log
+	withdrawn bool      // off the menu, its fallback standing in
+	rearmStep int       // when withdrawn: back on at this step, if not 0,
+	rearmAt   time.Time // and not before this time, if set
+	strikes   int
+	held      cause  // why it would have been withdrawn, had it a fallback
+	asked     string // the reason it last gave for waking the mind
+	asking    bool   // it gave one on this state
+	told      told
+	forecasts int // its bets waiting in agent.due
+}
+
+// slotState is what the loop remembers about one slot between states.
+type slotState struct {
+	frame    map[string]any // what the slot last published
+	step     int            // when it last ran,
+	at       time.Time      // by both clocks
+	fallback bool           // a stand-in holds it
+}
+
+type score struct {
+	Kept, Missed, Unbet, Wanted, Chosen, Void int
+}
+
+func (s score) precision() float64 {
+	return float64(s.Kept+9) / float64(s.Kept+s.Missed+10)
+}
+
+// told is what a reflex hears about the last choice it took part in.
+type told struct {
+	step   int
+	chosen string
+	mine   bool
+}
+
+// A bet is an expectation a reflex staked on a subject when it was chosen.
+type bet struct {
+	reflex, subject string
+	x               *expectation
+	due             deadline
+	state           []byte             // the state it was made on, for the decider
+	snap            map[string]float64 // where its @0 guards measure from
+	horizonSec      float64
+	held            bool // it held already when it was made, so keeping it proves nothing
+}
+
+// A deadline is when an owed bet falls due.
+//
+//sumtype:decl
+type deadline interface{ isDeadline() }
+
+type (
+	byStep int       // at this step, on a state about the bet's subject
+	byTime time.Time // at this time, on whatever state comes then
+)
+
+func (byStep) isDeadline() {}
+func (byTime) isDeadline() {}
+
+// overdue reports whether a bet's deadline has passed on this state.
+func (b *bet) overdue(step int, here bool) bool {
+	switch due := b.due.(type) {
+	case byStep:
+		return here && step >= int(due)
+	case byTime:
+		return time.Now().After(time.Time(due))
+	}
+	return false
+}
+
+// owedKey names the one bet of a kind a reflex can owe on a subject.
+type owedKey struct {
+	reflex, subject string
+	hold            bool
+}
+
+// missKey names a run of misses: a reflex's bets on a subject, forecasts apart.
+type missKey struct {
+	reflex, subject string
+	fast            bool
+}
+
+type slotSubject struct{ slot, subject string }
+
+func at[V any](m map[string]*V, key string) *V {
+	v := m[key]
+	if v == nil {
+		v = new(V)
+		m[key] = v
+	}
+	return v
+}
+
+func (a *agent) reflex(name string) *reflexState { return at(a.reflexes, name) }
+func (a *agent) slot(name string) *slotState     { return at(a.slotStates, name) }
+
+// score is a reflex's score, about to change.
+func (a *agent) score(name string) *score {
+	r := a.reflex(name)
+	r.scored = true
+	return &r.score
+}
+
+func (a *agent) trustOf(p *proposal) float64 {
+	s := a.reflex(p.e.name).score
+	switch {
+	case !a.limits.RequireBets:
+		return s.precision()
+	case len(p.expects) == 0 && !fallsBackTo(a.graph, p.e.name):
+		return 0.15
+	}
+	return float64(s.Kept+1) / float64(s.Kept+s.Missed+2)
+}
+
+func fallsBackTo(g map[string]*edge, name string) bool {
+	for _, e := range g {
+		if e.fallback == name {
+			return true
+		}
+	}
+	return false
+}
+
+const (
+	signalHorizon   = 0.5
+	minSignalWeight = 0.01
+	maxSignalWeight = 4.0
+	signalDecay     = 0.985
+	rearmSteps      = 10
+	rearmDur        = 2 * time.Second
+)
+
+// tick is the seconds between states: what the world says, else limits.json.
+func (a *agent) tick() float64 {
+	if a.dt > 0 {
+		return a.dt
+	}
+	return a.limits.DT
+}
+
+// signalWeight scales a miss by how far ahead the bet looked, where the world has a timescale.
+func (a *agent) signalWeight(horizonSec float64) float64 {
+	if a.tick() <= 0 {
+		return 1
+	}
+	return min(max(horizonSec/signalHorizon, minSignalWeight), maxSignalWeight)
+}
+
+// standIn is the fallback that can take a reflex's place now, if it has one.
+func (a *agent) standIn(name string) *edge {
+	e := a.graph[name]
+	if e == nil {
+		return nil
+	}
+	if fb := a.graph[e.fallback]; fb != nil && fb.name != name && !a.reflex(fb.name).withdrawn {
+		return fb
+	}
+	return nil
+}
+
+// scheduleRearm sets when a withdrawn reflex comes back: twice as long for each strike.
+func (a *agent) scheduleRearm(name string, strikes int) {
+	mult := 1 << min(max(strikes-1, 0), 16)
+	after := a.limits.RearmAfter
+	if after == (span{}) {
+		after = span{rearmSteps, rearmDur}
+	}
+	r := a.reflex(name)
+	if after.steps > 0 {
+		r.rearmStep = a.step + after.steps*mult
+	}
+	if after.dur > 0 {
+		r.rearmAt = time.Now().Add(after.dur * time.Duration(mult))
+	}
+}
+
+// rearmCheck puts withdrawn reflexes back on the menu once their wait is over.
+func (a *agent) rearmCheck() {
+	now := time.Now()
+	for name, r := range a.reflexes {
+		if !r.withdrawn || r.rearmStep == 0 && r.rearmAt.IsZero() || now.Before(r.rearmAt) || a.step < r.rearmStep {
+			continue
+		}
+		r.withdrawn, r.rearmStep, r.rearmAt = false, 0, time.Time{}
+		maps.DeleteFunc(a.misses, func(k missKey, _ float64) bool { return k.reflex == name })
+		slot := "world"
+		if e := a.graph[name]; e != nil {
+			slot = e.slot()
+			a.slot(slot).step, a.slot(slot).at = 0, time.Time{}
+		}
+		a.note("embody.rearmed", map[string]any{"reflex": name, "slot": slot, "strikes": r.strikes, "step": a.step})
+	}
+}
+
+// withdraw takes a reflex off the menu in favour of its fallback, for a
+// while or after enough strikes for good, and tells the mind when it should
+// know. A reflex with no fallback stays on, and the mind is told once.
+func (a *agent) withdraw(name string, why cause, detail string, line []byte, signal float64) {
+	r := a.reflex(name)
+	if a.standIn(name) == nil {
+		if r.held == "" {
+			r.held = why
+			a.record("embody.held", map[string]any{"reflex": name, "impasse": why, "why": detail, "step": a.step})
+			a.callFrom(notice{name, why, fmt.Sprintf("the reflex %s would have been taken off the menu, but it has no fallback, so it stays on: %s", name, detail), line}, true)
+		}
+		return
+	}
+	slot := a.graph[name].slot()
+	r.withdrawn, r.rearmStep, r.rearmAt = true, 0, time.Time{}
+	r.strikes++
+	a.pool.Drop(name)
+	a.slot(slot).fallback, a.slot(slot).step, a.slot(slot).at = true, 0, time.Time{}
+	a.mindSignal += signal
+	last := a.limits.Strikes > 0 && r.strikes >= a.limits.Strikes
+	escalate := why != causeSurprised || a.mindSignal >= cmp.Or(max(a.limits.MindSignal, 0), a.limits.Surprise) || last
+	a.record("embody.withdrawn", map[string]any{"reflex": name, "slot": slot, "impasse": why, "why": detail, "strikes": r.strikes, "rearm": !last, "step": a.step})
+	until := fmt.Sprintf("after %d strikes it stays off until it is installed again", r.strikes)
+	if !last {
+		until = "it comes back on after a while"
+		a.scheduleRearm(name, r.strikes)
+	}
+	if escalate {
+		a.mindSignal = 0
+		a.callFrom(notice{name, why, fmt.Sprintf("the reflex %s was taken off the menu, %s: %s", name, until, detail), line}, true)
+	}
+}
+
+// voidFor drops the bets a reflex has open on a subject: it was outscored
+// there, so the world will not say whether they would have held.
+func (a *agent) voidFor(reflex, subject string) {
+	n := len(a.owed)
+	delete(a.owed, owedKey{reflex, subject, false})
+	delete(a.owed, owedKey{reflex, subject, true})
+	n -= len(a.owed)
+	if r := a.reflex(reflex); r.forecasts > 0 {
+		for step, bets := range a.due {
+			left := slices.DeleteFunc(bets, func(b bet) bool { return b.reflex == reflex && b.subject == subject })
+			gone := len(bets) - len(left)
+			a.due[step], n, r.forecasts = left, n+gone, r.forecasts-gone
+		}
+	}
+	if n > 0 {
+		a.score(reflex).Void += n
+	}
+}
+
+// settle scores a bet that fell due. Keeping one heals a strike and quiets
+// the signal to the mind, unless the bet held already when it was made.
+func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byte) {
+	r, s, key := a.reflex(b.reflex), a.score(b.reflex), missKey{b.reflex, b.subject, fast}
+	a.decide.settle(b, kept, a.step)
+	if !kept {
+		a.miss(b, key, expected, line)
+		return
+	}
+	delete(a.misses, key)
+	if r.held == causeSurprised {
+		r.held = ""
+	}
+	if b.held {
+		s.Unbet++
+		return
+	}
+	s.Kept++
+	r.strikes = max(r.strikes-1, 0)
+	if a.mindSignal *= signalDecay; a.mindSignal < minSignalWeight {
+		a.mindSignal = 0
+	}
+}
+
+// miss charges a lost bet: bits of surprise by how sure the reflex had been,
+// and enough of them in a row on one subject withdraws it.
+func (a *agent) miss(b *bet, key missKey, expected string, line []byte) {
+	r, s := a.reflex(b.reflex), a.score(b.reflex)
+	bits, w := -math.Log2(1-s.precision()), a.signalWeight(b.horizonSec)
+	if !b.held {
+		s.Missed++
+	}
+	if a.misses[key] == 0 && !key.fast {
+		a.note("embody.surprised", map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": expected, "bits": math.Round(bits*10) / 10, "signal": math.Round(bits*w*100) / 100, "state": json.RawMessage(line), "step": a.step})
+	}
+	if a.misses[key] += bits; a.misses[key] >= a.limits.Surprise && !r.withdrawn {
+		a.withdraw(b.reflex, causeSurprised, fmt.Sprintf("it expected %s and the world did not do that", expected), line, a.misses[key]*w)
+		if r.withdrawn {
+			delete(a.misses, key)
+		}
+	}
+}
+
+// keepScores writes the scores that changed to the log, where the ledger view reads them.
+func (a *agent) keepScores() {
+	for name, r := range a.reflexes {
+		if e, s := a.graph[name], r.score; e != nil && r.scored {
+			a.note("embody.scored", map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet, "wanted": s.Wanted, "chosen": s.Chosen, "void": s.Void})
+		}
+		r.scored = false
+	}
+}
+
+// readLedger takes up the scores of the reflexes whose scripts have not changed.
+func (a *agent) readLedger() {
+	out, _ := self(a.home, nil, "view", "ledger")
+	for _, line := range strings.Split(string(out), "\n") {
+		f := strings.Split(line, "\t")
+		if e := a.graph[f[0]]; len(f) < 6 || e == nil || e.rev != f[5] {
+			continue
+		}
+		n := make([]int, 9)
+		for i := 1; i < min(len(f), 9); i++ {
+			n[i], _ = strconv.Atoi(f[i])
+		}
+		a.reflex(f[0]).score = score{Kept: n[1], Missed: n[2], Unbet: n[3], Wanted: n[6], Chosen: n[7], Void: n[8]}
+	}
+}
+
+// check settles the bets this state decides: forecasts due now, and owed bets
+// that came true, broke, or ran out of time.
+func (a *agent) check(state map[string]any, line []byte) {
+	for _, b := range a.due[a.step] {
+		a.reflex(b.reflex).forecasts--
+		kept, why := b.x.settle(state, b.snap)
+		a.settle(&b, kept, why, true, line)
+	}
+	delete(a.due, a.step)
+	subject := subjectOf(state)
+	for key, b := range a.owed {
+		kept, why := b.x.settle(state, b.snap)
+		here := b.subject == subject
+		switch {
+		case here && kept != b.x.Hold: // an expectation came true, or a hold broke
+		case b.overdue(a.step, here):
+			kept, why = b.x.Hold, b.x.String()
+		default:
+			continue
+		}
+		delete(a.owed, key)
+		a.settle(b, kept, why, false, line)
+	}
+}
+
+func subjectOf(state map[string]any) string {
+	s, _ := state["subject"].(string)
+	return s
+}
+
+// owe stakes an expectation of the chosen reflex: a forecast for the state it
+// names, or a bet owed by a deadline, one of each kind per subject.
+func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []byte) {
+	subject := x.subject(state)
+	key := owedKey{reflex, subject, x.Hold}
+	if x.At == 0 && a.owed[key] != nil {
+		return
+	}
+	dt := a.tick()
+	if dt <= 0 {
+		dt = 1
+	}
+	b := bet{reflex: reflex, subject: subject, x: x, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt)}
+	if x.At > 0 {
+		a.due[a.step+x.At] = append(a.due[a.step+x.At], b)
+		a.reflex(reflex).forecasts++
+		return
+	}
+	holds, _ := x.settle(state, b.snap)
+	b.held = holds && !x.Hold && subject == subjectOf(state)
+	b.due = byStep(a.step + max(x.within.steps, 1))
+	if x.within.dur > 0 {
+		b.due = byTime(time.Now().Add(x.within.dur))
+	}
+	a.owed[key] = &b
+}

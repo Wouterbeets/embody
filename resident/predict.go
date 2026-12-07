@@ -166,3 +166,16 @@ func (rec record) proposal(reflex string) (Reply, error) {
 	r.Acts = []json.RawMessage{raw}
 	return r, nil
 }
+
+// Add lays a later line of the same reply over r: acts accumulate, and what
+// the line says of want, expect, predict and wake replaces what was said.
+func (r *Reply) Add(p Reply) {
+	r.Acts = append(r.Acts, p.Acts...)
+	r.Wake, r.Predict = cmp.Or(p.Wake, r.Wake), cmp.Or(p.Predict, r.Predict)
+	if p.HasWant {
+		r.Want, r.HasWant = p.Want, true
+	}
+	if p.Expect != nil {
+		r.Expect = p.Expect
+	}
+}

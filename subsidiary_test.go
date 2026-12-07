@@ -154,7 +154,7 @@ echo '{"acts":[{"u":"fast"}]}'
 	if err := a.run(); err != nil {
 		t.Fatal(err)
 	}
-	if !a.withdrawn["fast_motor"] {
+	if !a.reflex("fast_motor").withdrawn {
 		t.Fatalf("expected fast_motor to withdraw locally to safe fallback")
 	}
 	rawActs, _ := os.ReadFile(actsFile)
@@ -285,8 +285,8 @@ echo '{"acts":[{"u":"fast"}]}'
 	if a.score("fast_motor").Kept == 0 {
 		t.Fatalf("expected fast_motor to score Kept bets after re-arming, got %+v", a.score("fast_motor"))
 	}
-	if a.strikes["fast_motor"] != 0 {
-		t.Fatalf("expected strikes to heal back to 0 after kept bets, got %d", a.strikes["fast_motor"])
+	if a.reflex("fast_motor").strikes != 0 {
+		t.Fatalf("expected strikes to heal back to 0 after kept bets, got %d", a.reflex("fast_motor").strikes)
 	}
 }
 
@@ -329,16 +329,16 @@ echo '{"acts":[{"u":"fast"}]}'
 	if err := a.run(); err != nil {
 		t.Fatal(err)
 	}
-	if !a.withdrawn["fast_motor"] {
+	if !a.reflex("fast_motor").withdrawn {
 		t.Fatalf("expected chronically failing fast_motor to remain withdrawn")
 	}
 	if _, err := os.Stat(wokeFile); err != nil {
-		t.Fatalf("expected chronic failure (5 strikes) to wake the Mind (strikes=%d)", a.strikes["fast_motor"])
+		t.Fatalf("expected chronic failure (5 strikes) to wake the Mind (strikes=%d)", a.reflex("fast_motor").strikes)
 	}
 }
 
 func TestTickAndRearmBackoff(t *testing.T) {
-	a := &agent{withdrawnUntil: map[string]time.Time{}, withdrawnStep: map[string]int{}, step: 5}
+	a := &agent{reflexes: map[string]*reflexState{}, step: 5}
 	if a.tick() != 0 || a.signalWeight(0.002) != 1 || a.signalWeight(4500) != 1 {
 		t.Fatalf("a world that gives no dt has no timescale: tick %v, weights %v %v", a.tick(), a.signalWeight(0.002), a.signalWeight(4500))
 	}
@@ -352,30 +352,30 @@ func TestTickAndRearmBackoff(t *testing.T) {
 	}
 	before := time.Now()
 	a.scheduleRearm("walk", 1)
-	if a.withdrawnStep["walk"] != 15 {
-		t.Fatalf("strike 1 waits 10 steps, got step %d", a.withdrawnStep["walk"])
+	if a.reflex("walk").rearmStep != 15 {
+		t.Fatalf("strike 1 waits 10 steps, got step %d", a.reflex("walk").rearmStep)
 	}
-	if d := a.withdrawnUntil["walk"].Sub(before); d < 1900*time.Millisecond || d > 2500*time.Millisecond {
+	if d := a.reflex("walk").rearmAt.Sub(before); d < 1900*time.Millisecond || d > 2500*time.Millisecond {
 		t.Fatalf("strike 1 waits 2s too, got %v", d)
 	}
 	a.scheduleRearm("walk", 3)
-	if a.withdrawnStep["walk"] != 45 {
-		t.Fatalf("strike 3 waits 40 steps, got step %d", a.withdrawnStep["walk"])
+	if a.reflex("walk").rearmStep != 45 {
+		t.Fatalf("strike 3 waits 40 steps, got step %d", a.reflex("walk").rearmStep)
 	}
-	if d := a.withdrawnUntil["walk"].Sub(before); d < 7900*time.Millisecond || d > 8500*time.Millisecond {
+	if d := a.reflex("walk").rearmAt.Sub(before); d < 7900*time.Millisecond || d > 8500*time.Millisecond {
 		t.Fatalf("strike 3 waits 8s too, got %v", d)
 	}
-	a.withdrawn = map[string]bool{"walk": true}
-	a.withdrawnUntil["walk"] = time.Now().Add(-time.Second)
+	a.reflex("walk").withdrawn = true
+	a.reflex("walk").rearmAt = time.Now().Add(-time.Second)
 	a.rearmCheck()
-	if !a.withdrawn["walk"] {
+	if !a.reflex("walk").withdrawn {
 		t.Fatal("re-armed on time alone, before its steps came round")
 	}
 	a.limits.RearmAfter = span{steps: 2}
-	delete(a.withdrawnUntil, "walk")
+	a.reflex("walk").rearmAt = time.Time{}
 	a.scheduleRearm("walk", 2)
-	if a.withdrawnStep["walk"] != 9 || !a.withdrawnUntil["walk"].IsZero() {
-		t.Fatalf("rearm_after 2 at strike 2 waits 4 steps and no time, got step %d until %v", a.withdrawnStep["walk"], a.withdrawnUntil["walk"])
+	if a.reflex("walk").rearmStep != 9 || !a.reflex("walk").rearmAt.IsZero() {
+		t.Fatalf("rearm_after 2 at strike 2 waits 4 steps and no time, got step %d until %v", a.reflex("walk").rearmStep, a.reflex("walk").rearmAt)
 	}
 }
 
@@ -412,7 +412,7 @@ done
 	if len(lines) != 8 || !strings.Contains(lines[2], `"u":"safe"`) || !strings.Contains(lines[7], `"u":"walk"`) {
 		t.Fatalf("walk should give way to safe after its miss and come back, got:\n%s", raw)
 	}
-	if a.withdrawn["walk"] {
+	if a.reflex("walk").withdrawn {
 		t.Fatal("walk is still off the menu")
 	}
 	if _, err := os.Stat(wokeFile); err != nil {
@@ -468,7 +468,7 @@ echo '{"acts":[{"u":"ok"}],"expect":{"near":{"z":0.88},"tol":0.24,"at":2}}'
 	if err := a.run(); err != nil {
 		t.Fatal(err)
 	}
-	s := a.scores["ctrl"]
+	s := a.score("ctrl")
 	if s == nil || s.Kept < 3 {
 		t.Fatalf("expected forward at-forecasts to earn Kept (>=3), got %+v", s)
 	}

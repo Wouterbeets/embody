@@ -284,7 +284,7 @@ open("pushed", "w").write(str(pushed))
 	if got := read(t, filepath.Join(dir, "pushed")); got != "19" {
 		t.Fatalf("the world was pushed %s times, want 19: a reflex with no fallback must keep acting", got)
 	}
-	if n := len(events(t, dir, "embody.withdrawn")); n != 0 || a.withdrawn["push"] {
+	if n := len(events(t, dir, "embody.withdrawn")); n != 0 || a.reflex("push").withdrawn {
 		t.Fatalf("%d withdrawn, want 0", n)
 	}
 	held := events(t, dir, "embody.held")
@@ -409,7 +409,7 @@ open("got", "w").write(json.dumps(got))
 		t.Fatalf("resident replies: %v", got)
 	}
 	withdrawn := events(t, dir, "embody.withdrawn")
-	if len(withdrawn) != 1 || withdrawn[0]["reflex"] != "double" || withdrawn[0]["impasse"] != "surprised" || !a.withdrawn["double"] {
+	if len(withdrawn) != 1 || withdrawn[0]["reflex"] != "double" || withdrawn[0]["impasse"] != "surprised" || !a.reflex("double").withdrawn {
 		t.Fatalf("withdrawn: %v", withdrawn)
 	}
 	if got[len(got)-1] != 0.0 {
@@ -709,7 +709,7 @@ EOF
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !a.wake("_nudge", "nudge", "build the body", []byte("{}")) {
+	if !a.wake(notice{"_nudge", "nudge", "build the body", []byte("{}")}) {
 		t.Fatalf("the body was not installed: %v", events(t, dir, "embody.refused"))
 	}
 	for _, id := range []string{"a", "b", "c"} {
@@ -1327,7 +1327,7 @@ time.sleep(0.5)
 		t.Fatal(err)
 	}
 	a := runAgent(t, dir)
-	if s := a.scores["slow"]; s == nil || s.Unbet == 0 {
+	if s := a.score("slow"); s == nil || s.Unbet == 0 {
 		t.Fatalf("acts without a bet were not counted: %v", s)
 	}
 	if took, _ := strconv.ParseFloat(read(t, filepath.Join(dir, "wrote")), 64); took > 1 {
@@ -1376,7 +1376,7 @@ func TestScoresSurviveARestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := a.scores["set_away"]; s == nil || s.Kept == 0 {
-		t.Fatalf("the ledger was not read back: %v", a.scores)
+	if s := a.score("set_away"); s == nil || s.Kept == 0 {
+		t.Fatalf("the ledger was not read back: %v", a.reflexes)
 	}
 }
