@@ -11,7 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -99,7 +99,7 @@ type agent struct {
 	lastWakeAt time.Time
 	inbox      chan func()
 	done       chan struct{}
-	ctl        net.Listener
+	ctl        io.Closer // the control socket
 }
 
 func open(dir string) (*agent, error) {
@@ -288,17 +288,20 @@ func pack(args []string) error {
 	if err != nil {
 		return fmt.Errorf("gather the source of %s: %w", name, err)
 	}
-	if proto == resident.OneShot {
-		proto = resident.JSONL
-		if slices.ContainsFunc(files, func(f resident.File) bool { return filepath.Base(f.Rel) == resident.HeaderName }) {
-			proto = resident.SHM
-		}
-	}
 	script, err := resident.SourceScript(name, files, build)
 	if err != nil {
 		return fmt.Errorf("pack %s: %w", name, err)
 	}
 	first, rest, _ := strings.Cut(script, "\n")
-	fmt.Print(first + "\n" + strings.Join(append(head, "# resident: "+string(proto)), "\n") + "\n" + rest)
+	fmt.Print(first + "\n" + strings.Join(append(head, "# resident: "+string(cmp.Or(proto, protocolOf(files)))), "\n") + "\n" + rest)
 	return nil
+}
+
+// protocolOf is how a packed resident talks when its flags do not say: over
+// shared memory when its source includes embody's header for that, else in lines.
+func protocolOf(files []resident.File) resident.Protocol {
+	if slices.ContainsFunc(files, func(f resident.File) bool { return filepath.Base(f.Rel) == resident.HeaderName }) {
+		return resident.SHM
+	}
+	return resident.JSONL
 }

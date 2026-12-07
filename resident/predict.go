@@ -58,10 +58,7 @@ func ParseLine(reflex string, raw []byte) (Reply, error) {
 		delete(obj, key)
 		return v
 	}
-	if p := take("predict"); p != nil {
-		r.Predict = parsePredict(p)
-	}
-	r.Wake = text(take("wake_mind"))
+	r.Predict, r.Wake = parsePredict(take("predict")), text(take("wake_mind"))
 	if w := take("want"); w != nil && string(w) != "null" {
 		if json.Unmarshal(w, &r.Want) != nil {
 			return r, fmt.Errorf("resident %s: want is %s, not a number from 0 to 1", reflex, w)
@@ -81,10 +78,7 @@ func ParseLine(reflex string, raw []byte) (Reply, error) {
 			return r, fmt.Errorf("resident %s bad acts: %w", reflex, err)
 		}
 	case len(obj) > 0:
-		act, err := json.Marshal(obj)
-		if err != nil {
-			return r, fmt.Errorf("resident %s marshal action: %w", reflex, err)
-		}
+		act, _ := json.Marshal(obj) // fields that were just read as JSON
 		r.Acts = []json.RawMessage{act}
 	}
 	return r, nil

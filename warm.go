@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -78,7 +79,8 @@ func (a *agent) stopCtl() {
 	os.Remove(a.sock)
 }
 
-func (a *agent) serve(conn net.Conn) {
+// serve answers one request on the control socket.
+func (a *agent) serve(conn io.ReadWriteCloser) {
 	defer conn.Close()
 	line, _ := bufio.NewReader(conn).ReadBytes('\n')
 	var req ctlRequest
@@ -89,7 +91,7 @@ func (a *agent) serve(conn net.Conn) {
 		resp = a.answer(req)
 	}
 	b, _ := json.Marshal(resp)
-	conn.Write(append(b, '\n'))
+	_, _ = conn.Write(append(b, '\n')) // a caller that hung up gets no answer
 }
 
 // answer does what a request asks, in the loop where it touches what the loop keeps.
@@ -120,25 +122,25 @@ func (a *agent) apply() ctlResponse {
 	if s == nil {
 		return ctlResponse{Message: "no mind is awake"}
 	}
-	t, g := a.install(s)
-	if t == nil {
+	c, g := a.install(s)
+	if c == nil {
 		return ctlResponse{OK: true, Message: "nothing staged in try"}
 	}
-	if g != nil && !a.do(func() { a.swap(t.c.commands, g) }) {
+	if g != nil && !a.do(func() { a.swap(c.commands, g) }) {
 		return shuttingDown
 	}
 	if off, graphHash, err := a.syncTry(s.try); err == nil {
 		s.mu.Lock()
 		s.offset, s.graphBefore = off, graphHash
-		for _, name := range append(t.c.commands, "_empty", "_sense") {
+		for _, name := range append(c.commands, "_empty", "_sense") {
 			delete(s.said, name)
 		}
 		s.mu.Unlock()
 	}
 	if g == nil {
-		return ctlResponse{Names: t.c.names, Message: "refused: " + t.bad + " (try has been reset to the live body; your files in your workshop are untouched)"}
+		return ctlResponse{Names: c.names, Message: "refused: " + c.bad + " (try has been reset to the live body; your files in your workshop are untouched)"}
 	}
-	return ctlResponse{OK: true, Names: t.c.names, Message: "installed: " + strings.Join(t.c.names, ", ")}
+	return ctlResponse{OK: true, Names: c.names, Message: "installed: " + strings.Join(c.names, ", ")}
 }
 
 // sleep ends the mind's waking once its turn is over.
@@ -173,7 +175,7 @@ func ctlCall(req ctlRequest) error {
 	if err != nil {
 		return fmt.Errorf("connect to embody (%s): %w", sock, err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }() // the answer has been read by then
 	b, _ := json.Marshal(req)
 	if _, err := conn.Write(append(b, '\n')); err != nil {
 		return fmt.Errorf("send %s: %w", req.Op, err)

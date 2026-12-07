@@ -61,8 +61,8 @@ func (a *agent) trigger(e *edge, event string, payload any, line []byte) []json.
 }
 
 // clock wakes the mind when it has not looked for wake_every, in states or
-// in time, and once a day at wake_daily. A warm mind that is still awake is
-// nudged instead, when its log has been quiet that long.
+// in time. A warm mind that is still awake is nudged instead, when its log
+// has been quiet that long.
 func (a *agent) clock(line []byte) {
 	every, s := a.limits.WakeEvery, a.mind
 	switch {
@@ -81,6 +81,11 @@ func (a *agent) clock(line []byte) {
 		a.looked()
 		a.callFrom(notice{"_timer", causeClock, fmt.Sprintf("%v has passed since you last looked", every.dur), line}, false)
 	}
+	a.daily(line)
+}
+
+// daily wakes the mind for its review, once a day at wake_daily.
+func (a *agent) daily(line []byte) {
 	at, err := time.Parse("15:04", a.limits.WakeDaily)
 	if err != nil {
 		return
@@ -278,14 +283,7 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 			continue
 		}
 		r := a.advance(state, line)
-		reply = append(reply[:0], `{"acts":[`...)
-		for i, act := range r.acts {
-			if i > 0 {
-				reply = append(reply, ',')
-			}
-			reply = append(reply, act...)
-		}
-		reply = append(reply, "]}\n"...)
+		reply = answer(reply, r.acts)
 		us := float64(time.Since(t0).Nanoseconds()) / 1000
 		if _, err := world.Write(reply); err != nil {
 			return "writing to the world failed: " + err.Error()
@@ -301,6 +299,18 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 		}
 		a.flush()
 	}
+}
+
+// answer is the line the world reads after a state: the acts, in buf.
+func answer(buf []byte, acts []json.RawMessage) []byte {
+	buf = append(buf[:0], `{"acts":[`...)
+	for i, act := range acts {
+		if i > 0 {
+			buf = append(buf, ',')
+		}
+		buf = append(buf, act...)
+	}
+	return append(buf, "]}\n"...)
 }
 
 // advance takes the body through one state and returns the world slot's turn,

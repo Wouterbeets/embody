@@ -143,21 +143,21 @@ open("got", "w").write(json.dumps(got))
 		}
 	}
 	var told []struct {
-		T      int
+		T      int `json:"t"`
 		Embody *struct {
-			Step   int
-			Chosen string
-			Mine   bool
-		}
+			Step   int    `json:"step"`
+			Chosen string `json:"chosen"`
+			Mine   bool   `json:"mine"`
+		} `json:"embody"`
 	}
 	for _, line := range strings.Split(read(t, filepath.Join(dir, "work", "told.jsonl")), "\n") {
 		var row = struct {
-			T      int
+			T      int `json:"t"`
 			Embody *struct {
-				Step   int
-				Chosen string
-				Mine   bool
-			}
+				Step   int    `json:"step"`
+				Chosen string `json:"chosen"`
+				Mine   bool   `json:"mine"`
+			} `json:"embody"`
 		}{}
 		if json.Unmarshal([]byte(line), &row) == nil {
 			told = append(told, row)

@@ -175,7 +175,9 @@ for t in range(60):
 	runAgent(t, dir)
 	n, last := 0, ""
 	for _, line := range strings.Split(read(t, filepath.Join(dir, "runs", "trace.jsonl")), "\n") {
-		var step struct{ Reflex string }
+		var step struct {
+			Reflex string `json:"reflex"`
+		}
 		if json.Unmarshal([]byte(line), &step) != nil || step.Reflex == "" {
 			continue
 		}

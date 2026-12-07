@@ -48,7 +48,7 @@ func writeScript(t *testing.T, dir, script string) string {
 	return path
 }
 
-func sourceCommand(t *testing.T) (home, path string) {
+func sourceCommand(t *testing.T) (string, string) {
 	t.Helper()
 	needCC(t)
 	try := t.TempDir()

@@ -71,7 +71,8 @@ func (a *agent) alert(n notice) {
 	a.record("embody.alert", n.cause.into(map[string]any{"source": n.source, "why": n.why, "state": json.RawMessage(n.state), "step": a.step}))
 }
 
-// candidate is what a mind staged in try: the events to install and what they declare.
+// candidate is what a mind staged in try: the events to install, what they
+// declare, and what is wrong with them, if anything.
 type candidate struct {
 	lines       []byte
 	names       []string
@@ -80,12 +81,6 @@ type candidate struct {
 	retired     map[string]bool
 	resProto    map[string]string
 	bad         string
-}
-
-// thought is a candidate with the verdict on it.
-type thought struct {
-	why, bad string
-	c        candidate
 }
 
 type said struct {
@@ -307,13 +302,13 @@ func (a *agent) live(s *session) {
 	s.mu.Lock()
 	reaped := s.reaped
 	s.mu.Unlock()
-	var t *thought
+	var c *candidate
 	var g map[string]*edge
 	if err == nil || reaped {
 		err = nil
-		t, g = a.install(s)
+		c, g = a.install(s)
 	}
-	a.do(func() { a.ended(s, t, g, err) })
+	a.do(func() { a.ended(s, c, g, err) })
 }
 
 func (a *agent) spawnMind(s *session) error {
@@ -413,7 +408,7 @@ func (a *agent) reap(s *session, grace time.Duration) {
 
 // ended is the loop taking a finished mind's result: the new body if one was
 // installed, another try if it was refused, or the next notice that waited.
-func (a *agent) ended(s *session, t *thought, g map[string]*edge, err error) {
+func (a *agent) ended(s *session, c *candidate, g map[string]*edge, err error) {
 	s.closeStdin()
 	a.mind = nil
 	a.looked()
@@ -421,13 +416,13 @@ func (a *agent) ended(s *session, t *thought, g map[string]*edge, err error) {
 		a.record("embody.refused", map[string]any{"why": "the mind ended badly: " + err.Error()})
 	}
 	if g != nil {
-		a.swap(t.c.commands, g)
+		a.swap(c.commands, g)
 	}
 	if a.stopping && a.limits.WarmMind {
 		return
 	}
-	if t != nil && g == nil && t.bad != "" && s.attempt < a.limits.Retries {
-		a.startMind(s.notice, t.bad, s.attempt+1)
+	if c != nil && g == nil && c.bad != "" && s.attempt < a.limits.Retries {
+		a.startMind(s.notice, c.bad, s.attempt+1)
 	} else if n := a.popLater(); n.why != "" {
 		a.startMind(n, "", 0)
 	}
@@ -475,34 +470,34 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 // install takes what a mind staged in try into the live body, if it passes
 // every check. It returns nothing when nothing was staged, and no graph when
 // the change was refused.
-func (a *agent) install(s *session) (*thought, map[string]*edge) {
+func (a *agent) install(s *session) (*candidate, map[string]*edge) {
 	a.installMu.Lock()
 	defer a.installMu.Unlock()
 	s.mu.Lock()
 	try, off, before, env := s.try, s.offset, s.graphBefore, slices.Clone(s.env)
 	s.mu.Unlock()
 	raw, _ := os.ReadFile(filepath.Join(try, "events.jsonl"))
-	t := &thought{why: s.why, c: parseCandidate(raw[min(int64(len(raw)), off):])}
-	if len(t.c.lines) == 0 {
+	c := parseCandidate(raw[min(int64(len(raw)), off):])
+	if len(c.lines) == 0 {
 		return nil, nil
 	}
-	if t.bad = a.vet(t.c, try, env, before); t.bad == "" {
-		if _, err := self(a.home, t.c.lines, "hear"); err != nil {
-			t.bad = err.Error()
+	if c.bad = a.vet(c, try, env, before); c.bad == "" {
+		if _, err := self(a.home, c.lines, "hear"); err != nil {
+			c.bad = err.Error()
 		}
 	}
-	if t.bad != "" {
-		a.hear(event("embody.refused", map[string]any{"why": t.bad, "names": t.c.names}))
-		return t, nil
+	if c.bad != "" {
+		a.hear(event("embody.refused", map[string]any{"why": c.bad, "names": c.names}))
+		return c, nil
 	}
 	a.carryBuilds(try)
 	g, err := loadGraph(a.home)
 	if err != nil {
-		t.bad = err.Error()
-		return t, nil
+		c.bad = err.Error()
+		return c, nil
 	}
-	a.hear(event("embody.installed", map[string]any{"names": t.c.names, "why": t.why}))
-	return t, g
+	a.hear(event("embody.installed", map[string]any{"names": c.names, "why": s.why}))
+	return c, g
 }
 
 // carryBuilds copies what the candidate's commands built in try into the
@@ -517,7 +512,7 @@ func (a *agent) carryBuilds(try string) {
 }
 
 // vet checks a candidate before it is installed, and says what is wrong with it.
-func (a *agent) vet(c candidate, try string, env []string, before string) string {
+func (a *agent) vet(c *candidate, try string, env []string, before string) string {
 	if c.bad != "" {
 		return c.bad
 	}
@@ -541,7 +536,7 @@ func (a *agent) vet(c candidate, try string, env []string, before string) string
 	if _, cycle := orderSlots(staged); len(cycle) > 0 {
 		return fmt.Sprintf("the slots %s wait on each other through # after: or # when:, so none of them can run first", strings.Join(cycle, ", "))
 	}
-	if bad := a.unbet(&c, staged, try); bad != "" {
+	if bad := a.unbet(c, staged, try); bad != "" {
 		return bad
 	}
 	return a.gates(try, c.commands, env)
@@ -689,8 +684,8 @@ func passesOn(name string) bool {
 
 // parseCandidate reads the events a mind added to try's log. Installed
 // scripts become script.authored again, for the live body to install itself.
-func parseCandidate(added []byte) candidate {
-	c := candidate{declaredCmd: map[string]bool{}, retired: map[string]bool{}, resProto: map[string]string{}}
+func parseCandidate(added []byte) *candidate {
+	c := &candidate{declaredCmd: map[string]bool{}, retired: map[string]bool{}, resProto: map[string]string{}}
 	for _, raw := range bytes.Split(added, []byte("\n")) {
 		var e struct {
 			Name    string          `json:"name"`
@@ -722,23 +717,29 @@ func parseCandidate(added []byte) candidate {
 	return c
 }
 
+// offScale reports whether a # want: is not a number from 0 to 1.
+func offScale(want string) bool {
+	n, err := strconv.ParseFloat(want, 64)
+	return err != nil || n < 0 || n > 1
+}
+
 // script takes a staged script into the candidate, refusing a header that
 // embody could not read the way it was meant.
 func (c *candidate) script(p staged) {
 	for _, l := range headerLines(p.Script, 4000) {
 		want, isWant := strings.CutPrefix(l, "# want: ")
 		proto, isProto := strings.CutPrefix(l, "# resident: ")
-		want, proto = strings.TrimSpace(want), strings.TrimSpace(proto)
+		want, proto, isProto = strings.TrimSpace(want), strings.TrimSpace(proto), isProto && p.Type == "command"
 		if headerish.MatchString(l) && !header.MatchString(l) {
 			c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", p.Name, l)
 		}
-		if n, err := strconv.ParseFloat(want, 64); isWant && (err != nil || n < 0 || n > 1) {
+		if isWant && offScale(want) {
 			c.bad = fmt.Sprintf("%s: # want: %s is not a number from 0 to 1", p.Name, want)
 		}
-		if isProto && p.Type == "command" && proto != "jsonl" && proto != "shm" {
+		if isProto && !slices.Contains([]string{"jsonl", "shm"}, proto) {
 			c.bad = fmt.Sprintf("%s: unknown resident protocol %q; expected jsonl or shm", p.Name, proto)
 		}
-		if isProto && p.Type == "command" {
+		if isProto {
 			c.resProto[p.Name] = proto
 		}
 	}

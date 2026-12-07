@@ -641,9 +641,11 @@ for line in sys.stdin:
 		t.Fatalf("%d unsure, want 0", n)
 	}
 	var offered []struct {
-		Reflex string
-		Want   float64
-		Expect []struct{ Guards []string }
+		Reflex string  `json:"reflex"`
+		Want   float64 `json:"want"`
+		Expect []struct {
+			Guards []string `json:"guards"`
+		} `json:"expect"`
 	}
 	json.Unmarshal([]byte(read(t, filepath.Join(dir, "work", "proposals.json"))), &offered)
 	if len(offered) != 2 || offered[0].Reflex != "a" || offered[0].Want != 1 || len(offered[0].Expect) != 1 || offered[0].Expect[0].Guards[0] != "lit" {
