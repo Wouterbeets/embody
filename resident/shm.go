@@ -3,6 +3,7 @@ package resident
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -58,68 +59,75 @@ func shmDir() string {
 }
 
 func startShm(c *exec.Cmd, name string, timeout time.Duration) (*shmConn, error) {
+	s, err := mapSegment(c, name)
+	if err != nil {
+		return nil, err
+	}
+	c.Env = append(c.Env, "EMBODY_SHM="+s.path)
+	if err := c.Start(); err != nil {
+		s.release()
+		return nil, fmt.Errorf("start process: %w", err)
+	}
+	go func() {
+		_ = c.Wait() // only its exit matters, not how it went
+		close(s.exited)
+	}()
+	if err := s.handshake(timeout); err != nil {
+		s.close()
+		return nil, err
+	}
+	return s, nil
+}
+
+// mapSegment makes the file the two processes share and maps it here.
+func mapSegment(c *exec.Cmd, name string) (*shmConn, error) {
 	f, err := os.CreateTemp(shmDir(), "embody-"+strings.ReplaceAll(name, "/", "_")+"-*")
 	if err != nil {
 		return nil, fmt.Errorf("create shared memory: %w", err)
 	}
-	path := f.Name()
+	defer f.Close()
 	if err := f.Truncate(shmSize); err != nil {
-		f.Close()
-		os.Remove(path)
+		os.Remove(f.Name())
 		return nil, fmt.Errorf("size shared memory: %w", err)
 	}
 	mem, err := syscall.Mmap(int(f.Fd()), 0, shmSize, syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_SHARED)
-	f.Close()
 	if err != nil {
-		os.Remove(path)
+		os.Remove(f.Name())
 		return nil, fmt.Errorf("map shared memory: %w", err)
 	}
 	binary.LittleEndian.PutUint32(mem[0:], shmMagic)
 	binary.LittleEndian.PutUint32(mem[4:], shmVersion)
-	s := &shmConn{
+	return &shmConn{
 		cmd:    c,
-		path:   path,
+		path:   f.Name(),
 		mem:    mem,
 		exited: make(chan struct{}),
 		req:    (*uint64)(unsafe.Pointer(&mem[offReq])),
 		resp:   (*uint64)(unsafe.Pointer(&mem[offResp])),
 		in:     unsafe.Slice((*float64)(unsafe.Pointer(&mem[offIn])), maxVals),
 		out:    unsafe.Slice((*float64)(unsafe.Pointer(&mem[offOut])), maxVals),
-	}
-	c.Env = append(c.Env, "EMBODY_SHM="+path)
-	if err := c.Start(); err != nil {
-		s.release()
-		return nil, fmt.Errorf("start process: %w", err)
-	}
-	go func() {
-		c.Wait()
-		close(s.exited)
-	}()
-	ready := (*uint32)(unsafe.Pointer(&mem[offReady]))
-	deadline := time.Now().Add(timeout)
-	for atomic.LoadUint32(ready) == 0 {
-		select {
-		case <-s.exited:
-			s.close()
-			return nil, fmt.Errorf("exited before it mapped %s: does it serve EMBODY_SHM?", path)
-		default:
+	}, nil
+}
+
+// handshake waits for the resident to map the segment, then reads the fields it declared.
+func (s *shmConn) handshake(timeout time.Duration) error {
+	ready := (*uint32)(unsafe.Pointer(&s.mem[offReady]))
+	for deadline := time.Now().Add(timeout); atomic.LoadUint32(ready) == 0; time.Sleep(50 * time.Microsecond) {
+		if s.gone() {
+			return fmt.Errorf("exited before it mapped %s: does it serve EMBODY_SHM?", s.path)
 		}
 		if time.Now().After(deadline) {
-			s.close()
-			return nil, fmt.Errorf("did not map %s within %v: does it serve EMBODY_SHM?", path, timeout)
+			return fmt.Errorf("did not map %s within %v: does it serve EMBODY_SHM?", s.path, timeout)
 		}
-		time.Sleep(50 * time.Microsecond)
 	}
-	nIn := int(binary.LittleEndian.Uint32(mem[offNIn:]))
-	nOut := int(binary.LittleEndian.Uint32(mem[offNOut:]))
+	nIn := int(binary.LittleEndian.Uint32(s.mem[offNIn:]))
+	nOut := int(binary.LittleEndian.Uint32(s.mem[offNOut:]))
 	if nIn > maxVals || nOut > maxVals {
-		s.close()
-		return nil, fmt.Errorf("declares %d inputs and %d outputs, more than %d", nIn, nOut, maxVals)
+		return fmt.Errorf("declares %d inputs and %d outputs, more than %d", nIn, nOut, maxVals)
 	}
-	names := bytes.Split(mem[offNames:offNames+namesSize], []byte{0})
+	names := bytes.Split(s.mem[offNames:offNames+namesSize], []byte{0})
 	if len(names) < nIn+nOut {
-		s.close()
-		return nil, fmt.Errorf("names its fields incompletely")
+		return errors.New("names its fields incompletely")
 	}
 	for _, n := range names[:nIn] {
 		s.inPaths = append(s.inPaths, splitPath(string(n)))
@@ -128,7 +136,16 @@ func startShm(c *exec.Cmd, name string, timeout time.Duration) (*shmConn, error)
 		s.outNames = append(s.outNames, string(n))
 	}
 	s.out = s.out[:nOut]
-	return s, nil
+	return nil
+}
+
+func (s *shmConn) gone() bool {
+	select {
+	case <-s.exited:
+		return true
+	default:
+		return false
+	}
 }
 
 func splitPath(name string) []segment {
@@ -143,6 +160,7 @@ func splitPath(name string) []segment {
 	return out
 }
 
+// lookup is the number at path in state, or NaN when there is none.
 func lookup(state map[string]any, path []segment) float64 {
 	var v any = state
 	for _, seg := range path {
@@ -183,30 +201,23 @@ func (s *shmConn) exchange(state map[string]any, _ []byte, timeout time.Duration
 		if spins&1023 != 1023 {
 			continue
 		}
-		select {
-		case <-s.exited:
-			return reply{}, fmt.Errorf("exited")
-		default:
+		if s.gone() {
+			return nil, errors.New("exited")
 		}
 		if time.Since(t0) > timeout {
-			return reply{}, fmt.Errorf("timeout (%v)", timeout)
+			return nil, fmt.Errorf("timeout (%v)", timeout)
 		}
 	}
-	return reply{names: s.outNames, vals: append([]float64(nil), s.out...)}, nil
+	return record{names: s.outNames, vals: append([]float64(nil), s.out...)}, nil
 }
 
 func (s *shmConn) close() {
-	if s.cmd.Process != nil {
-		s.cmd.Process.Kill()
-		<-s.exited
-	}
+	_ = s.cmd.Process.Kill() // it may have exited already
+	<-s.exited
 	s.release()
 }
 
 func (s *shmConn) release() {
-	if s.mem != nil {
-		syscall.Munmap(s.mem)
-		s.mem = nil
-	}
+	_ = syscall.Munmap(s.mem) // nothing to do about a mapping that will not go
 	os.Remove(s.path)
 }

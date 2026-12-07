@@ -19,20 +19,6 @@ var Header string
 
 const HeaderName = "embody_resident.h"
 
-func WriteHeader(dir string) error {
-	path := filepath.Join(dir, HeaderName)
-	if have, err := os.ReadFile(path); err == nil && string(have) == Header {
-		return nil
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("make %s: %w", dir, err)
-	}
-	if err := os.WriteFile(path, []byte(Header), 0o644); err != nil {
-		return fmt.Errorf("write %s: %w", path, err)
-	}
-	return nil
-}
-
 type File struct {
 	Rel  string
 	Text string
@@ -40,45 +26,50 @@ type File struct {
 
 var includeRe = regexp.MustCompile(`(?m)^[ \t]*#[ \t]*include[ \t]*"([^"]+)"`)
 
+// Gather reads the main source, the extra files, and every local "quoted" include they reach.
 func Gather(main string, extra ...string) ([]File, error) {
-	root := filepath.Dir(main)
-	var files []File
-	seen := map[string]bool{}
-	var walk func(path string) error
-	walk = func(path string) error {
-		rel, err := filepath.Rel(root, path)
-		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return fmt.Errorf("%s is outside %s, the folder of the main source", path, root)
-		}
-		if seen[rel] {
-			return nil
-		}
-		seen[rel] = true
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return fmt.Errorf("read source %s: %w", path, err)
-		}
-		if !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
-			return fmt.Errorf("source %s is not text", path)
-		}
-		files = append(files, File{Rel: filepath.ToSlash(rel), Text: string(b)})
-		for _, m := range includeRe.FindAllSubmatch(b, -1) {
-			inc := filepath.Join(filepath.Dir(path), string(m[1]))
-			if _, err := os.Stat(inc); err != nil {
-				continue
-			}
-			if err := walk(inc); err != nil {
-				return fmt.Errorf("included from %s: %w", rel, err)
-			}
-		}
-		return nil
-	}
+	g := gatherer{root: filepath.Dir(main), seen: map[string]bool{}}
 	for _, path := range append([]string{main}, extra...) {
-		if err := walk(path); err != nil {
+		if err := g.walk(path); err != nil {
 			return nil, fmt.Errorf("gather %s: %w", path, err)
 		}
 	}
-	return files, nil
+	return g.files, nil
+}
+
+type gatherer struct {
+	root  string
+	files []File
+	seen  map[string]bool
+}
+
+func (g *gatherer) walk(path string) error {
+	rel, err := filepath.Rel(g.root, path)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("%s is outside %s, the folder of the main source", path, g.root)
+	}
+	if g.seen[rel] {
+		return nil
+	}
+	g.seen[rel] = true
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read source %s: %w", path, err)
+	}
+	if !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
+		return fmt.Errorf("source %s is not text", path)
+	}
+	g.files = append(g.files, File{Rel: filepath.ToSlash(rel), Text: string(b)})
+	for _, m := range includeRe.FindAllSubmatch(b, -1) {
+		inc := filepath.Join(filepath.Dir(path), string(m[1]))
+		if _, err := os.Stat(inc); err != nil {
+			continue
+		}
+		if err := g.walk(inc); err != nil {
+			return fmt.Errorf("included from %s: %w", rel, err)
+		}
+	}
+	return nil
 }
 
 func DefaultBuild(main string) string {
@@ -89,10 +80,6 @@ func DefaultBuild(main string) string {
 		return `c++ -O3 -march=native -o "$OUT" "$SRC" -lm`
 	}
 	return ""
-}
-
-func IsScript(b []byte) bool {
-	return bytes.HasPrefix(b, []byte("#!")) && utf8.Valid(b) && bytes.IndexByte(b, 0) < 0
 }
 
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
@@ -146,8 +133,4 @@ exec "$bin" "$@"
 		fmt.Fprintf(&b, "%s %s\n%s\n", mark, f.Rel, strings.TrimSuffix(f.Text, "\n"))
 	}
 	return b.String(), nil
-}
-
-func CommandScript(cmdLine string) string {
-	return "#!/bin/sh\nexec " + cmdLine + "\n"
 }

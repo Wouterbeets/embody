@@ -1,6 +1,7 @@
 package resident
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -8,37 +9,20 @@ import (
 	"strings"
 )
 
+// Predict is a reflex's forecast: these fields will be near these values Horizon states from now.
 type Predict struct {
-	Reflex  string
 	Expect  map[string]float64
 	Tol     map[string]float64
 	Horizon int
 }
 
-func (p *Predict) Check(state map[string]any) (field string, expected, actual, errVal, tol float64, ok bool) {
-	if p == nil || len(p.Expect) == 0 {
-		return "", 0, 0, 0, 0, true
-	}
-	for k, want := range p.Expect {
-		got := lookup(state, splitPath(k))
-		if math.IsNaN(got) {
-			continue
-		}
-		t := p.tolerance(k)
-		diff := math.Abs(got - want)
-		if diff > t {
-			return k, want, got, diff, t, false
-		}
-	}
-	return "", 0, 0, 0, 0, true
-}
-
-func clampHorizon(h int) int {
-	return min(max(h, 1), 500)
+func clampHorizon(h float64) int {
+	return min(max(int(math.Round(h)), 1), 500)
 }
 
 var ErrWrapped = errors.New(`an embody.act payload is one act, such as {"a":"block"}, not {"acts":[...]}: print one embody.act line per act, or reply {"acts":[...]} without the embody.act wrapper`)
 
+// Wrapped reports whether an embody.act payload carries a list of acts where one act belongs.
 func Wrapped(payload json.RawMessage) bool {
 	var obj map[string]json.RawMessage
 	if json.Unmarshal(payload, &obj) != nil {
@@ -48,6 +32,7 @@ func Wrapped(payload json.RawMessage) bool {
 	return ok
 }
 
+// Reply is what a reflex proposed for one state.
 type Reply struct {
 	Acts    []json.RawMessage
 	Want    float64
@@ -57,176 +42,127 @@ type Reply struct {
 	Wake    string
 }
 
+// ParseLine reads one reply line: {"acts":[…]}, an embody.act event, or a bare act,
+// with want, expect, predict and wake_mind beside it.
 func ParseLine(reflex string, raw []byte) (Reply, error) {
 	var r Reply
+	var obj map[string]json.RawMessage
 	if len(raw) == 0 {
 		return r, nil
 	}
-	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &obj); err != nil {
 		return r, fmt.Errorf("resident %s invalid json: %w", reflex, err)
 	}
-	if pRaw, ok := obj["predict"]; ok {
-		r.Predict = parsePredict(reflex, pRaw)
-		delete(obj, "predict")
+	take := func(key string) json.RawMessage {
+		v := obj[key]
+		delete(obj, key)
+		return v
 	}
-	if wRaw, ok := obj["wake_mind"]; ok {
-		var w string
-		if json.Unmarshal(wRaw, &w) == nil {
-			r.Wake = w
+	if p := take("predict"); p != nil {
+		r.Predict = parsePredict(p)
+	}
+	r.Wake = text(take("wake_mind"))
+	if w := take("want"); w != nil && string(w) != "null" {
+		if json.Unmarshal(w, &r.Want) != nil {
+			return r, fmt.Errorf("resident %s: want is %s, not a number from 0 to 1", reflex, w)
 		}
-		delete(obj, "wake_mind")
+		r.HasWant = true
 	}
-	if wRaw, ok := obj["want"]; ok {
-		if string(wRaw) != "null" {
-			if err := json.Unmarshal(wRaw, &r.Want); err != nil {
-				return r, fmt.Errorf("resident %s: want is %s, not a number from 0 to 1", reflex, wRaw)
-			}
-			r.HasWant = true
+	r.Expect = take("expect")
+	payload, acts := obj["payload"], obj["acts"]
+	switch {
+	case payload != nil && text(obj["name"]) == "embody.act":
+		if Wrapped(payload) {
+			return r, fmt.Errorf("resident %s: %w", reflex, ErrWrapped)
 		}
-		delete(obj, "want")
-	}
-	if xRaw, ok := obj["expect"]; ok {
-		r.Expect = xRaw
-		delete(obj, "expect")
-	}
-	if nameRaw, ok := obj["name"]; ok {
-		var evName string
-		if json.Unmarshal(nameRaw, &evName) == nil && evName == "embody.act" {
-			if payload, has := obj["payload"]; has {
-				if Wrapped(payload) {
-					return r, fmt.Errorf("resident %s: %w", reflex, ErrWrapped)
-				}
-				r.Acts = []json.RawMessage{payload}
-				return r, nil
-			}
+		r.Acts = []json.RawMessage{payload}
+	case acts != nil:
+		if err := json.Unmarshal(acts, &r.Acts); err != nil {
+			return r, fmt.Errorf("resident %s bad acts: %w", reflex, err)
 		}
-	}
-	if actsRaw, ok := obj["acts"]; ok {
-		if string(actsRaw) != "null" {
-			if err := json.Unmarshal(actsRaw, &r.Acts); err != nil {
-				return r, fmt.Errorf("resident %s bad acts: %w", reflex, err)
-			}
+	case len(obj) > 0:
+		act, err := json.Marshal(obj)
+		if err != nil {
+			return r, fmt.Errorf("resident %s marshal action: %w", reflex, err)
 		}
-		return r, nil
+		r.Acts = []json.RawMessage{act}
 	}
-	if len(obj) == 0 {
-		return r, nil
-	}
-	clean, err := json.Marshal(obj)
-	if err != nil {
-		return r, fmt.Errorf("resident %s marshal action: %w", reflex, err)
-	}
-	r.Acts = []json.RawMessage{clean}
 	return r, nil
 }
 
-func parsePredict(reflex string, raw json.RawMessage) *Predict {
-	var structured struct {
+// text is the JSON string in raw, or "" when raw is anything else.
+func text(raw json.RawMessage) string {
+	var s string
+	_ = json.Unmarshal(raw, &s) // not a string: s stays empty
+	return s
+}
+
+// parsePredict reads {"expect": {…}, "tol": {…}, "horizon": n} or the older flat
+// {"field": value, "tol": t, "horizon": n}; within is accepted for horizon.
+func parsePredict(raw json.RawMessage) *Predict {
+	var s struct {
 		Expect  map[string]float64 `json:"expect"`
 		Tol     map[string]float64 `json:"tol"`
 		Horizon int                `json:"horizon"`
 		Within  int                `json:"within"`
 	}
-	if json.Unmarshal(raw, &structured) == nil && len(structured.Expect) > 0 {
-		if structured.Tol == nil {
-			structured.Tol = map[string]float64{}
-		}
-		h := structured.Horizon
-		if h <= 0 {
-			h = structured.Within
-		}
-		return &Predict{Reflex: reflex, Expect: structured.Expect, Tol: structured.Tol, Horizon: clampHorizon(h)}
+	if json.Unmarshal(raw, &s) == nil && len(s.Expect) > 0 {
+		return &Predict{Expect: s.Expect, Tol: s.Tol, Horizon: clampHorizon(float64(cmp.Or(max(s.Horizon, 0), s.Within)))}
 	}
 	var flat map[string]float64
-	if json.Unmarshal(raw, &flat) == nil && len(flat) > 0 {
-		tol := map[string]float64{}
-		if t, ok := flat["tol"]; ok {
-			tol["*"] = t
-			delete(flat, "tol")
-		}
-		h := 1
-		if hv, ok := flat["horizon"]; ok {
-			h = int(math.Round(hv))
-			delete(flat, "horizon")
-		} else if hv, ok := flat["within"]; ok {
-			h = int(math.Round(hv))
-			delete(flat, "within")
-		}
-		if len(flat) > 0 {
-			return &Predict{Reflex: reflex, Expect: flat, Tol: tol, Horizon: clampHorizon(h)}
-		}
+	if json.Unmarshal(raw, &flat) != nil {
+		return nil
 	}
-	return nil
+	p := &Predict{Expect: flat, Tol: map[string]float64{}, Horizon: 1}
+	if t, ok := flat["tol"]; ok {
+		p.Tol["*"] = t
+		delete(flat, "tol")
+	}
+	key := "within"
+	if _, ok := flat["horizon"]; ok {
+		key = "horizon"
+	}
+	if h, ok := flat[key]; ok {
+		p.Horizon = clampHorizon(h)
+		delete(flat, key)
+	}
+	if len(flat) == 0 {
+		return nil
+	}
+	return p
 }
 
-func fromRecord(reflex string, names []string, vals []float64) (Reply, error) {
+// proposal reads a record of floats: want, the act's fields, and predict.expect.*, predict.tol.*, predict.horizon.
+func (rec record) proposal(reflex string) (Reply, error) {
 	var r Reply
 	act := map[string]float64{}
-	var pred *Predict
-	for i, n := range names {
-		v := vals[i]
-		if n == "want" {
-			if !math.IsNaN(v) {
-				r.Want, r.HasWant = v, true
-			}
-			continue
-		}
-		rest, isPred := strings.CutPrefix(n, "predict.")
-		if !isPred {
-			if !math.IsNaN(v) {
-				act[n] = v
-			}
-			continue
-		}
-		if pred == nil {
-			pred = &Predict{Reflex: reflex, Expect: map[string]float64{}, Tol: map[string]float64{}, Horizon: 1}
-		}
-		switch {
-		case rest == "horizon":
-			pred.Horizon = clampHorizon(int(math.Round(v)))
-		case strings.HasPrefix(rest, "expect."):
-			if !math.IsNaN(v) {
-				pred.Expect[strings.TrimPrefix(rest, "expect.")] = v
-			}
-		case strings.HasPrefix(rest, "tol."):
-			pred.Tol[strings.TrimPrefix(rest, "tol.")] = v
+	pred := Predict{Expect: map[string]float64{}, Tol: map[string]float64{}, Horizon: 1}
+	for i, n := range rec.names {
+		v := rec.vals[i]
+		field, predicts := strings.CutPrefix(n, "predict.")
+		expect, expects := strings.CutPrefix(field, "expect.")
+		tol, tols := strings.CutPrefix(field, "tol.")
+		switch unset := math.IsNaN(v); {
+		case predicts && tols:
+			pred.Tol[tol] = v
+		case unset: // a field the resident left alone
+		case n == "want":
+			r.Want, r.HasWant = v, true
+		case !predicts:
+			act[n] = v
+		case field == "horizon":
+			pred.Horizon = clampHorizon(v)
+		case expects:
+			pred.Expect[expect] = v
 		}
 	}
-	if pred != nil && len(pred.Expect) == 0 {
-		pred = nil
+	if len(pred.Expect) > 0 {
+		r.Predict = &pred
 	}
-	r.Predict = pred
 	raw, err := json.Marshal(act)
 	if err != nil {
 		return r, fmt.Errorf("resident %s marshal action: %w", reflex, err)
 	}
 	r.Acts = []json.RawMessage{raw}
 	return r, nil
-}
-
-func (p *Predict) Holds(state map[string]any) bool {
-	if p == nil || len(p.Expect) == 0 {
-		return false
-	}
-	for k, want := range p.Expect {
-		got := lookup(state, splitPath(k))
-		if math.IsNaN(got) {
-			return false
-		}
-		if math.Abs(got-want) > p.tolerance(k) {
-			return false
-		}
-	}
-	return true
-}
-
-func (p *Predict) tolerance(k string) float64 {
-	if t := p.Tol[k]; t > 0 {
-		return t
-	}
-	if t := p.Tol["*"]; t > 0 {
-		return t
-	}
-	return 0.25
 }

@@ -33,6 +33,12 @@ func needCC(t *testing.T) {
 	}
 }
 
+// shell is a resident that runs body once it is asked to serve rather than to build.
+func shell(t *testing.T, body string) string {
+	t.Helper()
+	return writeScript(t, t.TempDir(), "#!/bin/sh\n[ -z \"$EMBODY_BUILD_ONLY\" ] || exit 0\n"+body+"\n")
+}
+
 func writeScript(t *testing.T, dir, script string) string {
 	t.Helper()
 	path := filepath.Join(dir, "run")
@@ -46,7 +52,7 @@ func sourceCommand(t *testing.T) (home, path string) {
 	t.Helper()
 	needCC(t)
 	try := t.TempDir()
-	if err := WriteHeader(try); err != nil {
+	if err := os.WriteFile(filepath.Join(try, HeaderName), []byte(Header), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	os.WriteFile(filepath.Join(try, "gains.h"), []byte("#define GAIN 2.0\n"), 0o644)
@@ -78,7 +84,7 @@ func TestSourceCommandServesJSONLAndShm(t *testing.T) {
 	line, _ := json.Marshal(state)
 
 	for _, proto := range []string{"jsonl", "shm"} {
-		r, us, err := pool.Act("ctrl", Target{Path: path, Protocol: proto}, state, line)
+		r, us, err := pool.Act("ctrl", Target{Path: path, Protocol: Protocol(proto)}, state, line)
 		acts, pred := r.Acts, r.Predict
 		if err != nil {
 			t.Fatalf("%s: %v", proto, err)
@@ -128,7 +134,7 @@ func TestSourceCommandServesJSONLAndShm(t *testing.T) {
 func TestShmSensorMergesFlatFields(t *testing.T) {
 	needCC(t)
 	try := t.TempDir()
-	WriteHeader(try)
+	os.WriteFile(filepath.Join(try, HeaderName), []byte(Header), 0o644)
 	main := filepath.Join(try, "sense.c")
 	os.WriteFile(main, []byte(`static const char *const embody_in[] = {"a.b"};
 static const char *const embody_out[] = {"twice", "missing"};
@@ -149,7 +155,7 @@ static void embody_step(const double *in, double *out) { out[0] = 2 * in[0]; }
 	state := map[string]any{"a": map[string]any{"b": 4.0}}
 	line, _ := json.Marshal(state)
 	for _, proto := range []string{"jsonl", "shm"} {
-		got, _, err := pool.Sense("sense-"+proto, Target{Path: path, Protocol: proto}, state, line)
+		got, _, err := pool.Sense("sense-"+proto, Target{Path: path, Protocol: Protocol(proto)}, state, line)
 		if err != nil {
 			t.Fatalf("%s: %v", proto, err)
 		}
@@ -167,7 +173,7 @@ for line in sys.stdin:
     s = json.loads(line)
     print(json.dumps({"u_wheel": s["t"] * 2.0, "predict": {"expect": {"dx": 1.0}, "tol": {"dx": 0.2}}}), flush=True)
 '`
-	r, _, err := pool.Act("ctrl", Target{Cmd: cmd}, nil, []byte(`{"t": 3, "dx": 0.9}`))
+	r, _, err := pool.Act("ctrl", Target{Path: shell(t, "exec "+cmd)}, nil, []byte(`{"t": 3, "dx": 0.9}`))
 	acts, pred, wake := r.Acts, r.Predict, r.Wake
 	if err != nil || len(acts) != 1 || string(acts[0]) != `{"u_wheel":6.0}` || wake != "" {
 		t.Fatalf("Act: %s wake=%q %v", acts, wake, err)
@@ -176,26 +182,19 @@ for line in sys.stdin:
 for line in sys.stdin:
     print(json.dumps({"u": 1.0, "wake_mind": "probe done"}), flush=True)
 '`
-	w, _, err := pool.Act("probe", Target{Cmd: wCmd}, nil, []byte(`{"t": 1}`))
+	w, _, err := pool.Act("probe", Target{Path: shell(t, "exec "+wCmd)}, nil, []byte(`{"t": 1}`))
 	wActs, wMsg := w.Acts, w.Wake
 	if err != nil || len(wActs) != 1 || string(wActs[0]) != `{"u":1.0}` || wMsg != "probe done" {
 		t.Fatalf("resident wake_mind: acts=%s wake=%q err=%v", wActs, wMsg, err)
 	}
-	if _, _, _, _, _, ok := pred.Check(map[string]any{"dx": 1.1}); !ok {
-		t.Fatal("dx=1.1 is within 0.2 of 1.0")
-	}
-	if field, _, _, _, _, ok := pred.Check(map[string]any{"dx": 1.6}); ok || field != "dx" {
-		t.Fatal("dx=1.6 should surprise")
-	}
-	nested := &Predict{Expect: map[string]float64{"pole.dx": 1}, Tol: map[string]float64{"pole.dx": 0.2}}
-	if _, _, _, _, _, ok := nested.Check(map[string]any{"pole": map[string]any{"dx": 1.6}}); ok {
-		t.Fatal("a prediction about a nested field should be checked")
+	if pred == nil || pred.Expect["dx"] != 1.0 || pred.Tol["dx"] != 0.2 {
+		t.Fatalf("the reply's prediction was not read: %+v", pred)
 	}
 	pool.Timeout = 200 * time.Millisecond
-	if _, _, err := pool.Act("slow", Target{Cmd: "sleep 5"}, nil, []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "timeout") {
+	if _, _, err := pool.Act("slow", Target{Path: shell(t, "exec sleep 5")}, nil, []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "timeout") {
 		t.Fatalf("a silent reflex should time out: %v", err)
 	}
-	if _, _, err := pool.Act("crash", Target{Cmd: "exit 3", Protocol: "shm"}, nil, nil); err == nil || !strings.Contains(err.Error(), "EMBODY_SHM") {
+	if _, _, err := pool.Act("crash", Target{Path: shell(t, "exit 3"), Protocol: "shm"}, nil, nil); err == nil || !strings.Contains(err.Error(), "EMBODY_SHM") {
 		t.Fatalf("a reflex that never maps shared memory should fail clearly: %v", err)
 	}
 }
@@ -203,7 +202,7 @@ for line in sys.stdin:
 func TestTicksWithoutAPredictionCarryNone(t *testing.T) {
 	needCC(t)
 	try := t.TempDir()
-	WriteHeader(try)
+	os.WriteFile(filepath.Join(try, HeaderName), []byte(Header), 0o644)
 	main := filepath.Join(try, "every5.c")
 	os.WriteFile(main, []byte(`static const char *const embody_in[] = {"t"};
 static const char *const embody_out[] = {"u", "aux", "predict.expect.vx", "predict.tol.vx", "predict.horizon"};
@@ -229,7 +228,7 @@ static void embody_step(const double *in, double *out) {
 		for tick, wantPred := range map[float64]bool{1: false, 5: true} {
 			state := map[string]any{"t": tick}
 			line, _ := json.Marshal(state)
-			r, _, err := pool.Act(proto, Target{Path: path, Protocol: proto}, state, line)
+			r, _, err := pool.Act(proto, Target{Path: path, Protocol: Protocol(proto)}, state, line)
 			acts, pred := r.Acts, r.Predict
 			if err != nil {
 				t.Fatal(err)
@@ -272,7 +271,7 @@ func TestAReplyCarriesAWantAndAnExpectation(t *testing.T) {
 	if _, err := ParseLine("walk", []byte(`{"want": "high"}`)); err == nil {
 		t.Fatal("a want that is not a number should be refused")
 	}
-	rec, err := fromRecord("walk", []string{"want", "u"}, []float64{0.3, 1})
+	rec, err := record{[]string{"want", "u"}, []float64{0.3, 1}}.proposal("walk")
 	if err != nil || !rec.HasWant || rec.Want != 0.3 || string(rec.Acts[0]) != `{"u":1}` {
 		t.Fatalf("an shm output named want is the want, not an act: %+v %v", rec, err)
 	}

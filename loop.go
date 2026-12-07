@@ -126,7 +126,7 @@ func (a *agent) fallbackFlags() map[string]any {
 }
 
 func (a *agent) target(e *edge) resident.Target {
-	return resident.Target{Path: a.path(e.name), Rev: e.rev, Protocol: e.resident}
+	return resident.Target{Path: a.path(e.name), Rev: e.rev, Protocol: resident.Protocol(e.resident)}
 }
 
 func (a *agent) once(name string, state []byte) ([]byte, error) {

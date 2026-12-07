@@ -201,7 +201,7 @@ for line in sys.stdin:
 	files := map[string]string{}
 	if _, err := exec.LookPath("cc"); err == nil {
 		src := t.TempDir()
-		resident.WriteHeader(src)
+		os.WriteFile(filepath.Join(src, resident.HeaderName), []byte(resident.Header), 0o644)
 		os.WriteFile(filepath.Join(src, "probe.c"), []byte(shmProbe), 0o644)
 		gathered, err := resident.Gather(filepath.Join(src, "probe.c"))
 		if err != nil {
@@ -383,5 +383,23 @@ func TestAReplyExpectationSettlesLikeAHeader(t *testing.T) {
 	}
 	if x, err := parseExpect(json.RawMessage(`null`)); x != nil || err != nil {
 		t.Fatal("expect null should mean no bet")
+	}
+}
+
+func TestAPredictionSettlesAgainstTheState(t *testing.T) {
+	r, err := resident.ParseLine("ctrl", []byte(`{"u_wheel": 6.0, "predict": {"expect": {"dx": 1.0}, "tol": {"dx": 0.2}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pred := predictExpectation(r.Predict)
+	if ok, _ := pred.settle(map[string]any{"dx": 1.1}); !ok {
+		t.Fatal("dx=1.1 is within 0.2 of 1.0")
+	}
+	if ok, why := pred.settle(map[string]any{"dx": 1.6}); ok || !strings.HasPrefix(why, "dx=") {
+		t.Fatal("dx=1.6 should surprise")
+	}
+	nested := predictExpectation(&resident.Predict{Expect: map[string]float64{"pole.dx": 1}, Tol: map[string]float64{"pole.dx": 0.2}})
+	if ok, _ := nested.settle(map[string]any{"pole": map[string]any{"dx": 1.6}}); ok {
+		t.Fatal("a prediction about a nested field should be checked")
 	}
 }
