@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,10 +13,15 @@ import (
 	"time"
 )
 
+// goBin is the go command that runs these tests: go test puts its folder
+// first on PATH, and TestMain takes that folder off again.
+var goBin string
+
 func TestMain(m *testing.M) {
+	goBin, _ = exec.LookPath("go")
 	var keep []string
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
-		if dir != filepath.Join(runtime.GOROOT(), "bin") {
+		if dir != filepath.Dir(goBin) {
 			keep = append(keep, dir)
 		}
 	}
@@ -827,7 +831,6 @@ for t in range(25):
 func TestWarmMindApplyInjectsSurprisesAndSleeps(t *testing.T) {
 	binDir := t.TempDir()
 	bin := filepath.Join(binDir, "embody")
-	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
 	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build embody: %v %s", err, out)
 	}
@@ -1075,7 +1078,6 @@ func TestWarmMindSleepReapsLingeringChildWithoutRefusal(t *testing.T) {
 
 	binDir := t.TempDir()
 	bin := filepath.Join(binDir, "embody")
-	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
 	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build embody: %v %s", err, out)
 	}
@@ -1134,7 +1136,6 @@ for step in range(45):
 func TestTheClockReachesAQuietWarmMindOncePerQuietSpell(t *testing.T) {
 	binDir := t.TempDir()
 	bin := filepath.Join(binDir, "embody")
-	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
 	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build embody: %v %s", err, out)
 	}
@@ -1184,7 +1185,6 @@ for step in range(30):
 func TestImpasseAlertsMergeWithinFiveSeconds(t *testing.T) {
 	binDir := t.TempDir()
 	bin := filepath.Join(binDir, "embody")
-	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
 	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build embody: %v %s", err, out)
 	}
@@ -1259,7 +1259,6 @@ for step, why in enumerate(reasons):
 func TestWarmMindWakeEveryPausedWhileAwake(t *testing.T) {
 	binDir := t.TempDir()
 	bin := filepath.Join(binDir, "embody")
-	goBin := filepath.Join(runtime.GOROOT(), "bin", "go")
 	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build embody: %v %s", err, out)
 	}
