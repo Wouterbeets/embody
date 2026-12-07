@@ -316,7 +316,7 @@ func answer(buf []byte, acts []json.RawMessage) []byte {
 // advance takes the body through one state and returns the world slot's turn,
 // with every act for the world.
 func (a *agent) advance(state map[string]any, line []byte) slotRun {
-	if d, ok := number(state["dt"]); ok && d > 0 {
+	if d, ok := resident.Number(state["dt"]); ok && d > 0 {
 		a.dt = d
 	}
 	a.step++

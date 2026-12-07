@@ -32,23 +32,16 @@ const (
 	shmSize    = offOut + maxVals*8
 )
 
-type segment struct {
-	key string
-	idx int
-}
-
 type shmConn struct {
-	cmd      *exec.Cmd
-	path     string
-	mem      []byte
-	exited   chan struct{}
-	req      *uint64
-	resp     *uint64
-	in       []float64
-	out      []float64
-	inPaths  [][]segment
-	outNames []string
-	seq      uint64
+	cmd       *exec.Cmd
+	path      string
+	mem       []byte
+	exited    chan struct{}
+	req, resp *uint64
+	in, out   []float64
+	inPaths   [][]string
+	outNames  []string
+	seq       uint64
 }
 
 func shmDir() string {
@@ -98,14 +91,10 @@ func mapSegment(c *exec.Cmd, name string) (*shmConn, error) {
 	binary.LittleEndian.PutUint32(mem[0:], shmMagic)
 	binary.LittleEndian.PutUint32(mem[4:], shmVersion)
 	return &shmConn{
-		cmd:    c,
-		path:   f.Name(),
-		mem:    mem,
-		exited: make(chan struct{}),
-		req:    (*uint64)(unsafe.Pointer(&mem[offReq])),
-		resp:   (*uint64)(unsafe.Pointer(&mem[offResp])),
-		in:     unsafe.Slice((*float64)(unsafe.Pointer(&mem[offIn])), maxVals),
-		out:    unsafe.Slice((*float64)(unsafe.Pointer(&mem[offOut])), maxVals),
+		cmd: c, path: f.Name(), mem: mem, exited: make(chan struct{}),
+		req: (*uint64)(unsafe.Pointer(&mem[offReq])), resp: (*uint64)(unsafe.Pointer(&mem[offResp])),
+		in:  unsafe.Slice((*float64)(unsafe.Pointer(&mem[offIn])), maxVals),
+		out: unsafe.Slice((*float64)(unsafe.Pointer(&mem[offOut])), maxVals),
 	}, nil
 }
 
@@ -130,7 +119,7 @@ func (s *shmConn) handshake(timeout time.Duration) error {
 		return errors.New("names its fields incompletely")
 	}
 	for _, n := range names[:nIn] {
-		s.inPaths = append(s.inPaths, splitPath(string(n)))
+		s.inPaths = append(s.inPaths, strings.Split(string(n), "."))
 	}
 	for _, n := range names[nIn : nIn+nOut] {
 		s.outNames = append(s.outNames, string(n))
@@ -148,51 +137,52 @@ func (s *shmConn) gone() bool {
 	}
 }
 
-func splitPath(name string) []segment {
-	var out []segment
-	for _, k := range strings.Split(name, ".") {
-		idx, err := strconv.Atoi(k)
-		if err != nil {
-			idx = -1
-		}
-		out = append(out, segment{key: k, idx: idx})
-	}
-	return out
-}
-
-// lookup is the number at path in state, or NaN when there is none.
-func lookup(state map[string]any, path []segment) float64 {
+// Lookup follows the parts of a dotted key through a state's objects and
+// lists: the way shm inputs are named, and guards read a state.
+func Lookup(state map[string]any, path []string) (any, bool) {
 	var v any = state
-	for _, seg := range path {
+	for _, part := range path {
 		switch m := v.(type) {
 		case map[string]any:
-			v = m[seg.key]
-		case []any:
-			if seg.idx < 0 || seg.idx >= len(m) {
-				return math.NaN()
+			var ok bool
+			if v, ok = m[part]; !ok {
+				return nil, false
 			}
-			v = m[seg.idx]
+		case []any:
+			i, err := strconv.Atoi(part)
+			if err != nil || i < 0 || i >= len(m) {
+				return nil, false
+			}
+			v = m[i]
 		default:
-			return math.NaN()
+			return nil, false
 		}
 	}
-	switch x := v.(type) {
+	return v, true
+}
+
+// Number reads a value of a state as a number: true is 1 and false is 0.
+func Number(v any) (float64, bool) {
+	switch v := v.(type) {
 	case float64:
-		return x
+		return v, true
 	case bool:
-		if x {
-			return 1
+		if v {
+			return 1, true
 		}
-		return 0
-	case int:
-		return float64(x)
+		return 0, true
 	}
-	return math.NaN()
+	return 0, false
 }
 
 func (s *shmConn) exchange(state map[string]any, _ []byte, timeout time.Duration) (reply, error) {
 	for i, p := range s.inPaths {
-		s.in[i] = lookup(state, p)
+		v, _ := Lookup(state, p)
+		n, ok := Number(v)
+		if !ok {
+			n = math.NaN() // what the state lacks, or is not a number
+		}
+		s.in[i] = n
 	}
 	s.seq++
 	atomic.StoreUint64(s.req, s.seq)

@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"embody/resident"
 )
 
 // span is a stretch of a run: so many states, or so much time.
@@ -209,25 +211,7 @@ func (g guard) root() string {
 
 // lookup follows a dotted key through objects and lists.
 func lookup(state map[string]any, key string) (any, bool) {
-	var v any = state
-	for _, part := range strings.Split(key, ".") {
-		switch m := v.(type) {
-		case map[string]any:
-			var ok bool
-			if v, ok = m[part]; !ok {
-				return nil, false
-			}
-		case []any:
-			i, err := strconv.Atoi(part)
-			if err != nil || i < 0 || i >= len(m) {
-				return nil, false
-			}
-			v = m[i]
-		default:
-			return nil, false
-		}
-	}
-	return v, true
+	return resident.Lookup(state, strings.Split(key, "."))
 }
 
 func truthy(v any) bool {
@@ -248,20 +232,7 @@ func truthy(v any) bool {
 	return true
 }
 
-func number(v any) (float64, bool) {
-	switch v := v.(type) {
-	case float64:
-		return v, true
-	case bool:
-		if v {
-			return 1, true
-		}
-		return 0, true
-	}
-	return 0, false
-}
-
 func numberAt(state map[string]any, key string) (float64, bool) {
 	v, _ := lookup(state, key)
-	return number(v)
+	return resident.Number(v)
 }
