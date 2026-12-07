@@ -1,0 +1,8 @@
+#!/bin/sh
+# The person's line, and no install moves it: the body never signs anything,
+# however often it has watched them do it.
+[ -n "${EMBODY_CANDIDATE:-}" ] || exit 0
+if grep -q '"sign"' "$EMBODY_CANDIDATE"; then
+	echo "signing stays with the person"
+	exit 1
+fi

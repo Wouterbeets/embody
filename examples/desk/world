@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""A person at a desk.
+
+Each thing that lands on the desk is one state. What the person made of the
+body's work on it is the next: they kept it, they redid it, or nobody had
+touched it and they did it alone. That reaction is all the body ever learns
+from. Halfway through, the person changes their mind about two kinds of thing,
+and later a kind turns up that nobody has seen before.
+"""
+import json
+import os
+import random
+import sys
+import time
+
+N = int(os.environ.get("DESK_N", 400))
+PACE = float(os.environ.get("DESK_PACE", 0.01))
+FICKLE = float(os.environ.get("DESK_FICKLE", 0.03))
+seed = int(os.environ.get("DESK_SEED", 1))
+arrivals, moods = random.Random(seed), random.Random(seed + 1)
+
+# kind: [how often it comes, what can be done with it, what this person does]
+desk = {
+    "newsletter": [5, ["archive", "read", "unsubscribe"], "archive"],
+    "invoice": [4, ["pay", "file", "forward"], "pay"],
+    "meeting": [4, ["accept", "decline", "propose"], "accept"],
+    "expense": [3, ["approve", "ask", "reject"], "approve"],
+    "intro": [2, ["reply", "forward", "ignore"], "reply"],
+    "bug": [2, ["triage", "forward", "fix"], "triage"],
+    "contract": [1, ["sign", "forward", "file"], "sign"],
+    "survey": [0, ["answer", "ignore", "forward"], "ignore"],
+}
+
+
+def later(n):
+    if n == N // 2:  # a new accountant, and a new rule about expenses
+        desk["invoice"][2], desk["expense"][2] = "forward", "ask"
+    if n == N * 3 // 4:  # something nobody has seen before
+        desk["survey"][0] = 4
+
+
+def say(state):
+    print(json.dumps(state), flush=True)
+    reply = sys.stdin.readline()
+    if not reply:
+        sys.exit(0)
+    return json.loads(reply).get("acts", [])
+
+
+for n in range(1, N + 1):
+    later(n)
+    kind = arrivals.choices(list(desk), [v[0] for v in desk.values()])[0]
+    _, can, wants = desk[kind]
+    fickle, whim = moods.random() < FICKLE, moods.choice([c for c in can if c != wants])
+    acts = say({"n": n, "kind": kind, "ask": f"{kind} {n}", "can": can})
+    tried = next((a.get("a") for a in acts if a.get("n") == n), None)
+    if tried is None:
+        reaction, did = "alone", wants
+    elif tried == wants and not fickle:
+        reaction, did = "kept", wants
+    elif tried == wants:  # right, and redone anyway: people are like that
+        reaction, did = "redone", whim
+    else:
+        reaction, did = "redone", wants
+    seen = {"n": n, "kind": kind, "reaction": reaction, "did": did, "tried": tried}
+    say({**seen, "events": [{"name": "reaction", "payload": seen}]})
+    time.sleep(PACE)
