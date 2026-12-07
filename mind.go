@@ -132,13 +132,12 @@ func duration(s string, fallback time.Duration) time.Duration {
 	return fallback
 }
 
+// sleepCtx waits d, and reports false when ctx ended first.
 func sleepCtx(ctx context.Context, d time.Duration) bool {
-	t := time.NewTimer(d)
-	defer t.Stop()
 	select {
 	case <-ctx.Done():
 		return false
-	case <-t.C:
+	case <-time.After(d):
 		return true
 	}
 }

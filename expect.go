@@ -37,9 +37,9 @@ func (x *expectation) setWithin(w string) error {
 	case !ok:
 		return fmt.Errorf("within %q is neither a number of states nor a duration such as 2m", w)
 	case sp.steps > 0:
-		x.within, x.Within = sp, sp.steps
+		x.within.steps, x.Within = sp.steps, sp.steps
 	default:
-		x.within, x.Within = sp, w
+		x.within.dur, x.Within = sp.dur, w
 	}
 	return nil
 }

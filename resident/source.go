@@ -72,15 +72,12 @@ func (g *gatherer) walk(path string) error {
 	return nil
 }
 
-func DefaultBuild(main string) string {
-	switch strings.ToLower(filepath.Ext(main)) {
-	case ".c":
-		return `cc -O3 -march=native -o "$OUT" "$SRC" -lm`
-	case ".cc", ".cpp", ".cxx":
-		return `c++ -O3 -march=native -o "$OUT" "$SRC" -lm`
-	}
-	return ""
-}
+const cc, cxx = `cc -O3 -march=native -o "$OUT" "$SRC" -lm`, `c++ -O3 -march=native -o "$OUT" "$SRC" -lm`
+
+var builds = map[string]string{".c": cc, ".cc": cxx, ".cpp": cxx, ".cxx": cxx}
+
+// DefaultBuild is the build line for a source file embody knows how to compile, by its extension.
+func DefaultBuild(main string) string { return builds[strings.ToLower(filepath.Ext(main))] }
 
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 

@@ -88,7 +88,11 @@ func ensureInit(dir, home string) error {
 	seeded, have := false, map[string]bool{}
 	err := eachEvent(home, `"name":"embody.initialised"`, func(logEvent) { seeded = true })
 	if err == nil && !seeded {
-		err = eachEvent(home, "", func(e logEvent) { have[e.seeds()] = true })
+		err = eachEvent(home, "", func(e logEvent) {
+			if e.Name != "script.authored" { // a script in the log declares nothing by itself
+				have[e.seeds()] = true
+			}
+		})
 	}
 	if err != nil || seeded {
 		return err
@@ -181,9 +185,8 @@ var headerFields = map[string]func(e *edge, v string){
 	"owns":   func(e *edge, v string) { e.reflex, e.owns = true, v },
 	"after":  func(e *edge, v string) { e.after = append(e.after, strings.Fields(v)...) },
 	"every": func(e *edge, v string) {
-		if sp, ok := parseSpan(v); ok {
-			e.every = sp
-		}
+		sp, _ := parseSpan(v) // one line may give states and another time: either makes the slot due
+		e.every = span{cmp.Or(sp.steps, e.every.steps), cmp.Or(sp.dur, e.every.dur)}
 	},
 	"fallback": func(e *edge, v string) { e.reflex, e.fallback = true, v },
 	"sense": func(e *edge, v string) {

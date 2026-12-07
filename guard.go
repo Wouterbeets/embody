@@ -80,13 +80,13 @@ type (
 	// key<3, key>=0.5: the key is a number on that side of another
 	compare struct {
 		key  string
-		op   op
+		op   func(have, want float64) bool
 		than float64
 	}
 	// key<@0-0.2: the key has moved that far from where it was when the bet was made
 	moved struct {
 		key string
-		op  op
+		op  func(have, want float64) bool
 		by  float64
 	}
 )
@@ -97,30 +97,13 @@ func (among) isTest()   {}
 func (compare) isTest() {}
 func (moved) isTest()   {}
 
-type op string
-
-const (
-	less    op = "<"
-	atMost  op = "<="
-	more    op = ">"
-	atLeast op = ">="
-	equal   op = "="
-)
-
-func (o op) holds(have, want float64) bool {
-	switch o {
-	case less:
-		return have < want
-	case atMost:
-		return have <= want
-	case more:
-		return have > want
-	case atLeast:
-		return have >= want
-	case equal:
-		return have == want
-	}
-	return false
+// ops are the comparisons a guard can make between two numbers.
+var ops = map[string]func(have, want float64) bool{
+	"<":  func(have, want float64) bool { return have < want },
+	"<=": func(have, want float64) bool { return have <= want },
+	">":  func(have, want float64) bool { return have > want },
+	">=": func(have, want float64) bool { return have >= want },
+	"=":  func(have, want float64) bool { return have == want },
 }
 
 // parseGuards reads guards. In a bet (relative), key<@0+d measures from the
@@ -139,23 +122,23 @@ func parseTest(text string, relative bool) test {
 	case text == "always":
 		return always{}
 	case i <= 0 && relative && strings.Contains(text, "@0"):
-		return compare{than: math.NaN()} // @0 with nothing to compare never holds
+		return compare{op: ops["="], than: math.NaN()} // @0 with nothing to compare never holds
 	case i <= 0:
 		key, not := strings.CutPrefix(text, "!")
 		return set{key, not}
 	}
-	key, o, rest := text[:i], op(text[i:i+1]), text[i+1:]
-	if o != equal && strings.HasPrefix(rest, "=") {
-		o, rest = o+"=", rest[1:]
+	key, op, rest := text[:i], text[i:i+1], text[i+1:]
+	if op != "=" && strings.HasPrefix(rest, "=") {
+		op, rest = op+"=", rest[1:]
 	}
 	if by, ok := strings.CutPrefix(rest, "@0"); ok && relative {
-		return moved{key, o, float(cmp.Or(by, "0"))}
+		return moved{key, ops[op], float(cmp.Or(by, "0"))}
 	}
-	if o == equal {
+	if op == "=" {
 		key, not := strings.CutSuffix(key, "!")
 		return among{key, strings.Split(rest, "|"), not}
 	}
-	return compare{key, o, float(rest)}
+	return compare{key, ops[op], float(rest)}
 }
 
 // float reads a number; what is not one is NaN, which no comparison holds against.
@@ -184,11 +167,11 @@ func (g guard) holds(state map[string]any, snap map[string]float64) bool {
 		return ok && slices.Contains(t.values, fmt.Sprint(v)) != t.not
 	case compare:
 		have, ok := numberAt(state, t.key)
-		return ok && t.op.holds(have, t.than)
+		return ok && t.op(have, t.than)
 	case moved:
 		from, bet := snap[t.key]
 		have, ok := numberAt(state, t.key)
-		return bet && ok && t.op.holds(have, from+t.by)
+		return bet && ok && t.op(have, from+t.by)
 	}
 	return false
 }
