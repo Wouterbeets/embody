@@ -168,7 +168,7 @@ The boundary is the box, not `embody`: run the mind where it can read the live b
 
 The daily count is taken from the counted `embody.sent` events of the last 24 hours, so a restart does not reset it. While `off` is present nothing runs or acts and the mind is not woken; the trace still records, as `off: <names>`, the reflexes whose guards held.
 
-`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "surprise": 10, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"], "hold_margin": 0.1, "rearm_after": "30s", "strikes": 5, "mind_signal": 10, "dt": 0.002, "require_bets": false}`. `try_skip` names what in the body's folder is not copied into try. `require_bets` refuses a change that installs a reflex with no bet, unless it is another reflex's fallback or `# when: never`; it also trusts a proposal with no bet at 0.15. A key `embody` does not know is refused.
+`limits.json`: `{"per_step": 8, "per_day": 40, "free": ["a=look"], "stall": 3, "surprise": 10, "mind_per_day": 20, "mind_timeout": "20m", "gate_timeout": "30m", "retries": 1, "wait_on_empty": true, "warm_mind": false, "wake_every": "5m", "wake_daily": "18:00", "try_skip": ["worktrees"], "hold_margin": 0.1, "rearm_after": "30s", "strikes": 5, "mind_signal": 10, "dt": 0.002, "require_bets": false}`. `try_skip` names what in the body's folder is not copied into try. `require_bets` trusts a proposal with no bet at 0.15, and wakes the mind when a reflex that is not another's fallback acts `stall` times in a row without one. It reads no script: a bet is whatever the proposal carries. A key `embody` does not know is refused.
 
 ## Slots
 

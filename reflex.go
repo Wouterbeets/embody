@@ -325,10 +325,30 @@ func (a *agent) commit(slot string, wanting []*proposal, state map[string]any, l
 	for _, x := range chosen.expects {
 		a.owe(r.pick, x, state, line)
 	}
-	if len(chosen.expects) == 0 {
+	if len(chosen.expects) > 0 {
+		a.reflex(r.pick).unbet = 0
+	} else {
 		a.score(r.pick).Unbet++
+		if len(chosen.acts) > 0 {
+			a.noteUnbet(r.pick, line)
+		}
 	}
 	return line
+}
+
+func (a *agent) noteUnbet(name string, line []byte) {
+	if !a.limits.RequireBets || fallsBackTo(a.graph, name) || a.limits.Stall <= 0 {
+		return
+	}
+	r := a.reflex(name)
+	if r.unbet++; r.unbet == a.limits.Stall {
+		a.callFrom(notice{
+			source: name,
+			cause:  causeAsked,
+			why:    fmt.Sprintf("the reflex %s acted %d times in a row without a bet, and require_bets is on: give its proposal an expect, a hold or a predict, so the world can settle it", name, a.limits.Stall),
+			state:  line,
+		}, true)
+	}
 }
 
 // latch shows the slots below what a slot last published.

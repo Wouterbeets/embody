@@ -20,6 +20,7 @@ type reflexState struct {
 	rearmStep int       // when withdrawn: back on at this step, if not 0,
 	rearmAt   time.Time // and not before this time, if set
 	strikes   int
+	unbet     int // consecutive betless acts under require_bets
 	held      cause  // why it would have been withdrawn, had it a fallback
 	asked     string // the reason it last gave for waking the mind
 	asking    bool   // it gave one on this state

@@ -75,6 +75,7 @@ func (a *agent) alert(n notice) {
 // declare, and what is wrong with them, if anything.
 type candidate struct {
 	lines       []byte
+	said        []byte
 	names       []string
 	commands    []string
 	declaredCmd map[string]bool
@@ -480,12 +481,17 @@ func (a *agent) install(s *session) (*candidate, map[string]*edge) {
 	if len(c.lines) == 0 {
 		return nil, nil
 	}
+	vetted := false
 	if c.bad = a.vet(c, try, env, before); c.bad == "" {
+		vetted = true
 		if _, err := self(a.home, c.lines, "hear"); err != nil {
 			c.bad = err.Error()
 		}
 	}
 	if c.bad != "" {
+		if !vetted && len(c.said) > 0 {
+			a.hear(c.said)
+		}
 		a.hear(event("embody.refused", map[string]any{"why": c.bad, "names": c.names}))
 		return c, nil
 	}
@@ -535,9 +541,6 @@ func (a *agent) vet(c *candidate, try string, env []string, before string) strin
 	if _, cycle := orderSlots(staged); len(cycle) > 0 {
 		return fmt.Sprintf("the slots %s wait on each other through # after: or # when:, so none of them can run first", strings.Join(cycle, ", "))
 	}
-	if bad := a.unbet(c, staged, try); bad != "" {
-		return bad
-	}
 	return a.gates(try, c.commands, env)
 }
 
@@ -560,31 +563,6 @@ func (a *agent) unbuilt(commands []string, try string, env []string) string {
 		}
 		if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), 15*time.Minute, nil); err != nil {
 			return fmt.Sprintf("%s does not build: %s", name, resident.Tail(out, 800))
-		}
-	}
-	return ""
-}
-
-// unbet names a staged reflex that stakes nothing, where limits.json requires
-// bets: no bet in its header, and none that its script could print. Fallbacks
-// and reflexes that never apply are exempt.
-func (a *agent) unbet(c *candidate, g map[string]*edge, try string) string {
-	if !a.limits.RequireBets {
-		return ""
-	}
-	for _, name := range c.commands {
-		e := g[name]
-		if c.retired[name] || fallsBackTo(g, name) || e == nil || !e.onMenu() || len(e.expectations) > 0 ||
-			slices.ContainsFunc(e.when, func(w guard) bool { return w.text == "never" }) {
-			continue
-		}
-		script, _ := os.ReadFile(filepath.Join(try, "cap", "command", name, "run"))
-		bets := []string{`"expect"`, `"predict"`, `'expect'`, `'predict'`}
-		if bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
-			bets = []string{`"predict.expect.`}
-		}
-		if !slices.ContainsFunc(bets, func(b string) bool { return bytes.Contains(script, []byte(b)) }) {
-			return fmt.Sprintf("%s has no bet/expectation (require_bets is enabled): add '# expect: <guards>' + '# within: <dur|steps>' (supports '@0' relative progress, e.g. 'task.dist_m<@0-0.2') or '# hold: <guards>' + '# for: <dur|steps>', or emit predict.expect.* outputs (fallbacks targeted by '# fallback: %s' are exempt)", name, name)
 		}
 	}
 	return ""
@@ -698,22 +676,32 @@ func parseCandidate(added []byte) *candidate {
 		if (e.Name == "view.declared" || p.Type == "view") && (p.Name == "graph" || p.Name == "ledger") {
 			c.bad = fmt.Sprintf("view/%s is embody's: what the body bet and what the world did is not yours to rewrite", p.Name)
 		}
-		switch e.Name {
-		case "command.declared":
-			c.declaredCmd[p.Name], c.resProto[p.Name] = true, p.Resident
-		case "capability.retired":
-			if p.Type == "command" {
-				c.retired[p.Name] = true
-			}
-		case "script.installed":
-			c.script(p)
-			e.Name = "script.authored"
-			e.Payload, _ = json.Marshal(map[string]string{"type": p.Type, "name": p.Name, "script": p.Script})
-		}
+		c.take(&e, p)
 		line, _ := json.Marshal(e)
 		c.lines = append(append(c.lines, line...), '\n')
+		if strings.HasPrefix(e.Name, "mind.") {
+			c.said = append(append(c.said, line...), '\n')
+		}
 	}
 	return c
+}
+
+func (c *candidate) take(e *struct {
+	Name    string          `json:"name"`
+	Payload json.RawMessage `json:"payload"`
+}, p staged) {
+	switch e.Name {
+	case "command.declared":
+		c.declaredCmd[p.Name], c.resProto[p.Name] = true, p.Resident
+	case "capability.retired":
+		if p.Type == "command" {
+			c.retired[p.Name] = true
+		}
+	case "script.installed":
+		c.script(p)
+		e.Name = "script.authored"
+		e.Payload, _ = json.Marshal(map[string]string{"type": p.Type, "name": p.Name, "script": p.Script})
+	}
 }
 
 // offScale reports whether a # want: is not a number from 0 to 1.

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -177,12 +176,18 @@ echo '{"acts":[{"u":"fast"}]}'
 	}
 }
 
-func TestRequireBetsVet(t *testing.T) {
+func requireBetsAgent(t *testing.T, reflex string) (*agent, string) {
+	t.Helper()
 	dir := t.TempDir()
-	writeExec(t, filepath.Join(dir, "world"), "#!/bin/sh\nexit 0\n")
-	writeExec(t, filepath.Join(dir, "mind"), "#!/bin/sh\nexit 0\n")
-	os.WriteFile(filepath.Join(dir, "limits.json"), []byte(`{"require_bets":true}`), 0o644)
-
+	wokeFile := filepath.Join(dir, "mind.woke")
+	writeExec(t, filepath.Join(dir, "world"), `#!/bin/sh
+for i in 1 2 3 4 5 6; do
+  printf '{"step":%d}\n' "$i"
+  IFS= read -r line || exit 0
+done
+`)
+	writeExec(t, filepath.Join(dir, "mind"), "#!/bin/sh\ncat >> "+wokeFile+"\n")
+	os.WriteFile(filepath.Join(dir, "limits.json"), []byte(`{"require_bets":true,"stall":3}`), 0o644)
 	a, err := open(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -192,38 +197,86 @@ func TestRequireBetsVet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	installCmd(t, tryDir, "nobet", `#!/bin/sh
-# when: always
-echo '{"acts":[{"u":0}]}'
-`)
+	installCmd(t, tryDir, "act", reflex)
 	raw, _ := os.ReadFile(filepath.Join(tryDir, "events.jsonl"))
-	c := parseCandidate(raw[off:])
-	bad := a.vet(c, tryDir, os.Environ(), before)
-	if !strings.Contains(bad, "has no bet/expectation") {
-		t.Fatalf("expected vet to refuse reflex with no bet, got: %q", bad)
+	if bad := a.vet(parseCandidate(raw[off:]), tryDir, os.Environ(), before); bad != "" {
+		t.Fatalf("vet reads no script for bets, but refused: %q", bad)
 	}
-
-	off, before, err = a.syncTry(tryDir)
-	if err != nil {
+	installCmd(t, a.home, "act", reflex)
+	if a.graph, err = loadGraph(a.home); err != nil {
 		t.Fatal(err)
 	}
-	installCmd(t, tryDir, "fb", `#!/bin/sh
-# when: never
+	a.slots = slotOrder(a.graph)
+	if err := a.run(); err != nil {
+		t.Fatal(err)
+	}
+	return a, wokeFile
+}
+
+func TestRequireBetsWakesForAReflexThatActsWithoutABet(t *testing.T) {
+	a, wokeFile := requireBetsAgent(t, `#!/bin/sh
+# when: always
 echo '{"acts":[{"u":0}]}'
 `)
-	installCmd(t, tryDir, "good", `#!/bin/sh
-# when: always
-# hold: up
-# for: 2s
-# fallback: fb
-echo '{"acts":[{"u":1}]}'
-`)
-	raw, _ = os.ReadFile(filepath.Join(tryDir, "events.jsonl"))
-	c = parseCandidate(raw[off:])
-	if bad := a.vet(c, tryDir, os.Environ(), before); bad != "" {
-		t.Fatalf("expected vet to accept reflex with hold bet + fallback, got: %q", bad)
+	woke, _ := os.ReadFile(wokeFile)
+	if !strings.Contains(string(woke), "act acted 3 times in a row without a bet") {
+		t.Fatalf("expected the mind to be woken for the betless reflex, got: %q", woke)
 	}
-	var _ json.RawMessage
+	if n := strings.Count(string(woke), "without a bet"); n != 1 {
+		t.Fatalf("expected one wake for the run of betless acts, got %d", n)
+	}
+	if a.score("act").Unbet != 6 {
+		t.Fatalf("expected 6 unbet acts, got %+v", a.score("act"))
+	}
+}
+
+func TestRequireBetsIgnoresIdleReflexWithoutActs(t *testing.T) {
+	_, wokeFile := requireBetsAgent(t, `#!/bin/sh
+# when: always
+echo '{"acts":[]}'
+`)
+	if woke, err := os.ReadFile(wokeFile); err == nil {
+		t.Fatalf("an idle reflex emitting no acts should not wake the mind for missing bets, got: %q", woke)
+	}
+}
+
+func TestRequireBetsAcceptsABetTheScriptDoesNotQuote(t *testing.T) {
+	a, wokeFile := requireBetsAgent(t, `#!/bin/sh
+# when: always
+jq -c '{acts:[{u:1}],expect:{guards:["step>@0"],within:2}}'
+`)
+	if woke, err := os.ReadFile(wokeFile); err == nil {
+		t.Fatalf("a reflex that bets in its proposal should not wake the mind, got: %q", woke)
+	}
+	if s := a.score("act"); s.Kept == 0 || s.Unbet != 0 {
+		t.Fatalf("expected kept bets and none unbet, got %+v", s)
+	}
+}
+
+func TestRefusedInstallKeepsWhatTheMindSaid(t *testing.T) {
+	dir := t.TempDir()
+	writeExec(t, filepath.Join(dir, "world"), "#!/bin/sh\necho '{\"step\":1}'\nIFS= read -r line\n")
+	writeExec(t, filepath.Join(dir, "mind"), `#!/bin/sh
+cat >/dev/null
+echo '{"name":"mind.said","payload":{"turn":1}}' | self hear >/dev/null
+self make command bad "wants too much" >/dev/null <<'SH'
+#!/bin/sh
+# when: always
+# want: 7
+echo '{"acts":[]}'
+SH
+`)
+	os.WriteFile(filepath.Join(dir, "limits.json"), []byte(`{"stall":1,"retries":0}`), 0o644)
+	runAgent(t, dir)
+	if got := events(t, dir, "embody.refused"); len(got) != 1 {
+		t.Fatalf("expected one refusal, got %d", len(got))
+	}
+	if got := events(t, dir, "mind.said"); len(got) != 1 {
+		t.Fatalf("expected the refused wake's mind.said to be kept in the body, got %d", len(got))
+	}
+	if got := events(t, dir, "embody.installed"); len(got) != 0 {
+		t.Fatalf("expected nothing installed, got %d", len(got))
+	}
 }
 
 func TestSubsidiaryLocalRearmSelfHeals(t *testing.T) {
