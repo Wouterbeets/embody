@@ -86,7 +86,11 @@ func eachEvent(home, mention string, f func(logEvent)) error {
 // leaving out whatever the body already declares.
 func ensureInit(dir, home string) error {
 	seeded, have := false, map[string]bool{}
-	err := eachEvent(home, `"name":"embody.initialised"`, func(logEvent) { seeded = true })
+	err := eachEvent(home, `"name":"embody.initialised"`, func(e logEvent) {
+		if e.Name == "embody.initialised" {
+			seeded = true
+		}
+	})
 	if err == nil && !seeded {
 		err = eachEvent(home, "", func(e logEvent) {
 			if e.Name != "script.authored" { // a script in the log declares nothing by itself

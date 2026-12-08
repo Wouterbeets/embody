@@ -162,12 +162,12 @@ var verbs = map[string]struct {
 	more  bool
 	do    func(args []string) error
 }{
-	"run": {1, true, func(args []string) error { return on(args[0], (*agent).run) }},
+	"run": {1, true, func(args []string) error { return onDir(args[0], (*agent).run) }},
 	"mind": {1, true, func(args []string) error {
-		return on(args[0], func(a *agent) error { return a.think(strings.Join(args[1:], " ")) })
+		return onDir(args[0], func(a *agent) error { return a.think(strings.Join(args[1:], " ")) })
 	}},
 	"revert": {2, false, func(args []string) error {
-		return on(args[0], func(a *agent) error { return a.revert(args[1]) })
+		return onDir(args[0], func(a *agent) error { return a.revert(args[1]) })
 	}},
 	"apply": {0, true, func([]string) error { return ctlCall(ctlRequest{Op: opApply}) }},
 	"sleep": {0, true, func(args []string) error {
@@ -178,6 +178,14 @@ var verbs = map[string]struct {
 		fmt.Print(resident.Header)
 		return nil
 	}},
+}
+
+func onDir(dir string, f func(*agent) error) error {
+	if strings.HasPrefix(dir, "-") {
+		fmt.Print(contract)
+		return nil
+	}
+	return on(dir, f)
 }
 
 func main() {
@@ -220,7 +228,7 @@ func self(home string, stdin []byte, args ...string) ([]byte, error) {
 	c.Stderr = &errb
 	out, err := c.Output()
 	if err != nil {
-		return out, fmt.Errorf("self %s: %s", args[0], strings.TrimSpace(errb.String()))
+		return out, fmt.Errorf("self %s: %s", strings.Join(args, " "), strings.TrimSpace(errb.String()))
 	}
 	return out, nil
 }
@@ -268,21 +276,9 @@ func pack(args []string) error {
 		return errors.New(packUsage)
 	}
 	name, main := args[0], args[1]
-	build, proto := resident.DefaultBuild(main), resident.OneShot
-	var extra, head []string
-	for rest := args[2:]; len(rest) > 1; rest = rest[2:] {
-		switch field, flag := strings.CutPrefix(rest[0], "--"); {
-		case rest[0] == "--build":
-			build = rest[1]
-		case rest[0] == "--file":
-			extra = append(extra, rest[1])
-		case rest[0] == "--resident":
-			proto = resident.Protocol(rest[1])
-		case flag && headerFields[field] != nil:
-			head = append(head, "# "+field+": "+rest[1])
-		default:
-			return fmt.Errorf("pack: unknown option %s", rest[0])
-		}
+	build, proto, extra, head, err := packFlags(args[2:], resident.DefaultBuild(main))
+	if err != nil {
+		return err
 	}
 	files, err := resident.Gather(main, extra...)
 	if err != nil {
@@ -295,6 +291,29 @@ func pack(args []string) error {
 	first, rest, _ := strings.Cut(script, "\n")
 	fmt.Print(first + "\n" + strings.Join(append(head, "# resident: "+string(cmp.Or(proto, protocolOf(files)))), "\n") + "\n" + rest)
 	return nil
+}
+
+func packFlags(args []string, build string) (string, resident.Protocol, []string, []string, error) {
+	if len(args)%2 != 0 {
+		return "", resident.OneShot, nil, nil, fmt.Errorf("pack: option %s needs a value", args[len(args)-1])
+	}
+	proto := resident.OneShot
+	var extra, head []string
+	for rest := args; len(rest) > 1; rest = rest[2:] {
+		switch field, flag := strings.CutPrefix(rest[0], "--"); {
+		case rest[0] == "--build":
+			build = rest[1]
+		case rest[0] == "--file":
+			extra = append(extra, rest[1])
+		case rest[0] == "--resident":
+			proto = resident.Protocol(rest[1])
+		case flag && headerFields[field] != nil:
+			head = append(head, "# "+field+": "+rest[1])
+		default:
+			return "", resident.OneShot, nil, nil, fmt.Errorf("pack: unknown option %s", rest[0])
+		}
+	}
+	return build, proto, extra, head, nil
 }
 
 // protocolOf is how a packed resident talks when its flags do not say: over

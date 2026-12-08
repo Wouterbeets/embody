@@ -13,19 +13,25 @@ import (
 	"time"
 )
 
-// goBin is the go command that runs these tests: go test puts its folder
-// first on PATH, and TestMain takes that folder off again.
+// goBin is the go command that runs these tests: go test puts GOROOT/bin
+// first on PATH, and TestMain strips only GOROOT/bin so shared bin directories
+// like /usr/bin stay intact.
 var goBin string
 
 func TestMain(m *testing.M) {
 	goBin, _ = exec.LookPath("go")
-	var keep []string
-	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
-		if dir != filepath.Dir(goBin) {
-			keep = append(keep, dir)
+	if out, err := exec.Command(goBin, "env", "GOROOT").Output(); err == nil {
+		if goroot := strings.TrimSpace(string(out)); goroot != "" {
+			gorootBin := filepath.Join(goroot, "bin")
+			var keep []string
+			for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
+				if dir != gorootBin {
+					keep = append(keep, dir)
+				}
+			}
+			os.Setenv("PATH", strings.Join(keep, string(os.PathListSeparator)))
 		}
 	}
-	os.Setenv("PATH", strings.Join(keep, string(os.PathListSeparator)))
 	for _, tool := range []string{"self", "jq", "python3"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			fmt.Fprintf(os.Stderr, "embody's tests run real agents and need %s on PATH\n", tool)
@@ -1379,5 +1385,84 @@ func TestScoresSurviveARestart(t *testing.T) {
 	}
 	if s := a.score("set_away"); s == nil || s.Kept == 0 {
 		t.Fatalf("the ledger was not read back: %v", a.reflexes)
+	}
+}
+
+func TestOwePrefersStepsOverDuration(t *testing.T) {
+	a := &agent{
+		step:     5,
+		reflexes: map[string]*reflexState{},
+		owed:     map[owedKey]*bet{},
+		due:      map[int][]bet{},
+		decide:   &decider{},
+	}
+	xs, err := parseExpect([]byte(`{"guards":["ok"],"within":3,"for":"2m"}`))
+	if err != nil || len(xs) != 1 {
+		t.Fatalf("parseExpect: %v %v", xs, err)
+	}
+	a.owe("walk", xs[0], map[string]any{"ok": false}, []byte(`{"ok":false}`))
+	b := a.owed[owedKey{"walk", "", false}]
+	if b == nil {
+		t.Fatal("expected owed bet")
+	}
+	if due, ok := b.due.(byStep); !ok || int(due) != 8 {
+		t.Fatalf("expected step deadline 8 when both steps and duration are set, got %T(%v)", b.due, b.due)
+	}
+}
+
+func TestRelativeNotEqualGuard(t *testing.T) {
+	xs, err := parseExpect([]byte(`{"guards":["x!=@0"],"within":2}`))
+	if err != nil || len(xs) != 1 {
+		t.Fatalf("parseExpect: %v %v", xs, err)
+	}
+	snap := xs[0].snapshot(map[string]any{"x": 10.0})
+	if snap["x"] != 10.0 {
+		t.Fatalf("expected snapshot[x]=10, got %v", snap)
+	}
+	if kept, _ := xs[0].settle(map[string]any{"x": 10.0}, snap); kept {
+		t.Fatal("x!=@0 held when x did not change")
+	}
+	if kept, _ := xs[0].settle(map[string]any{"x": 11.0}, snap); !kept {
+		t.Fatal("x!=@0 did not hold after x changed")
+	}
+	if !truthy(1) || truthy(0) || !truthy(int64(2)) || truthy(int64(0)) {
+		t.Fatal("truthy did not handle int/int64 values")
+	}
+}
+
+func TestCLIFlagsAndPackOddArgs(t *testing.T) {
+	dir := t.TempDir()
+	orig, _ := os.Getwd()
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chdir(orig) }()
+	if err := command([]string{"run", "--help"}); err != nil {
+		t.Fatalf("run --help returned error: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "--help")); err == nil {
+		t.Fatal("embody run --help created a --help directory")
+	}
+	if err := pack([]string{"walk", "main.c", "--when"}); err == nil || !strings.Contains(err.Error(), "needs a value") {
+		t.Fatalf("expected error for dangling pack flag, got: %v", err)
+	}
+	t.Setenv("PATH", "")
+	if _, err := self(dir, nil); err == nil {
+		t.Fatal("expected bare self to fail with empty PATH without panicking")
+	}
+}
+
+func TestEnsureInitIgnoresQuotedEventNameInPayload(t *testing.T) {
+	dir := t.TempDir()
+	home := filepath.Join(dir, "home")
+	if err := os.MkdirAll(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(home, "events.jsonl"), []byte(`{"name":"note.added","payload":{"text":"saw \"name\":\"embody.initialised\""}}`+"\n"), 0o644)
+	if err := ensureInit(dir, home); err != nil {
+		t.Fatalf("ensureInit failed: %v", err)
+	}
+	if got := events(t, dir, "embody.initialised"); len(got) != 1 {
+		t.Fatalf("expected body to be seeded despite quoted substring in another event, got %d init events", len(got))
 	}
 }

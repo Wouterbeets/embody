@@ -58,7 +58,7 @@ jq -rs '
   reduce .[] as $e ({n: 0, rows: {}};
     if $e.name == "world.reaction"
     then .n += 1 | .rows[(.n - 1) / 50 | floor | tostring][$e.payload.reaction] += 1
-    else .rows[.n / 50 | floor | tostring].woke += 1 end)
+    else .rows[(if .n == 0 then 0 else (.n - 1) / 50 | floor end) | tostring].woke += 1 end)
   | "requests\tbody\tperson\tredone\tmind",
     (.rows | to_entries | sort_by(.key | tonumber)[] | (.key | tonumber) as $i | .value
      | "\($i * 50 + 1)-\($i * 50 + 50)\t\(.kept // 0)\t\(.alone // 0)\t\(.redone // 0)\t\(.woke // 0)")'
@@ -73,7 +73,7 @@ if installed("seen") is None:
 stepped_in, off = {}, set()
 for line in open(f"{home}/events.jsonl"):
     e = json.loads(line)
-    p = e["payload"]
+    p = e.get("payload") or {}
     if e["name"] == "world.reaction" and p["reaction"] != "kept":
         stepped_in.setdefault(p["kind"], []).append(p["did"])
     elif e["name"] == "embody.withdrawn":

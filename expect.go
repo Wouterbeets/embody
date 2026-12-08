@@ -191,12 +191,14 @@ func (x *expectation) snapshot(state map[string]any) map[string]float64 {
 	var snap map[string]float64
 	for _, g := range x.rules {
 		m, relative := g.test.(moved)
-		key := strings.TrimSuffix(m.key, "!")
-		if n, ok := numberAt(state, key); relative && ok {
+		if !relative {
+			continue
+		}
+		if n, ok := numberAt(state, m.key); ok {
 			if snap == nil {
 				snap = map[string]float64{}
 			}
-			snap[key] = n
+			snap[m.key] = n
 		}
 	}
 	return snap

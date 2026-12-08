@@ -1,6 +1,7 @@
 #!/bin/sh
 D=$(cd "$(dirname "$0")" && pwd)
-E=$D/../../embody-tree
+E=${EMBODY_BIN:-$(command -v embody || true)}
+[ -n "$E" ] && [ -x "$E" ] || { echo "enter: set EMBODY_BIN or put embody on PATH" >&2; exit 1; }
 set -- --bind "$D/nerve" /nerve --setenv PATH /bin --setenv HOME /os/work --setenv USER mind --chdir /os "$@"
 for f in world mind limits.json init.jsonl; do
   set -- --ro-bind "$D/box/$f" "/os/$f" "$@"

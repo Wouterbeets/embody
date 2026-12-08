@@ -20,7 +20,7 @@ type reflexState struct {
 	rearmStep int       // when withdrawn: back on at this step, if not 0,
 	rearmAt   time.Time // and not before this time, if set
 	strikes   int
-	unbet     int // consecutive betless acts under require_bets
+	unbet     int    // consecutive betless acts under require_bets
 	held      cause  // why it would have been withdrawn, had it a fallback
 	asked     string // the reason it last gave for waking the mind
 	asking    bool   // it gave one on this state
@@ -342,18 +342,30 @@ func (a *agent) check(state map[string]any, line []byte) {
 	delete(a.due, a.step)
 	subject := subjectOf(state)
 	for key, b := range a.owed {
-		kept, why := b.x.settle(state, b.snap)
-		here := b.subject == subject
-		switch {
-		case here && kept != b.x.Hold: // an expectation came true, or a hold broke
-		case b.overdue(a.step, here):
-			kept, why = b.x.Hold, b.x.String()
-		default:
+		settled, kept, why := settleOwed(b, state, b.subject == subject, a.step)
+		if !settled {
 			continue
 		}
 		delete(a.owed, key)
 		a.settle(b, kept, why, false, line)
 	}
+}
+
+func settleOwed(b *bet, state map[string]any, here bool, step int) (bool, bool, string) {
+	if here {
+		kept, why := b.x.settle(state, b.snap)
+		if kept != b.x.Hold { // an expectation came true, or a hold broke
+			return true, kept, why
+		}
+		if b.overdue(step, true) {
+			return true, b.x.Hold, cmp.Or(why, b.x.String())
+		}
+		return false, false, ""
+	}
+	if b.overdue(step, false) {
+		return true, b.x.Hold, b.x.String()
+	}
+	return false, false, ""
 }
 
 func subjectOf(state map[string]any) string {
@@ -381,9 +393,13 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 	}
 	holds, _ := x.settle(state, b.snap)
 	b.held = holds && !x.Hold && subject == subjectOf(state)
-	b.due = byStep(a.step + max(x.within.steps, 1))
-	if x.within.dur > 0 {
+	switch {
+	case x.within.steps > 0:
+		b.due = byStep(a.step + x.within.steps)
+	case x.within.dur > 0:
 		b.due = byTime(time.Now().Add(x.within.dur))
+	default:
+		b.due = byStep(a.step + 1)
 	}
 	a.owed[key] = &b
 }

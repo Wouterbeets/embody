@@ -166,6 +166,10 @@ func Number(v any) (float64, bool) {
 	switch v := v.(type) {
 	case float64:
 		return v, true
+	case int:
+		return float64(v), true
+	case int64:
+		return float64(v), true
 	case bool:
 		if v {
 			return 1, true

@@ -112,14 +112,13 @@ func parsePredict(raw json.RawMessage) *Predict {
 		p.Tol["*"] = t
 		delete(flat, "tol")
 	}
-	key := "within"
-	if _, ok := flat["horizon"]; ok {
-		key = "horizon"
-	}
-	if h, ok := flat[key]; ok {
+	if h, ok := flat["horizon"]; ok {
 		p.Horizon = clampHorizon(h)
-		delete(flat, key)
+	} else if h, ok := flat["within"]; ok {
+		p.Horizon = clampHorizon(h)
 	}
+	delete(flat, "horizon")
+	delete(flat, "within")
 	if len(flat) == 0 {
 		return nil
 	}
@@ -137,9 +136,9 @@ func (rec record) proposal(reflex string) (Reply, error) {
 		expect, expects := strings.CutPrefix(field, "expect.")
 		tol, tols := strings.CutPrefix(field, "tol.")
 		switch unset := math.IsNaN(v); {
+		case unset: // a field the resident left alone
 		case predicts && tols:
 			pred.Tol[tol] = v
-		case unset: // a field the resident left alone
 		case n == "want":
 			r.Want, r.HasWant = v, true
 		case !predicts:

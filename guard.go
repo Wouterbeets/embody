@@ -104,6 +104,7 @@ var ops = map[string]func(have, want float64) bool{
 	">":  func(have, want float64) bool { return have > want },
 	">=": func(have, want float64) bool { return have >= want },
 	"=":  func(have, want float64) bool { return have == want },
+	"!=": func(have, want float64) bool { return have != want },
 }
 
 // parseGuards reads guards. In a bet (relative), key<@0+d measures from the
@@ -127,18 +128,27 @@ func parseTest(text string, relative bool) test {
 		key, not := strings.CutPrefix(text, "!")
 		return set{key, not}
 	}
-	key, op, rest := text[:i], text[i:i+1], text[i+1:]
-	if op != "=" && strings.HasPrefix(rest, "=") {
-		op, rest = op+"=", rest[1:]
-	}
+	key, op, rest := splitOp(text, i)
 	if by, ok := strings.CutPrefix(rest, "@0"); ok && relative {
 		return moved{key, ops[op], float(cmp.Or(by, "0"))}
 	}
-	if op == "=" {
-		key, not := strings.CutSuffix(key, "!")
-		return among{key, strings.Split(rest, "|"), not}
+	if op == "=" || op == "!=" {
+		return among{key, strings.Split(rest, "|"), op == "!="}
 	}
 	return compare{key, ops[op], float(rest)}
+}
+
+func splitOp(text string, i int) (string, string, string) {
+	key, op, rest := text[:i], text[i:i+1], text[i+1:]
+	if op != "=" && strings.HasPrefix(rest, "=") {
+		return key, op + "=", rest[1:]
+	}
+	if op == "=" {
+		if k, neg := strings.CutSuffix(key, "!"); neg {
+			return k, "!=", rest
+		}
+	}
+	return key, op, rest
 }
 
 // float reads a number; what is not one is NaN, which no comparison holds against.
@@ -204,6 +214,10 @@ func truthy(v any) bool {
 	case bool:
 		return v
 	case float64:
+		return v != 0
+	case int:
+		return v != 0
+	case int64:
 		return v != 0
 	case string:
 		return v != ""

@@ -3,6 +3,7 @@ package resident
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -274,5 +275,34 @@ func TestAReplyCarriesAWantAndAnExpectation(t *testing.T) {
 	rec, err := record{[]string{"want", "u"}, []float64{0.3, 1}}.proposal("walk")
 	if err != nil || !rec.HasWant || rec.Want != 0.3 || string(rec.Acts[0]) != `{"u":1}` {
 		t.Fatalf("an shm output named want is the want, not an act: %+v %v", rec, err)
+	}
+}
+
+func TestShmUnsetTolIsOmittedAndIntNumberWorks(t *testing.T) {
+	rec, err := record{
+		names: []string{"u", "predict.expect.x", "predict.tol.x"},
+		vals:  []float64{1, 2.5, math.NaN()},
+	}.proposal("walk")
+	if err != nil || rec.Predict == nil {
+		t.Fatalf("proposal failed: %+v %v", rec, err)
+	}
+	if _, has := rec.Predict.Tol["x"]; has {
+		t.Fatalf("unset NaN tolerance must be omitted, got %+v", rec.Predict.Tol)
+	}
+	if _, err := json.Marshal(rec.Predict.Tol); err != nil {
+		t.Fatalf("predict.Tol with unset shm tol must marshal to JSON: %v", err)
+	}
+	if n, ok := Number(7); !ok || n != 7 {
+		t.Fatalf("Number(int) = %v, %v", n, ok)
+	}
+	if n, ok := Number(int64(9)); !ok || n != 9 {
+		t.Fatalf("Number(int64) = %v, %v", n, ok)
+	}
+	r, err := ParseLine("walk", []byte(`{"acts":[{"u":1}],"predict":{"x":2,"horizon":5,"within":3}}`))
+	if err != nil || r.Predict == nil || r.Predict.Horizon != 5 {
+		t.Fatalf("flat predict with both horizon and within: %+v %v", r, err)
+	}
+	if _, leaked := r.Predict.Expect["within"]; leaked {
+		t.Fatalf("within leaked into Predict.Expect: %+v", r.Predict.Expect)
 	}
 }
