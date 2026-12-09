@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""The boss's Mind: woken by embody on real impasses/surprise signals.
+
+Reads the live body's graph & ledger, diagnoses which attack reflexes were broken,
+and compiles a brand-new counter-reflex directly into SELF_HOME (try/) via
+`self make command ... --resident jsonl`. embody then validates, builds, and
+hot-swaps it live into the running boss fight without dropping a frame.
+
+Set MYELIN_LLM=claude (or gemini) to delegate reflex authoring to a real LLM.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+MUTATIONS = [
+    (
+        "attack.crossfire",
+        "mind-evolved X/+ alternating dual crossfire barrage",
+        '''#!/usr/bin/env python3
+# owns: attack
+# after: tactic player
+# when: alive=1 atk_ready=1
+# want: 0.91
+# expect: player_hits>@0
+# within: 30
+# fallback: attack.stagger
+# resident: jsonl
+import json, math, os, sys
+if os.environ.get("EMBODY_BUILD_ONLY"):
+    sys.exit(0)
+for line in sys.stdin:
+    s = json.loads(line)
+    em = s.get("embody") or {}
+    want = 0.78 if em.get("mine") else 0.91
+    over = 1 if s.get("boss_hp", 300) <= 130 else 0
+    act = {
+        "cmd": "crossfire",
+        "label": "CROSSFIRE",
+        "evolved": True,
+        "dur": 30,
+        "color": [210, 95, 255],
+        "volleys": [
+            {"delay": 10, "count": 4 + over * 4, "arc": 6.283185, "angle_off": 0.0, "speed": 0.84, "fixed": True},
+            {"delay": 18, "count": 4 + over * 4, "arc": 6.283185, "angle_off": 0.7854, "speed": 0.92, "fixed": True},
+        ],
+    }
+    sys.stdout.write(json.dumps({"want": want, "acts": [act]}) + "\\n")
+    sys.stdout.flush()
+''',
+    ),
+    (
+        "attack.pincer",
+        "mind-evolved flanking curved pincer volley with center dart",
+        '''#!/usr/bin/env python3
+# owns: attack
+# after: tactic player
+# when: alive=1 atk_ready=1
+# want: 0.92
+# expect: player_hits>@0
+# within: 29
+# fallback: attack.stagger
+# resident: jsonl
+import json, os, sys
+if os.environ.get("EMBODY_BUILD_ONLY"):
+    sys.exit(0)
+for line in sys.stdin:
+    s = json.loads(line)
+    em = s.get("embody") or {}
+    want = 0.79 if em.get("mine") else 0.92
+    act = {
+        "cmd": "pincer",
+        "label": "PINCER",
+        "evolved": True,
+        "dur": 29,
+        "color": [80, 255, 175],
+        "volleys": [
+            {"delay": 9, "count": 3, "arc": 1.35, "angle_off": 0.0, "speed": 0.95, "curve": 0.045},
+            {"delay": 14, "count": 3, "arc": 1.35, "angle_off": 0.0, "speed": 0.95, "curve": -0.045},
+            {"delay": 16, "count": 1, "arc": 0.0, "angle_off": 0.0, "speed": 1.30},
+        ],
+    }
+    sys.stdout.write(json.dumps({"want": want, "acts": [act]}) + "\\n")
+    sys.stdout.flush()
+''',
+    ),
+    (
+        "attack.twin_beam",
+        "mind-evolved scissoring twin railbeams that close inward",
+        '''#!/usr/bin/env python3
+# owns: attack
+# after: tactic player
+# when: alive=1 atk_ready=1 dist>7
+# want: 0.93
+# expect: player_hits>@0
+# within: 28
+# fallback: attack.stagger
+# resident: jsonl
+import json, os, sys
+if os.environ.get("EMBODY_BUILD_ONLY"):
+    sys.exit(0)
+for line in sys.stdin:
+    s = json.loads(line)
+    em = s.get("embody") or {}
+    want = 0.80 if em.get("mine") else 0.93
+    act = {
+        "cmd": "twin_beam",
+        "label": "TWIN BEAM",
+        "evolved": True,
+        "dur": 28,
+        "color": [255, 80, 220],
+        "beams": [
+            {"offset": 0.42, "sweep": -0.036, "tele": 13, "dur": 10},
+            {"offset": -0.42, "sweep": 0.036, "tele": 13, "dur": 10},
+        ],
+    }
+    sys.stdout.write(json.dumps({"want": want, "acts": [act]}) + "\\n")
+    sys.stdout.flush()
+''',
+    ),
+    (
+        "attack.snare_nova",
+        "mind-evolved delayed perimeter mines around player plus inner shockwave",
+        '''#!/usr/bin/env python3
+# owns: attack
+# after: tactic player
+# when: alive=1 atk_ready=1
+# want: 0.94
+# expect: player_hits>@0
+# within: 31
+# fallback: attack.stagger
+# resident: jsonl
+import json, os, sys
+if os.environ.get("EMBODY_BUILD_ONLY"):
+    sys.exit(0)
+for line in sys.stdin:
+    s = json.loads(line)
+    em = s.get("embody") or {}
+    want = 0.81 if em.get("mine") else 0.94
+    act = {
+        "cmd": "snare_nova",
+        "label": "SNARE NOVA",
+        "evolved": True,
+        "dur": 31,
+        "color": [255, 185, 65],
+        "mines": {"count": 5, "radius": 7.5, "fuse": 18, "blast_r": 4.2},
+        "rings": [{"max_r": 18.0, "speed": 1.0, "tele": 11}],
+    }
+    sys.stdout.write(json.dumps({"want": want, "acts": [act]}) + "\\n")
+    sys.stdout.flush()
+''',
+    ),
+]
+
+
+def self_cmd(*args, stdin=None):
+    return subprocess.run(
+        ["self", *args],
+        input=stdin,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+
+
+def main():
+    prompt = sys.stdin.read()
+    llm = os.environ.get("MYELIN_LLM", "").strip()
+    if llm:
+        cmd = [llm, "-p", prompt] if llm in ("claude", "gemini") else [llm]
+        subprocess.run(cmd, check=False)
+        return
+
+    # Brief pause so the player visibly feels the Mind awakening on the Cortex HUD
+    if not os.environ.get("MYELIN_HEADLESS"):
+        time.sleep(0.45)
+
+    graph_out = self_cmd("view", "graph").stdout
+    installed = {line.split("\t", 1)[0] for line in graph_out.splitlines() if "\t" in line}
+
+    # Check live events to note what broke
+    broken = []
+    live_home = os.environ.get("EMBODY_LIVE", "")
+    ev_path = os.path.join(live_home, "events.jsonl")
+    if live_home and os.path.exists(ev_path):
+        with open(ev_path, "r", encoding="utf-8", errors="ignore") as fh:
+            for line in fh:
+                if "embody.withdrawn" not in line:
+                    continue
+                try:
+                    ev = json.loads(line)
+                    if ev.get("name") == "embody.withdrawn":
+                        ref = (ev.get("payload") or {}).get("reflex", "")
+                        if ref.startswith("attack."):
+                            broken.append(ref)
+                except Exception:
+                    pass
+
+    # Install the next un-installed evolved mutation
+    for name, summary, script in MUTATIONS:
+        if name not in installed:
+            self_cmd("make", "command", name, summary, "--resident", "jsonl", stdin=script)
+            self_cmd(
+                "hear",
+                stdin=json.dumps(
+                    {
+                        "name": "mind.evolved",
+                        "payload": {"reflex": name, "after_broken": broken[-3:]},
+                    }
+                )
+                + "\n",
+            )
+            return
+
+    # If all mutations already exist, remyelinate (upgrade) the most recently broken attack
+    target = broken[-1] if broken else "attack.crossfire"
+    rev = int(time.time()) % 10000
+    upgraded = f'''#!/usr/bin/env python3
+# owns: attack
+# after: tactic player
+# when: alive=1 atk_ready=1
+# want: 0.95
+# expect: player_hits>@0
+# within: 28
+# fallback: attack.stagger
+# resident: jsonl
+# remyelinated_rev: {rev}
+import json, os, sys
+if os.environ.get("EMBODY_BUILD_ONLY"):
+    sys.exit(0)
+for line in sys.stdin:
+    s = json.loads(line)
+    em = s.get("embody") or {{}}
+    want = 0.80 if em.get("mine") else 0.95
+    act = {{
+        "cmd": "overclock",
+        "label": "OVERCLOCK",
+        "evolved": True,
+        "dur": 28,
+        "color": [255, 65, 165],
+        "dash": {{"speed": 2.05, "lead": 5, "tele": 9, "dur": 11}},
+        "volleys": [{{"delay": 14, "count": 6, "arc": 6.283185, "angle_off": 0.25, "speed": 0.92, "fixed": True}}],
+    }}
+    sys.stdout.write(json.dumps({{"want": want, "acts": [act]}}) + "\\n")
+    sys.stdout.flush()
+'''
+    self_cmd("make", "command", target, f"remyelinated counter-reflex (rev {rev})", "--resident", "jsonl", stdin=upgraded)
+
+
+if __name__ == "__main__":
+    main()

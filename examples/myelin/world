@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Dumb TTY hardware cable for embody: keyboard in -> JSON state, acts.tty -> screen out.
+
+Contains zero game logic, zero game state, and zero rules.
+"""
+import errno
+import json
+import os
+import select
+import signal
+import sys
+import termios
+import time
+import tty
+
+DT = 1.0 / 30.0
+HEADLESS = bool(os.environ.get("MYELIN_HEADLESS"))
+MAX_TICKS = int(os.environ.get("MYELIN_TICKS", "0"))
+PACE = float(os.environ.get("MYELIN_PACE", "0"))
+SCRIPT_KEYS = json.loads(os.environ.get("MYELIN_KEYS", "{}"))
+
+
+def decode_keys(buf: bytes) -> list[str]:
+    keys: list[str] = []
+    i, n = 0, len(buf)
+    while i < n:
+        b = buf[i]
+        if b == 3:
+            keys.append("ctrl_c")
+            i += 1
+        elif b == 27:
+            if i + 2 < n and buf[i + 1] == 91:
+                arrow = {65: "up", 66: "down", 67: "right", 68: "left"}.get(buf[i + 2])
+                if arrow:
+                    keys.append(arrow)
+                    i += 3
+                    continue
+            keys.append("esc")
+            i += 1
+        elif b in (10, 13):
+            keys.append("enter")
+            i += 1
+        elif b == 32:
+            keys.append("space")
+            i += 1
+        elif 33 <= b <= 126:
+            keys.append(chr(b).lower())
+            i += 1
+        else:
+            i += 1
+    return keys
+
+
+def open_tty():
+    if HEADLESS:
+        return None, None
+    try:
+        fd = os.open("/dev/tty", os.O_RDWR | os.O_NONBLOCK)
+        saved = termios.tcgetattr(fd)
+        tty.setcbreak(fd)
+        raw = termios.tcgetattr(fd)
+        raw[3] &= ~(termios.ECHO | termios.ICANON)
+        termios.tcsetattr(fd, termios.TCSANOW, raw)
+        os.write(fd, b"\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H")
+        return fd, saved
+    except OSError:
+        return None, None
+
+
+def close_tty(fd, saved):
+    if fd is None:
+        return
+    try:
+        os.write(fd, b"\x1b[0m\x1b[?25h\x1b[?1049l")
+    except OSError:
+        pass
+    if saved is not None:
+        try:
+            termios.tcsetattr(fd, termios.TCSANOW, saved)
+        except OSError:
+            pass
+    try:
+        os.close(fd)
+    except OSError:
+        pass
+
+
+def read_nonblock(fd: int) -> bytes:
+    out = bytearray()
+    while True:
+        r, _, _ = select.select([fd], [], [], 0)
+        if not r:
+            break
+        try:
+            chunk = os.read(fd, 256)
+            if not chunk:
+                break
+            out.extend(chunk)
+        except OSError as exc:
+            if exc.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+                break
+            break
+    return bytes(out)
+
+
+def write_all(fd: int, data: bytes):
+    view = memoryview(data)
+    while view:
+        try:
+            n = os.write(fd, view)
+            if n <= 0:
+                break
+            view = view[n:]
+        except OSError as exc:
+            if exc.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+                select.select([], [fd], [], 0.02)
+                continue
+            break
+
+
+def main():
+    tty_fd, saved = open_tty()
+    stop = False
+
+    def on_sig(_sig, _frame):
+        nonlocal stop
+        stop = True
+
+    signal.signal(signal.SIGINT, on_sig)
+    signal.signal(signal.SIGTERM, on_sig)
+
+    prev_bus = []
+    t = 0
+    try:
+        while not stop:
+            if MAX_TICKS > 0 and t >= MAX_TICKS:
+                break
+            t0 = time.monotonic()
+            if tty_fd is not None:
+                keys = decode_keys(read_nonblock(tty_fd))
+                try:
+                    sz = os.get_terminal_size(tty_fd)
+                    cols, rows = sz.columns, sz.lines
+                except OSError:
+                    cols, rows = 108, 30
+            else:
+                keys = list(SCRIPT_KEYS.get(str(t), []))
+                cols, rows = 108, 30
+
+            state = {"t": t, "dt": DT, "keys": keys, "cols": cols, "rows": rows, "prev": prev_bus}
+            sys.stdout.write(json.dumps(state, separators=(",", ":")) + "\n")
+            sys.stdout.flush()
+
+            line = sys.stdin.readline()
+            if not line:
+                break
+            acts = json.loads(line).get("acts", [])
+            next_bus = []
+            quit_now = False
+            for act in acts:
+                if not isinstance(act, dict):
+                    continue
+                if tty_fd is not None and isinstance(act.get("tty"), str):
+                    write_all(tty_fd, act["tty"].encode("utf-8", "replace"))
+                elif HEADLESS and os.environ.get("MYELIN_DUMP_FRAME") and t == int(os.environ["MYELIN_DUMP_FRAME"]) and isinstance(act.get("tty"), str):
+                    with open(os.environ.get("MYELIN_DUMP_PATH", "/tmp/myelin_frame.ansi"), "w", encoding="utf-8") as fh:
+                        fh.write(act["tty"])
+                if "bus" in act:
+                    next_bus.append(act["bus"])
+                if act.get("quit"):
+                    quit_now = True
+            prev_bus = next_bus
+            if quit_now:
+                break
+            t += 1
+            if not HEADLESS:
+                rem = DT - (time.monotonic() - t0)
+                if rem > 0:
+                    time.sleep(rem)
+            elif PACE > 0:
+                time.sleep(PACE)
+    finally:
+        close_tty(tty_fd, saved)
+
+
+if __name__ == "__main__":
+    main()
