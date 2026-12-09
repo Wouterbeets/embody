@@ -490,7 +490,7 @@ def bwrap_cmd(arm: str, harness: str, work: Path, sock_dir: Path, shim_dir: Path
             cmd += [
                 "--ro-bind", str(home / ".aws"), "/home/agent/.aws",
                 "--setenv", "CLAUDE_CODE_USE_BEDROCK", "1",
-                "--setenv", "AWS_PROFILE", os.environ.get("ROBO_BEDROCK_PROFILE", "services"),
+                "--setenv", "AWS_PROFILE", os.environ.get("ROBO_BEDROCK_PROFILE", "default"),
                 "--setenv", "AWS_REGION", os.environ.get("ROBO_BEDROCK_REGION", "eu-west-3"),
             ]
         elif creds is not None:
@@ -724,7 +724,7 @@ def run_live(a) -> dict:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--arm", choices=["naked", "embody"], required=True)
-    p.add_argument("--bedrock", action="store_true", help="claude minds on Bedrock (read-only ~/.aws, profile services, eu-west-3) instead of the subscription; pass a Bedrock model id such as eu.anthropic.claude-sonnet-5-5")
+    p.add_argument("--bedrock", action="store_true", help="claude minds on Bedrock (read-only ~/.aws, default profile, eu-west-3) instead of the subscription; pass a Bedrock model id such as eu.anthropic.claude-sonnet-5-5")
     p.add_argument("--harness", choices=["claude", "agy", "opencode"], default="agy")
     p.add_argument("--model", default="gemini-4-neon-medium")
     p.add_argument("--llamacpp-url", default="http://127.0.0.1:8080/v1", help="OpenAI-compatible baseURL for opencode")

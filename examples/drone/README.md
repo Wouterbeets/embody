@@ -1,6 +1,6 @@
 # Embodied ESP32 Flix Drone Agent
 
-Live `embody` agent wired to the ESP32-D0WDQ6 Flix quadcopter over 2.4 GHz Wi-Fi (`Beets`, `192.168.1.5`).
+Live `embody` agent wired to an ESP32-D0WDQ6 Flix quadcopter over 2.4 GHz Wi-Fi (default `DRONE_IP=192.168.1.5`).
 
 ## Comms
 - **MAVLink v2 UDP `14550`:** 10 Hz telemetry (`ATTITUDE_QUATERNION`, `SCALED_IMU`, `ACTUATOR_CONTROL_TARGET`, `HEARTBEAT`, `EXTENDED_SYS_STATE`).

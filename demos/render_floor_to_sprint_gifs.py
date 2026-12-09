@@ -20,7 +20,7 @@ import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-REPO = Path("/home/wouter/embody")
+REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "demos"
 OUT.mkdir(parents=True, exist_ok=True)
 

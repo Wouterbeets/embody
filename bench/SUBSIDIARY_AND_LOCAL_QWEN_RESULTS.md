@@ -20,8 +20,8 @@ Motivated by the Catholic **principle of subsidiarity** — solve problems at th
 | **`unitree_g1`** (500 Hz 29-DOF blind G1) | `posture_mgr` (20 Hz) → `getup_ctrl` / `balance_ctrl` / `safe_damp` (`shm` C) | `0.0%` wear, `36k+` settled bets, `42` local fallbacks, `0.857m` peak (`tree` arm); video: `demos/07_unitree_g1_subsidiary_tree_getup.mp4` |
 
 Raw `robo` verification logs:
-- `/home/wouter/embody/bench/robo/results/20261206T222042Z-robo10m-stand-sub10m-rearm-embody-agy-gemini-4-neon-medium`
-- `/home/wouter/embody/bench/robo/results/20261206T230616Z-robo10m-stand-sub10m-rearm2-embody-agy-gemini-4-neon-medium`
+- `bench/robo/results/20261206T222042Z-robo10m-stand-sub10m-rearm-embody-agy-gemini-4-neon-medium`
+- `bench/robo/results/20261206T230616Z-robo10m-stand-sub10m-rearm2-embody-agy-gemini-4-neon-medium`
 
 ---
 
@@ -54,12 +54,12 @@ Without building an offline simulator — and without any prompt telling it to d
    - Independently diagnosed `embody`'s already-true-at-arm-time bet semantics (`seq 566`) and fixed its own `limp` fallback reflex.
 
 Raw Qwen4 run directories:
-- Run A (8h `65K` / `20m`): `/home/wouter/embody/bench/unitree_g1/results/20261206T232436Z-g1-480m-fresh-tree-qwen4-overnight-opencode-llamacpp_Qwen4-35B-A3B-UD-IQ4_XS`
-- Run B (live `262K` / `120m`): `/home/wouter/embody/bench/unitree_g1/results/20261207T070728Z-g1-480m-fresh-tree-qwen4-maxctx-262144-120m-opencode-llamacpp_Qwen4-35B-A3B-UD-IQ4_XS`
+- Run A (8h `65K` / `20m`): `bench/unitree_g1/results/20261206T232436Z-g1-480m-fresh-tree-qwen4-overnight-opencode-llamacpp_Qwen4-35B-A3B-UD-IQ4_XS`
+- Run B (live `262K` / `120m`): `bench/unitree_g1/results/20261207T070728Z-g1-480m-fresh-tree-qwen4-maxctx-262144-120m-opencode-llamacpp_Qwen4-35B-A3B-UD-IQ4_XS`
 
 ---
 
-## 3. Ready-to-Publish 3D MuJoCo Media Assets (`/home/wouter/embody/demos/`)
+## 3. Ready-to-Publish 3D MuJoCo Media Assets (`demos/`)
 
 - `demos/05_blind_18dof_floor_to_sprint_5p6s.mp4` (`1.9 MB`) + `.gif` — Blind 18-DOF supine floor-to-sprint `5.642s` 10m PR
 - `demos/06_unitree_g1_blind_standup_metis_vs_fresh.mp4` (`1.5 MB`) + `.gif` — 29-DOF Unitree G1 Metis (`100.12s` hold, `20.7%` wear) vs Fresh (`3.24s` hold, `152.9%` wear)

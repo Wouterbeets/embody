@@ -14,7 +14,7 @@ from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
 
-REPO = Path("/home/wouter/saa")
+REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "bench" / "robo"))
 import mujoco  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402

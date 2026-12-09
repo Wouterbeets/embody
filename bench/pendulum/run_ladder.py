@@ -28,10 +28,10 @@ SECMON = REPO / "bench" / "secmon"
 sys.path.insert(0, str(SECMON))
 import run as shared  # noqa: E402
 
-VENV_PY = os.environ.get("EMBODY_BENCH_PY", "/home/wouter/self-autonomous-agent/examples/mujoco-bench/.venv/bin/python")
+VENV_PY = os.environ.get("EMBODY_BENCH_PY", sys.executable)
 EMBODY_BIN = str(REPO / "embody")
 SELF_BIN = shutil.which("self") or str(Path.home() / ".self" / "bin" / "self")
-CLAUDE_BIN = "/home/wouter/.local/share/mise/installs/claude/latest/claude"
+CLAUDE_BIN = shutil.which("claude") or "claude"
 AGY_BIN = str(Path.home() / ".local/bin/agy")
 
 PENDULUM_STREAM_BRIDGE = """#!/usr/bin/env python3

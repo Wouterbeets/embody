@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Restart 262K-ctx Qwen4-35B-A3B llama-server on 8091 and unfreeze (SIGCONT) the paused G1 sim.
 
-LLAMA_OPT="/home/wouter/.local/opt/llama.cpp"
-MODEL="/home/wouter/models/Qwen4-35B-A3B-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+LLAMA_OPT="${LLAMA_OPT:-$HOME/.local/opt/llama.cpp}"
+MODEL="${QWEN_MODEL:-$HOME/models/Qwen4-35B-A3B-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
 LLAMA_LOG="/tmp/llama-qwen4-maxctx.log"
 
 echo "[1/2] Starting Qwen4-35B-A3B (262K ctx, -np 1, q4_0 KV) on 127.0.0.1:8091..."
@@ -39,4 +39,4 @@ done
 pkill -CONT -f "bench/unitree_g1/world.py" 2>/dev/null || true
 pkill -CONT -f "g1-480m-fresh-tree-qwen4-maxctx" 2>/dev/null || true
 
-echo "Resumed! Check status: python3 /home/wouter/embody/bench/unitree_g1/status.py"
+echo "Resumed! Check status: python3 bench/unitree_g1/status.py"

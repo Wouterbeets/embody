@@ -16,8 +16,8 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader
 
 # 3. Start Qwen4-35B-A3B with -np 1 + q4_0 KV cache at the largest context that fits in VRAM
 echo "[3/4] Starting Qwen4-35B-A3B-UD-IQ4_XS max-context llama-server on 127.0.0.1:8091..."
-LLAMA_OPT="/home/wouter/.local/opt/llama.cpp"
-MODEL="/home/wouter/models/Qwen4-35B-A3B-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+LLAMA_OPT="${LLAMA_OPT:-$HOME/.local/opt/llama.cpp}"
+MODEL="${QWEN_MODEL:-$HOME/models/Qwen4-35B-A3B-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
 LLAMA_LOG="/tmp/llama-qwen4-maxctx.log"
 
 STARTED_CTX=0
@@ -71,8 +71,8 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader
 echo "[4/4] Launching Unitree G1 fresh-tree (duration=480m, mind_timeout=120m, output_tokens=8192)..."
 setsid env \
     G1_TAG="qwen4-maxctx-${STARTED_CTX}-120m" \
-    G1_EMBODY_TREE_BIN="/home/wouter/embody/embody-tree" \
-    python3 /home/wouter/embody/bench/unitree_g1/run_live.py \
+    G1_EMBODY_TREE_BIN="${G1_EMBODY_TREE_BIN:-$(cd "$(dirname "$0")/../.." && pwd)/embody}" \
+    python3 "$(cd "$(dirname "$0")" && pwd)/run_live.py" \
         --arm fresh-tree \
         --harness opencode \
         --model llamacpp/Qwen4-35B-A3B-UD-IQ4_XS \
@@ -89,5 +89,5 @@ sleep 3
 echo "Launched G1 run pid=${GPID}; log: /tmp/g1-qwen-maxctx.log"
 cat /tmp/g1-qwen-maxctx.log
 echo ""
-echo "Check progress anytime with: python3 /home/wouter/embody/bench/unitree_g1/status.py"
+echo "Check progress anytime with: python3 bench/unitree_g1/status.py"
 echo "To restore qwen-home later:  pkill -f 'llama-server.*8091' && systemctl --user start qwen-home.service"

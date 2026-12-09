@@ -433,7 +433,7 @@ def main():
                     state.push_event("ping", {"msg": msg_txt})
                     try:
                         import subprocess
-                        env = dict(os.environ, SELF_HOME="/home/wouter/.self")
+                        env = dict(os.environ, SELF_HOME=os.path.expanduser("~/.self"))
                         subprocess.Popen(["self", "run", "speak", msg_txt], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     except Exception as e:
                         state.push_event("error", {"act": "ping", "msg": str(e)})

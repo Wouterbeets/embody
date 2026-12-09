@@ -29,5 +29,5 @@ echo "GPU status:"
 nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv
 echo ""
 if [ "$MODE" != "--stop" ]; then
-    echo "Paused! Resume anytime with: bash /home/wouter/embody/bench/unitree_g1/resume_qwen_sim.sh"
+    echo "Paused! Resume anytime with: bash bench/unitree_g1/resume_qwen_sim.sh"
 fi

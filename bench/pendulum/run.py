@@ -12,7 +12,7 @@ from pathlib import Path
 
 BENCH = Path(__file__).resolve().parent
 EMBODY = BENCH.parent.parent / "embody"
-PY = os.environ.get("EMBODY_BENCH_PY", "/home/wouter/self-autonomous-agent/examples/mujoco-bench/.venv/bin/python")
+PY = os.environ.get("EMBODY_BENCH_PY", sys.executable)
 UNSEEN = [101, 102, 103, 104, 105]
 
 MAX_F = {2: 45.0, 3: 65.0, 4: 85.0, 5: 110.0, 6: 135.0, 7: 160.0, 8: 185.0, 9: 210.0, 10: 235.0}
