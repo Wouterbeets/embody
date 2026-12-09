@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 func once(script string) string {

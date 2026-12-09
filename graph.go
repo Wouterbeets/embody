@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 //go:embed graph.sh

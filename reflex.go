@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 // A proposal is what one reflex offered for one state.

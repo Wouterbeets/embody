@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 //go:embed README.md

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 // span is a stretch of a run: so many states, or so much time.

@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 // A cause is why the mind is woken: an impasse of the body, or something asking.

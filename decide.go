@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 const settledCap = 1024

@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 // observe logs the events the world reports and runs the commands that

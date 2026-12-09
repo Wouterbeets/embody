@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"embody/resident"
+	"github.com/wouterbeets/embody/resident"
 )
 
 // An expectation is what a reflex bets the world will do: guards that will

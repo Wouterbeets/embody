@@ -3,7 +3,8 @@
 A loop that drives a [self](https://github.com/wouterbeets/self) instance.
 
 ```sh
-go build -o embody . # needs jq, and a self built from its main branch, on PATH
+go install github.com/wouterbeets/embody@latest # needs jq, and self on PATH
+go build -o embody .
 go test ./...        # runs real agents; also needs python3
 GOTOOLCHAIN=local go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./... # the rules in .golangci.yml
 ```
