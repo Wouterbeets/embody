@@ -192,7 +192,7 @@ func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 
 // proposals asks each admitted reflex for its proposal. One that fails is
 // withdrawn, and its fallback asked in its place.
-func (a *agent) proposals(admitted []string, state map[string]any, line []byte) ([]*proposal, bool) {
+func (a *agent) proposals(admitted []string, state map[string]any, line []byte) ([]*proposal, []byte, bool) {
 	if own, had := state["embody"]; had {
 		defer func() { state["embody"] = own }()
 	} else {
@@ -203,6 +203,11 @@ func (a *agent) proposals(admitted []string, state map[string]any, line []byte) 
 	for _, name := range admitted {
 		for e := a.graph[name]; e != nil && !asked[e.name]; {
 			asked[e.name] = true
+			if e.tree != nil {
+				tprops, nextLine, tfailed := a.evalTreeRoot(e, state, line)
+				props, line, failed = append(props, tprops...), nextLine, failed || tfailed
+				break
+			}
 			p, err := a.propose(e, state, a.input(e, state, line))
 			if err == nil {
 				if r := a.reflex(e.name); r.held == causeFailed {
@@ -217,7 +222,7 @@ func (a *agent) proposals(admitted []string, state map[string]any, line []byte) 
 			e = fallback
 		}
 	}
-	return props, failed
+	return props, line, failed
 }
 
 // deliver passes on the acts the limits allow, and logs what was sent.
@@ -278,7 +283,7 @@ func (a *agent) runSlot(slot string, state map[string]any, line []byte) ([]byte,
 	if slot != "world" && !a.slotDue(slot, admitted) {
 		return a.latch(slot, state, line), slotRun{}
 	}
-	props, failed := a.proposals(admitted, state, line)
+	props, line, failed := a.proposals(admitted, state, line)
 	r := slotRun{failed: failed}
 	wanting := slices.DeleteFunc(slices.Clone(props), func(p *proposal) bool { return !(p.want > 0) })
 	switch r.proposed = len(wanting); {

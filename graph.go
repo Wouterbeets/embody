@@ -169,6 +169,9 @@ type edge struct {
 	rev          string
 	want         float64
 	expectations []*expectation
+	isTree       bool
+	tree         treeNode
+	treeErr      string
 }
 
 func (e *edge) slot() string { return cmp.Or(e.owns, "world") }
@@ -203,6 +206,9 @@ var headerFields = map[string]func(e *edge, v string){
 		if w, err := strconv.ParseFloat(v, 64); err == nil && w >= 0 && w <= 1 {
 			e.want = w
 		}
+	},
+	"tree": func(e *edge, _ string) {
+		e.reflex, e.isTree = true, true
 	},
 }
 
@@ -257,7 +263,48 @@ func readGraph(home string) (map[string]*edge, string, error) {
 	for _, e := range g {
 		e.expectations = headerExpectations(e)
 	}
+	attachTrees(home, g)
 	return g, fmt.Sprintf("%x", sha256.Sum256(out)), nil
+}
+
+// attachTrees parses every # tree: command's script and registers any pure
+// skill leaves it references so they can run under the tree without headers.
+func attachTrees(home string, g map[string]*edge) {
+	for _, name := range slices.Sorted(maps.Keys(g)) {
+		e := g[name]
+		if !e.isTree {
+			continue
+		}
+		script, err := os.ReadFile(filepath.Join(home, "cap", "command", name, "run"))
+		if err != nil {
+			e.treeErr = err.Error()
+			continue
+		}
+		body, ok := extractTreeBody(string(script))
+		if !ok {
+			e.treeErr = "missing # tree: body"
+			continue
+		}
+		n, perr := parseTree(body)
+		if perr != nil {
+			e.treeErr = perr.Error()
+			continue
+		}
+		e.tree = n
+	}
+	for _, e := range g {
+		if e.tree == nil {
+			continue
+		}
+		for _, ref := range treeRefs(e.tree) {
+			if g[ref] != nil {
+				continue
+			}
+			if _, err := os.Stat(filepath.Join(home, "cap", "command", ref, "run")); err == nil {
+				g[ref] = &edge{name: ref, want: 1}
+			}
+		}
+	}
 }
 
 // loadGraph is the graph of the commands that are installed, each with the
@@ -293,6 +340,9 @@ func orderSlots(g map[string]*edge) ([]string, []string) {
 			for _, w := range e.when {
 				deps[s] = append(deps[s], w.root())
 			}
+			if e.tree != nil {
+				deps[s] = append(deps[s], treeGuardRoots(e.tree)...)
+			}
 		}
 	}
 	placed := map[string]bool{}
@@ -319,9 +369,10 @@ func orderSlots(g map[string]*edge) ([]string, []string) {
 // menuForSlot is the reflexes of a slot whose guards hold, each withdrawn one
 // replaced by its fallback, in name order.
 func (a *agent) menuForSlot(slot string, state map[string]any) []string {
+	owned := treeOwned(a.graph, slot)
 	seen := map[string]bool{}
 	for name, e := range a.graph {
-		if !e.onMenu() || e.slot() != slot || !holdsAll(e.when, state, nil) {
+		if !e.onMenu() || e.slot() != slot || owned[name] || !holdsAll(e.when, state, nil) {
 			continue
 		}
 		if !a.reflex(name).withdrawn {

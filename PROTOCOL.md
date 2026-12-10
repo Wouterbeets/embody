@@ -64,6 +64,34 @@ A `self` command becomes a reflex, sense, or event handler when its leading comm
 | `# sense:` | Marks a sense (not on the action menu): runs in name order before reflexes, printing one JSON object merged into the state. |
 | `# on:` | Event handler (not on the menu): runs when the world reports `world.<event>`, with the event on stdin; `# when:` guards the event payload. |
 | `# resident:` | `jsonl` or `shm`; keeps the process alive across ticks (also emitted automatically by `embody pack`). Reinstalling an existing resident command without `--resident` or `# resident:` is refused. |
+| `# tree:` | Marks a declarative behavior tree / DAG evaluated natively in Go (`fallback`, `sequence`, `choose`, `pipe`, and `when` / `hold` / `for` / `until` / `cooldown` modifiers). Subtrees are just `# tree:` commands referenced by name; leaves keep independent bets, precision, and ledger rows. |
+
+### Behavior trees (`# tree:`)
+
+A command with `# tree:` composes leaf reflexes, senses, and reusable subtrees in one inspectable, validated spec—without float-auction `hold_margin` collisions between layered skills:
+
+```text
+#!/bin/sh
+# tree:
+pipe {
+  cortex
+  tactic = fallback {
+    when r_ring>2.05                            : edge_recover
+    cooldown 2s hold 800ms when opp_closing>1.2 : dodge
+    sequence { for 300ms : sidestep; until opp_dist<0.8 for 1s : strike }
+    choose { push_a; push_b }
+    crouch
+  }
+  motor
+}
+```
+
+- **`fallback { ... }`**: priority selector—runs children in order, taking the first that proposes (`want > 0`). If a leaf's bets fail and withdraw it, control drops immediately to the next sibling without `hold_margin` ties.
+- **`sequence { ... }`**: runs steps in order, advancing when a step finishes (`for <span/dur>` or `until <guards>`), resetting to step 0 on failure or preemption.
+- **`choose { ... }`**: explicit Bayesian competition (`want × trust` + `decide` + `unsure`) among peer hypotheses.
+- **`pipe { ... }`**: sequential dataflow—bare `# sense:` stages merge into `state`, `slot = <expr>` stages commit and publish `state.<slot>`, and the final expression proposes for the enclosing slot.
+- **Modifiers (`when`, `hold`, `for`, `until`, `cooldown`)**: `when <guards>` gates entry; `hold <span/dur>` latches active past its entry guard; `for <span/dur>` / `until <guards>` bound a step and return done; `cooldown <span/dur>` blocks re-entry after completion. Preemption by a higher branch resets active `hold` / `sequence` timers cleanly.
+- **Validation & ownership**: `embody apply` checks syntax, unknown command names, and subtree cycles before installing. Commands referenced inside a tree are owned by that tree on its slot and do not compete as duplicate top-level peers. Pure skill leaves need no `# when:` or `# want:` headers.
 
 ---
 

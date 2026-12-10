@@ -136,7 +136,7 @@ func fallsBackTo(g map[string]*edge, name string) bool {
 			return true
 		}
 	}
-	return false
+	return treeIsFallbackTarget(g, name)
 }
 
 const (
@@ -215,7 +215,7 @@ func (a *agent) rearmCheck() {
 // know. A reflex with no fallback stays on, and the mind is told once.
 func (a *agent) withdraw(name string, why cause, detail string, line []byte, signal float64) {
 	r := a.reflex(name)
-	if a.standIn(name) == nil {
+	if a.standIn(name) == nil && !treeHasFallback(a.graph, name) {
 		if r.held == "" {
 			r.held = why
 			a.record("embody.held", map[string]any{"reflex": name, "impasse": why, "why": detail, "step": a.step})

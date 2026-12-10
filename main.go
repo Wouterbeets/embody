@@ -79,6 +79,7 @@ type agent struct {
 
 	reflexes   map[string]*reflexState
 	slotStates map[string]*slotState
+	treeMem    map[treeKey]*nodeMem
 	control    map[slotSubject]string // the reflex last chosen for a slot on a subject
 	misses     map[missKey]float64    // bits of surprise since a bet was last kept
 	owed       map[owedKey]*bet
@@ -126,7 +127,7 @@ func open(dir string) (*agent, error) {
 	}
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), playground: playgroundDir(dir), runs: filepath.Join(dir, "runs"),
-		reflexes: map[string]*reflexState{}, slotStates: map[string]*slotState{}, control: map[slotSubject]string{},
+		reflexes: map[string]*reflexState{}, slotStates: map[string]*slotState{}, treeMem: map[treeKey]*nodeMem{}, control: map[slotSubject]string{},
 		misses: map[missKey]float64{}, owed: map[owedKey]*bet{}, due: map[int][]bet{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}), decide: openDecider(dir),
 	}

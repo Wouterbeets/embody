@@ -101,9 +101,10 @@ func (a *agent) daily(line []byte) {
 // sense runs the senses whose guards hold and merges what they see into the state.
 func (a *agent) sense(state map[string]any, line []byte) []byte {
 	changed := false
+	piped := treePipeSenses(a.graph)
 	for _, name := range slices.Sorted(maps.Keys(a.graph)) {
 		e := a.graph[name]
-		if !e.sense || !holdsAll(e.senses, state, nil) {
+		if !e.sense || piped[name] || !holdsAll(e.senses, state, nil) {
 			continue
 		}
 		seen, err := a.look(e, state, line)

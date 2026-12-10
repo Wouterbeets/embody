@@ -85,7 +85,7 @@ Nobody writes the world; it can only be bet on. Nobody owns the mind; it is whoe
 
 ## How a body grows
 
-- **Build a tree, not a monolith.** `# owns: tactic` proposes a slow frame (`# every: 1s`) that fast reflexes below read on the same tick. Low-level stumbles are caught locally by `# fallback:` and re-arm with exponential backoff; broken high-level bets wake the mind.
+- **Build a tree, not a monolith.** Compose small skills, senses, and reusable subtrees in a single `# tree:` command (`fallback`, `sequence`, `choose`, `pipe`, plus `when`/`hold`/`for`/`until`/`cooldown`), or layer slots with `# owns:` / `# every:`. Priority fallbacks drop straight to the next skill when a leaf's bets fail—zero `hold_margin` dead-zones, pinpoint per-skill ledger blame, and `self give`able subtrees.
 - **Vision and perception are just senses.** A resident C `# sense: always` can `mmap` raw pixels from `/dev/shm`, extract features in microseconds, and feed the reflex graph below.
 - **Play freely, keep what lasts.** The mind explores in `playground/` (`embody apply` hot-swaps changes live). When it calls `embody sleep`, `embody` nudges it once to promote any reusable tools into `self`, then archives and clears `playground/`.
 - **Wake only on impasses:** `empty` (nothing wants the state), `failed` (a reflex broke), `surprised` (bets missed), `unsure` (top proposals tied or `decide` abstained)—plus explicit `wake_mind`, clocks, or nudges on `runs/embody.sock`.
