@@ -455,6 +455,9 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 	a.installs++
 	a.looked()
 	a.mindSignal = 0
+	for _, s := range a.slotStates {
+		s.signal, s.signalAt = 0, time.Time{}
+	}
 	for _, name := range names {
 		r := a.reflex(name)
 		*r = reflexState{told: r.told, forecasts: r.forecasts}

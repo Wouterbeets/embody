@@ -526,6 +526,39 @@ func collectOwned(g map[string]*edge, n treeNode, curSlot, targetSlot string, ow
 	})
 }
 
+// treePipeSlot returns the pipe stage slot that owns name, if any.
+func treePipeSlot(g map[string]*edge, name string) string {
+	for _, e := range g {
+		if e.tree == nil {
+			continue
+		}
+		if s := findPipeSlot(g, e.tree, name); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+func findPipeSlot(g map[string]*edge, n treeNode, target string) string {
+	found := ""
+	walkTree(n, func(cur treeNode) {
+		if found != "" {
+			return
+		}
+		pn, ok := cur.(*pipeNode)
+		if !ok {
+			return
+		}
+		for _, st := range pn.stages {
+			if st.slot != "" && subtreeContains(g, st.node, target, map[string]bool{}) {
+				found = st.slot
+				return
+			}
+		}
+	})
+	return found
+}
+
 // treePipeSenses returns sense commands explicitly driven inside a pipe stage.
 func treePipeSenses(g map[string]*edge) map[string]bool {
 	driven := map[string]bool{}

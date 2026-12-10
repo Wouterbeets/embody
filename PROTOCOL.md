@@ -157,7 +157,7 @@ For each incoming state:
 - When a run (per reflex and subject) reaches `surprise` bits (default `10`), a reflex with a `# fallback:` is taken off the menu (`embody.withdrawn`), handing control to its fallback and adding one strike. A reflex that fails or times out (>1m) is withdrawn immediately.
 - Withdrawn reflexes re-arm automatically (`embody.rearmed`) after `rearm_after` (default: both 10 states and 2 s), doubling the cooldown per held strike. Each kept bet heals one strike. At `strikes` (default `5`), it stays off until reinstalled.
 - A reflex with no `# fallback:` is never removed: it is recorded as `embody.held` and wakes the mind once until it keeps a bet or runs cleanly again.
-- Withdrawal wakes the mind if the reflex failed, hit its final strike, or pushed the escalation signal to `mind_signal` (default `surprise`). Each withdrawal adds its surprise weighted by `horizon / 0.5s` clamped to `[0.01, 4]` when `dt` is known (from state or `limits.json`), or unweighted otherwise. Kept bets decay the signal by 1.5%; waking the mind clears it.
+- Withdrawal wakes the mind if the reflex failed, hit its final strike, or pushed its slot's escalation signal to `mind_signal` (default `surprise`). Each withdrawal adds its surprise weighted by `horizon / 0.5s` clamped to `[0.01, 4]` when `dt` is known (from state or `limits.json`), or unweighted otherwise. Each slot's signal decays exponentially by wall time (`60 s` half-life), independent of bet frequency or other slots; waking the mind clears it.
 - An expectation that already holds when placed earns nothing when kept (`unbet`); if it later misses, it still carries surprise and can withdraw/wake without altering precision.
 
 ---

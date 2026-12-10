@@ -533,6 +533,52 @@ echo '{"acts":[{"u":"ok"}],"expect":{"near":{"z":0.88},"tol":0.24,"at":2}}'
 	}
 }
 
+func TestFastSlotBetsDoNotDrownSlowSlotSurprise(t *testing.T) {
+	dir := t.TempDir()
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.dt = 0.002
+	a.graph = map[string]*edge{
+		"tactic": {name: "tactic", owns: "tactic", fallback: "tactic_fb"},
+		"motor":  {name: "motor", owns: "world"},
+	}
+	// Tactic accumulates surprise (3.0) on the tactic slot.
+	a.slot("tactic").signal = 3.0
+	a.syncMindSignal()
+
+	// Motor keeps 200 rapid bets on the world slot; tactic's surprise must remain untouched.
+	motorBet := &bet{reflex: "motor", horizonSec: 0.02}
+	for range 200 {
+		a.settle(motorBet, true, "", false, []byte(`{}`))
+	}
+	if got := a.slot("tactic").signal; got != 3.0 {
+		t.Fatalf("fast motor bets on world slot decayed tactic slot signal to %.4f, want 3.0", got)
+	}
+	if a.mindSignal != 3.0 {
+		t.Fatalf("expected peak mindSignal 3.0, got %.4f", a.mindSignal)
+	}
+
+	// On the same slot, rapid kept bets do not accelerate decay beyond wall time,
+	// whereas a full signalHalfLife halves the signal cleanly.
+	now := time.Now()
+	ws := a.slot("world")
+	ws.signal, ws.signalAt = 4.0, now
+	fastBet := &bet{reflex: "motor", horizonSec: 0.002}
+	for range 200 {
+		a.settle(fastBet, true, "", false, []byte(`{}`))
+	}
+	if ws.signal < 3.95 {
+		t.Fatalf("200 rapid bets over-decayed time-based world signal to %.4f (want >= 3.95)", ws.signal)
+	}
+	ws.signal, ws.signalAt = 4.0, now.Add(-signalHalfLife)
+	decaySlotSignal(ws, now)
+	if ws.signal < 1.99 || ws.signal > 2.01 {
+		t.Fatalf("expected one half-life to halve 4.0 to ~2.0, got %.4f", ws.signal)
+	}
+}
+
 func writeExec(t *testing.T, path, body string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {

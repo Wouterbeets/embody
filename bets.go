@@ -34,6 +34,8 @@ type slotState struct {
 	step     int            // when it last ran,
 	at       time.Time      // by both clocks
 	fallback bool           // a stand-in holds it
+	signal   float64        // accumulated surprise on this slot
+	signalAt time.Time      // when signal was last updated
 }
 
 type score struct {
@@ -112,6 +114,26 @@ func at[V any](m map[string]*V, key string) *V {
 func (a *agent) reflex(name string) *reflexState { return at(a.reflexes, name) }
 func (a *agent) slot(name string) *slotState     { return at(a.slotStates, name) }
 
+func (a *agent) slotOf(name string) string {
+	if e := a.graph[name]; e != nil && e.owns != "" {
+		return e.owns
+	}
+	if s := treePipeSlot(a.graph, name); s != "" {
+		return s
+	}
+	return "world"
+}
+
+func (a *agent) syncMindSignal() {
+	peak := 0.0
+	for _, s := range a.slotStates {
+		if s.signal > peak {
+			peak = s.signal
+		}
+	}
+	a.mindSignal = peak
+}
+
 // score is a reflex's score, about to change.
 func (a *agent) score(name string) *score {
 	r := a.reflex(name)
@@ -143,10 +165,27 @@ const (
 	signalHorizon   = 0.5
 	minSignalWeight = 0.01
 	maxSignalWeight = 4.0
-	signalDecay     = 0.985
+	signalHalfLife  = 60 * time.Second
 	rearmSteps      = 10
 	rearmDur        = 2 * time.Second
 )
+
+func decaySlotSignal(s *slotState, now time.Time) {
+	if s.signal <= 0 {
+		s.signal, s.signalAt = 0, time.Time{}
+		return
+	}
+	if !s.signalAt.IsZero() {
+		if dt := now.Sub(s.signalAt); dt > 0 {
+			s.signal *= math.Exp2(-dt.Seconds() / signalHalfLife.Seconds())
+		}
+	}
+	if s.signal < minSignalWeight {
+		s.signal, s.signalAt = 0, time.Time{}
+		return
+	}
+	s.signalAt = now
+}
 
 // tick is the seconds between states: what the world says, else limits.json.
 func (a *agent) tick() float64 {
@@ -223,14 +262,19 @@ func (a *agent) withdraw(name string, why cause, detail string, line []byte, sig
 		}
 		return
 	}
-	slot := a.graph[name].slot()
+	slot := a.slotOf(name)
 	r.withdrawn, r.rearmStep, r.rearmAt = true, 0, time.Time{}
 	r.strikes++
 	a.pool.Drop(name)
-	a.slot(slot).fallback, a.slot(slot).step, a.slot(slot).at = true, 0, time.Time{}
-	a.mindSignal += signal
+	st := a.slot(slot)
+	now := time.Now()
+	decaySlotSignal(st, now)
+	st.fallback, st.step, st.at = true, 0, time.Time{}
+	st.signal += signal
+	st.signalAt = now
+	a.syncMindSignal()
 	last := a.limits.Strikes > 0 && r.strikes >= a.limits.Strikes
-	escalate := why != causeSurprised || a.mindSignal >= cmp.Or(max(a.limits.MindSignal, 0), a.limits.Surprise) || last
+	escalate := why != causeSurprised || st.signal >= cmp.Or(max(a.limits.MindSignal, 0), a.limits.Surprise) || last
 	a.record("embody.withdrawn", map[string]any{"reflex": name, "slot": slot, "impasse": why, "why": detail, "strikes": r.strikes, "rearm": !last, "step": a.step})
 	until := fmt.Sprintf("after %d strikes it stays off until it is installed again", r.strikes)
 	if !last {
@@ -238,7 +282,8 @@ func (a *agent) withdraw(name string, why cause, detail string, line []byte, sig
 		a.scheduleRearm(name, r.strikes)
 	}
 	if escalate {
-		a.mindSignal = 0
+		st.signal, st.signalAt = 0, time.Time{}
+		a.syncMindSignal()
 		a.callFrom(notice{name, why, fmt.Sprintf("the reflex %s was taken off the menu, %s: %s", name, until, detail), line}, true)
 	}
 }
@@ -281,9 +326,8 @@ func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byt
 	}
 	s.Kept++
 	r.strikes = max(r.strikes-1, 0)
-	if a.mindSignal *= signalDecay; a.mindSignal < minSignalWeight {
-		a.mindSignal = 0
-	}
+	decaySlotSignal(a.slot(a.slotOf(b.reflex)), time.Now())
+	a.syncMindSignal()
 }
 
 // miss charges a lost bet: bits of surprise by how sure the reflex had been,
