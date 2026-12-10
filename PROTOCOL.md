@@ -1,0 +1,225 @@
+# embody protocol
+
+Complete runtime specification for `embody`: reflex headers, proposals, expectations, slots, Bayesian surprise, escalation, `decide`, warm minds, `playground/`, `limits.json`, `worlds/subjects`, and recorded events.
+
+For the overview and quick start, see [README.md](README.md).
+
+---
+
+## Agent folder layout
+
+```
+agent/
+  world        executable: prints one JSON state per line, reads one {"acts":[...]} line back
+  mind         executable: receives the prompt on stdin; SELF_HOME points to try/
+  init.jsonl   optional: events a new body starts from, replacing embody's default seed
+  decide       executable, optional: scores trust per proposal for this state, or abstains
+  gate/        executables, optional: all must exit 0 before a candidate is installed
+  goal.md      optional legacy file: migrated once into self as intent/goal
+  limits.json  optional: action limits, surprise thresholds, timers, warm-mind settings
+  home/        the live body (self instance)
+  playground/  scratch space for probing and exploring; archived to runs/ and cleared on sleep
+               (existing work/ folders are still recognised when playground/ is absent)
+  runs/        mind logs, prompts, gate logs, archived playgrounds, trace.jsonl, embody.sock
+  off          present when the whole agent is switched off
+  off-mind     present when only the mind is switched off
+```
+
+`world`, `mind`, `init.jsonl`, `decide`, `gate/`, and `limits.json` belong to the operator. Nothing the mind installs into `home/` can change them.
+
+---
+
+## CLI
+
+```sh
+embody run agent/               # start the world and loop
+embody mind agent/ [why…]       # wake the mind once (stop the loop first)
+embody apply                    # inside a warm mind: validate, build, gate, hot-swap try/ live
+embody sleep [note…]            # inside a warm mind: consolidate playground/, record embody.slept, exit
+embody revert agent/ <name>     # reinstall the previous script of a command (stop the loop first)
+embody pack <name> <main.c> …   # emit a self-building script carrying C/C++ source and local #includes
+embody header                   # print embody_resident.h
+```
+
+A running loop reads `home/` at startup and after its own installs. Stop it before `embody mind` or `embody revert`.
+
+---
+
+## Reflex headers
+
+A `self` command becomes a reflex, sense, or event handler when its leading comment block (up to the first non-comment line) carries any of the headers below. A command with none of them is an ordinary command and `embody` leaves it alone. An unreadable header refuses the install.
+
+| Header | Meaning |
+|---|---|
+| `# when:` | Free prefilter: space-separated guards that must all hold for the reflex to run on a state: `key` (present and truthy), `!key` (present and falsy), `key=value` (or `key=a\|b`), `key!=value`, `key<n`, `key<=n`, `key>n`, `key>=n`, `always`, `never`. Supports dotted paths (`a.b`) and list indices (`q.3`). A missing key matches nothing. Without `# when:`, the reflex reads every state. |
+| `# want:` | Value of this outcome in `[0, 1]` (default `1`) when the reply omits `want`. Purpose, not confidence (confidence is precision). |
+| `# expect:` | Guards that must hold on a later state when the reply carries no `expect`. `@0` refers to the field's value when the bet was made (e.g. `x>@0+1`). |
+| `# within:` | Maximum states (default `1`) or wall-clock duration (e.g. `2m`, `500ms`) for `# expect:` to hold. |
+| `# hold:` | Invariant guards that must hold on every state of this subject until `# for:` passes; missed on the first state that breaks it. |
+| `# for:` | Duration or step count for `# hold:`. |
+| `# owns:` | Slot this reflex proposes for (default `world`). |
+| `# after:` | Additional slots this slot depends on besides those referenced by `# when:`. |
+| `# every:` | Steps or duration a slot keeps its last chosen frame before asking its reflexes again. |
+| `# fallback:` | Reflex that stands in when this reflex is taken off the menu. Without one, a reflex is never withdrawn (it is held and wakes the mind). Give a fallback `# when: never` to keep it off the menu until needed. |
+| `# sense:` | Marks a sense (not on the action menu): runs in name order before reflexes, printing one JSON object merged into the state. |
+| `# on:` | Event handler (not on the menu): runs when the world reports `world.<event>`, with the event on stdin; `# when:` guards the event payload. |
+| `# resident:` | `jsonl` or `shm`; keeps the process alive across ticks (also emitted automatically by `embody pack`). Reinstalling an existing resident command without `--resident` or `# resident:` is refused. |
+
+---
+
+## Proposals and expectations
+
+A reflex answers a state with one JSON proposal (all fields optional):
+
+```json
+{"want": 0.8, "acts": [{"a": "step"}], "expect": {"guards": ["x>@0+1"], "within": 2}, "wake_mind": "<why>"}
+```
+
+- **`want`** (`[0, 1]`): defaults to `# want:`. `0` means "not me." A reflex without `# when:` returning neither `want` nor `acts` is not proposing. A value outside `[0, 1]` fails the reflex.
+- **`acts`**: delivered to the world only if this proposal is chosen; dropped otherwise.
+- **`expect`**: replaces `# expect:` / `# within:` for this proposal (`null` makes no bet). Accepts a guard string (`"x>4 !fallen"`), a list of guard strings, or an object:
+
+| Field | Meaning |
+|---|---|
+| `guards` | Guard string or list of guard strings |
+| `near` | Numeric targets within tolerance, e.g. `{"x": 4}` |
+| `tol` | Per-field `{"x": 0.5}` or scalar `0.5` tolerance (default `0.25`) |
+| `within` | Settled on the first state where it holds, within N steps (default `1`) or duration (`"2m"`) |
+| `at` | Checked on exactly N steps later; fields absent on that state are skipped |
+| `subject` | Subject the bet tracks (default: the current state's subject) |
+
+### Execution modes
+
+- **One-shot:** reads one state JSON line on stdin; prints a proposal line, or one `{"name":"embody.act","payload":{...}}` line per act (a payload carrying `acts` fails the reflex), or both. Guard narrowly with `# when:` to avoid spawning per tick, and keep side effects inside acts.
+- **Resident `jsonl`:** stays alive; one state JSON line in, one proposal JSON line out (~15 µs/step). A bare JSON object that is neither a proposal nor carries `acts` is treated as one act. Legacy `"predict": {"expect": {...}, "tol": {...}, "horizon": n}` maps onto `{"near": ..., "tol": ..., "at": n}` alongside `expect`.
+- **Resident `shm`:** maps `EMBODY_SHM` via `embody_resident.h` (~2 µs/step). Output `want` sets want; other outputs become act fields; `predict.expect.<f>`, `predict.tol.<f>`, `predict.horizon` encode forecasts.
+
+### Feedback to reflexes
+
+Every reflex whose guards hold runs on the state (chosen or not); only the chosen reflex's acts reach the world. On the next state a reflex reads, it receives:
+
+```json
+"embody": {"step": 42, "chosen": "walk", "mine": true, "signal": 1.2, "fallback": {"gait": 1}}
+```
+
+Over `shm`, declare `embody.mine`, `embody.step`, `embody.signal`, or `embody.fallback.<slot>` as inputs. Guards are evaluated on the state before `embody` is attached.
+
+---
+
+## Loop mechanics
+
+For each incoming state:
+1. Ingest any `events` array (`{"name": "error", "payload": {...}}` → `world.error`, triggering `# on: world.error` handlers).
+2. Run matching `# sense:` commands in alphabetical name order and merge their JSON into `state`.
+3. Settle pending expectations (`kept` or `missed`).
+4. Evaluate slots in topological dependency order, then the `world` slot.
+
+### Choice, inertia, and `unsure`
+
+- In each slot, the loop selects the proposal with the highest `want × trust` (`trust` is the reflex's precision, or what `decide` returns).
+- The reflex currently in control keeps control unless a challenger beats it by more than `hold_margin` (default `0.1`). Exact ties break by name. Withdrawal to a fallback overrides inertia immediately.
+- When the top two proposals are within `hold_margin` (or `decide` abstains), the body is **unsure**: that counts `-log2(1 - precision)` bits against the body's own choice record (`embody.unsure`), waking the mind with impasse `unsure` once a run reaches `surprise` bits.
+- Expectations belonging to a reflex that is outscored before they settle are dropped and recorded as `void`.
+- `stall` consecutive states with no proposing reflex (default `3`) wake the mind with impasse `empty`, then double the threshold each repeat.
+
+### Bets, precision, withdrawal, and escalation
+
+- Each reflex starts at precision `0.9`.
+- A miss carries `-log2(1 - precision)` bits of surprise; a kept bet resets the miss run.
+- When a run (per reflex and subject) reaches `surprise` bits (default `10`), a reflex with a `# fallback:` is taken off the menu (`embody.withdrawn`), handing control to its fallback and adding one strike. A reflex that fails or times out (>1m) is withdrawn immediately.
+- Withdrawn reflexes re-arm automatically (`embody.rearmed`) after `rearm_after` (default: both 10 states and 2 s), doubling the cooldown per held strike. Each kept bet heals one strike. At `strikes` (default `5`), it stays off until reinstalled.
+- A reflex with no `# fallback:` is never removed: it is recorded as `embody.held` and wakes the mind once until it keeps a bet or runs cleanly again.
+- Withdrawal wakes the mind if the reflex failed, hit its final strike, or pushed the escalation signal to `mind_signal` (default `surprise`). Each withdrawal adds its surprise weighted by `horizon / 0.5s` clamped to `[0.01, 4]` when `dt` is known (from state or `limits.json`), or unweighted otherwise. Kept bets decay the signal by 1.5%; waking the mind clears it.
+- An expectation that already holds when placed earns nothing when kept (`unbet`); if it later misses, it still carries surprise and can withdraw/wake without altering precision.
+
+---
+
+## Slots
+
+A reflex with `# owns: <slot>` proposes for `<slot>` instead of `world`. Its chosen proposal's first act is merged into `state.<slot>` (dotted keys nest) for downstream slots and `world` on the same tick. Cycles in slot dependencies are refused at install time. `# every: <steps|duration>` holds the slot's last frame before re-evaluating.
+
+Each slot maintains its own fallbacks, misses, and strikes so fast low-level stumbles are absorbed locally while slow high-level breaks escalate to the mind.
+
+---
+
+## `decide`
+
+An optional operator-owned executable in `agent/decide` that scores trust (never changed by installs). Asked whenever multiple proposals compete (or on every state with a proposal when declared `# resident: jsonl`).
+
+- **Input:** `{"proposals": [{"reflex", "want", "expect"}], "menu": [...], "state": {...}, "settled": [...]}`. Each `settled` item is `{"reflex", "subject", "kept", "state", "step"}`.
+- **Output:** `{"trust": {"<name>": 0.95}}` (trust in `[0, 1]`; omitted proposals keep ledger precision). Legacy `{"pick": "<name>"}` or a bare name sets trust `1` for that reflex and `0` for others. Empty output or naming nothing proposed abstains (body falls back to precision and records `unsure`).
+
+---
+
+## Warm minds, gates, and `playground/`
+
+Waking the mind runs `./mind` in `playground/` with `SELF_HOME` pointing to `try/` (a copy of `home/`), `EMBODY_LIVE` pointing to `home/`, `EMBODY_DIR` pointing to `agent/`, and `EMBODY_SOCK` pointing to `runs/embody.sock`.
+
+In **warm-mind mode** (`"warm_mind": true` in `limits.json`, or `# mode: stream` in `./mind`), `./mind` stays open across turns via NDJSON on stdin:
+
+- Live surprises, withdrawals, timers, and `{"op":"nudge","source":"…","note":"…"}` messages on `runs/embody.sock` are recorded as `embody.alert` and injected straight into the open mind.
+- `embody apply` validates headers, compiles packed sources, runs every `gate/*` executable (`SELF_HOME=try`, `EMBODY_REFLEX`, `EMBODY_CANDIDATE`, `EMBODY_PREV`), and atomically swaps the new graph live while keeping the mind open. Any failure drops the candidate (`embody.refused`) and resets `try/`.
+- `embody sleep [note]` ends the wake cleanly (`0` idle compute). If the mind created files inside `playground/` (excluding operator-seeded files present at startup), the first `embody sleep` holds sleep and injects a one-time `"kind": "sleep"` consolidation nudge listing those files so reusable helpers or orientation tools can be promoted into `self` (`self make command`). The next `embody sleep` records `embody.slept`, closes stdin, and archives mind-created files from `playground/` into `runs/<ts>-playground/` on exit.
+- Only impasse `empty` blocks the loop when `wait_on_empty` is true; all other wakes run asynchronously while the world continues.
+- `embody` always drains the world's stdout to work on the newest state, carrying skipped states' events forward and recording `skipped` in `runs/trace.jsonl`.
+
+The trust boundary is OS isolation around `mind`: run the mind where it can read `home/` (`EMBODY_LIVE`) but only write `try/`. Candidates' `embody.*` and `world.*` events are dropped, and candidates modifying `view/graph` or `view/ledger` are refused.
+
+---
+
+## `limits.json`
+
+Unknown keys are refused at startup.
+
+```json
+{
+  "per_step": 8,
+  "per_day": 40,
+  "free": ["a=look"],
+  "stall": 3,
+  "surprise": 10,
+  "mind_per_day": 20,
+  "mind_timeout": "20m",
+  "gate_timeout": "30m",
+  "retries": 1,
+  "wait_on_empty": true,
+  "warm_mind": false,
+  "wake_every": "5m",
+  "wake_daily": "18:00",
+  "try_skip": ["worktrees"],
+  "hold_margin": 0.1,
+  "rearm_after": "30s",
+  "strikes": 5,
+  "mind_signal": 10,
+  "dt": 0.002,
+  "require_bets": false
+}
+```
+
+- `require_bets: true` trusts proposals without an expectation at `0.15` and wakes the mind if a non-fallback reflex acts `stall` times in a row without a bet.
+- `per_day` is computed from counted `embody.sent` events over the last 24 hours (survives restarts). Refused acts record `embody.limited`.
+- `wake_every` accepts an integer step count or duration (`"5m"`). A silent warm mind hears the clock once per quiet spell.
+- `try_skip` names subdirectories inside `home/` omitted when syncing `try/`.
+
+---
+
+## Multi-subject worlds (`worlds/subjects`)
+
+A state carrying `"subject": "<id>"` tracks expectations and control per subject; timed expectations (`# within: 3m`) expire even if that subject is never heard from again.
+
+`worlds/subjects` polls views listed in `subjects.json` (each returning `[{"subject", "state", "ctx"}]`), emits one state per subject on change or after `retry` seconds, runs `{"run": "<command>", ...}` actions against the body, runs periodic `sensors`, and emits `{"tick": true}` while idle:
+
+```json
+{"domains": [{"name": "desk", "sense": "sense.tickets"}], "sensors": [{"run": "poll.inbox", "every": "15s"}], "poll": 5, "tick": 60, "retry": 300}
+```
+
+Set `wait_on_empty: false` so one unknown subject never stalls the rest.
+
+---
+
+## Recorded events and views
+
+- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.held`, `embody.unsure`, `embody.scored` (per minute and at exit: `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
+- **In `runs/trace.jsonl`:** per-tick `{step, reflex, proposed, unsure, acts, skipped, reflex_us, step_us}`.
+- **`self view graph`:** every sense and reflex with its headers.
+- **`self view ledger`:** `name  kept  missed  unbet  precision  rev  wanted  chosen  void`.
