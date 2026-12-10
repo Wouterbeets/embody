@@ -111,6 +111,14 @@ func playgroundDir(dir string) string {
 	return p
 }
 
+func sockPath(runs string) string {
+	sock := filepath.Join(runs, "embody.sock")
+	if h := sha256.Sum256([]byte(runs)); len(sock) >= 95 {
+		return filepath.Join(os.TempDir(), fmt.Sprintf("embody-%x.sock", h[:6]))
+	}
+	return sock
+}
+
 func open(dir string) (*agent, error) {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
@@ -122,10 +130,7 @@ func open(dir string) (*agent, error) {
 		misses: map[missKey]float64{}, owed: map[owedKey]*bet{}, due: map[int][]bet{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}), decide: openDecider(dir),
 	}
-	a.sock = filepath.Join(a.runs, "embody.sock")
-	if h := sha256.Sum256([]byte(a.runs)); len(a.sock) >= 95 {
-		a.sock = filepath.Join(os.TempDir(), fmt.Sprintf("embody-%x.sock", h[:6]))
-	}
+	a.sock = sockPath(a.runs)
 	if a.limits, err = readLimits(dir); err != nil {
 		return nil, err
 	}
@@ -174,7 +179,15 @@ var verbs = map[string]struct {
 }{
 	"run": {1, true, func(args []string) error { return onDir(args[0], (*agent).run) }},
 	"mind": {1, true, func(args []string) error {
-		return onDir(args[0], func(a *agent) error { return a.think(strings.Join(args[1:], " ")) })
+		if strings.HasPrefix(args[0], "-") {
+			fmt.Print(contract)
+			return nil
+		}
+		why := strings.Join(args[1:], " ")
+		if nudged, err := nudgeRunning(args[0], why); err != nil || nudged {
+			return err
+		}
+		return on(args[0], func(a *agent) error { return a.think(why) })
 	}},
 	"revert": {2, false, func(args []string) error {
 		return onDir(args[0], func(a *agent) error { return a.revert(args[1]) })

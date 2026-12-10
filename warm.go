@@ -56,6 +56,10 @@ func (a *agent) do(f func()) bool {
 }
 
 func (a *agent) startCtl() error {
+	if conn, err := net.DialTimeout("unix", a.sock, 500*time.Millisecond); err == nil {
+		_ = conn.Close()
+		return fmt.Errorf("agent already running (%s is active)", a.sock)
+	}
 	os.Remove(a.sock)
 	ln, err := net.Listen("unix", a.sock)
 	if err != nil {
@@ -227,11 +231,25 @@ func (a *agent) sleep(note string) ctlResponse {
 	return ctlResponse{OK: true, Message: "sleeping once this turn ends"}
 }
 
+// nudgeRunning forwards a mind request as a live nudge if the agent's control socket is active.
+func nudgeRunning(dir, why string) (bool, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return false, fmt.Errorf("resolve the agent folder: %w", err)
+	}
+	conn, err := net.DialTimeout("unix", sockPath(filepath.Join(abs, "runs")), time.Second)
+	if err != nil {
+		return false, nil
+	}
+	defer func() { _ = conn.Close() }()
+	return true, ctlSend(conn, ctlRequest{Op: opNudge, Source: "_nudge", Note: cmp.Or(why, "you were asked to look at this agent")})
+}
+
 // ctlCall sends a request to the embody that woke this process, and prints its answer.
 func ctlCall(req ctlRequest) error {
 	sock := os.Getenv("EMBODY_SOCK")
 	if dir := os.Getenv("EMBODY_DIR"); sock == "" && dir != "" {
-		sock = filepath.Join(dir, "runs", "embody.sock")
+		sock = sockPath(filepath.Join(dir, "runs"))
 	}
 	if sock == "" {
 		return errors.New("EMBODY_SOCK is not set (are you running inside an embody wake?)")
@@ -241,6 +259,10 @@ func ctlCall(req ctlRequest) error {
 		return fmt.Errorf("connect to embody (%s): %w", sock, err)
 	}
 	defer func() { _ = conn.Close() }() // the answer has been read by then
+	return ctlSend(conn, req)
+}
+
+func ctlSend(conn net.Conn, req ctlRequest) error {
 	b, _ := json.Marshal(req)
 	if _, err := conn.Write(append(b, '\n')); err != nil {
 		return fmt.Errorf("send %s: %w", req.Op, err)

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1566,5 +1567,72 @@ func TestLegacyWorkDirFallback(t *testing.T) {
 	}
 	if !a.seeded["legacy.txt"] {
 		t.Fatalf("expected existing legacy.txt to be marked operator-seeded")
+	}
+}
+
+func TestMindNudgesRunningAgentAndStartCtlProtectsLiveSocket(t *testing.T) {
+	mind := `#!/usr/bin/env python3
+# mode: stream
+import json, sys
+for line in sys.stdin:
+    msg = json.loads(line)
+    open("../nudged.json", "w").write(json.dumps(msg))
+    break
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(40):
+    print(json.dumps({"step": step}), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.05)
+`
+	dir := folder(t, map[string]string{
+		"world":       world,
+		"mind":        mind,
+		"limits.json": `{"stall":100,"retries":0}`,
+	})
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- a.run() }()
+
+	// Wait for live control socket to come up.
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if conn, err := net.DialTimeout("unix", a.sock, 100*time.Millisecond); err == nil {
+			_ = conn.Close()
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+
+	// Second startCtl on the same agent must refuse rather than unlink the live socket.
+	b, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.startCtl(); err == nil || !strings.Contains(err.Error(), "already running") {
+		t.Fatalf("expected startCtl to refuse active socket, got: %v", err)
+	}
+
+	// `embody mind <dir> <why>` must dial the live agent and deliver a nudge without unlinking the socket.
+	if err := command([]string{"mind", dir, "check", "skills"}); err != nil {
+		t.Fatalf("command mind on live agent failed: %v", err)
+	}
+
+	if err := <-done; err != nil {
+		t.Fatalf("live agent run failed: %v", err)
+	}
+	var got struct {
+		Kind string `json:"kind"`
+		Why  string `json:"why"`
+	}
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(dir, "nudged.json"))), &got); err != nil {
+		t.Fatalf("read nudged.json: %v", err)
+	}
+	if got.Kind != "wake" || got.Why != "check skills" {
+		t.Fatalf("expected wake with why='check skills', got %+v", got)
 	}
 }

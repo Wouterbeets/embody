@@ -33,7 +33,7 @@ agent/
 
 ```sh
 embody run agent/               # start the world and loop
-embody mind agent/ [why…]       # wake the mind once (stop the loop first)
+embody mind agent/ [why…]       # nudge a running loop, or wake the mind once if stopped
 embody apply                    # inside a warm mind: validate, build, gate, hot-swap try/ live
 embody sleep [note…]            # inside a warm mind: consolidate playground/, record embody.slept, exit
 embody revert agent/ <name>     # reinstall the previous script of a command (stop the loop first)
@@ -41,7 +41,7 @@ embody pack <name> <main.c> …   # emit a self-building script carrying C/C++ s
 embody header                   # print embody_resident.h
 ```
 
-A running loop reads `home/` at startup and after its own installs. Stop it before `embody mind` or `embody revert`.
+A running loop reads `home/` at startup and after its own installs. `embody mind` forwards as a live nudge when the loop is running; stop the loop before `embody revert`.
 
 ---
 

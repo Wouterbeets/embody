@@ -92,7 +92,7 @@ Nobody writes the world; it can only be bet on. Nobody owns the mind; it is whoe
 
 ```sh
 embody run agent/             # run the world and loop
-embody mind agent/ [why…]     # wake the mind once (with loop stopped)
+embody mind agent/ [why…]     # nudge a running loop, or wake the mind once if stopped
 embody apply                  # inside a warm mind: gate and hot-swap try/ live
 embody sleep [note…]          # inside a warm mind: consolidate playground/ and sleep
 embody revert agent/ <name>   # roll back a command to its previous script
