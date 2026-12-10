@@ -38,7 +38,7 @@ func (a *agent) once(name string, state []byte) ([]byte, error) {
 	defer cancel()
 	c := exec.CommandContext(ctx, a.path(name))
 	c.WaitDelay = time.Second
-	c.Dir = a.work
+	c.Dir = a.playground
 	c.Env = append(os.Environ(), "SELF_HOME="+a.home)
 	c.Stdin = bytes.NewReader(append(state, '\n'))
 	var errb bytes.Buffer

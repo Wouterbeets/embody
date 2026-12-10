@@ -11,6 +11,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -138,19 +139,83 @@ func (a *agent) apply() ctlResponse {
 		s.mu.Unlock()
 	}
 	if g == nil {
-		return ctlResponse{Names: c.names, Message: "refused: " + c.bad + " (try has been reset to the live body; your files in your workshop are untouched)"}
+		return ctlResponse{Names: c.names, Message: "refused: " + c.bad + " (try has been reset to the live body; your files in playground/ are untouched)"}
 	}
 	return ctlResponse{OK: true, Names: c.names, Message: "installed: " + strings.Join(c.names, ", ")}
 }
 
-// sleep ends the mind's waking once its turn is over.
+func dirNames(dir string) map[string]bool {
+	names := map[string]bool{}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return names
+	}
+	for _, e := range entries {
+		names[e.Name()] = true
+	}
+	return names
+}
+
+// playItems lists the top-level entries the mind created in playground/.
+func (a *agent) playItems() []string {
+	entries, err := os.ReadDir(a.playground)
+	if err != nil {
+		return nil
+	}
+	var items []string
+	for _, e := range entries {
+		if !a.seeded[e.Name()] {
+			items = append(items, e.Name())
+		}
+	}
+	slices.Sort(items)
+	return items
+}
+
+// clearPlayground moves mind-created files out of playground/ into runs/ so each wake starts clean.
+func (a *agent) clearPlayground() {
+	items := a.playItems()
+	if len(items) == 0 {
+		return
+	}
+	dst := filepath.Join(a.runs, time.Now().UTC().Format("20060102T150405.000")+"-playground")
+	if err := os.MkdirAll(dst, 0o755); err != nil {
+		return
+	}
+	for _, name := range items {
+		src := filepath.Join(a.playground, name)
+		if err := os.Rename(src, filepath.Join(dst, name)); err != nil {
+			os.RemoveAll(src)
+		}
+	}
+}
+
+// sleep ends the mind's waking once its turn is over. When a warm mind leaves
+// files in playground/, the first call nudges it once to promote anything worth
+// keeping into self; the second call sleeps and archives playground/ on exit.
 func (a *agent) sleep(note string) ctlResponse {
 	s := a.mind
 	if s == nil {
 		return ctlResponse{OK: true, Message: "no mind is awake"}
 	}
 	s.mu.Lock()
-	already := s.slept
+	already, nudged, warm := s.slept, s.sleepNudged, s.sendCh != nil
+	s.mu.Unlock()
+	if !already && warm && !nudged {
+		if items := a.playItems(); len(items) > 0 {
+			s.mu.Lock()
+			s.sleepNudged = true
+			s.mu.Unlock()
+			list := strings.Join(items, ", ")
+			why := "before sleeping, playground/ will be cleared (archived to runs/): " + list
+			prompt := fmt.Sprintf("## Consolidate before sleep\n\n%s\n\nPromote any reusable helper, probe, or orientation tool into self (`self make command <name> \"<summary>\" < file`), record any verified facts (`self hear`), retire temporary probes, run `embody apply` if you staged changes, then call `embody sleep` again.\n", why)
+			n := notice{"_sleep", causeAsked, why, []byte(cmp.Or(string(a.lastState), "{}"))}
+			a.alert(n)
+			s.send(n.message("sleep", prompt))
+			return ctlResponse{OK: true, Message: why + " — promote what you want to keep into self, then call embody sleep again"}
+		}
+	}
+	s.mu.Lock()
 	s.slept = true
 	s.mu.Unlock()
 	s.closeStdin()

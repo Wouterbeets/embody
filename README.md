@@ -58,7 +58,7 @@ agent/
   goal.md      optional legacy file: migrated once into self as intent/goal
   limits.json  optional: what crosses to the world, and how often the mind is woken
   home/        the body
-  work/        the mind's workshop: a bench, not memory. It stays between wakes; what a later mind needs goes into self
+  playground/  the mind's scratch space for probing and exploring: archived to runs/ and cleared on sleep; what a later mind needs goes into self (existing work/ folders still work)
   runs/        every mind session and gate output, trace.jsonl
   off, off-mind  present when the agent, or only its mind, is switched off
 ```
@@ -161,7 +161,7 @@ For each state: take in the world's events, run the senses in name order, check 
 
 `decide` is the operator's, and no install changes it. It does not pick: it trusts. It is asked when several reflexes propose, and reads one line, `{"proposals": [{"reflex", "want", "expect"}], "state": {...}, "settled": [...]}`, with `menu` also listing the names. It answers `{"trust": {"<name>": t}}`, a trust from 0 to 1 for the proposals it knows; the others keep their precision. `{"pick": "<name>"}` or a bare name still works, as trust 1 for that proposal and 0 for the rest. Printing nothing, or naming nothing that was proposed, is abstaining: it does not recognise this state. The body still chooses on precision, so the world keeps moving, and the abstention makes the body unsure: impasse `unsure`, as above.
 
-A `decide` with `# resident: jsonl` among its first comment lines is kept running, in `work/`, and asked on every state with a proposal, even one: abstaining is how it says the whole state is unfamiliar. `settled` holds the bets settled since it was last asked, each `{"reflex", "subject", "kept", "state", "step"}`, with `state` the state the bet was made on.
+A `decide` with `# resident: jsonl` among its first comment lines is kept running, in `playground/`, and asked on every state with a proposal, even one: abstaining is how it says the whole state is unfamiliar. `settled` holds the bets settled since it was last asked, each `{"reflex", "subject", "kept", "state", "step"}`, with `state` the state the bet was made on.
 
 `embody` always reads the world, even while a reflex or an install is slow: it works on the newest state, carries the events of the states it skipped into it, and counts them as `skipped` in the trace. When the world ends, it says why and after which step, on stderr and as `embody.ended`.
 
@@ -210,13 +210,13 @@ Give every state a reflex, even if it does nothing, or the mind is woken for a s
 
 embody tells the mind nothing the body does not hold. A new body is seeded from `init.jsonl`, the operator's or embody's own: embody's declares `view/embody`, how this runtime works, and `view/craft`, both printed on arrival and both the mind's to refine. Seeding happens once, recorded as `embody.initialised`, and skips any capability the body already has.
 
-Waking the mind runs `./mind` in `work/` with a prompt on stdin: the body's own `self` brief (open `intent/*`, `--brief` views such as `view/embody`, `view/craft` and `view/graph`, commands), why it was woken, the state, and why its last change was refused if it was. `SELF_HOME` points at **try**, a copy of the body. The mind changes try with ordinary `self make` and `self hear`. `EMBODY_LIVE` is the real body, to read.
+Waking the mind runs `./mind` in `playground/` with a prompt on stdin: the body's own `self` brief (open `intent/*`, `--brief` views such as `view/embody`, `view/craft` and `view/graph`, commands), why it was woken, the state, and why its last change was refused if it was. `SELF_HOME` points at **try**, a copy of the body. The mind changes try with ordinary `self make` and `self hear`. `EMBODY_LIVE` is the real body, to read.
 
 In **warm-mind mode** (`"warm_mind": true` in `limits.json` or `# mode: stream` at the top of `./mind`), the mind stays open across turns over JSONL on stdin:
 
 - **Live surprise injection**: while the mind is awake, new surprises, reflexes taken off the menu, timers, or external `{"op":"nudge","source":"…","note":"…"}` messages on `runs/embody.sock` are recorded as `embody.alert` and injected straight into the open mind without restarting it.
 - **Atomic live hot-swap (`embody apply`)**: validates, builds, gates and installs staged changes in `try/` off the tick loop; the loop only swaps in the new graph while keeping working memory intact.
-- **Voluntary sleep (`embody sleep [note]`)**: records `embody.slept` and closes the mind's stdin so it finishes its turn and exits cleanly (`0` idle compute) until the next surprise or check-in wakes it.
+- **Voluntary sleep (`embody sleep [note]`)**: if the mind left files in `playground/`, the first call holds sleep and injects a one-time consolidation nudge listing those files so reusable tools can be promoted into `self`; the next call records `embody.slept`, closes stdin so it exits cleanly (`0` idle compute), and archives & clears `playground/` into `runs/`.
 
 When a one-shot mind exits (or a warm mind calls `embody apply` / exits with staged changes), what it added to try is the **candidate**. `embody` then:
 

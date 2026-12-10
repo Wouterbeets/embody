@@ -97,6 +97,7 @@ type session struct {
 	ctx         context.Context
 	sendCh      chan []byte
 	closed      bool
+	sleepNudged bool
 	slept       bool
 	reaped      bool
 	refused     string
@@ -331,7 +332,7 @@ func (a *agent) spawnMind(s *session) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	cmd := exec.Command(filepath.Join(a.dir, "mind"))
-	cmd.Dir, cmd.Env, cmd.Stdout, cmd.Stderr = a.work, env, log, log
+	cmd.Dir, cmd.Env, cmd.Stdout, cmd.Stderr = a.playground, env, log, log
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -410,6 +411,12 @@ func (a *agent) reap(s *session, grace time.Duration) {
 // installed, another try if it was refused, or the next notice that waited.
 func (a *agent) ended(s *session, c *candidate, g map[string]*edge, err error) {
 	s.closeStdin()
+	s.mu.Lock()
+	slept := s.slept
+	s.mu.Unlock()
+	if slept {
+		a.clearPlayground()
+	}
 	a.mind = nil
 	a.looked()
 	if err != nil {
@@ -625,7 +632,7 @@ func (a *agent) spawn(argv []string, env []string, timeout time.Duration, log *o
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	c := exec.CommandContext(ctx, argv[0], argv[1:]...)
-	c.Dir = a.work
+	c.Dir = a.playground
 	c.Env = env
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	c.Cancel = func() error { return syscall.Kill(-c.Process.Pid, syscall.SIGKILL) }

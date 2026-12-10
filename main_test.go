@@ -657,12 +657,12 @@ for line in sys.stdin:
 			Guards []string `json:"guards"`
 		} `json:"expect"`
 	}
-	json.Unmarshal([]byte(read(t, filepath.Join(dir, "work", "proposals.json"))), &offered)
+	json.Unmarshal([]byte(read(t, filepath.Join(dir, "playground", "proposals.json"))), &offered)
 	if len(offered) != 2 || offered[0].Reflex != "a" || offered[0].Want != 1 || len(offered[0].Expect) != 1 || offered[0].Expect[0].Guards[0] != "lit" {
 		t.Fatalf("the decider should be offered each proposal with its want and expectation: %+v", offered)
 	}
 	var settled []map[string]any
-	for _, line := range strings.Split(read(t, filepath.Join(dir, "work", "settled.jsonl")), "\n") {
+	for _, line := range strings.Split(read(t, filepath.Join(dir, "playground", "settled.jsonl")), "\n") {
 		var s map[string]any
 		if json.Unmarshal([]byte(line), &s) == nil {
 			settled = append(settled, s)
@@ -879,7 +879,7 @@ for l in sys.stdin:
         r2 = subprocess.run(["embody", "sleep", "v2 stable"], capture_output=True, text=True)
         assert r2.returncode == 0, f"sleep failed: {r2.stdout} {r2.stderr}"
         break
-open("seen.json", "w").write(json.dumps(seen))
+open("../seen.json", "w").write(json.dumps(seen))
 `
 	world := `#!/usr/bin/env python3
 import json, sys, time
@@ -896,7 +896,7 @@ open("got.json", "w").write(json.dumps(got))
 	runAgent(t, dir)
 
 	var seen []string
-	rawSeen, err := os.ReadFile(filepath.Join(dir, "work", "seen.json"))
+	rawSeen, err := os.ReadFile(filepath.Join(dir, "seen.json"))
 	if err != nil {
 		t.Fatalf("read seen.json: %v", err)
 	}
@@ -1063,7 +1063,7 @@ for step in range(4):
 		t.Fatal(err)
 	}
 	runAgent(t, dir)
-	got, err := os.ReadFile(filepath.Join(dir, "work", "received_prompt.txt"))
+	got, err := os.ReadFile(filepath.Join(dir, "playground", "received_prompt.txt"))
 	if err != nil {
 		t.Fatalf("read received_prompt.txt: %v", err)
 	}
@@ -1098,13 +1098,13 @@ import json, os, subprocess, sys, time
 for line in sys.stdin:
     msg = json.loads(line)
     if msg["kind"] == "wake":
-        if not os.path.exists("wake1_done"):
-            open("wake1_done", "w").write("1")
+        if not os.path.exists("../wake1_done"):
+            open("../wake1_done", "w").write("1")
             r = subprocess.run(["embody", "sleep", "finished wake 1"], capture_output=True, text=True)
             assert r.returncode == 0, f"sleep failed: {r.stdout} {r.stderr}"
             time.sleep(30)
         else:
-            open("wake2_why", "w").write(msg.get("why", ""))
+            open("../wake2_why", "w").write(msg.get("why", ""))
             r = subprocess.run(["embody", "sleep", "finished wake 2"], capture_output=True, text=True)
             assert r.returncode == 0
             break
@@ -1133,7 +1133,7 @@ for step in range(45):
 	if woke := events(t, dir, "embody.woke"); len(woke) != 2 {
 		t.Fatalf("expected 2 embody.woke events (afterSleep delivered cleanly), got %d: %v", len(woke), woke)
 	}
-	raw, err := os.ReadFile(filepath.Join(dir, "work", "wake2_why"))
+	raw, err := os.ReadFile(filepath.Join(dir, "wake2_why"))
 	if err != nil || !strings.Contains(string(raw), "queued follow-up wake 2") {
 		t.Fatalf("expected wake 2 to receive queued follow-up reason, got err=%v content=%q", err, string(raw))
 	}
@@ -1173,7 +1173,7 @@ for step in range(30):
 `
 	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":100,"wake_every":"150ms","retries":0}`})
 	runAgent(t, dir)
-	clocked := read(t, filepath.Join(dir, "work", "clocked"))
+	clocked := read(t, filepath.Join(dir, "playground", "clocked"))
 	if strings.Count(clocked, "\n") < 1 || !strings.Contains(clocked, "without calling embody sleep") {
 		t.Fatalf("a warm mind that goes quiet again after answering should hear the clock again, heard %q", clocked)
 	}
@@ -1464,5 +1464,107 @@ func TestEnsureInitIgnoresQuotedEventNameInPayload(t *testing.T) {
 	}
 	if got := events(t, dir, "embody.initialised"); len(got) != 1 {
 		t.Fatalf("expected body to be seeded despite quoted substring in another event, got %d init events", len(got))
+	}
+}
+
+func TestWarmMindSleepConsolidatesAndClearsPlayground(t *testing.T) {
+	binDir := t.TempDir()
+	bin := filepath.Join(binDir, "embody")
+	if out, err := exec.Command(goBin, "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build embody: %v %s", err, out)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+
+	mind := `#!/usr/bin/env python3
+# mode: stream
+import json, subprocess, sys
+
+seen = []
+for line in sys.stdin:
+    msg = json.loads(line)
+    seen.append({"kind": msg["kind"], "why": msg.get("why", "")})
+    if msg["kind"] == "wake":
+        open("pano.py", "w").write("#!/bin/sh\necho pano\n")
+        open("scratch.txt", "w").write("temp\n")
+        r = subprocess.run(["embody", "sleep", "first try"], capture_output=True, text=True)
+        assert r.returncode == 0, f"first sleep failed: {r.stdout} {r.stderr}"
+    elif msg["kind"] == "sleep":
+        p = subprocess.run(
+            ["self", "make", "command", "pano", "reusable panorama helper"],
+            input=open("pano.py").read(), text=True, capture_output=True,
+        )
+        assert p.returncode == 0, p.stderr
+        a = subprocess.run(["embody", "apply"], capture_output=True, text=True)
+        assert a.returncode == 0, f"apply failed: {a.stdout} {a.stderr}"
+        r = subprocess.run(["embody", "sleep", "consolidated"], capture_output=True, text=True)
+        assert r.returncode == 0, f"second sleep failed: {r.stdout} {r.stderr}"
+        break
+open("../sleep_seen.json", "w").write(json.dumps(seen))
+`
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(30):
+    st = {"step": step}
+    if step == 1:
+        st["wake_mind"] = "explore"
+    print(json.dumps(st), flush=True)
+    sys.stdin.readline()
+    time.sleep(0.03)
+`
+	dir := folder(t, map[string]string{
+		"world":                   world,
+		"mind":                    mind,
+		"playground/operator.txt": "keep me",
+		"limits.json":             `{"stall":100,"retries":0}`,
+	})
+	runAgent(t, dir)
+
+	var seen []struct {
+		Kind string `json:"kind"`
+		Why  string `json:"why"`
+	}
+	json.Unmarshal([]byte(read(t, filepath.Join(dir, "sleep_seen.json"))), &seen)
+	if len(seen) < 2 || seen[0].Kind != "wake" || seen[1].Kind != "sleep" {
+		t.Fatalf("expected wake then sleep consolidation nudge, got %+v", seen)
+	}
+	if !strings.Contains(seen[1].Why, "pano.py") || !strings.Contains(seen[1].Why, "scratch.txt") {
+		t.Fatalf("consolidation nudge should list mind-created files, got %q", seen[1].Why)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "playground", "operator.txt")); err != nil {
+		t.Fatalf("operator-seeded playground file should survive sleep: %v", err)
+	}
+	for _, gone := range []string{"pano.py", "scratch.txt"} {
+		if _, err := os.Stat(filepath.Join(dir, "playground", gone)); !os.IsNotExist(err) {
+			t.Fatalf("mind-created %s should be cleared from playground/ on sleep", gone)
+		}
+	}
+	archives, _ := filepath.Glob(filepath.Join(dir, "runs", "*-playground"))
+	if len(archives) != 1 {
+		t.Fatalf("expected 1 playground archive in runs/, got %v", archives)
+	}
+	if _, err := os.Stat(filepath.Join(archives[0], "pano.py")); err != nil {
+		t.Fatalf("archived pano.py missing from %s: %v", archives[0], err)
+	}
+	if out, err := self(filepath.Join(dir, "home"), nil, "brief", "command/pano"); err != nil || !strings.Contains(string(out), "echo pano") {
+		t.Fatalf("promoted pano command should live in self, got err=%v out=%q", err, string(out))
+	}
+	if slept := events(t, dir, "embody.slept"); len(slept) != 1 {
+		t.Fatalf("expected 1 embody.slept event after consolidation, got %d", len(slept))
+	}
+}
+
+func TestLegacyWorkDirFallback(t *testing.T) {
+	dir := folder(t, map[string]string{
+		"work/legacy.txt": "still here",
+	})
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.playground != filepath.Join(dir, "work") {
+		t.Fatalf("expected existing work/ dir to be reused, got %s", a.playground)
+	}
+	if !a.seeded["legacy.txt"] {
+		t.Fatalf("expected existing legacy.txt to be marked operator-seeded")
 	}
 }

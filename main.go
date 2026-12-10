@@ -67,7 +67,8 @@ func readLimits(dir string) (limits, error) {
 // agent is one body: its folder, its reflexes, and what the loop remembers
 // between states. Only the loop's goroutine touches it; others ask through do.
 type agent struct {
-	dir, home, work, runs, sock string
+	dir, home, playground, runs, sock string
+	seeded                            map[string]bool
 	limits                      limits
 	free                        []guard
 	graph                       map[string]*edge
@@ -102,13 +103,21 @@ type agent struct {
 	ctl        io.Closer // the control socket
 }
 
+func playgroundDir(dir string) string {
+	p := filepath.Join(dir, "playground")
+	if !exists(p) && exists(filepath.Join(dir, "work")) {
+		return filepath.Join(dir, "work")
+	}
+	return p
+}
+
 func open(dir string) (*agent, error) {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, fmt.Errorf("resolve the agent folder: %w", err)
 	}
 	a := &agent{
-		dir: dir, home: filepath.Join(dir, "home"), work: filepath.Join(dir, "work"), runs: filepath.Join(dir, "runs"),
+		dir: dir, home: filepath.Join(dir, "home"), playground: playgroundDir(dir), runs: filepath.Join(dir, "runs"),
 		reflexes: map[string]*reflexState{}, slotStates: map[string]*slotState{}, control: map[slotSubject]string{},
 		misses: map[missKey]float64{}, owed: map[owedKey]*bet{}, due: map[int][]bet{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}), decide: openDecider(dir),
@@ -121,11 +130,12 @@ func open(dir string) (*agent, error) {
 		return nil, err
 	}
 	a.free = parseGuards(false, a.limits.Free...)
-	for _, d := range []string{a.home, a.work, a.runs} {
+	for _, d := range []string{a.home, a.playground, a.runs} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return nil, fmt.Errorf("make %s: %w", d, err)
 		}
 	}
+	a.seeded = dirNames(a.playground)
 	if err := ensureViews(a.home); err != nil {
 		return nil, fmt.Errorf("install embody's views: %w", err)
 	}
@@ -137,7 +147,7 @@ func open(dir string) (*agent, error) {
 			return nil, fmt.Errorf("count the actions already sent today: %w", err)
 		}
 	}
-	a.pool = resident.NewPool(a.work, []string{"SELF_HOME=" + a.home})
+	a.pool = resident.NewPool(a.playground, []string{"SELF_HOME=" + a.home})
 	if a.graph, err = loadGraph(a.home); err != nil {
 		return nil, fmt.Errorf("read the body: %w", err)
 	}

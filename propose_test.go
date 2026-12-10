@@ -150,7 +150,7 @@ open("got", "w").write(json.dumps(got))
 			Mine   bool   `json:"mine"`
 		} `json:"embody"`
 	}
-	for _, line := range strings.Split(read(t, filepath.Join(dir, "work", "told.jsonl")), "\n") {
+	for _, line := range strings.Split(read(t, filepath.Join(dir, "playground", "told.jsonl")), "\n") {
 		var row = struct {
 			T      int `json:"t"`
 			Embody *struct {
