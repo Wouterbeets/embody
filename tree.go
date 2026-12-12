@@ -875,7 +875,7 @@ func (a *agent) evalPipeSense(n treeNode, state map[string]any, line []byte) []b
 		a.note("embody.failed", map[string]any{"name": e.name, "why": err.Error()})
 		return line
 	}
-	maps.Copy(state, seen)
+	a.merge(state, seen)
 	if out, err := json.Marshal(state); err == nil {
 		return out
 	}

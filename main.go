@@ -90,6 +90,7 @@ type agent struct {
 	reflexUs, mindSignal, dt float64
 	stalled, patience        int
 	worldAsked               string // the reason the world last gave for waking the mind
+	sensed                   map[string]bool
 	lastState, pending       []byte
 
 	mind       *session
