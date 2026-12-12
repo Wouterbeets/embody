@@ -120,7 +120,7 @@ func TestAKeptAlreadyTrueBetDoesNotResetTheMissRun(t *testing.T) {
 	if s.Kept != 0 || s.Missed != 2 || s.Unbet != 2 {
 		t.Fatalf("got %+v", s)
 	}
-	if run := a.misses[missKey{"walk", "", true}]; run < 4 {
+	if run := a.misses[missKey{"walk", "", true, false}]; run < 4 {
 		t.Fatalf("a trivially kept bet reset the miss run to %.2f bits", run)
 	}
 }
@@ -268,5 +268,25 @@ func TestAForecastOfAReplacedRevisionDoesNotScoreItsSuccessor(t *testing.T) {
 	a.check(state(t, `{"x":0}`), nil, beforePipes)
 	if s, r := a.score("aim"), a.reflex("aim"); s.Kept != 0 || s.Missed != 0 || r.forecasts != 0 {
 		t.Fatalf("revision B was scored on revision A's forecast: %+v, %d forecasts open", s, r.forecasts)
+	}
+}
+
+func TestAKeptInvariantDoesNotEraseTheSurpriseOfAFailedOutcome(t *testing.T) {
+	a := betAgent(t)
+	a.limits.Surprise = 100
+	xs := []*expectation{expects(t, `{"guards":["published=1"],"within":1}`)[0], newExpectation([]string{"app_running=1"}, true, "1")}
+	var states []string
+	for range 7 {
+		states = append(states, `{"published":0,"app_running":1}`)
+	}
+	play(t, a, "post", xs, states...)
+	s, bits := a.score("post"), 0.0
+	for k, b := range a.misses {
+		if k.reflex == "post" {
+			bits += b
+		}
+	}
+	if s.Missed == 0 || s.Kept == 0 || bits == 0 {
+		t.Fatalf("kept invariants erased the surprise of %d failed outcomes: %+v, %v", s.Missed, s, a.misses)
 	}
 }

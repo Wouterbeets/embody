@@ -549,7 +549,7 @@ func TestFastSlotBetsDoNotDrownSlowSlotSurprise(t *testing.T) {
 	a.syncMindSignal()
 
 	// Motor keeps 200 rapid bets on the world slot; tactic's surprise must remain untouched.
-	motorBet := &bet{reflex: "motor", horizonSec: 0.02}
+	motorBet := &bet{reflex: "motor", x: &expectation{}, horizonSec: 0.02}
 	for range 200 {
 		a.settle(motorBet, true, "", false, []byte(`{}`))
 	}
@@ -565,7 +565,7 @@ func TestFastSlotBetsDoNotDrownSlowSlotSurprise(t *testing.T) {
 	now := time.Now()
 	ws := a.slot("world")
 	ws.signal, ws.signalAt = 4.0, now
-	fastBet := &bet{reflex: "motor", horizonSec: 0.002}
+	fastBet := &bet{reflex: "motor", x: &expectation{}, horizonSec: 0.002}
 	for range 200 {
 		a.settle(fastBet, true, "", false, []byte(`{}`))
 	}

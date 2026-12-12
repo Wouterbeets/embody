@@ -95,10 +95,11 @@ type owedKey struct {
 	hold            bool
 }
 
-// missKey names a run of misses: a reflex's bets on a subject, forecasts apart.
+// missKey names a run of misses: a reflex's bets on a subject, forecasts and
+// invariants apart.
 type missKey struct {
 	reflex, subject string
-	fast            bool
+	fast, hold      bool
 }
 
 type slotSubject struct{ slot, subject string }
@@ -318,7 +319,7 @@ func (a *agent) voidFor(reflex, subject string) {
 // settle scores a bet that fell due. Keeping one heals a strike and quiets
 // the signal to the mind, unless the bet held already when it was made.
 func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byte) {
-	r, s, key := a.reflex(b.reflex), a.score(b.reflex), missKey{b.reflex, b.subject, fast}
+	r, s, key := a.reflex(b.reflex), a.score(b.reflex), missKey{b.reflex, b.subject, fast, b.x.Hold}
 	a.decide.settle(b, kept, a.step)
 	if !kept {
 		a.miss(b, key, expected, line)
