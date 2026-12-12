@@ -223,6 +223,25 @@ func (x *expectation) settle(state map[string]any, snap map[string]float64) (boo
 	return true, ""
 }
 
+func (x *expectation) holdsNow(state map[string]any, snap map[string]float64) bool {
+	now := *x
+	now.At = 0
+	holds, _ := now.settle(state, snap)
+	return holds
+}
+
+func (x *expectation) vacuous(state map[string]any) bool {
+	if len(x.rules) > 0 {
+		return false
+	}
+	for k := range x.Near {
+		if _, ok := numberAt(state, k); ok {
+			return false
+		}
+	}
+	return true
+}
+
 func (x *expectation) timeframeSec(dt float64) float64 {
 	if x.within.dur > 0 {
 		return x.within.dur.Seconds()

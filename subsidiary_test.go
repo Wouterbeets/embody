@@ -492,10 +492,10 @@ func TestForwardAtForecastEarnsKeptAndMissed(t *testing.T) {
 	dir := t.TempDir()
 	world := `#!/bin/sh
 for i in 1 2 3 4 5 6; do
-  printf '{"step":%d,"dt":0.002,"z":0.90}\n' "$i"
+  printf '{"step":%d,"dt":0.002,"z":0.%d}\n' "$i" "$i"
   read -r _
 done
-printf '{"step":7,"dt":0.002,"z":0.40}\n'
+printf '{"step":7,"dt":0.002,"z":0.0}\n'
 read -r _
 `
 	writeExec(t, filepath.Join(dir, "world"), world)
@@ -509,9 +509,9 @@ read -r _
 	installCmd(t, a.home, "ctrl", `#!/bin/sh
 # when: always
 # want: 0.9
-# hold: z>0.5
+# hold: z>=0
 # for: 5s
-echo '{"acts":[{"u":"ok"}],"expect":{"near":{"z":0.88},"tol":0.24,"at":2}}'
+jq -c '{acts:[{u:"ok"}],expect:{near:{z:(.z+0.2)},tol:0.05,at:2}}'
 `)
 	a.graph, err = loadGraph(a.home)
 	if err != nil {

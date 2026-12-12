@@ -316,13 +316,13 @@ func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byt
 		a.miss(b, key, expected, line)
 		return
 	}
-	delete(a.misses, key)
-	if r.held == causeSurprised {
-		r.held = ""
-	}
 	if b.held {
 		s.Unbet++
 		return
+	}
+	delete(a.misses, key)
+	if r.held == causeSurprised {
+		r.held = ""
 	}
 	s.Kept++
 	r.strikes = max(r.strikes-1, 0)
@@ -381,6 +381,7 @@ func (a *agent) check(state map[string]any, line []byte) {
 	for _, b := range a.due[a.step] {
 		a.reflex(b.reflex).forecasts--
 		kept, why := b.x.settle(state, b.snap)
+		b.held = b.held || kept && b.x.vacuous(state)
 		a.settle(&b, kept, why, true, line)
 	}
 	delete(a.due, a.step)
@@ -430,13 +431,12 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 		dt = 1
 	}
 	b := bet{reflex: reflex, subject: subject, x: x, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt)}
+	b.held = (x.At > 0 || !x.Hold) && subject == subjectOf(state) && x.holdsNow(state, b.snap)
 	if x.At > 0 {
 		a.due[a.step+x.At] = append(a.due[a.step+x.At], b)
 		a.reflex(reflex).forecasts++
 		return
 	}
-	holds, _ := x.settle(state, b.snap)
-	b.held = holds && !x.Hold && subject == subjectOf(state)
 	switch {
 	case x.within.steps > 0:
 		b.due = byStep(a.step + x.within.steps)
