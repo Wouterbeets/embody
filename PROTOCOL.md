@@ -144,7 +144,7 @@ For each incoming state:
 
 ### Choice, inertia, and `unsure`
 
-- In each slot, the loop selects the proposal with the highest `want × trust` (`trust` is the reflex's precision, or what `decide` returns).
+- In each slot, the loop selects the proposal with the highest `want × trust` (`trust` is the reflex's precision, halved for every `surprise` bits it has missed since its last kept bet, or what `decide` returns).
 - The reflex currently in control keeps control unless a challenger beats it by more than `hold_margin` (default `0.1`). Exact ties break by name. Withdrawal to a fallback overrides inertia immediately.
 - When the top two proposals are within `hold_margin` (or `decide` abstains), the body is **unsure**: that counts `-log2(1 - precision)` bits against the body's own choice record (`embody.unsure`), waking the mind with impasse `unsure` once a run reaches `surprise` bits.
 - Expectations belonging to a reflex that is outscored before they settle are dropped and recorded as `void`.

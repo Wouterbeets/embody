@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 )
 
@@ -129,5 +130,26 @@ func TestAHoldThatAlreadyHoldsStillEarnsKept(t *testing.T) {
 		`{"paused":0}`, `{"paused":0}`, `{"paused":0}`, `{"paused":0}`, `{"paused":0}`)
 	if s := a.score("stand"); s.Kept != 1 || s.Unbet != 0 || s.Missed != 0 {
 		t.Fatalf("a hold that stays true for its span should earn kept, got %+v", s)
+	}
+}
+
+func TestSurpriseSinceTheLastKeptBetOutweighsALongRecord(t *testing.T) {
+	a := betAgent(t)
+	a.limits.RequireBets, a.limits.Surprise = true, 6
+	a.graph = map[string]*edge{"old": {name: "old"}, "new": {name: "new"}}
+	xs := expects(t, `{"guards":["n>@0"],"within":1}`)
+	var states []string
+	for n := range 101 {
+		states = append(states, fmt.Sprintf(`{"n":%d}`, n))
+	}
+	play(t, a, "old", xs, states...)
+	old := &proposal{e: a.graph["old"], want: 1, expects: xs}
+	fresh := &proposal{e: a.graph["new"], want: 0.9, expects: xs}
+	if old.trust, fresh.trust = a.trustOf(old), a.trustOf(fresh); old.worth() <= fresh.worth() {
+		t.Fatalf("a long record should win before the world changes: %v vs %v", old.worth(), fresh.worth())
+	}
+	play(t, a, "old", xs, `{"n":100}`, `{"n":100}`, `{"n":100}`)
+	if old.trust, fresh.trust = a.trustOf(old), a.trustOf(fresh); old.worth() >= fresh.worth() {
+		t.Fatalf("after the world stopped keeping its bets, %v of old should lose to %v of new", old.worth(), fresh.worth())
 	}
 }

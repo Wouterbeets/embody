@@ -143,13 +143,20 @@ func (a *agent) score(name string) *score {
 
 func (a *agent) trustOf(p *proposal) float64 {
 	s := a.reflex(p.e.name).score
+	t := float64(s.Kept+1) / float64(s.Kept+s.Missed+2)
 	switch {
 	case !a.limits.RequireBets:
-		return s.precision()
+		t = s.precision()
 	case len(p.expects) == 0 && !fallsBackTo(a.graph, p.e.name):
 		return 0.15
 	}
-	return float64(s.Kept+1) / float64(s.Kept+s.Missed+2)
+	bits := 0.0
+	for k, b := range a.misses {
+		if k.reflex == p.e.name {
+			bits += b
+		}
+	}
+	return t * math.Exp2(-bits/max(a.limits.Surprise, 1))
 }
 
 func fallsBackTo(g map[string]*edge, name string) bool {
