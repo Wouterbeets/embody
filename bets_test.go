@@ -257,3 +257,16 @@ func TestALearnedScoreHistoryCannotRewriteTheLocalLedger(t *testing.T) {
 		t.Fatalf("a learned score history replaced the local one: %+v", s)
 	}
 }
+
+func TestAForecastOfAReplacedRevisionDoesNotScoreItsSuccessor(t *testing.T) {
+	a := betAgent(t)
+	a.graph = map[string]*edge{"aim": {name: "aim", rev: "A"}}
+	a.step++
+	a.owe("aim", expects(t, `{"near":{"x":1},"tol":0.5,"at":1}`)[0], state(t, `{"x":0}`), nil)
+	a.swap([]string{"aim"}, map[string]*edge{"aim": {name: "aim", rev: "B"}})
+	a.step++
+	a.check(state(t, `{"x":0}`), nil, false)
+	if s, r := a.score("aim"), a.reflex("aim"); s.Kept != 0 || s.Missed != 0 || r.forecasts != 0 {
+		t.Fatalf("revision B was scored on revision A's forecast: %+v, %d forecasts open", s, r.forecasts)
+	}
+}
