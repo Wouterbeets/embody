@@ -466,7 +466,7 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 		for step, bets := range a.due {
 			a.due[step] = slices.DeleteFunc(bets, func(b bet) bool { return b.reflex == name })
 		}
-		maps.DeleteFunc(a.misses, func(k missKey, _ float64) bool { return k.reflex == name })
+		a.misses.forget(name)
 		if e := g[name]; e != nil {
 			*a.slot(e.slot()) = slotState{}
 		}

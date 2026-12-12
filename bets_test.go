@@ -100,13 +100,7 @@ func TestAnAlreadyTrueBetThatMissesSurprisesButLeavesPrecision(t *testing.T) {
 		if s.Kept != 0 || s.Missed != 0 || s.precision() != 0.9 {
 			t.Fatalf("%s: an already-true bet that missed should leave precision alone, got %+v", raw, s)
 		}
-		var bits float64
-		for key, b := range a.misses {
-			if key.reflex == "stand" {
-				bits += b
-			}
-		}
-		if bits <= 0 {
+		if a.misses.of("stand") <= 0 {
 			t.Fatalf("%s: an already-true bet that missed should still surprise, misses %v", raw, a.misses)
 		}
 	}
@@ -120,7 +114,7 @@ func TestAKeptAlreadyTrueBetDoesNotResetTheMissRun(t *testing.T) {
 	if s.Kept != 0 || s.Missed != 2 || s.Unbet != 2 {
 		t.Fatalf("got %+v", s)
 	}
-	if run := a.misses[missKey{"walk", "", true, false}]; run < 4 {
+	if run := a.misses.at(missKey{"walk", "", true, false}); run < 4 {
 		t.Fatalf("a trivially kept bet reset the miss run to %.2f bits", run)
 	}
 }
@@ -203,7 +197,7 @@ func TestAForecastOnOneSubjectDoesNotSettleOnAnother(t *testing.T) {
 
 func TestAForecastNamingAMissingFieldIsJudgedAlikeWhenMadeAndWhenSettled(t *testing.T) {
 	for _, c := range []struct {
-		states       []string
+		states      []string
 		kept, unbet int
 	}{
 		{[]string{`{"x":1}`, `{"x":1}`}, 0, 1},
@@ -280,13 +274,31 @@ func TestAKeptInvariantDoesNotEraseTheSurpriseOfAFailedOutcome(t *testing.T) {
 		states = append(states, `{"published":0,"app_running":1}`)
 	}
 	play(t, a, "post", xs, states...)
-	s, bits := a.score("post"), 0.0
-	for k, b := range a.misses {
-		if k.reflex == "post" {
-			bits += b
+	if s := a.score("post"); s.Missed == 0 || s.Kept == 0 || a.misses.of("post") == 0 {
+		t.Fatalf("kept invariants erased the surprise of %d failed outcomes: %+v, %v", s.Missed, s, a.misses)
+	}
+}
+
+func BenchmarkTrustOf500x5000(b *testing.B) {
+	a, err := open(b.TempDir())
+	if err != nil {
+		b.Fatal(err)
+	}
+	a.limits.RequireBets = true
+	x := &expectation{Guards: []string{"x>@0"}}
+	var props []*proposal
+	for i := range 500 {
+		e := &edge{name: fmt.Sprintf("r%d", i)}
+		a.graph[e.name] = e
+		props = append(props, &proposal{e: e, expects: []*expectation{x}})
+		for j := range 10 {
+			a.miss(&bet{reflex: e.name, subject: fmt.Sprintf("s%d", j), x: x}, missKey{e.name, fmt.Sprintf("s%d", j), false, false}, "", nil)
 		}
 	}
-	if s.Missed == 0 || s.Kept == 0 || bits == 0 {
-		t.Fatalf("kept invariants erased the surprise of %d failed outcomes: %+v, %v", s.Missed, s, a.misses)
+	b.ResetTimer()
+	for range b.N {
+		for _, p := range props {
+			p.trust = a.trustOf(p)
+		}
 	}
 }

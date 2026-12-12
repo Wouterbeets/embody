@@ -223,7 +223,6 @@ func (x *expectation) settle(state map[string]any, snap map[string]float64) (boo
 	return true, ""
 }
 
-
 func (x *expectation) vacuous(state map[string]any) bool {
 	if len(x.rules) > 0 {
 		return false

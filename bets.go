@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -104,6 +103,47 @@ type missKey struct {
 
 type slotSubject struct{ slot, subject string }
 
+type surprise struct {
+	bits  map[string]map[missKey]float64
+	total map[string]float64
+}
+
+func newSurprise() surprise {
+	return surprise{bits: map[string]map[missKey]float64{}, total: map[string]float64{}}
+}
+
+func (s surprise) of(reflex string) float64 { return s.total[reflex] }
+func (s surprise) at(k missKey) float64     { return s.bits[k.reflex][k] }
+
+func (s surprise) add(k missKey, bits float64) float64 {
+	m := s.bits[k.reflex]
+	if m == nil {
+		m = map[missKey]float64{}
+		s.bits[k.reflex] = m
+	}
+	m[k] += bits
+	s.total[k.reflex] += bits
+	return m[k]
+}
+
+func (s surprise) drop(k missKey) {
+	m := s.bits[k.reflex]
+	v, ok := m[k]
+	if !ok {
+		return
+	}
+	if delete(m, k); len(m) == 0 {
+		s.forget(k.reflex)
+		return
+	}
+	s.total[k.reflex] -= v
+}
+
+func (s surprise) forget(reflex string) {
+	delete(s.bits, reflex)
+	delete(s.total, reflex)
+}
+
 func at[V any](m map[string]*V, key string) *V {
 	v := m[key]
 	if v == nil {
@@ -152,13 +192,7 @@ func (a *agent) trustOf(p *proposal) float64 {
 	case len(p.expects) == 0 && !fallsBackTo(a.graph, p.e.name):
 		return 0.15
 	}
-	bits := 0.0
-	for k, b := range a.misses {
-		if k.reflex == p.e.name {
-			bits += b
-		}
-	}
-	return t * math.Exp2(-bits/max(a.limits.Surprise, 1))
+	return t * math.Exp2(-a.misses.of(p.e.name)/max(a.limits.Surprise, 1))
 }
 
 func fallsBackTo(g map[string]*edge, name string) bool {
@@ -248,7 +282,7 @@ func (a *agent) rearmCheck() {
 			continue
 		}
 		r.withdrawn, r.rearmStep, r.rearmAt = false, 0, time.Time{}
-		maps.DeleteFunc(a.misses, func(k missKey, _ float64) bool { return k.reflex == name })
+		a.misses.forget(name)
 		slot := "world"
 		if e := a.graph[name]; e != nil {
 			slot = e.slot()
@@ -329,7 +363,7 @@ func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byt
 		s.Unbet++
 		return
 	}
-	delete(a.misses, key)
+	a.misses.drop(key)
 	if r.held == causeSurprised {
 		r.held = ""
 	}
@@ -347,13 +381,13 @@ func (a *agent) miss(b *bet, key missKey, expected string, line []byte) {
 	if !b.held {
 		s.Missed++
 	}
-	if a.misses[key] == 0 && !key.fast {
+	if a.misses.at(key) == 0 && !key.fast {
 		a.note("embody.surprised", map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": expected, "bits": math.Round(bits*10) / 10, "signal": math.Round(bits*w*100) / 100, "state": json.RawMessage(line), "step": a.step})
 	}
-	if a.misses[key] += bits; a.misses[key] >= a.limits.Surprise && !r.withdrawn {
-		a.withdraw(b.reflex, causeSurprised, fmt.Sprintf("it expected %s and the world did not do that", expected), line, a.misses[key]*w)
+	if run := a.misses.add(key, bits); run >= a.limits.Surprise && !r.withdrawn {
+		a.withdraw(b.reflex, causeSurprised, fmt.Sprintf("it expected %s and the world did not do that", expected), line, run*w)
 		if r.withdrawn {
-			delete(a.misses, key)
+			a.misses.drop(key)
 		}
 	}
 }
