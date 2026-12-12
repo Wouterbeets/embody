@@ -876,6 +876,9 @@ func (a *agent) evalPipeSense(n treeNode, state map[string]any, line []byte) []b
 		return line
 	}
 	a.merge(state, seen)
+	for k := range seen {
+		a.pipeFed[k] = a.pipeFed[k] || a.sensed[k]
+	}
 	if out, err := json.Marshal(state); err == nil {
 		return out
 	}

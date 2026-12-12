@@ -91,6 +91,7 @@ type agent struct {
 	stalled, patience        int
 	worldAsked               string // the reason the world last gave for waking the mind
 	sensed                   map[string]bool
+	pipeFed                  map[string]bool
 	lastState, pending       []byte
 
 	mind       *session
@@ -129,7 +130,7 @@ func open(dir string) (*agent, error) {
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), playground: playgroundDir(dir), runs: filepath.Join(dir, "runs"),
 		reflexes: map[string]*reflexState{}, slotStates: map[string]*slotState{}, treeMem: map[treeKey]*nodeMem{}, control: map[slotSubject]string{},
-		misses: map[missKey]float64{}, owed: map[owedKey]*bet{}, due: map[int][]bet{},
+		misses: map[missKey]float64{}, owed: map[owedKey]*bet{}, due: map[int][]bet{}, pipeFed: map[string]bool{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}), decide: openDecider(dir),
 	}
 	a.sock = sockPath(a.runs)

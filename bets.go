@@ -61,6 +61,7 @@ type bet struct {
 	state           []byte             // the state it was made on, for the decider
 	snap            map[string]float64 // where its @0 guards measure from
 	horizonSec      float64
+	made            int
 	held            bool // it held already when it was made, so keeping it proves nothing
 }
 
@@ -384,16 +385,26 @@ func (a *agent) readLedger() {
 
 // check settles the bets this state decides: forecasts due now, and owed bets
 // that came true, broke, or ran out of time.
-func (a *agent) check(state map[string]any, line []byte) {
+func (a *agent) check(state map[string]any, line []byte, late bool) {
+	var wait []bet
 	for _, b := range a.due[a.step] {
+		if a.awaitsPipe(b.x) != late {
+			wait = append(wait, b)
+			continue
+		}
 		a.reflex(b.reflex).forecasts--
 		kept, why := b.x.settle(state, b.snap)
 		b.held = b.held || kept && b.x.vacuous(state)
 		a.settle(&b, kept, why, true, line)
 	}
-	delete(a.due, a.step)
+	if a.due[a.step] = wait; len(wait) == 0 || late {
+		delete(a.due, a.step)
+	}
 	subject := subjectOf(state)
 	for key, b := range a.owed {
+		if a.awaitsPipe(b.x) != late || late && b.made == a.step {
+			continue
+		}
 		settled, kept, why := settleOwed(b, state, b.subject == subject, a.step)
 		if !settled {
 			continue
@@ -401,6 +412,15 @@ func (a *agent) check(state map[string]any, line []byte) {
 		delete(a.owed, key)
 		a.settle(b, kept, why, false, line)
 	}
+}
+
+func (a *agent) awaitsPipe(x *expectation) bool {
+	for k := range x.Near {
+		if a.pipeFed[k] {
+			return true
+		}
+	}
+	return slices.ContainsFunc(x.rules, func(g guard) bool { return a.pipeFed[g.root()] })
 }
 
 func settleOwed(b *bet, state map[string]any, here bool, step int) (bool, bool, string) {
@@ -437,7 +457,7 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 	if dt <= 0 {
 		dt = 1
 	}
-	b := bet{reflex: reflex, subject: subject, x: x, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt)}
+	b := bet{reflex: reflex, subject: subject, x: x, made: a.step, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt)}
 	b.held = (x.At > 0 || !x.Hold) && subject == subjectOf(state) && x.holdsNow(state, b.snap)
 	if x.At > 0 {
 		a.due[a.step+x.At] = append(a.due[a.step+x.At], b)

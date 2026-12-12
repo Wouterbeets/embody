@@ -23,7 +23,7 @@ func play(t *testing.T, a *agent, reflex string, xs []*expectation, states ...st
 			t.Fatal(err)
 		}
 		a.step++
-		a.check(st, []byte(raw))
+		a.check(st, []byte(raw), false)
 		for _, x := range xs {
 			a.owe(reflex, x, st, []byte(raw))
 		}
@@ -151,5 +151,22 @@ func TestSurpriseSinceTheLastKeptBetOutweighsALongRecord(t *testing.T) {
 	play(t, a, "old", xs, `{"n":100}`, `{"n":100}`, `{"n":100}`)
 	if old.trust, fresh.trust = a.trustOf(old), a.trustOf(fresh); old.worth() >= fresh.worth() {
 		t.Fatalf("after the world stopped keeping its bets, %v of old should lose to %v of new", old.worth(), fresh.worth())
+	}
+}
+
+func TestABetOnAPipeSensedFieldSettlesAfterThePipes(t *testing.T) {
+	a := betAgent(t)
+	a.pipeFed["score"] = true
+	x := expects(t, `{"guards":["score>@0"],"within":1}`)[0]
+	for i := 1; i <= 5; i++ {
+		st := map[string]any{"wins": float64(i)}
+		a.step++
+		a.check(st, []byte(`{}`), false)
+		st["score"] = float64(i)
+		a.check(st, []byte(`{}`), true)
+		a.owe("pull", x, st, []byte(`{}`))
+	}
+	if s := a.score("pull"); s.Kept != 4 || s.Missed != 0 {
+		t.Fatalf("a bet on a field a pipe senses should settle on the state the pipe sensed, got %+v", s)
 	}
 }
