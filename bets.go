@@ -383,13 +383,21 @@ func (a *agent) readLedger() {
 	}
 }
 
+type pass uint8
+
+const (
+	beforePipes pass = iota
+	piped
+	afterPipes
+)
+
 // check settles the bets this state decides: forecasts due now, and owed bets
 // that came true, broke, or ran out of time.
-func (a *agent) check(state map[string]any, line []byte, late bool) {
+func (a *agent) check(state map[string]any, line []byte, p pass) {
 	subject := subjectOf(state)
-	a.checkDue(state, subject, line, late)
+	a.checkDue(state, subject, line, p)
 	for key, b := range a.owed {
-		if a.awaitsPipe(b.x) != late || late && b.made == a.step {
+		if !a.settlesIn(p, b.x, state) || p != beforePipes && b.made == a.step {
 			continue
 		}
 		settled, kept, why := settleOwed(b, state, b.subject == subject, a.step)
@@ -401,14 +409,14 @@ func (a *agent) check(state map[string]any, line []byte, late bool) {
 	}
 }
 
-func (a *agent) checkDue(state map[string]any, subject string, line []byte, late bool) {
+func (a *agent) checkDue(state map[string]any, subject string, line []byte, p pass) {
 	var wait []bet
 	for _, b := range a.due[a.step] {
 		if b.subject != subject {
 			a.due[a.step+1] = append(a.due[a.step+1], b)
 			continue
 		}
-		if a.awaitsPipe(b.x) != late {
+		if !a.settlesIn(p, b.x, state) {
 			wait = append(wait, b)
 			continue
 		}
@@ -417,18 +425,33 @@ func (a *agent) checkDue(state map[string]any, subject string, line []byte, late
 		b.held = b.held || kept && b.x.vacuous(state)
 		a.settle(&b, kept, why, true, line)
 	}
-	if a.due[a.step] = wait; len(wait) == 0 || late {
+	if a.due[a.step] = wait; len(wait) == 0 || p == afterPipes {
 		delete(a.due, a.step)
 	}
 }
 
-func (a *agent) awaitsPipe(x *expectation) bool {
-	for k := range x.Near {
+func (a *agent) settlesIn(p pass, x *expectation, state map[string]any) bool {
+	fed, ready := false, true
+	read := func(k string) {
 		if a.pipeFed[k] {
-			return true
+			_, has := state[k]
+			fed, ready = true, ready && has
 		}
 	}
-	return slices.ContainsFunc(x.rules, func(g guard) bool { return a.pipeFed[g.root()] })
+	for k := range x.Near {
+		read(k)
+	}
+	for _, g := range x.rules {
+		read(g.root())
+	}
+	switch p {
+	case beforePipes:
+		return !fed
+	case piped:
+		return fed && ready
+	case afterPipes:
+	}
+	return fed
 }
 
 func settleOwed(b *bet, state map[string]any, here bool, step int) (bool, bool, string) {

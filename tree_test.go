@@ -396,3 +396,55 @@ for step in range(2):
 		t.Fatalf("expected vet to refuse unknown tree leaf, got %v", refused)
 	}
 }
+
+func TestLosingAChoiceDoesNotVoidABetThePipesSettleOnTheSameState(t *testing.T) {
+	world := `#!/usr/bin/env python3
+import json, sys
+for t in range(10):
+    print(json.dumps({"t": t}), flush=True)
+    sys.stdin.readline()
+`
+	kept := map[string]int{}
+	for _, field := range []string{"t", "score"} {
+		mind := `#!/bin/sh
+cat >/dev/null
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
+self make command feel "sense the score" <<'EOF'
+#!/bin/sh
+# sense: always
+jq -c '{score: .t}'
+EOF
+self make command pull "pull and bet the field grows" <<'EOF'
+#!/bin/sh
+cat >/dev/null
+echo '{"want":0.5,"acts":[{"a":"pull"}],"expect":{"guards":["` + field + `>@0"],"within":1}}'
+EOF
+self make command rival "win one state" <<'EOF'
+#!/bin/sh
+jq -c 'if .t == 6 then {"want":1,"acts":[{"a":"rival"}]} else {"want":0} end'
+EOF
+self make command arm "sense, then choose" <<'EOF'
+#!/bin/sh
+# tree:
+pipe {
+  feel
+  choose {
+    pull
+    rival
+  }
+}
+EOF
+`
+		dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1}`})
+		a := runAgent(t, dir)
+		s := a.score("pull")
+		if s.Kept == 0 || s.Missed != 0 || s.Void != 0 {
+			t.Fatalf("%s: a bet that settles on the state its reflex lost was voided: %+v", field, s)
+		}
+		kept[field] = s.Kept
+	}
+	if kept["score"] != kept["t"] {
+		t.Fatalf("bets on a pipe-sensed field should settle as often as bets on a world field: %v", kept)
+	}
+}

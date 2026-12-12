@@ -24,7 +24,7 @@ func play(t *testing.T, a *agent, reflex string, xs []*expectation, states ...st
 			t.Fatal(err)
 		}
 		a.step++
-		a.check(st, []byte(raw), false)
+		a.check(st, []byte(raw), beforePipes)
 		for _, x := range xs {
 			a.owe(reflex, x, st, []byte(raw))
 		}
@@ -162,9 +162,9 @@ func TestABetOnAPipeSensedFieldSettlesAfterThePipes(t *testing.T) {
 	for i := 1; i <= 5; i++ {
 		st := map[string]any{"wins": float64(i)}
 		a.step++
-		a.check(st, []byte(`{}`), false)
+		a.check(st, []byte(`{}`), beforePipes)
 		st["score"] = float64(i)
-		a.check(st, []byte(`{}`), true)
+		a.check(st, []byte(`{}`), afterPipes)
 		a.owe("pull", x, st, []byte(`{}`))
 	}
 	if s := a.score("pull"); s.Kept != 4 || s.Missed != 0 {
@@ -188,14 +188,14 @@ func TestAForecastOnOneSubjectDoesNotSettleOnAnother(t *testing.T) {
 	a.owe("aim", x, state(t, `{"subject":"A","x":0}`), nil)
 	for _, raw := range []string{`{"subject":"B","x":1}`, `{"subject":"B","x":1}`} {
 		a.step++
-		a.check(state(t, raw), []byte(raw), false)
-		a.check(state(t, raw), []byte(raw), true)
+		a.check(state(t, raw), []byte(raw), beforePipes)
+		a.check(state(t, raw), []byte(raw), afterPipes)
 	}
 	if s := a.score("aim"); s.Kept != 0 || s.Missed != 0 {
 		t.Fatalf("a forecast about A settled on B, got %+v", s)
 	}
 	a.step++
-	a.check(state(t, `{"subject":"A","x":0}`), nil, false)
+	a.check(state(t, `{"subject":"A","x":0}`), nil, beforePipes)
 	if s := a.score("aim"); s.Kept != 0 || s.Missed != 1 || a.reflex("aim").forecasts != 0 {
 		t.Fatalf("a forecast about A should settle on the next state about A, got %+v", s)
 	}
@@ -214,7 +214,7 @@ func TestAForecastNamingAMissingFieldIsJudgedAlikeWhenMadeAndWhenSettled(t *test
 		a.step++
 		a.owe("aim", x, state(t, c.states[0]), nil)
 		a.step++
-		a.check(state(t, c.states[1]), nil, false)
+		a.check(state(t, c.states[1]), nil, beforePipes)
 		if s := a.score("aim"); s.Kept != c.kept || s.Unbet != c.unbet || s.Missed != 0 {
 			t.Fatalf("%v: want kept %d unbet %d, got %+v", c.states, c.kept, c.unbet, s)
 		}
@@ -265,7 +265,7 @@ func TestAForecastOfAReplacedRevisionDoesNotScoreItsSuccessor(t *testing.T) {
 	a.owe("aim", expects(t, `{"near":{"x":1},"tol":0.5,"at":1}`)[0], state(t, `{"x":0}`), nil)
 	a.swap([]string{"aim"}, map[string]*edge{"aim": {name: "aim", rev: "B"}})
 	a.step++
-	a.check(state(t, `{"x":0}`), nil, false)
+	a.check(state(t, `{"x":0}`), nil, beforePipes)
 	if s, r := a.score("aim"), a.reflex("aim"); s.Kept != 0 || s.Missed != 0 || r.forecasts != 0 {
 		t.Fatalf("revision B was scored on revision A's forecast: %+v, %d forecasts open", s, r.forecasts)
 	}

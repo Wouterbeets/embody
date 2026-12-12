@@ -309,6 +309,9 @@ func (a *agent) runSlot(slot string, state map[string]any, line []byte) ([]byte,
 // commit chooses among the proposals that want the state, scores the turn,
 // carries out the choice, and stakes its bets.
 func (a *agent) commit(slot string, wanting []*proposal, state map[string]any, line []byte, r *slotRun) []byte {
+	if len(a.pipeFed) > 0 {
+		a.check(state, line, piped)
+	}
 	chosen, unsure := a.choose(slot, wanting, state, line)
 	r.pick, r.unsure = chosen.e.name, unsure
 	for _, p := range wanting {

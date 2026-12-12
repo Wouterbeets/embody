@@ -338,7 +338,7 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 	}
 	a.clock(line)
 	line = a.sense(state, line)
-	a.check(state, line, false)
+	a.check(state, line, beforePipes)
 	a.rearmCheck()
 	reason := ""
 	if why := state["wake_mind"]; truthy(why) {
@@ -349,14 +349,14 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 	}
 	a.worldAsked = reason
 	if off {
-		a.check(state, line, true)
+		a.check(state, line, afterPipes)
 		return slotRun{pick: "off: " + strings.Join(a.menuForSlot("world", state), " "), acts: acts}
 	}
 	var r slotRun
 	for _, slot := range a.slots {
 		line, r = a.runSlot(slot, state, line)
 	}
-	a.check(state, line, true)
+	a.check(state, line, afterPipes)
 	r.acts = append(acts, r.acts...)
 	a.stall(r, line)
 	for _, rs := range a.reflexes {
