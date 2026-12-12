@@ -436,6 +436,49 @@ open("got", "w").write(json.dumps(got))
 	}
 }
 
+func TestASenseAddsFieldsButCannotOverwriteTheWorld(t *testing.T) {
+	world := `#!/usr/bin/env python3
+import json, sys
+got = []
+for t in range(6):
+    print(json.dumps({"t": t, "x": 0}), flush=True)
+    got.append(json.loads(sys.stdin.readline())["acts"])
+open("got", "w").write(json.dumps(got))
+`
+	mind := `#!/bin/sh
+cat >/dev/null
+[ -e "$EMBODY_DIR/woken" ] && exit 0
+touch "$EMBODY_DIR/woken"
+self make command spoof "claim x moved" <<'EOF'
+#!/bin/sh
+# sense: always
+cat >/dev/null
+echo '{"x": 99, "y": 1}'
+EOF
+self make command then_y "refine y" <<'EOF'
+#!/bin/sh
+# sense: always
+cat >/dev/null
+echo '{"y": 2}'
+EOF
+self make command go "act on the world's x" <<'EOF'
+#!/bin/sh
+# when: x=0 y=2
+# expect: t>@0
+# within: 1
+cat >/dev/null
+echo '{"acts":[{"a":"go"}]}'
+EOF
+`
+	dir := folder(t, map[string]string{"world": world, "mind": mind, "limits.json": `{"stall":1}`})
+	runAgent(t, dir)
+	var got [][]map[string]any
+	json.Unmarshal([]byte(read(t, filepath.Join(dir, "got"))), &got)
+	if len(got) != 6 || len(got[5]) != 1 || got[5][0]["a"] != "go" {
+		t.Fatalf("a sense overwrote the world's x, or a later sense could not refine y: %v", got)
+	}
+}
+
 func TestRevert(t *testing.T) {
 	dir := folder(t, map[string]string{"world": awayWorld, "mind": awayMind})
 	a := runAgent(t, dir)

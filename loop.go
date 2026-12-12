@@ -100,7 +100,7 @@ func (a *agent) daily(line []byte) {
 
 // sense runs the senses whose guards hold and merges what they see into the state.
 func (a *agent) sense(state map[string]any, line []byte) []byte {
-	changed := false
+	changed, sensed := false, map[string]bool{}
 	piped := treePipeSenses(a.graph)
 	for _, name := range slices.Sorted(maps.Keys(a.graph)) {
 		e := a.graph[name]
@@ -112,7 +112,11 @@ func (a *agent) sense(state map[string]any, line []byte) []byte {
 			a.note("embody.failed", map[string]any{"name": e.name, "why": err.Error()})
 			continue
 		}
-		maps.Copy(state, seen)
+		for k, v := range seen {
+			if _, world := state[k]; !world || sensed[k] {
+				state[k], sensed[k] = v, true
+			}
+		}
 		changed = true
 	}
 	if changed {

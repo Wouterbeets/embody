@@ -138,7 +138,7 @@ Over `shm`, declare `embody.mine`, `embody.step`, `embody.signal`, or `embody.fa
 
 For each incoming state:
 1. Ingest any `events` array (`{"name": "error", "payload": {...}}` → `world.error`, triggering `# on: world.error` handlers).
-2. Run matching `# sense:` commands in alphabetical name order and merge their JSON into `state`.
+2. Run matching `# sense:` commands in alphabetical name order and merge their JSON into `state`; a field the world sent stays the world's, so a sense adds fields but never overwrites a measurement.
 3. Settle pending expectations (`kept` or `missed`).
 4. Evaluate slots in topological dependency order, then the `world` slot.
 
