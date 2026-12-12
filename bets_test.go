@@ -302,3 +302,40 @@ func BenchmarkTrustOf500x5000(b *testing.B) {
 		}
 	}
 }
+
+func TestTrustIsTheSameAfterARestart(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := open(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := self(filepath.Join(dir, "home"), []byte("#!/bin/sh\n# expect: x>@0\ncat >/dev/null\n"), "make", "command", "walk", "walk"); err != nil {
+		t.Fatal(err)
+	}
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.limits.RequireBets, a.limits.Surprise = true, 20
+	xs := expects(t, `{"guards":["x>@0"],"within":1}`)
+	var states []string
+	for n := range 300 {
+		states = append(states, fmt.Sprintf(`{"x":%d}`, n))
+	}
+	for s := range 10 {
+		raw, _ := json.Marshal(map[string]any{"subject": fmt.Sprintf(`s"\%d`, s), "x": 0})
+		states = append(states, string(raw), string(raw))
+	}
+	play(t, a, "walk", xs, states...)
+	p := &proposal{e: a.graph["walk"], want: 1, expects: xs}
+	before := a.trustOf(p)
+	a.keepScores()
+	a.flush()
+	b, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.limits = a.limits
+	if after := b.trustOf(&proposal{e: b.graph["walk"], want: 1, expects: xs}); after != before || before > 0.5 {
+		t.Fatalf("trust was %v before the restart and %v after", before, after)
+	}
+}

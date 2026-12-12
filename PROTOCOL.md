@@ -247,7 +247,7 @@ Set `wait_on_empty: false` so one unknown subject never stalls the rest.
 
 ## Recorded events and views
 
-- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.held`, `embody.unsure`, `embody.scored` (per minute and at exit: `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
+- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.held`, `embody.unsure`, `embody.scored` (per minute and at exit: `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`, and while it has open miss runs `surprise` and `runs`, so trust is the same after a restart), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
 - **In `runs/trace.jsonl`:** per-tick `{step, reflex, proposed, unsure, acts, skipped, reflex_us, step_us}`.
 - **`self view graph`:** every sense and reflex with its headers.
-- **`self view ledger`:** `name  kept  missed  unbet  precision  rev  wanted  chosen  void`, from this body's own `embody.scored` events: scores another body gave and `self learn` deposited (`via` `learn:*`) are not read.
+- **`self view ledger`:** `name  kept  missed  unbet  precision  rev  wanted  chosen  void`, from this body's own `embody.scored` events: scores another body gave and `self learn` deposited (`via` `learn:*`) are not read. `self view ledger runs` adds `surprise` and `runs`.

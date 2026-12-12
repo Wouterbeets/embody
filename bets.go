@@ -144,6 +144,31 @@ func (s surprise) forget(reflex string) {
 	delete(s.total, reflex)
 }
 
+type missRun struct {
+	Subject string  `json:"subject"`
+	Fast    bool    `json:"fast,omitempty"`
+	Hold    bool    `json:"hold,omitempty"`
+	Bits    float64 `json:"bits"`
+}
+
+func (s surprise) runs(reflex string) []missRun {
+	var out []missRun
+	for k, b := range s.bits[reflex] {
+		out = append(out, missRun{k.subject, k.fast, k.hold, b})
+	}
+	return out
+}
+
+func (s surprise) restore(reflex string, runs []missRun, total float64) {
+	s.forget(reflex)
+	for _, r := range runs {
+		s.add(missKey{reflex, r.Subject, r.Fast, r.Hold}, r.Bits)
+	}
+	if len(runs) > 0 {
+		s.total[reflex] = total
+	}
+}
+
 func at[V any](m map[string]*V, key string) *V {
 	v := m[key]
 	if v == nil {
@@ -281,7 +306,7 @@ func (a *agent) rearmCheck() {
 		if !r.withdrawn || r.rearmStep == 0 && r.rearmAt.IsZero() || now.Before(r.rearmAt) || a.step < r.rearmStep {
 			continue
 		}
-		r.withdrawn, r.rearmStep, r.rearmAt = false, 0, time.Time{}
+		r.withdrawn, r.rearmStep, r.rearmAt, r.scored = false, 0, time.Time{}, true
 		a.misses.forget(name)
 		slot := "world"
 		if e := a.graph[name]; e != nil {
@@ -396,7 +421,11 @@ func (a *agent) miss(b *bet, key missKey, expected string, line []byte) {
 func (a *agent) keepScores() {
 	for name, r := range a.reflexes {
 		if e, s := a.graph[name], r.score; e != nil && r.scored {
-			a.note("embody.scored", map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet, "wanted": s.Wanted, "chosen": s.Chosen, "void": s.Void})
+			p := map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet, "wanted": s.Wanted, "chosen": s.Chosen, "void": s.Void}
+			if runs := a.misses.runs(name); len(runs) > 0 {
+				p["surprise"], p["runs"] = a.misses.of(name), runs
+			}
+			a.note("embody.scored", p)
 		}
 		r.scored = false
 	}
@@ -404,7 +433,7 @@ func (a *agent) keepScores() {
 
 // readLedger takes up the scores of the reflexes whose scripts have not changed.
 func (a *agent) readLedger() {
-	out, _ := self(a.home, nil, "view", "ledger")
+	out, _ := self(a.home, nil, "view", "ledger", "runs")
 	for _, line := range strings.Split(string(out), "\n") {
 		f := strings.Split(line, "\t")
 		if e := a.graph[f[0]]; len(f) < 6 || e == nil || e.rev != f[5] {
@@ -415,6 +444,12 @@ func (a *agent) readLedger() {
 			n[i], _ = strconv.Atoi(f[i])
 		}
 		a.reflex(f[0]).score = score{Kept: n[1], Missed: n[2], Unbet: n[3], Wanted: n[6], Chosen: n[7], Void: n[8]}
+		if len(f) > 10 {
+			var runs []missRun
+			total, _ := strconv.ParseFloat(f[9], 64)
+			_ = json.Unmarshal([]byte(strings.ReplaceAll(f[10], `\\`, `\`)), &runs)
+			a.misses.restore(f[0], runs, total)
+		}
 	}
 }
 
