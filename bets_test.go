@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -337,5 +339,70 @@ func TestTrustIsTheSameAfterARestart(t *testing.T) {
 	b.limits = a.limits
 	if after := b.trustOf(&proposal{e: b.graph["walk"], want: 1, expects: xs}); after != before || before > 0.5 {
 		t.Fatalf("trust was %v before the restart and %v after", before, after)
+	}
+}
+
+func TestObserveOnlySettlesBetsInShadowWithoutActingOnThem(t *testing.T) {
+	run := func(policy string) *agent {
+		a := betAgent(t)
+		a.limits.BetPolicy, a.limits.Surprise = policy, 2
+		a.graph = map[string]*edge{"fast": {name: "fast", fallback: "safe"}, "safe": {name: "safe"}}
+		play(t, a, "fast", expects(t, `{"guards":["ok=1"],"within":1}`),
+			`{"subject":"A","ok":0}`, `{"subject":"A","ok":0}`, `{"subject":"A","ok":0}`, `{"subject":"A","ok":0}`, `{"subject":"A","ok":0}`, `{"subject":"A","ok":0}`)
+		return a
+	}
+	enforced, shadow := run(betsEnforce), run(betsObserveOnly)
+	if !enforced.reflex("fast").withdrawn {
+		t.Fatalf("under enforce the missed bets should withdraw fast")
+	}
+	r, s := shadow.reflex("fast"), shadow.reflex("fast").score
+	if s.Missed != 5 || shadow.misses.of("fast") <= shadow.limits.Surprise {
+		t.Fatalf("observe-only should still settle the bets in shadow, got %+v surprise %g", s, shadow.misses.of("fast"))
+	}
+	if trust := shadow.trustOf(&proposal{e: shadow.graph["fast"], want: 1}); trust != 1 {
+		t.Fatalf("observe-only trust is %g, want 1", trust)
+	}
+	if r.withdrawn || r.strikes != 0 || r.rearmStep != 0 || r.held != "" {
+		t.Fatalf("observe-only withdrew fast: %+v", r)
+	}
+	if shadow.mindSignal != 0 || shadow.slot("world").signal != 0 {
+		t.Fatalf("observe-only raised the signal to the mind: %g %g", shadow.mindSignal, shadow.slot("world").signal)
+	}
+	var surprised []map[string]any
+	for _, line := range bytes.Split(shadow.pending, []byte("\n")) {
+		var ev struct {
+			Name    string         `json:"name"`
+			Payload map[string]any `json:"payload"`
+		}
+		if json.Unmarshal(line, &ev) != nil {
+			continue
+		}
+		switch ev.Name {
+		case "embody.surprised":
+			surprised = append(surprised, ev.Payload)
+		case "embody.withdrawn", "embody.held", "embody.woke", "embody.alert":
+			t.Fatalf("observe-only logged %s: %v", ev.Name, ev.Payload)
+		}
+	}
+	if len(surprised) != 1 || surprised[0]["shadow"] != true {
+		t.Fatalf("observe-only should log the surprise as shadow once, got %v", surprised)
+	}
+}
+
+func TestBetPolicyIsCheckedInLimitsAndOnTheCommandLine(t *testing.T) {
+	dir := folder(t, map[string]string{"limits.json": `{"bet_policy":"observe-only"}`})
+	if l, err := readLimits(dir); err != nil || l.BetPolicy != betsObserveOnly {
+		t.Fatalf("readLimits: %+v %v", l.BetPolicy, err)
+	}
+	if l, err := readLimits(t.TempDir()); err != nil || l.BetPolicy != betsEnforce {
+		t.Fatalf("the default policy is %q %v, want enforce", l.BetPolicy, err)
+	}
+	if _, err := readLimits(folder(t, map[string]string{"limits.json": `{"bet_policy":"ignore"}`})); err == nil {
+		t.Fatal("an unknown bet_policy in limits.json should be refused")
+	}
+	for _, args := range [][]string{{dir, "--bet-policy=ignore"}, {"--bet-policy", "", dir}, {dir, "--bet-policy"}} {
+		if err := runVerb(args); err == nil || !strings.Contains(err.Error(), "bet-policy") {
+			t.Fatalf("embody run %v should refuse the bet policy", args)
+		}
 	}
 }

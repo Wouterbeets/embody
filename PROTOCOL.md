@@ -33,6 +33,7 @@ agent/
 
 ```sh
 embody run agent/               # start the world and loop
+embody run agent/ --bet-policy=observe-only   # settle bets in shadow, never act on them
 embody mind agent/ [why…]       # nudge a running loop, or wake the mind once if stopped
 embody apply                    # inside a warm mind: validate, build, gate, hot-swap try/ live
 embody sleep [note…]            # inside a warm mind: consolidate playground/, record embody.slept, exit
@@ -220,10 +221,12 @@ Unknown keys are refused at startup.
   "strikes": 5,
   "mind_signal": 10,
   "dt": 0.002,
-  "require_bets": false
+  "require_bets": false,
+  "bet_policy": "enforce"
 }
 ```
 
+- `bet_policy` is `enforce` (default) or `observe-only`. Under `observe-only` bets are still made, settled and scored (`embody.scored`, and `embody.surprised` with `"shadow": true`), but their outcomes never reach the choice, the menu or the mind: every proposal is trusted at `1`, so wants alone rank them; no reflex is withdrawn or rearmed for lost bets; no surprise raises the signal to the mind or wakes it; and a resident decider is not told how bets settled. Failures, guards, fallbacks for failed reflexes, and the action limits work as under `enforce`. `embody run agent/ --bet-policy=observe-only|enforce` overrides it for one run.
 - `require_bets: true` trusts proposals without an expectation at `0.15` and wakes the mind if a non-fallback reflex acts `stall` times in a row without a bet.
 - `per_day` is computed from counted `embody.sent` events over the last 24 hours (survives restarts). Refused acts record `embody.limited`.
 - `wake_every` accepts an integer step count or duration (`"5m"`). A silent warm mind hears the clock once per quiet spell.

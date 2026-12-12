@@ -48,6 +48,22 @@ type limits struct {
 	RearmAfter  span     `json:"rearm_after"`
 	Strikes     int      `json:"strikes"`
 	DT          float64  `json:"dt"`
+	BetPolicy   string   `json:"bet_policy"`
+}
+
+const (
+	betsEnforce     = "enforce"
+	betsObserveOnly = "observe-only"
+)
+
+func betPolicy(s string) (string, error) {
+	switch s {
+	case "", betsEnforce:
+		return betsEnforce, nil
+	case betsObserveOnly:
+		return s, nil
+	}
+	return "", fmt.Errorf("bet_policy %q is neither %s nor %s", s, betsEnforce, betsObserveOnly)
 }
 
 // readLimits is limits.json over the defaults. A key it does not know is an error.
@@ -61,6 +77,10 @@ func readLimits(dir string) (limits, error) {
 		}
 	}
 	l.WarmMind = l.WarmMind || headerSays(filepath.Join(dir, "mind"), "# mode: stream")
+	var err error
+	if l.BetPolicy, err = betPolicy(l.BetPolicy); err != nil {
+		return l, fmt.Errorf("limits.json: %w", err)
+	}
 	return l, nil
 }
 
@@ -180,7 +200,7 @@ var verbs = map[string]struct {
 	more  bool
 	do    func(args []string) error
 }{
-	"run": {1, true, func(args []string) error { return onDir(args[0], (*agent).run) }},
+	"run": {1, true, runVerb},
 	"mind": {1, true, func(args []string) error {
 		if strings.HasPrefix(args[0], "-") {
 			fmt.Print(contract)
@@ -204,6 +224,35 @@ var verbs = map[string]struct {
 		fmt.Print(resident.Header)
 		return nil
 	}},
+}
+
+func runVerb(args []string) error {
+	var dir, policy string
+	set := false
+	for i := 0; i < len(args); i++ {
+		switch arg := args[i]; {
+		case arg == "--bet-policy" && i+1 < len(args):
+			i++
+			policy, set = args[i], true
+		case strings.HasPrefix(arg, "--bet-policy="):
+			policy, set = strings.TrimPrefix(arg, "--bet-policy="), true
+		case strings.HasPrefix(arg, "--bet-policy"):
+			return errors.New("--bet-policy needs observe-only or enforce")
+		case dir == "":
+			dir = arg
+		default:
+			return fmt.Errorf("run: unexpected argument %s", arg)
+		}
+	}
+	if set && policy != betsEnforce && policy != betsObserveOnly {
+		return fmt.Errorf("--bet-policy %q is neither %s nor %s", policy, betsEnforce, betsObserveOnly)
+	}
+	return onDir(cmp.Or(dir, "-"), func(a *agent) error {
+		if set {
+			a.limits.BetPolicy = policy
+		}
+		return a.run()
+	})
 }
 
 func onDir(dir string, f func(*agent) error) error {

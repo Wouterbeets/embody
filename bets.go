@@ -208,7 +208,12 @@ func (a *agent) score(name string) *score {
 	return &r.score
 }
 
+func (a *agent) enforcing() bool { return a.limits.BetPolicy != betsObserveOnly }
+
 func (a *agent) trustOf(p *proposal) float64 {
+	if !a.enforcing() {
+		return 1
+	}
 	s := a.reflex(p.e.name).score
 	t := float64(s.Kept+1) / float64(s.Kept+s.Missed+2)
 	switch {
@@ -379,7 +384,9 @@ func (a *agent) voidFor(reflex, subject string) {
 // the signal to the mind, unless the bet held already when it was made.
 func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byte) {
 	r, s, key := a.reflex(b.reflex), a.score(b.reflex), missKey{b.reflex, b.subject, fast, b.x.Hold}
-	a.decide.settle(b, kept, a.step)
+	if a.enforcing() {
+		a.decide.settle(b, kept, a.step)
+	}
 	if !kept {
 		a.miss(b, key, expected, line)
 		return
@@ -407,9 +414,13 @@ func (a *agent) miss(b *bet, key missKey, expected string, line []byte) {
 		s.Missed++
 	}
 	if a.misses.at(key) == 0 && !key.fast {
-		a.note("embody.surprised", map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": expected, "bits": math.Round(bits*10) / 10, "signal": math.Round(bits*w*100) / 100, "state": json.RawMessage(line), "step": a.step})
+		p := map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": expected, "bits": math.Round(bits*10) / 10, "signal": math.Round(bits*w*100) / 100, "state": json.RawMessage(line), "step": a.step}
+		if !a.enforcing() {
+			p["shadow"] = true
+		}
+		a.note("embody.surprised", p)
 	}
-	if run := a.misses.add(key, bits); run >= a.limits.Surprise && !r.withdrawn {
+	if run := a.misses.add(key, bits); run >= a.limits.Surprise && !r.withdrawn && a.enforcing() {
 		a.withdraw(b.reflex, causeSurprised, fmt.Sprintf("it expected %s and the world did not do that", expected), line, run*w)
 		if r.withdrawn {
 			a.misses.drop(key)
