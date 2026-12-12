@@ -170,3 +170,32 @@ func TestABetOnAPipeSensedFieldSettlesAfterThePipes(t *testing.T) {
 		t.Fatalf("a bet on a field a pipe senses should settle on the state the pipe sensed, got %+v", s)
 	}
 }
+
+func state(t *testing.T, raw string) map[string]any {
+	t.Helper()
+	var st map[string]any
+	if err := json.Unmarshal([]byte(raw), &st); err != nil {
+		t.Fatal(err)
+	}
+	return st
+}
+
+func TestAForecastOnOneSubjectDoesNotSettleOnAnother(t *testing.T) {
+	a := betAgent(t)
+	x := expects(t, `{"near":{"x":1},"tol":0.5,"at":1}`)[0]
+	a.step++
+	a.owe("aim", x, state(t, `{"subject":"A","x":0}`), nil)
+	for _, raw := range []string{`{"subject":"B","x":1}`, `{"subject":"B","x":1}`} {
+		a.step++
+		a.check(state(t, raw), []byte(raw), false)
+		a.check(state(t, raw), []byte(raw), true)
+	}
+	if s := a.score("aim"); s.Kept != 0 || s.Missed != 0 {
+		t.Fatalf("a forecast about A settled on B, got %+v", s)
+	}
+	a.step++
+	a.check(state(t, `{"subject":"A","x":0}`), nil, false)
+	if s := a.score("aim"); s.Kept != 0 || s.Missed != 1 || a.reflex("aim").forecasts != 0 {
+		t.Fatalf("a forecast about A should settle on the next state about A, got %+v", s)
+	}
+}

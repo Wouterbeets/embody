@@ -386,8 +386,28 @@ func (a *agent) readLedger() {
 // check settles the bets this state decides: forecasts due now, and owed bets
 // that came true, broke, or ran out of time.
 func (a *agent) check(state map[string]any, line []byte, late bool) {
+	subject := subjectOf(state)
+	a.checkDue(state, subject, line, late)
+	for key, b := range a.owed {
+		if a.awaitsPipe(b.x) != late || late && b.made == a.step {
+			continue
+		}
+		settled, kept, why := settleOwed(b, state, b.subject == subject, a.step)
+		if !settled {
+			continue
+		}
+		delete(a.owed, key)
+		a.settle(b, kept, why, false, line)
+	}
+}
+
+func (a *agent) checkDue(state map[string]any, subject string, line []byte, late bool) {
 	var wait []bet
 	for _, b := range a.due[a.step] {
+		if b.subject != subject {
+			a.due[a.step+1] = append(a.due[a.step+1], b)
+			continue
+		}
 		if a.awaitsPipe(b.x) != late {
 			wait = append(wait, b)
 			continue
@@ -399,18 +419,6 @@ func (a *agent) check(state map[string]any, line []byte, late bool) {
 	}
 	if a.due[a.step] = wait; len(wait) == 0 || late {
 		delete(a.due, a.step)
-	}
-	subject := subjectOf(state)
-	for key, b := range a.owed {
-		if a.awaitsPipe(b.x) != late || late && b.made == a.step {
-			continue
-		}
-		settled, kept, why := settleOwed(b, state, b.subject == subject, a.step)
-		if !settled {
-			continue
-		}
-		delete(a.owed, key)
-		a.settle(b, kept, why, false, line)
 	}
 }
 

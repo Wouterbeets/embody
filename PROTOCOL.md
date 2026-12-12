@@ -113,7 +113,7 @@ A reflex answers a state with one JSON proposal (all fields optional):
 | `near` | Numeric targets within tolerance, e.g. `{"x": 4}` |
 | `tol` | Per-field `{"x": 0.5}` or scalar `0.5` tolerance (default `0.25`) |
 | `within` | Settled on the first state where it holds, within N steps (default `1`) or duration (`"2m"`) |
-| `at` | Checked on exactly N steps later; fields absent on that state are skipped |
+| `at` | Checked on the first state about its subject N or more steps later; fields absent on that state are skipped |
 | `subject` | Subject the bet tracks (default: the current state's subject) |
 
 ### Execution modes
