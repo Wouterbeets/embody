@@ -466,7 +466,8 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 		dt = 1
 	}
 	b := bet{reflex: reflex, subject: subject, x: x, made: a.step, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt)}
-	b.held = (x.At > 0 || !x.Hold) && subject == subjectOf(state) && x.holdsNow(state, b.snap)
+	holds, _ := x.settle(state, b.snap)
+	b.held = (x.At > 0 || !x.Hold) && subject == subjectOf(state) && holds
 	if x.At > 0 {
 		a.due[a.step+x.At] = append(a.due[a.step+x.At], b)
 		a.reflex(reflex).forecasts++

@@ -199,3 +199,23 @@ func TestAForecastOnOneSubjectDoesNotSettleOnAnother(t *testing.T) {
 		t.Fatalf("a forecast about A should settle on the next state about A, got %+v", s)
 	}
 }
+
+func TestAForecastNamingAMissingFieldIsJudgedAlikeWhenMadeAndWhenSettled(t *testing.T) {
+	for _, c := range []struct {
+		states       []string
+		kept, unbet int
+	}{
+		{[]string{`{"x":1}`, `{"x":1}`}, 0, 1},
+		{[]string{`{"x":0}`, `{"x":1}`}, 1, 0},
+	} {
+		a := betAgent(t)
+		x := expects(t, `{"near":{"x":1,"missing":1},"tol":0.5,"at":1}`)[0]
+		a.step++
+		a.owe("aim", x, state(t, c.states[0]), nil)
+		a.step++
+		a.check(state(t, c.states[1]), nil, false)
+		if s := a.score("aim"); s.Kept != c.kept || s.Unbet != c.unbet || s.Missed != 0 {
+			t.Fatalf("%v: want kept %d unbet %d, got %+v", c.states, c.kept, c.unbet, s)
+		}
+	}
+}
