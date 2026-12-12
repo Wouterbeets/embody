@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"testing"
 )
 
@@ -217,5 +218,42 @@ func TestAForecastNamingAMissingFieldIsJudgedAlikeWhenMadeAndWhenSettled(t *test
 		if s := a.score("aim"); s.Kept != c.kept || s.Unbet != c.unbet || s.Missed != 0 {
 			t.Fatalf("%v: want kept %d unbet %d, got %+v", c.states, c.kept, c.unbet, s)
 		}
+	}
+}
+
+func TestALearnedScoreHistoryCannotRewriteTheLocalLedger(t *testing.T) {
+	scored := func(kept, missed int) string {
+		dir := t.TempDir()
+		home := filepath.Join(dir, "home")
+		if _, err := open(dir); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := self(home, []byte("#!/bin/sh\n# expect: x>@0\ncat >/dev/null\n"), "make", "command", "walk", "walk"); err != nil {
+			t.Fatal(err)
+		}
+		b, err := open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		line := fmt.Sprintf(`{"name":"embody.scored","payload":{"reflex":"walk","rev":%q,"kept":%d,"missed":%d}}`, b.graph["walk"].rev, kept, missed)
+		if _, err := self(home, []byte(line+"\n"), "hear"); err != nil {
+			t.Fatal(err)
+		}
+		return home
+	}
+	donor, mine := scored(100, 0), scored(0, 20)
+	account := filepath.Join(t.TempDir(), "account")
+	if _, err := self(donor, nil, "give", "embody.scored", account); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := self(mine, nil, "learn", account); err != nil {
+		t.Fatal(err)
+	}
+	a, err := open(filepath.Dir(mine))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := a.score("walk"); s.Kept != 0 || s.Missed != 20 {
+		t.Fatalf("a learned score history replaced the local one: %+v", s)
 	}
 }
