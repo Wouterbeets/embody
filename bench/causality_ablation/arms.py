@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import shutil
@@ -69,19 +70,32 @@ def install(home, name, script, resident=True):
 
 def build_template(dest, variant, cfg, cb_params):
     home = dest / "home"
-    if (dest / "ready").exists():
+    scripts = {"receipts": fill("receipts.py")}
+    when = ""
+    if variant == "cb":
+        scripts["breaker"] = fill("breaker.py", BENCH=HERE, CB=json.dumps(cb_params))
+        when = " cb_fast"
+    scripts["safe"] = fill("safe.py", SAFEWANT=cfg["safe_want"])
+    for f in FORMATS:
+        scripts[f"fast_{f}"] = fill("fast.py", FMT=f, WHEN=when, WANT=cfg["fast_want"], AT=cfg["at"])
+    digest = hashlib.sha256(json.dumps(scripts, sort_keys=True).encode()).hexdigest()
+    marker = dest / "ready"
+
+    def matches():
+        commands = home / "cap" / "command"
+        return commands.is_dir() and {d.name for d in commands.iterdir()} == set(scripts) and all(
+            (commands / name / "run").is_file() and (commands / name / "run").read_bytes() == script.encode()
+            for name, script in scripts.items())
+
+    if marker.is_file() and marker.read_text() == digest and matches():
         return home
     shutil.rmtree(dest, ignore_errors=True)
     home.mkdir(parents=True)
-    install(home, "receipts", fill("receipts.py"))
-    when = ""
-    if variant == "cb":
-        install(home, "breaker", fill("breaker.py", BENCH=HERE, CB=json.dumps(cb_params)))
-        when = " cb_fast"
-    install(home, "safe", fill("safe.py", SAFEWANT=cfg["safe_want"]))
-    for f in FORMATS:
-        install(home, f"fast_{f}", fill("fast.py", FMT=f, WHEN=when, WANT=cfg["fast_want"], AT=cfg["at"]))
-    (dest / "ready").write_text("ok")
+    for name, script in scripts.items():
+        install(home, name, script)
+    if not matches():
+        raise RuntimeError(f"installed reflex mismatch at {home}")
+    marker.write_text(digest)
     return home
 
 

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -172,9 +173,16 @@ type edge struct {
 	isTree       bool
 	tree         treeNode
 	treeErr      string
+	pos          []float64
+	treeSlot     string // inherited output slot of an unqualified tree leaf
+	async        bool
 }
 
-func (e *edge) slot() string { return cmp.Or(e.owns, "world") }
+func (e *edge) slot() string { return cmp.Or(e.owns, e.treeSlot, "world") }
+
+func isWorldSlot(slot string) bool {
+	return slot == "world" || strings.HasPrefix(slot, "world.")
+}
 
 // onMenu reports whether the loop asks e for proposals: it is a reflex, not a
 // sense, and not the handler of a world event.
@@ -209,6 +217,20 @@ var headerFields = map[string]func(e *edge, v string){
 	},
 	"tree": func(e *edge, _ string) {
 		e.reflex, e.isTree = true, true
+	},
+	"pos": func(e *edge, v string) {
+		var coords []float64
+		for _, tok := range strings.Fields(v) {
+			if f, err := strconv.ParseFloat(tok, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
+				coords = append(coords, f)
+			}
+		}
+		if len(coords) > 0 {
+			e.pos = coords
+		}
+	},
+	"async": func(e *edge, _ string) {
+		e.reflex, e.async = true, true
 	},
 }
 
@@ -264,6 +286,7 @@ func readGraph(home string) (map[string]*edge, string, error) {
 		e.expectations = headerExpectations(e)
 	}
 	attachTrees(home, g)
+	inheritTreeSlots(g)
 	return g, fmt.Sprintf("%x", sha256.Sum256(out)), nil
 }
 
@@ -330,19 +353,26 @@ func slotOrder(g map[string]*edge) []string {
 }
 
 // orderSlots puts each slot after the slots its reflexes wait on, by # after:
-// or by reading them in # when:, and the world last. Slots that wait on each
+// or by reading them in # when:, and world slots last. Slots that wait on each
 // other are placed anyway, and returned as the cycle.
 func orderSlots(g map[string]*edge) ([]string, []string) {
 	deps := map[string][]string{}
+	worldSlots := map[string]bool{}
 	for _, e := range g {
-		if s := e.slot(); e.onMenu() && s != "world" {
-			deps[s] = append(deps[s], e.after...)
-			for _, w := range e.when {
-				deps[s] = append(deps[s], w.root())
-			}
-			if e.tree != nil {
-				deps[s] = append(deps[s], treeGuardRoots(e.tree)...)
-			}
+		if !e.onMenu() {
+			continue
+		}
+		s := e.slot()
+		if isWorldSlot(s) {
+			worldSlots[s] = true
+			continue
+		}
+		deps[s] = append(deps[s], e.after...)
+		for _, w := range e.when {
+			deps[s] = append(deps[s], w.root())
+		}
+		if e.tree != nil {
+			deps[s] = append(deps[s], treeGuardRoots(e.tree)...)
 		}
 	}
 	placed := map[string]bool{}
@@ -363,7 +393,10 @@ func orderSlots(g map[string]*edge) ([]string, []string) {
 		placed[open[i]] = true
 		open = slices.Delete(open, i, i+1)
 	}
-	return append(order, "world"), cycle
+	if len(worldSlots) == 0 {
+		return append(order, "world"), cycle
+	}
+	return append(order, slices.Sorted(maps.Keys(worldSlots))...), cycle
 }
 
 // menuForSlot is the reflexes of a slot whose guards hold, each withdrawn one

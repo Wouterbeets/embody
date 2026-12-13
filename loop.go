@@ -227,6 +227,9 @@ func (a *agent) run() error {
 		return fmt.Errorf("start the control socket: %w", err)
 	}
 	defer a.stopCtl()
+	if err := a.loadField(); err != nil {
+		return err
+	}
 	for _, e := range a.graph {
 		if e.resident == resident.OneShot {
 			continue
@@ -258,11 +261,15 @@ func (a *agent) run() error {
 		why += "; the world exited with " + err.Error()
 	}
 	fmt.Fprintf(os.Stderr, "embody: the world ended after step %d: %s\n", a.step, why)
-	a.record("embody.ended", map[string]any{"step": a.step, "why": why})
+	if snap := a.fieldSummary(); snap != nil {
+		a.record("embody.ended", map[string]any{"step": a.step, "why": why, "tissue": snap})
+	} else {
+		a.record("embody.ended", map[string]any{"step": a.step, "why": why})
+	}
 	if err != nil {
 		return fmt.Errorf("the world ended badly: %w", err)
 	}
-	return nil
+	return a.saveField()
 }
 
 // loop answers each state the world sends until the world stops, and says why it stopped.
@@ -305,6 +312,10 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 		if time.Since(scored) > time.Minute {
 			scored = time.Now()
 			a.keepScores()
+			a.fieldSummary()
+			if err := a.saveField(); err != nil {
+				fmt.Fprintln(os.Stderr, "embody:", err)
+			}
 		}
 		a.flush()
 	}
@@ -350,13 +361,14 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 	a.worldAsked = reason
 	if off {
 		a.check(state, line, afterPipes)
-		return slotRun{pick: "off: " + strings.Join(a.menuForSlot("world", state), " "), acts: acts}
+		return slotRun{pick: "off: " + a.worldMenuSummary(state), acts: acts}
 	}
-	var r slotRun
-	for _, slot := range a.slots {
-		line, r = a.runSlot(slot, state, line)
-	}
-	a.check(state, line, afterPipes)
+	a.tissue.beginTick(
+		a.historyTrust,
+		func(name string) bool { return a.reflex(name).withdrawn },
+	)
+	r := a.runSlots(state, line)
+	a.tissue.endTick()
 	r.acts = append(acts, r.acts...)
 	a.stall(r, line)
 	for _, rs := range a.reflexes {
@@ -366,6 +378,32 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 		rs.asking = false
 	}
 	return r
+}
+
+func (a *agent) worldMenuSummary(state map[string]any) string {
+	var names []string
+	for _, slot := range a.slots {
+		if isWorldSlot(slot) {
+			names = append(names, a.menuForSlot(slot, state)...)
+		}
+	}
+	return strings.Join(names, " ")
+}
+
+func (a *agent) runSlots(state map[string]any, line []byte) slotRun {
+	var worlds []slotPlan
+	for _, slot := range a.slots {
+		if !isWorldSlot(slot) {
+			line = a.runInternal(slot, state, line)
+			continue
+		}
+		var plan slotPlan
+		line, plan = a.plan(slot, state, line)
+		worlds = append(worlds, plan)
+	}
+	// All world pipes have now run. Resolve pending withdrawals before ranking.
+	a.check(state, line, afterPipes)
+	return a.commitWorld(worlds, state, line)
 }
 
 // stall counts the states in a row that no reflex wanted, and wakes the mind

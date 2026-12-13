@@ -20,6 +20,7 @@ controller (`stand_core.py`) already holding the robot upright from tick 1.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -378,6 +379,22 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
         limits["require_bets"] = True
         limits["surprise"] = 3.0
         limits["mind_signal"] = 8.0
+    if field_mode := os.environ.get("EMBODY_FIELD", "").strip().lower():
+        if field_mode not in ("open", "cut", "evolve", "off"):
+            raise ValueError(f"unknown EMBODY_FIELD mode {field_mode!r}")
+        # Scales map the three firmware schemas to comparable units.
+        angles = {"roll": 1, "pitch": 1, "base.rpy.0": 1, "base.rpy.1": 1,
+                  "imu.roll_deg": 57.29578, "imu.pitch_deg": 57.29578}
+        limits["field"] = {
+            "enabled": field_mode != "off", "cut": field_mode == "cut",
+            "dim": 4, "lambda": 1.0, "sigma": 2.0,
+            "seed": int(os.environ.get("EMBODY_FIELD_SEED", 42)),
+            "inputs": angles,
+            "outputs": {f"{k}.{i}": 1.0 for k in ("u", "torque") for i in range(12)},
+            "fuzz": 0.015, "max_want": 0.35, "max_in": 0.04, "max_out": 0.08,
+            "learn_rate": 0.08, "evo_steps": 6 if field_mode == "evolve" else 0,
+            "evo_every": 8,
+        }
     if wake_every_s > 0:
         limits["wake_every"] = f"{max(1, int(round(wake_every_s)))}s"
     (agent / "limits.json").write_text(json.dumps(limits, indent=2) + "\n")
@@ -613,6 +630,9 @@ def run_live(a) -> dict:
     (out / "prompt.txt").write_text(prompt)
     print(f"[robo] {tag} (seed={a.seed}, start={a.start}, {dur_s:.0f}s live) -> {out}", flush=True)
 
+    if a.arm == "embody":
+        initial_limits = json.loads((work / "agent" / "limits.json").read_text())
+        binary_hash = hashlib.sha256(Path(EMBODY_BIN).read_bytes()).hexdigest()
     summary_path = out / "world_summary.json"
     world = subprocess.Popen(
         [
@@ -667,6 +687,17 @@ def run_live(a) -> dict:
     try:
         world.wait(timeout=dur_s + 120)
     finally:
+        if a.arm == "embody" and initial_limits.get("field", {}).get("enabled"):
+            # Allow the bridge and loop to record their last tick on EOF.
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline and agent.poll() is None:
+                events = work / "agent" / "home" / "events.jsonl"
+                if events.exists():
+                    with events.open("rb") as stream:
+                        stream.seek(max(0, events.stat().st_size - 65536))
+                        if b'"embody.ended"' in stream.read():
+                            break
+                time.sleep(0.1)
         _term_shims(agent.pid)
         for sig in (signal.SIGTERM, signal.SIGKILL):
             try:
@@ -697,7 +728,12 @@ def run_live(a) -> dict:
                     continue
                 if n.startswith("embody."):
                     counts[n] = counts.get(n, 0) + 1
+        snapshot = work / "agent" / "runs" / "tissue_summary.json"
         embody_stats = {
+            "binary_sha256": binary_hash,
+            "field": initial_limits.get("field"),
+            "field_summary": json.loads(snapshot.read_text()) if snapshot.exists() else None,
+            "ended": bool(counts.get("embody.ended")),
             "mind_sessions": len(list((work / "agent" / "runs").glob("*.mind"))),
             "events": counts,
         }

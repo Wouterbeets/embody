@@ -13,18 +13,27 @@ import (
 
 // reflexState is what the loop remembers about one reflex between states.
 type reflexState struct {
-	score     score
-	scored    bool      // the score changed since it was last written to the log
-	withdrawn bool      // off the menu, its fallback standing in
-	rearmStep int       // when withdrawn: back on at this step, if not 0,
-	rearmAt   time.Time // and not before this time, if set
-	strikes   int
-	unbet     int    // consecutive betless acts under require_bets
-	held      cause  // why it would have been withdrawn, had it a fallback
-	asked     string // the reason it last gave for waking the mind
-	asking    bool   // it gave one on this state
-	told      told
-	forecasts int // its bets waiting in agent.due
+	precisionStep int
+	prior         float64
+	score         score
+	scored        bool      // the score changed since it was last written to the log
+	withdrawn     bool      // off the menu, its fallback standing in
+	rearmStep     int       // when withdrawn: back on at this step, if not 0,
+	rearmAt       time.Time // and not before this time, if set
+	strikes       int
+	unbet         int    // consecutive betless acts under require_bets
+	held          cause  // why it would have been withdrawn, had it a fallback
+	asked         string // the reason it last gave for waking the mind
+	asking        bool   // it gave one on this state
+	told          told
+	lastBet       *betOutcome
+	forecasts     int // its bets waiting in agent.due
+}
+
+type betOutcome struct {
+	Kept     bool   `json:"kept"`
+	Expected string `json:"expected"`
+	Step     int    `json:"step"`
 }
 
 // slotState is what the loop remembers about one slot between states.
@@ -35,6 +44,8 @@ type slotState struct {
 	fallback bool           // a stand-in holds it
 	signal   float64        // accumulated surprise on this slot
 	signalAt time.Time      // when signal was last updated
+	inflight bool           // an async refresh is currently running
+	betArmed bool           // wake immediately when the slot's open bet settles
 }
 
 type score struct {
@@ -61,6 +72,8 @@ type bet struct {
 	snap            map[string]float64 // where its @0 guards measure from
 	horizonSec      float64
 	made            int
+	expires         int
+	credit          *fieldCredit
 	held            bool // it held already when it was made, so keeping it proves nothing
 }
 
@@ -182,8 +195,8 @@ func (a *agent) reflex(name string) *reflexState { return at(a.reflexes, name) }
 func (a *agent) slot(name string) *slotState     { return at(a.slotStates, name) }
 
 func (a *agent) slotOf(name string) string {
-	if e := a.graph[name]; e != nil && e.owns != "" {
-		return e.owns
+	if e := a.graph[name]; e != nil && (e.owns != "" || e.treeSlot != "") {
+		return e.slot()
 	}
 	if s := treePipeSlot(a.graph, name); s != "" {
 		return s
@@ -211,18 +224,22 @@ func (a *agent) score(name string) *score {
 func (a *agent) enforcing() bool { return a.limits.BetPolicy != betsObserveOnly }
 
 func (a *agent) trustOf(p *proposal) float64 {
+	if a.enforcing() && a.limits.RequireBets && len(p.expects) == 0 && !fallsBackTo(a.graph, p.e.name) {
+		return 0.15
+	}
+	return a.historyTrust(p.e.name)
+}
+
+func (a *agent) historyTrust(name string) float64 {
 	if !a.enforcing() {
 		return 1
 	}
-	s := a.reflex(p.e.name).score
-	t := float64(s.Kept+1) / float64(s.Kept+s.Missed+2)
-	switch {
-	case !a.limits.RequireBets:
-		t = s.precision()
-	case len(p.expects) == 0 && !fallsBackTo(a.graph, p.e.name):
-		return 0.15
+	s := a.reflex(name).score
+	t := s.precision()
+	if a.limits.RequireBets {
+		t = float64(s.Kept+1) / float64(s.Kept+s.Missed+2)
 	}
-	return t * math.Exp2(-a.misses.of(p.e.name)/max(a.limits.Surprise, 1))
+	return t * math.Exp2(-a.misses.of(name)/max(a.limits.Surprise, 1))
 }
 
 func fallsBackTo(g map[string]*edge, name string) bool {
@@ -369,6 +386,17 @@ func (a *agent) voidFor(reflex, subject string) {
 	delete(a.owed, owedKey{reflex, subject, true})
 	n -= len(a.owed)
 	if r := a.reflex(reflex); r.forecasts > 0 {
+		if bets := a.parked[subject]; len(bets) > 0 {
+			left := slices.DeleteFunc(bets, func(b bet) bool { return b.reflex == reflex })
+			gone := len(bets) - len(left)
+			r.forecasts -= gone
+			n += gone
+			if len(left) == 0 {
+				delete(a.parked, subject)
+			} else {
+				a.parked[subject] = left
+			}
+		}
 		for step, bets := range a.due {
 			left := slices.DeleteFunc(bets, func(b bet) bool { return b.reflex == reflex && b.subject == subject })
 			gone := len(bets) - len(left)
@@ -384,6 +412,12 @@ func (a *agent) voidFor(reflex, subject string) {
 // the signal to the mind, unless the bet held already when it was made.
 func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byte) {
 	r, s, key := a.reflex(b.reflex), a.score(b.reflex), missKey{b.reflex, b.subject, fast, b.x.Hold}
+	r.lastBet = &betOutcome{Kept: kept, Expected: expected, Step: a.step}
+	// Unordered hold/outcome bets share a prior. Forecasts are an ordered
+	// stream of separate observations, including deferred subjects.
+	if !fast && (r.precisionStep != a.step || r.prior == 0) {
+		r.precisionStep, r.prior = a.step, s.precision()
+	}
 	if a.enforcing() {
 		a.decide.settle(b, kept, a.step)
 	}
@@ -401,17 +435,31 @@ func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byt
 	}
 	s.Kept++
 	r.strikes = max(r.strikes-1, 0)
+	if a.enforcing() {
+		a.tissue.reinforce(b.reflex, b.credit, true, 0)
+	}
 	decaySlotSignal(a.slot(a.slotOf(b.reflex)), time.Now())
 	a.syncMindSignal()
+}
+
+func (r *reflexState) missPrecision(step int, forecast bool) float64 {
+	if forecast || r.prior == 0 || r.precisionStep != step {
+		return r.score.precision()
+	}
+	return r.prior
 }
 
 // miss charges a lost bet: bits of surprise by how sure the reflex had been,
 // and enough of them in a row on one subject withdraws it.
 func (a *agent) miss(b *bet, key missKey, expected string, line []byte) {
 	r, s := a.reflex(b.reflex), a.score(b.reflex)
-	bits, w := -math.Log2(1-s.precision()), a.signalWeight(b.horizonSec)
+	prior := r.missPrecision(a.step, key.fast)
+	bits, w := -math.Log2(1-prior), a.signalWeight(b.horizonSec)
 	if !b.held {
 		s.Missed++
+	}
+	if a.enforcing() {
+		a.tissue.reinforce(b.reflex, b.credit, false, bits)
 	}
 	if a.misses.at(key) == 0 && !key.fast {
 		p := map[string]any{"reflex": b.reflex, "subject": b.subject, "expected": expected, "bits": math.Round(bits*10) / 10, "signal": math.Round(bits*w*100) / 100, "state": json.RawMessage(line), "step": a.step}
@@ -477,10 +525,27 @@ const (
 func (a *agent) check(state map[string]any, line []byte, p pass) {
 	subject := subjectOf(state)
 	a.checkDue(state, subject, line, p)
+	var ready []owedKey
 	for key, b := range a.owed {
 		if !a.settlesIn(p, b.x, state) || p != beforePipes && b.made == a.step {
 			continue
 		}
+		ready = append(ready, key)
+	}
+	slices.SortFunc(ready, func(x, y owedKey) int {
+		if d := cmp.Or(strings.Compare(x.reflex, y.reflex), strings.Compare(x.subject, y.subject)); d != 0 {
+			return d
+		}
+		if x.hold == y.hold {
+			return 0
+		}
+		if x.hold {
+			return -1
+		}
+		return 1
+	})
+	for _, key := range ready {
+		b := a.owed[key]
 		settled, kept, why := settleOwed(b, state, b.subject == subject, a.step)
 		if !settled {
 			continue
@@ -491,10 +556,21 @@ func (a *agent) check(state map[string]any, line []byte, p pass) {
 }
 
 func (a *agent) checkDue(state map[string]any, subject string, line []byte, p pass) {
+	if p == beforePipes {
+		a.resumeForecasts(subject)
+	}
 	var wait []bet
 	for _, b := range a.due[a.step] {
 		if b.subject != subject {
-			a.due[a.step+1] = append(a.due[a.step+1], b)
+			if a.parked == nil {
+				a.parked = map[string][]bet{}
+				a.expire = map[int][]string{}
+			}
+			if w := a.limits.ForecastWait; w > 0 {
+				b.expires = a.step + w
+				a.expire[b.expires] = append(a.expire[b.expires], b.subject)
+			}
+			a.parked[b.subject] = append(a.parked[b.subject], b)
 			continue
 		}
 		if !a.settlesIn(p, b.x, state) {
@@ -520,7 +596,8 @@ func (a *agent) settlesIn(p pass, x *expectation, state map[string]any) bool {
 		}
 	}
 	for k := range x.Near {
-		read(k)
+		root, _, _ := strings.Cut(k, ".")
+		read(root)
 	}
 	for _, g := range x.rules {
 		read(g.root())
@@ -570,6 +647,9 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 		dt = 1
 	}
 	b := bet{reflex: reflex, subject: subject, x: x, made: a.step, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt)}
+	if a.enforcing() {
+		b.credit = a.tissue.capture(reflex)
+	}
 	holds, _ := x.settle(state, b.snap)
 	b.held = (x.At > 0 || !x.Hold) && subject == subjectOf(state) && holds
 	if x.At > 0 {
@@ -586,4 +666,37 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 		b.due = byStep(a.step + 1)
 	}
 	a.owed[key] = &b
+}
+
+func (a *agent) resumeForecasts(subject string) {
+	if bets := a.parked[subject]; len(bets) > 0 {
+		// Preserve the original deadline queue order. Bets due now precede
+		// older deferred batches. Keep placement order within each deadline.
+		for len(bets) > 0 {
+			i := len(bets) - 1
+			due := bets[i].made + bets[i].x.At
+			for i > 0 && bets[i-1].made+bets[i-1].x.At == due {
+				i--
+			}
+			a.due[a.step] = append(a.due[a.step], bets[i:]...)
+			bets = bets[:i]
+		}
+		delete(a.parked, subject)
+	}
+	for _, sub := range a.expire[a.step] {
+		bets := a.parked[sub]
+		i := 0
+		for i < len(bets) && bets[i].expires <= a.step {
+			a.reflex(bets[i].reflex).forecasts--
+			a.score(bets[i].reflex).Void++
+			bets[i] = bet{}
+			i++
+		}
+		if i == len(bets) {
+			delete(a.parked, sub)
+		} else {
+			a.parked[sub] = bets[i:]
+		}
+	}
+	delete(a.expire, a.step)
 }

@@ -59,8 +59,10 @@ A `self` command becomes a reflex, sense, or event handler when its leading comm
 | `# hold:` | Invariant guards that must hold on every state of this subject until `# for:` passes; missed on the first state that breaks it. |
 | `# for:` | Duration or step count for `# hold:`. |
 | `# owns:` | Slot this reflex proposes for (default `world`). |
+| `# pos:` | Space-separated coordinates for the optional [field](#experimental-field). Omitted coordinates default to zero. |
 | `# after:` | Additional slots this slot depends on besides those referenced by `# when:`. |
-| `# every:` | Steps or duration a slot keeps its last chosen frame before asking its reflexes again. |
+| `# every:` | Steps or duration a slot keeps its last chosen frame before asking its reflexes again (or fallback cadence for `# async:` slots when no bet is open). |
+| `# async:` | Non-world `# owns: <slot>` only: runs the slot off the tick loop without blocking fast reflexes while latching its previous frame. Stays quiet while its `expect` bet is open and wakes immediately when that bet settles (`embody.last_bet` reports the outcome on stdin). |
 | `# fallback:` | Reflex that stands in when this reflex is taken off the menu. Without one, a reflex is never withdrawn (it is held and wakes the mind). Give a fallback `# when: never` to keep it off the menu until needed. |
 | `# sense:` | Marks a sense (not on the action menu): runs in name order before reflexes, printing one JSON object merged into the state. |
 | `# on:` | Event handler (not on the menu): runs when the world reports `world.<event>`, with the event on stdin; `# when:` guards the event payload. |
@@ -141,7 +143,7 @@ For each incoming state:
 1. Ingest any `events` array (`{"name": "error", "payload": {...}}` → `world.error`, triggering `# on: world.error` handlers).
 2. Run matching `# sense:` commands in alphabetical name order and merge their JSON into `state`; a field the world sent stays the world's, so a sense adds fields but never overwrites a measurement.
 3. Settle pending expectations (`kept` or `missed`).
-4. Evaluate slots in topological dependency order, then the `world` slot.
+4. Evaluate internal slots in dependency order, then the world slots in name order. Pipe senses update the state seen by later stages and slots. Settle newly available bets before evaluating the next selector.
 
 ### Choice, inertia, and `unsure`
 
@@ -153,7 +155,7 @@ For each incoming state:
 
 ### Bets, precision, withdrawal, and escalation
 
-- Each reflex starts at precision `0.9`.
+- Each reflex starts at precision `0.9`. Simultaneous owed outcomes and holds use one prior per reflex per tick. The loop settles holds first within a subject. Forecasts retain their ordered, sequential updates.
 - A miss carries `-log2(1 - precision)` bits of surprise; a kept bet that did not already hold resets the miss run.
 - When a run (per reflex and subject) reaches `surprise` bits (default `10`), a reflex with a `# fallback:` is taken off the menu (`embody.withdrawn`), handing control to its fallback and adding one strike. A reflex that fails or times out (>1m) is withdrawn immediately.
 - Withdrawn reflexes re-arm automatically (`embody.rearmed`) after `rearm_after` (default: both 10 states and 2 s), doubling the cooldown per held strike. Each kept bet heals one strike. At `strikes` (default `5`), it stays off until reinstalled.
@@ -165,9 +167,47 @@ For each incoming state:
 
 ## Slots
 
-A reflex with `# owns: <slot>` proposes for `<slot>` instead of `world`. Its chosen proposal's first act is merged into `state.<slot>` (dotted keys nest) for downstream slots and `world` on the same tick. Cycles in slot dependencies are refused at install time. `# every: <steps|duration>` holds the slot's last frame before re-evaluating.
+A reflex with an internal `# owns: <slot>` proposes for `<slot>` instead of `world`. Its chosen proposal's first act is merged into `state.<slot>` (dotted keys nest) for downstream slots and `world` on the same tick. Cycles in slot dependencies are refused at install time. `# every: <steps|duration>` holds the slot's last frame before re-evaluating.
+
+Adding `# async:` to a non-world `# owns: <slot>` runs its proposals on a background goroutine so slow perception, world-model views, or general cognition never stall the tick loop; the previous frame remains latched until the reply lands (stale replies after a graph swap are discarded). When an `# async:` slot stakes an `expect` bet, the slot sleeps until that bet settles (`kept` or `missed`) and wakes immediately with `embody.last_bet` on stdin; without an open bet it falls back to `# every:`.
 
 Each slot maintains its own fallbacks, misses, and strikes so fast low-level stumbles are absorbed locally while slow high-level breaks escalate to the mind.
+
+### World output slots
+
+The default `world` slot keeps the winner's ordered list of acts. Use `# owns: world.left`, `# owns: world.right` and similar names for independently selected contributions to **one** additional object. For example, `{"u.0":0.2}` and `{"u.1":-0.1}` yield one frame with both fields. Choose distinct top-level keys. Two arrays called `u` collide even if they intend to drive different elements.
+
+A shard can abstain or submit one nonempty object. On a collision the earlier slot wins by name and the entire later fragment is rejected. Malformed fragments are rejected too. The loop records `embody.conflict`. The combined frame is subject to limits as one act and follows any ordinary acts. A rejected or budget-blocked fragment receives no choice credit and opens no bets. Only use these slots with worlds that support the resulting wire format. Pipe assignments cannot target world slots.
+
+### Experimental field
+
+The field is off by default. To enable it, include a `field` object in `limits.json`. The [paired adaptation benchmark](bench/field/README.md) tests communication and evolution separately.
+
+```json
+{
+  "field": {
+    "enabled": true,
+    "seed": 42,
+    "inputs": {"roll": 1, "imu.roll_deg": 57.29578},
+    "outputs": {"u.0": 1, "u.1": 1},
+    "max_in": 0.04,
+    "max_out": 0.08,
+    "max_want": 0.35,
+    "fuzz": 0.015,
+    "learn_rate": 0.08,
+    "evo_steps": 0,
+    "evo_every": 8,
+    "persist": false
+  }
+}
+```
+
+- `# pos: -0.3 0` places a reflex in the field. Missing coordinates default to zero. `lambda` (default 1) sets spatial reach, `dim` (1–16, default 4) sets signal dimensions, and `sigma` (default 0) optionally discounts dissimilar signals. A withdrawn reflex cannot participate in the next snapshot. Field trust uses historical evidence. The betless proposal penalty applies only to actual proposals.
+- `inputs` lists continuous dotted state paths and their positive normalization scales. `outputs` lists numeric act keys or array elements and their positive absolute bounds. Neither list has implicit entries. Modulation uses multiplicative gains and preserves zero. Guards and bets see the unmodified state. A zero want always abstains. Keep IDs, flags and discrete actions out of the lists.
+- Defaults for `max_in`, `max_out`, `max_want`, `fuzz` and `learn_rate` are 0.15, 0.25, 0.35, 0.03 and 0.08 respectively. Each accepts 0–1. Explicit zero disables the corresponding modulation, exploration or reinforcement. Zero input modulation still permits sensing. Output bounds apply during enabled output modulation.
+- The field freezes neighbor signals before proposals. Noise is keyed by seed, reflex, tick and channel. `embody run agent/ --cut-field` or `"cut":true` blocks neighbor signals while preserving local exploration and reinforcement. `observe-only` skips outcome feedback into the field. Each enforced bet keeps the features and perturbations from its own choice until settlement or cancellation.
+- Evolution is opt-in. Every `evo_every` ticks (default 8), one sender tries `evo_steps` mutations (0–64, default 0) over up to 64 frames. The proxy is next-tick neighborhood surprise prediction error. Trials run synchronously. Check latency and task performance separately.
+- `runs/tissue_summary.json` contains periodic and final diagnostics. With `persist` enabled, enforced runs also save learned parameters in `runs/field-<configuration hash>.json` each minute and at clean exit. Loading requires matching configuration and command revision. The replay window, live signals and open bets restart empty. Keep persistence disabled for independent trials.
 
 ---
 
@@ -192,7 +232,7 @@ In **warm-mind mode** (`"warm_mind": true` in `limits.json`, or `# mode: stream`
 - Only impasse `empty` blocks the loop when `wait_on_empty` is true; all other wakes run asynchronously while the world continues.
 - `embody` always drains the world's stdout to work on the newest state, carrying skipped states' events forward and recording `skipped` in `runs/trace.jsonl`.
 
-The trust boundary is OS isolation around `mind`: run the mind where it can read `home/` (`EMBODY_LIVE`) but only write `try/`. Candidates' `embody.*` and `world.*` events are dropped, and candidates modifying `view/graph` or `view/ledger` are refused.
+The trust boundary is OS isolation around `mind`: run the mind where it can read `home/` (`EMBODY_LIVE`) but only write `try/`. Candidates' `embody.*` and `world.*` events are dropped, candidates modifying `view/graph` or `view/ledger` are refused, and any command listed in `limits.json` `"protected"` cannot be changed or retired by the mind.
 
 ---
 
@@ -235,6 +275,8 @@ Unknown keys are refused at startup.
 ---
 
 ## Multi-subject worlds (`worlds/subjects`)
+
+When an `at` forecast comes due on another subject, the loop indexes it by subject until that subject returns. `forecast_wait` defaults to 10,000 additional states. A return on the last allowed state counts. Expired forecasts become `void`. Set `forecast_wait` to 0 for indefinite waiting.
 
 A state carrying `"subject": "<id>"` tracks expectations and control per subject; timed expectations (`# within: 3m`) expire even if that subject is never heard from again.
 

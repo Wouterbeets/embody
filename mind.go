@@ -452,6 +452,13 @@ func (a *agent) shutdown() {
 // that changed starts afresh, with the notices that the change may have answered.
 func (a *agent) swap(names []string, g map[string]*edge) {
 	a.graph, a.slots = g, slotOrder(g)
+	if a.tissue.active() && len(names) > 0 {
+		for _, name := range names {
+			delete(a.tissue.cells, name)
+		}
+		a.tissue.ring = nil
+	}
+	a.tissue.syncGraph(g)
 	a.installs++
 	a.looked()
 	a.mindSignal = 0
@@ -465,6 +472,14 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 		maps.DeleteFunc(a.owed, func(k owedKey, _ *bet) bool { return k.reflex == name })
 		for step, bets := range a.due {
 			a.due[step] = slices.DeleteFunc(bets, func(b bet) bool { return b.reflex == name })
+		}
+		for subject, bets := range a.parked {
+			left := slices.DeleteFunc(bets, func(b bet) bool { return b.reflex == name })
+			if len(left) == 0 {
+				delete(a.parked, subject)
+			} else {
+				a.parked[subject] = left
+			}
 		}
 		a.misses.forget(name)
 		if e := g[name]; e != nil {
@@ -542,6 +557,9 @@ func (a *agent) vet(c *candidate, try string, env []string, before string) strin
 	if now != before {
 		return "the body changed while the mind was working"
 	}
+	if bad := a.touchesProtected(c); bad != "" {
+		return bad
+	}
 	if bad := c.losesResidency(live); bad != "" {
 		return bad
 	}
@@ -552,6 +570,9 @@ func (a *agent) vet(c *candidate, try string, env []string, before string) strin
 	if err != nil {
 		return err.Error()
 	}
+	if bad := validateAsync(staged); bad != "" {
+		return bad
+	}
 	if _, cycle := orderSlots(staged); len(cycle) > 0 {
 		return fmt.Sprintf("the slots %s wait on each other through # after: or # when:, so none of them can run first", strings.Join(cycle, ", "))
 	}
@@ -559,6 +580,24 @@ func (a *agent) vet(c *candidate, try string, env []string, before string) strin
 		return bad
 	}
 	return a.gates(try, c.commands, env)
+}
+
+func (a *agent) touchesProtected(c *candidate) string {
+	for _, name := range a.limits.Protected {
+		if slices.Contains(c.commands, name) || c.declaredCmd[name] || c.retired[name] || slices.Contains(c.names, "command/"+name) {
+			return fmt.Sprintf("command/%s is protected by the operator and cannot be changed or retired by the mind", name)
+		}
+	}
+	return ""
+}
+
+func validateAsync(g map[string]*edge) string {
+	for _, name := range slices.Sorted(maps.Keys(g)) {
+		if e := g[name]; e.async && isWorldSlot(e.slot()) {
+			return fmt.Sprintf("%s: # async: is only allowed on non-world slots (add # owns: <slot>)", name)
+		}
+	}
+	return ""
 }
 
 // losesResidency names a command that was resident and is declared again without saying how it runs now.
@@ -734,7 +773,8 @@ func (c *candidate) script(p staged) {
 		want, isWant := strings.CutPrefix(l, "# want: ")
 		proto, isProto := strings.CutPrefix(l, "# resident: ")
 		want, proto, isProto = strings.TrimSpace(want), strings.TrimSpace(proto), isProto && p.Type == "command"
-		if headerish.MatchString(l) && !header.MatchString(l) && strings.TrimSpace(l) != "# tree:" {
+		trimmed := strings.TrimSpace(l)
+		if headerish.MatchString(l) && !header.MatchString(l) && trimmed != "# tree:" && trimmed != "# async:" {
 			c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", p.Name, l)
 		}
 		if isWant && offScale(want) {

@@ -28,27 +28,30 @@ var contract string
 
 // limits is limits.json: what the body may send, and when the mind is woken.
 type limits struct {
-	PerStep     int      `json:"per_step"`
-	PerDay      int      `json:"per_day"`
-	Free        []string `json:"free"`
-	Stall       int      `json:"stall"`
-	Surprise    float64  `json:"surprise"`
-	MindPerDay  int      `json:"mind_per_day"`
-	MindTimeout string   `json:"mind_timeout"`
-	GateTimeout string   `json:"gate_timeout"`
-	Retries     int      `json:"retries"`
-	WakeEvery   span     `json:"wake_every"`
-	WakeDaily   string   `json:"wake_daily"`
-	WaitOnEmpty bool     `json:"wait_on_empty"`
-	WarmMind    bool     `json:"warm_mind"`
-	TrySkip     []string `json:"try_skip"`
-	HoldMargin  float64  `json:"hold_margin"`
-	RequireBets bool     `json:"require_bets"`
-	MindSignal  float64  `json:"mind_signal"`
-	RearmAfter  span     `json:"rearm_after"`
-	Strikes     int      `json:"strikes"`
-	DT          float64  `json:"dt"`
-	BetPolicy   string   `json:"bet_policy"`
+	PerStep      int         `json:"per_step"`
+	PerDay       int         `json:"per_day"`
+	Free         []string    `json:"free"`
+	Stall        int         `json:"stall"`
+	Surprise     float64     `json:"surprise"`
+	MindPerDay   int         `json:"mind_per_day"`
+	MindTimeout  string      `json:"mind_timeout"`
+	GateTimeout  string      `json:"gate_timeout"`
+	Retries      int         `json:"retries"`
+	WakeEvery    span        `json:"wake_every"`
+	WakeDaily    string      `json:"wake_daily"`
+	WaitOnEmpty  bool        `json:"wait_on_empty"`
+	WarmMind     bool        `json:"warm_mind"`
+	TrySkip      []string    `json:"try_skip"`
+	HoldMargin   float64     `json:"hold_margin"`
+	RequireBets  bool        `json:"require_bets"`
+	MindSignal   float64     `json:"mind_signal"`
+	RearmAfter   span        `json:"rearm_after"`
+	Strikes      int         `json:"strikes"`
+	DT           float64     `json:"dt"`
+	BetPolicy    string      `json:"bet_policy"`
+	ForecastWait int         `json:"forecast_wait"`
+	Field        fieldConfig `json:"field"`
+	Protected    []string    `json:"protected"`
 }
 
 const (
@@ -68,13 +71,19 @@ func betPolicy(s string) (string, error) {
 
 // readLimits is limits.json over the defaults. A key it does not know is an error.
 func readLimits(dir string) (limits, error) {
-	l := limits{Stall: 3, Surprise: 10, HoldMargin: 0.1, Strikes: 5, Retries: 1, WaitOnEmpty: true}
+	l := limits{ForecastWait: 10000, Field: defaultFieldConfig(), Stall: 3, Surprise: 10, HoldMargin: 0.1, Strikes: 5, Retries: 1, WaitOnEmpty: true}
 	if raw, err := os.ReadFile(filepath.Join(dir, "limits.json")); err == nil {
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&l); err != nil {
 			return l, fmt.Errorf("limits.json: %w", err)
 		}
+	}
+	if err := l.Field.validate(); err != nil {
+		return l, fmt.Errorf("limits.json: %w", err)
+	}
+	if l.ForecastWait < 0 {
+		return l, errors.New("forecast_wait must be nonnegative")
 	}
 	l.WarmMind = l.WarmMind || headerSays(filepath.Join(dir, "mind"), "# mode: stream")
 	var err error
@@ -96,6 +105,7 @@ type agent struct {
 	pool                              *resident.Pool
 	decide                            *decider
 	doubt                             doubt
+	tissue                            *tissue
 
 	reflexes   map[string]*reflexState
 	slotStates map[string]*slotState
@@ -105,6 +115,8 @@ type agent struct {
 	owed       map[owedKey]*bet
 	due        map[int][]bet // forecasts, by the step that settles them
 
+	parked                   map[string][]bet
+	expire                   map[int][]string
 	step, stepSent           int
 	sent                     []time.Time // the counted acts of the last day
 	reflexUs, mindSignal, dt float64
@@ -181,6 +193,7 @@ func open(dir string) (*agent, error) {
 	}
 	a.slots = slotOrder(a.graph)
 	a.readLedger()
+	a.tissue = newTissue(a.limits.Field, a.graph)
 	return a, nil
 }
 
@@ -228,9 +241,11 @@ var verbs = map[string]struct {
 
 func runVerb(args []string) error {
 	var dir, policy string
-	set := false
+	set, cutField := false, false
 	for i := 0; i < len(args); i++ {
 		switch arg := args[i]; {
+		case arg == "--cut-field":
+			cutField = true
 		case arg == "--bet-policy" && i+1 < len(args):
 			i++
 			policy, set = args[i], true
@@ -244,15 +259,25 @@ func runVerb(args []string) error {
 			return fmt.Errorf("run: unexpected argument %s", arg)
 		}
 	}
-	if set && policy != betsEnforce && policy != betsObserveOnly {
+	if set && !validPolicy(policy) {
 		return fmt.Errorf("--bet-policy %q is neither %s nor %s", policy, betsEnforce, betsObserveOnly)
 	}
 	return onDir(cmp.Or(dir, "-"), func(a *agent) error {
 		if set {
 			a.limits.BetPolicy = policy
 		}
-		return a.run()
+		return a.runConfigured(cutField)
 	})
+}
+
+func validPolicy(policy string) bool { return policy == betsEnforce || policy == betsObserveOnly }
+
+func (a *agent) runConfigured(cut bool) error {
+	if cut {
+		a.limits.Field.Cut = true
+		a.tissue.cfg.Cut = true
+	}
+	return a.run()
 }
 
 func onDir(dir string, f func(*agent) error) error {

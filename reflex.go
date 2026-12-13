@@ -141,7 +141,8 @@ func withField(line []byte, key string, v any) []byte {
 // propose turns a reflex's reply into a proposal: how much it wants the
 // state, by its reply or its header, and the bets it stakes on its acts.
 func (a *agent) propose(e *edge, state map[string]any, line []byte) (*proposal, error) {
-	r, err := a.act(e, state, line)
+	modState, modLine := a.tissue.modulateInput(e.name, state, line, e.resident == resident.SHM)
+	r, err := a.act(e, modState, a.input(e, modState, modLine))
 	if err != nil {
 		return nil, fmt.Errorf("ask for a proposal: %w", err)
 	}
@@ -154,6 +155,7 @@ func (a *agent) propose(e *edge, state map[string]any, line []byte) (*proposal, 
 	case len(e.when) > 0 || len(r.Acts) > 0:
 		p.want = e.want
 	}
+	p.want = a.tissue.modulateWant(e.name, p.want)
 	if r.Expect != nil {
 		if p.expects, err = parseExpect(r.Expect); err != nil {
 			return nil, fmt.Errorf("reflex: %s: %w", e.name, err)
@@ -177,14 +179,18 @@ func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 	if len(fallbacks) > 0 {
 		em["fallback"] = fallbacks
 	}
-	t := a.reflex(e.name).told
+	rs := a.reflex(e.name)
+	t := rs.told
 	if t.step > 0 {
 		em["step"], em["chosen"], em["mine"] = float64(t.step), t.chosen, t.mine
+	}
+	if rs.lastBet != nil {
+		em["last_bet"] = rs.lastBet
 	}
 	switch {
 	case e.resident == resident.SHM:
 		state["embody"] = em
-	case t.step > 0 || len(fallbacks) > 0 || a.mindSignal > 0:
+	case t.step > 0 || rs.lastBet != nil || len(fallbacks) > 0 || a.mindSignal > 0:
 		return withField(line, "embody", em)
 	}
 	return line
@@ -208,7 +214,7 @@ func (a *agent) proposals(admitted []string, state map[string]any, line []byte) 
 				props, line, failed = append(props, tprops...), nextLine, failed || tfailed
 				break
 			}
-			p, err := a.propose(e, state, a.input(e, state, line))
+			p, err := a.propose(e, state, line)
 			if err == nil {
 				if r := a.reflex(e.name); r.held == causeFailed {
 					r.held = ""
@@ -275,26 +281,63 @@ type slotRun struct {
 	acts     []json.RawMessage
 }
 
-// runSlot gives a slot its turn on a state: its reflexes propose, one is
-// chosen, and its acts go to the world or, for a slot above the world, into
-// the state the slots below will see.
-func (a *agent) runSlot(slot string, state map[string]any, line []byte) ([]byte, slotRun) {
+type slotPlan struct {
+	slot           string
+	props          []*proposal
+	wanting        []*proposal
+	chosen         *proposal
+	failed, unsure bool
+}
+
+func (a *agent) plan(slot string, state map[string]any, line []byte) ([]byte, slotPlan) {
 	admitted := a.menuForSlot(slot, state)
-	if slot != "world" && !a.slotDue(slot, admitted) {
-		return a.latch(slot, state, line), slotRun{}
+	if !isWorldSlot(slot) && !a.slotDue(slot, admitted) {
+		return line, slotPlan{slot: slot}
 	}
 	props, line, failed := a.proposals(admitted, state, line)
-	r := slotRun{failed: failed}
-	wanting := slices.DeleteFunc(slices.Clone(props), func(p *proposal) bool { return !(p.want > 0) })
-	switch r.proposed = len(wanting); {
-	case r.proposed > 0:
-		line = a.commit(slot, wanting, state, line, &r)
-	case slot != "world":
-		line = a.latch(slot, state, line)
+	return line, slotPlan{slot: slot, props: props, failed: failed}
+}
+
+func (a *agent) rank(p *slotPlan, state map[string]any, line []byte) {
+	for _, q := range p.props {
+		if q.want > 0 && !a.reflex(q.e.name).withdrawn {
+			p.wanting = append(p.wanting, q)
+			a.score(q.e.name).Wanted++
+		}
 	}
-	for _, p := range props {
+	if len(p.wanting) > 0 {
+		p.chosen, p.unsure = a.choose(p.slot, p.wanting, state, line)
+	}
+}
+
+func (a *agent) runInternal(slot string, state map[string]any, line []byte) []byte {
+	admitted := a.menuForSlot(slot, state)
+	if a.hasAsync(admitted) {
+		if a.asyncSlotDue(slot, admitted) {
+			a.launchAsyncSlot(slot, admitted, state, line)
+		}
+		return a.latch(slot, state, line)
+	}
+	line, p := a.plan(slot, state, line)
+	a.rank(&p, state, line)
+	if p.chosen == nil {
+		line = a.latch(slot, state, line)
+	} else {
+		line = a.publish(slot, p.chosen, state, line)
+		a.accept(&p, state, line)
+	}
+	a.tell(&p, line)
+	return line
+}
+
+func (a *agent) tell(plan *slotPlan, line []byte) {
+	pick := ""
+	if plan.chosen != nil {
+		pick = plan.chosen.e.name
+	}
+	for _, p := range plan.props {
 		rs := a.reflex(p.e.name)
-		rs.told = told{a.step, r.pick, p.e.name == r.pick}
+		rs.told = told{a.step, pick, p.e.name == pick}
 		if p.wake == "" {
 			continue
 		}
@@ -303,45 +346,33 @@ func (a *agent) runSlot(slot string, state map[string]any, line []byte) ([]byte,
 			a.callFrom(notice{p.e.name, causeAsked, p.wake, line}, false)
 		}
 	}
-	return line, r
 }
 
-// commit chooses among the proposals that want the state, scores the turn,
-// carries out the choice, and stakes its bets.
-func (a *agent) commit(slot string, wanting []*proposal, state map[string]any, line []byte, r *slotRun) []byte {
-	if len(a.pipeFed) > 0 {
-		a.check(state, line, piped)
-	}
-	chosen, unsure := a.choose(slot, wanting, state, line)
-	r.pick, r.unsure = chosen.e.name, unsure
-	for _, p := range wanting {
-		a.score(p.e.name).Wanted++
+// accept records only choices that survived conflict resolution and limits.
+func (a *agent) accept(plan *slotPlan, state map[string]any, line []byte) {
+	chosen, slot := plan.chosen, plan.slot
+	pick := chosen.e.name
+	for _, p := range plan.wanting {
 		if p != chosen {
 			a.voidFor(p.e.name, subjectOf(state))
 		}
 	}
-	a.score(r.pick).Chosen++
-	a.control[slotSubject{slot, subjectOf(state)}] = r.pick
-	if !fallsBackTo(a.graph, r.pick) {
+	a.score(pick).Chosen++
+	a.control[slotSubject{slot, subjectOf(state)}] = pick
+	if !fallsBackTo(a.graph, pick) {
 		a.slot(slot).fallback = false
 	}
-	if slot != "world" {
-		line = a.publish(slot, chosen, state, line)
-	} else if r.acts = a.deliver(chosen.e, chosen.acts); len(chosen.acts) > 0 && len(r.acts) == 0 {
-		return line // every act was held back by the limits: nothing was done to bet on
-	}
 	for _, x := range chosen.expects {
-		a.owe(r.pick, x, state, line)
+		a.owe(pick, x, state, line)
 	}
 	if len(chosen.expects) > 0 {
-		a.reflex(r.pick).unbet = 0
+		a.reflex(pick).unbet = 0
 	} else {
-		a.score(r.pick).Unbet++
+		a.score(pick).Unbet++
 		if len(chosen.acts) > 0 {
-			a.noteUnbet(r.pick, line)
+			a.noteUnbet(pick, line)
 		}
 	}
-	return line
 }
 
 func (a *agent) noteUnbet(name string, line []byte) {
