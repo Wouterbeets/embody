@@ -209,3 +209,72 @@ for line in sys.stdin:
 		t.Fatalf("expected second cognition wake immediately after armed=1 kept bet, got %+v", second)
 	}
 }
+
+func TestProtectedAsyncWakeBetDoesNotWakeMind(t *testing.T) {
+	world := `#!/usr/bin/env python3
+import json, sys, time
+for step in range(1, 22):
+    calm = 1 if step not in (6, 13) else 0
+    print(json.dumps({"step": step, "ok": 1, "calm": calm}), flush=True)
+    _ = sys.stdin.readline()
+    time.sleep(0.025)
+`
+	mind := `#!/bin/sh
+echo "woken" >> "$EMBODY_DIR/mind_wakes.log"
+`
+	dir := folder(t, map[string]string{
+		"world":       world,
+		"mind":        mind,
+		"limits.json": `{"stall":50,"surprise":1,"retries":0,"wait_on_empty":false,"protected":["cognition"]}`,
+	})
+	a, err := open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	install := func(name, script string, args ...string) {
+		t.Helper()
+		argv := append([]string{"make", "command", name, name}, args...)
+		if _, err := self(a.home, []byte(script), argv...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	install("cognition", `#!/usr/bin/env python3
+# owns: cognition
+# every: 10m
+# async:
+# when: ok
+import json, os, sys
+st = json.loads(sys.stdin.read())
+logp = os.path.join(os.path.dirname(os.environ["SELF_HOME"]), "cog_calls.jsonl")
+with open(logp, "a") as f:
+    f.write(json.dumps({"step": st.get("step"), "last_bet": (st.get("embody") or {}).get("last_bet")}) + "\n")
+print(json.dumps({"want": 1.0, "acts": [{"mode": "watch"}], "expect": {"guards": ["calm=1"], "hold": True, "within": 100}}))
+`)
+	install("worker", `#!/usr/bin/env python3
+# resident: jsonl
+# when: ok
+import json, sys
+for line in sys.stdin:
+    _ = json.loads(line)
+    print(json.dumps({"acts": [{"a": "step"}]}), flush=True)
+`, "--resident", "jsonl")
+
+	a, err = open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.run(); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(dir, "mind_wakes.log")); err == nil && len(strings.TrimSpace(string(data))) > 0 {
+		t.Fatalf("protected async slot's missed hold wake_bet should not wake the engineer mind, got: %s", string(data))
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "cog_calls.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	if len(calls) < 2 {
+		t.Fatalf("expected protected async slot to re-wake on its broken hold bet, got %d calls:\n%s", len(calls), string(raw))
+	}
+}

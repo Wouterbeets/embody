@@ -469,6 +469,10 @@ func (a *agent) miss(b *bet, key missKey, expected string, line []byte) {
 		a.note("embody.surprised", p)
 	}
 	if run := a.misses.add(key, bits); run >= a.limits.Surprise && !r.withdrawn && a.enforcing() {
+		if e := a.graph[b.reflex]; e != nil && e.async && slices.Contains(a.limits.Protected, b.reflex) {
+			a.misses.drop(key)
+			return
+		}
 		a.withdraw(b.reflex, causeSurprised, fmt.Sprintf("it expected %s and the world did not do that", expected), line, run*w)
 		if r.withdrawn {
 			a.misses.drop(key)
