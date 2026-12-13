@@ -81,7 +81,8 @@ func DefaultBuild(main string) string { return builds[strings.ToLower(filepath.E
 
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-func cacheName(name string) string { return strings.ReplaceAll(name, "/", "_") }
+// CacheName is the file-name prefix for a packed command's cached build in cap/build.
+func CacheName(name string) string { return strings.ReplaceAll(name, "/", "_") }
 
 func SourceScript(name string, files []File, build string) (string, error) {
 	if len(files) == 0 {
@@ -103,7 +104,7 @@ set -e
 : "${SELF_HOME:?a resident command runs with SELF_HOME set}"
 build=%s
 tool=${build%%%% *}
-key=$( { printf '%%s\n%%s\n' %s "$build"; "$tool" --version 2>&1 | head -n 1; uname -m; grep -m 1 'model name' /proc/cpuinfo 2>/dev/null || true; } | sha256sum | cut -c 1-16)
+key=$( { cat "$0"; printf '\n%%s\n' "$build"; "$tool" --version 2>&1 | head -n 1; uname -m; grep -m 1 'model name' /proc/cpuinfo 2>/dev/null || true; } | sha256sum | cut -c 1-16)
 bin="$SELF_HOME/cap/build/%s-$key"
 if [ ! -x "$bin" ]; then
 	mkdir -p "$SELF_HOME/cap/build"
@@ -118,7 +119,7 @@ fi
 [ -z "$EMBODY_BUILD_ONLY" ] || exit 0
 exec "$bin" "$@"
 %s
-`, shq(build), shq(sum), cacheName(name), shq(mark), end, shq(files[0].Rel), end)
+`, shq(build), CacheName(name), shq(mark), end, shq(files[0].Rel), end)
 	for _, f := range files {
 		if strings.ContainsAny(f.Rel, " \t\n") {
 			return "", fmt.Errorf("source path %q has whitespace", f.Rel)

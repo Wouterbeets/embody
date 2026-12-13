@@ -306,3 +306,44 @@ func TestShmUnsetTolIsOmittedAndIntNumberWorks(t *testing.T) {
 		t.Fatalf("within leaked into Predict.Expect: %+v", r.Predict.Expect)
 	}
 }
+
+func TestEditedPackedScriptRebuildsAutomatically(t *testing.T) {
+	needCC(t)
+	try := t.TempDir()
+	os.WriteFile(filepath.Join(try, HeaderName), []byte(Header), 0o644)
+	main := filepath.Join(try, "sense.c")
+	os.WriteFile(main, []byte(`static const char *const embody_in[] = {"x"};
+static const char *const embody_out[] = {"y"};
+static void embody_step(const double *in, double *out) { out[0] = 2 * in[0]; }
+#include "embody_resident.h"
+`), 0o644)
+	files, err := Gather(main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := SourceScript("sense", files, DefaultBuild(main))
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := t.TempDir()
+	scriptDir := t.TempDir()
+	path := writeScript(t, scriptDir, script)
+	pool := NewPool("", []string{"SELF_HOME=" + home})
+	defer pool.Close()
+	state := map[string]any{"x": 3.0}
+	line, _ := json.Marshal(state)
+	got, err := pool.Sense("sense", Target{Path: path, Rev: "v1", Protocol: JSONL}, state, line)
+	if err != nil || got["y"] != 6.0 {
+		t.Fatalf("v1: got %v err %v, want y=6", got, err)
+	}
+	// Edit the embedded C source directly inside the packed script without re-running SourceScript.
+	edited := strings.Replace(script, "2 * in[0]", "10 * in[0]", 1)
+	if edited == script {
+		t.Fatal("failed to edit embedded C source")
+	}
+	writeScript(t, scriptDir, edited)
+	got, err = pool.Sense("sense", Target{Path: path, Rev: "v2", Protocol: JSONL}, state, line)
+	if err != nil || got["y"] != 30.0 {
+		t.Fatalf("v2 after in-place C edit: got %v err %v, want y=30", got, err)
+	}
+}

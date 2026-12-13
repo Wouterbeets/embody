@@ -1679,3 +1679,55 @@ for step in range(40):
 		t.Fatalf("expected wake with why='check skills', got %+v", got)
 	}
 }
+
+func TestCarryBuildsReplacesLegacyCachedBinary(t *testing.T) {
+	home := t.TempDir()
+	try := t.TempDir()
+	a := &agent{home: home}
+	// Simulate a legacy packed script with a hardcoded cache key that never changes on edit.
+	legacyScript := `#!/bin/sh
+set -e
+bin="$SELF_HOME/cap/build/foo_bar-deadbeef"
+if [ ! -x "$bin" ]; then
+	mkdir -p "$SELF_HOME/cap/build"
+	printf '#!/bin/sh\necho v2\n' > "$bin"
+	chmod +x "$bin"
+fi
+[ -z "$EMBODY_BUILD_ONLY" ] || exit 0
+exec "$bin" "$@"
+`
+	for _, root := range []string{home, try} {
+		bdir := filepath.Join(root, "cap", "build")
+		if err := os.MkdirAll(bdir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(bdir, "foo_bar-deadbeef"), []byte("#!/bin/sh\necho v1\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		// Sibling command with shared prefix must not be removed.
+		if err := os.WriteFile(filepath.Join(bdir, "foo_bar-baz-12345678"), []byte("#!/bin/sh\necho keep\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmdDir := filepath.Join(try, "cap", "command", "foo/bar")
+	if err := os.MkdirAll(cmdDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cmdDir, "run"), []byte(legacyScript), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	env := append(os.Environ(), "SELF_HOME="+try)
+	if bad := a.unbuilt([]string{"foo/bar"}, try, env); bad != "" {
+		t.Fatalf("unbuilt failed: %s", bad)
+	}
+	a.carryBuilds(try, []string{"foo/bar"})
+
+	got := read(t, filepath.Join(home, "cap", "build", "foo_bar-deadbeef"))
+	if !strings.Contains(got, "echo v2") {
+		t.Fatalf("expected carryBuilds to replace stale cached binary with v2, got %q", got)
+	}
+	if sib := read(t, filepath.Join(home, "cap", "build", "foo_bar-baz-12345678")); !strings.Contains(sib, "echo keep") {
+		t.Fatalf("sibling cached binary was clobbered: %q", sib)
+	}
+}

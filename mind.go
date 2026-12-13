@@ -524,7 +524,7 @@ func (a *agent) install(s *session) (*candidate, map[string]*edge) {
 		a.hear(event("embody.refused", map[string]any{"why": c.bad, "names": c.names}))
 		return c, nil
 	}
-	a.carryBuilds(try)
+	a.carryBuilds(try, c.commands)
 	g, err := loadGraph(a.home)
 	if err != nil {
 		c.bad = err.Error()
@@ -534,9 +534,47 @@ func (a *agent) install(s *session) (*candidate, map[string]*edge) {
 	return c, g
 }
 
+func isLegacyPacked(script []byte) bool {
+	return bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) && !bytes.Contains(script, []byte(`cat "$0"`))
+}
+
+func isHexKey(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := range len(s) {
+		c := s[i]
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return false
+		}
+	}
+	return true
+}
+
+// clearLegacyBuilds unlinks cached binaries for legacy packed scripts (those
+// with a hardcoded pack-time hash literal rather than `cat "$0"`), matching
+// only exact `<cacheName>-<hex>` entries so sibling names like `foo-bar` are
+// untouched. Unlinking before `cp -an` also avoids ETXTBSY on running binaries.
+func clearLegacyBuilds(home, scriptRoot string, commands []string) {
+	for _, name := range commands {
+		script, _ := os.ReadFile(filepath.Join(scriptRoot, "cap", "command", name, "run"))
+		if !isLegacyPacked(script) {
+			continue
+		}
+		prefix := resident.CacheName(name) + "-"
+		matches, _ := filepath.Glob(filepath.Join(home, "cap", "build", prefix+"*"))
+		for _, m := range matches {
+			if isHexKey(strings.TrimPrefix(filepath.Base(m), prefix)) {
+				_ = os.Remove(m)
+			}
+		}
+	}
+}
+
 // carryBuilds copies what the candidate's commands built in try into the
 // live body, so that they do not build again on their first state.
-func (a *agent) carryBuilds(try string) {
+func (a *agent) carryBuilds(try string, commands []string) {
+	clearLegacyBuilds(a.home, try, commands)
 	builds, _ := filepath.Glob(filepath.Join(try, "cap", "build", "*"))
 	dst := filepath.Join(a.home, "cap", "build")
 	if len(builds) == 0 || os.MkdirAll(dst, 0o755) != nil {
@@ -617,6 +655,7 @@ func (a *agent) unbuilt(commands []string, try string, env []string) string {
 		if script, _ := os.ReadFile(path); !bytes.Contains(script, []byte("EMBODY_BUILD_ONLY")) {
 			continue
 		}
+		clearLegacyBuilds(try, try, []string{name})
 		if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), 15*time.Minute, nil); err != nil {
 			return fmt.Sprintf("%s does not build: %s", name, resident.Tail(out, 800))
 		}
