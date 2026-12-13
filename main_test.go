@@ -1445,7 +1445,7 @@ func TestOwePrefersStepsOverDuration(t *testing.T) {
 		t.Fatalf("parseExpect: %v %v", xs, err)
 	}
 	a.owe("walk", xs[0], map[string]any{"ok": false}, []byte(`{"ok":false}`))
-	b := a.owed[owedKey{"walk", "", false}]
+	b := a.owed[owedKey{"walk", "", false, xs[0].String()}]
 	if b == nil {
 		t.Fatal("expected owed bet")
 	}

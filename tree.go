@@ -778,7 +778,7 @@ func (a *agent) evalLeaf(name string, state map[string]any, line []byte) evalRes
 		}
 		return a.evalNode(e.name, e.tree, state, line)
 	}
-	if a.reflex(e.name).withdrawn {
+	if a.off(e.name) {
 		return evalRes{status: evalFail, line: line}
 	}
 	if len(e.when) > 0 && !holdsAll(e.when, state, nil) {

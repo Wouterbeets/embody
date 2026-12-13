@@ -300,7 +300,7 @@ func (a *agent) plan(slot string, state map[string]any, line []byte) ([]byte, sl
 
 func (a *agent) rank(p *slotPlan, state map[string]any, line []byte) {
 	for _, q := range p.props {
-		if q.want > 0 && !a.reflex(q.e.name).withdrawn {
+		if q.want > 0 && !a.off(q.e.name) {
 			p.wanting = append(p.wanting, q)
 			a.score(q.e.name).Wanted++
 		}

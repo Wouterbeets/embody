@@ -117,6 +117,7 @@ A reflex answers a state with one JSON proposal (all fields optional):
 | `tol` | Per-field `{"x": 0.5}` or scalar `0.5` tolerance (default `0.25`) |
 | `within` | Settled on the first state where it holds, within N steps (default `1`) or duration (`"2m"`) |
 | `at` | Checked on the first state about its subject N or more steps later; fields absent on that state are skipped |
+| `by` | Checked on the first state about its subject that carries every field it names, or at N steps like `at`: for evidence that arrives later, such as a receipt. One that already holds when made earns nothing |
 | `subject` | Subject the bet tracks (default: the current state's subject) |
 
 ### Execution modes
@@ -159,6 +160,8 @@ For each incoming state:
 - A miss carries `-log2(1 - precision)` bits of surprise; a kept bet that did not already hold resets the miss run.
 - When a run (per reflex and subject) reaches `surprise` bits (default `10`), a reflex with a `# fallback:` is taken off the menu (`embody.withdrawn`), handing control to its fallback and adding one strike. A reflex that fails or times out (>1m) is withdrawn immediately.
 - Withdrawn reflexes re-arm automatically (`embody.rearmed`) after `rearm_after` (default: both 10 states and 2 s), doubling the cooldown per held strike. Each kept bet heals one strike. At `strikes` (default `5`), it stays off until reinstalled.
+- A re-armed reflex is on trial: the first act it bets on is a probe, and until the probe's bets settle it is off the menu again, its fallback standing in. A kept probe ends the trial (`embody.requalified`); a lost one withdraws it at once with another strike, whatever its surprise. A trial costs one act, not every state until the next withdrawal. Protected async slots are not put on trial.
+- A reflex owes one bet per claim and subject: staking the same claim again does not restart its clock, and different claims, such as one per job, settle on their own.
 - A reflex with no `# fallback:` is never removed: it is recorded as `embody.held` and wakes the mind once until it keeps a bet or runs cleanly again.
 - Withdrawal wakes the mind if the reflex failed, hit its final strike, or pushed its slot's escalation signal to `mind_signal` (default `surprise`). Each withdrawal adds its surprise weighted by `horizon / 0.5s` clamped to `[0.01, 4]` when `dt` is known (from state or `limits.json`), or unweighted otherwise. Each slot's signal decays exponentially by wall time (`60 s` half-life), independent of bet frequency or other slots; waking the mind clears it.
 - An expectation that already holds when placed earns nothing when kept (`unbet`) and does not reset the miss run; if it later misses, it still carries surprise and can withdraw/wake without altering precision. This covers `at` forecasts too: one whose guards and `near` fields already hold on the state it is made on (skipping fields that state lacks, as settlement does) is `unbet` when kept, and so is one that settles on a state lacking every field it names. A `# hold:` invariant is exempt: it is meant to hold when made, and keeping it for its whole span earns `kept`.
@@ -292,7 +295,7 @@ Set `wait_on_empty: false` so one unknown subject never stalls the rest.
 
 ## Recorded events and views
 
-- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.held`, `embody.unsure`, `embody.scored` (per minute and at exit: `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`, and while it has open miss runs `surprise` and `runs`, so trust is the same after a restart), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
+- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.requalified`, `embody.held`, `embody.unsure`, `embody.scored` (per minute and at exit: `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`, and while it has open miss runs `surprise` and `runs`, so trust is the same after a restart), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
 - **In `runs/trace.jsonl`:** per-tick `{step, reflex, proposed, unsure, acts, skipped, reflex_us, step_us}`.
 - **`self view graph`:** every sense and reflex with its headers.
 - **`self view ledger`:** `name  kept  missed  unbet  precision  rev  wanted  chosen  void`, from this body's own `embody.scored` events: scores another body gave and `self learn` deposited (`via` `learn:*`) are not read. `self view ledger runs` adds `surprise` and `runs`.

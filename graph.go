@@ -408,7 +408,7 @@ func (a *agent) menuForSlot(slot string, state map[string]any) []string {
 		if !e.onMenu() || e.slot() != slot || owned[name] || !holdsAll(e.when, state, nil) {
 			continue
 		}
-		if !a.reflex(name).withdrawn {
+		if !a.off(name) {
 			seen[name] = true
 		} else if fb := a.standIn(name); fb != nil {
 			seen[fb.name] = true

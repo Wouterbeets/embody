@@ -365,7 +365,7 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 	}
 	a.tissue.beginTick(
 		a.historyTrust,
-		func(name string) bool { return a.reflex(name).withdrawn },
+		a.off,
 	)
 	r := a.runSlots(state, line)
 	a.tissue.endTick()

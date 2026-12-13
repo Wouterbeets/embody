@@ -23,6 +23,7 @@ type expectation struct {
 	Tol     map[string]float64 `json:"tol,omitempty"`
 	Within  any                `json:"within,omitempty"`
 	At      int                `json:"at,omitempty"`
+	By      int                `json:"by,omitempty"`
 	Hold    bool               `json:"hold,omitempty"`
 	Subject *string            `json:"subject,omitempty"`
 	rules   []guard
@@ -132,6 +133,10 @@ func (x *expectation) setField(k string, v json.RawMessage) error {
 		err := json.Unmarshal(v, &n)
 		x.At = min(max(int(math.Round(n)), 1), 500)
 		return err
+	case "by":
+		err := json.Unmarshal(v, &n)
+		x.By = min(max(int(math.Round(n)), 1), 500)
+		return err
 	case "hold":
 		if json.Unmarshal(v, &x.Hold) == nil {
 			return nil
@@ -144,7 +149,7 @@ func (x *expectation) setField(k string, v json.RawMessage) error {
 		x.Subject = &s
 		return json.Unmarshal(v, &s)
 	}
-	return errors.New("unknown field: expect takes guards, near, tol, within, for, at, hold and subject")
+	return errors.New("unknown field: expect takes guards, near, tol, within, for, at, by, hold and subject")
 }
 
 func (x *expectation) fillWithin(v json.RawMessage) error {
@@ -170,8 +175,11 @@ func (x *expectation) fill(raw json.RawMessage) error {
 			return fmt.Errorf("expect.%s: %w", k, err)
 		}
 	}
-	if x.At > 0 && x.Within != nil {
-		return errors.New("expect takes within (by then) or at (on that state), not both")
+	if n := btoi(x.At > 0) + btoi(x.By > 0) + btoi(x.Within != nil); n > 1 {
+		return errors.New("expect takes one of within (true by then), at (on that state) and by (when its fields arrive), not two")
+	}
+	if x.By > 0 && x.Hold {
+		return errors.New("expect.by settles once, when its fields arrive: it takes no hold")
 	}
 	return nil
 }
@@ -214,7 +222,7 @@ func (x *expectation) settle(state map[string]any, snap map[string]float64) (boo
 		want, t := x.Near[k], x.tolerance(k)
 		got, ok := numberAt(state, k)
 		switch {
-		case !ok && x.At == 0:
+		case !ok && x.At == 0 && x.By == 0:
 			return false, x.String()
 		case ok && math.Abs(got-want) > t:
 			return false, fmt.Sprintf("%s=%g±%g (got %g)", k, want, t, got)
@@ -239,7 +247,32 @@ func (x *expectation) timeframeSec(dt float64) float64 {
 	if x.within.dur > 0 {
 		return x.within.dur.Seconds()
 	}
-	return float64(max(x.At, x.within.steps, 1)) * dt
+	return float64(max(x.At, x.By, x.within.steps, 1)) * dt
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// evident reports whether the state carries every field the expectation
+// names, so that it can be judged now.
+func (x *expectation) evident(state map[string]any) bool {
+	for _, g := range x.rules {
+		if k, ok := g.field(); ok {
+			if _, has := lookup(state, k); !has {
+				return false
+			}
+		}
+	}
+	for k := range x.Near {
+		if _, ok := numberAt(state, k); !ok {
+			return false
+		}
+	}
+	return true
 }
 
 func (x *expectation) String() string {

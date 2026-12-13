@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -27,7 +28,9 @@ type reflexState struct {
 	asking        bool   // it gave one on this state
 	told          told
 	lastBet       *betOutcome
-	forecasts     int // its bets waiting in agent.due
+	forecasts     int  // its bets waiting in agent.due
+	probing       bool // re-armed on trial: one act, then off until its bets settle
+	trial         int  // which trial, so a bet from an earlier one is not taken for it
 }
 
 type betOutcome struct {
@@ -75,6 +78,7 @@ type bet struct {
 	expires         int
 	credit          *fieldCredit
 	held            bool // it held already when it was made, so keeping it proves nothing
+	probe           int  // the trial it was staked on, if its reflex was on trial
 }
 
 // A deadline is when an owed bet falls due.
@@ -101,10 +105,13 @@ func (b *bet) overdue(step int, here bool) bool {
 	return false
 }
 
-// owedKey names the one bet of a kind a reflex can owe on a subject.
+// owedKey names a bet a reflex owes on a subject: one per claim, so a reflex
+// can owe several things at once, and staking the same claim again does not
+// restart its clock.
 type owedKey struct {
 	reflex, subject string
 	hold            bool
+	claim           string
 }
 
 // missKey names a run of misses: a reflex's bets on a subject, forecasts and
@@ -299,7 +306,7 @@ func (a *agent) standIn(name string) *edge {
 	if e == nil {
 		return nil
 	}
-	if fb := a.graph[e.fallback]; fb != nil && fb.name != name && !a.reflex(fb.name).withdrawn {
+	if fb := a.graph[e.fallback]; fb != nil && fb.name != name && !a.off(fb.name) {
 		return fb
 	}
 	return nil
@@ -321,7 +328,48 @@ func (a *agent) scheduleRearm(name string, strikes int) {
 	}
 }
 
-// rearmCheck puts withdrawn reflexes back on the menu once their wait is over.
+// off reports whether a reflex is off the menu: withdrawn, or on trial with
+// its probe still open.
+func (a *agent) off(name string) bool {
+	r := a.reflex(name)
+	return r.withdrawn || r.probing && a.probeOpen(name, r.trial)
+}
+
+// probeOpen reports whether a reflex has a bet open from the given trial.
+func (a *agent) probeOpen(name string, trial int) bool {
+	mine := func(b *bet) bool { return b.reflex == name && b.probe == trial }
+	for _, b := range a.owed {
+		if mine(b) {
+			return true
+		}
+	}
+	for _, bets := range a.due {
+		for i := range bets {
+			if mine(&bets[i]) {
+				return true
+			}
+		}
+	}
+	for _, bets := range a.parked {
+		for i := range bets {
+			if mine(&bets[i]) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// protected reports whether a reflex is an async slot the limits keep on.
+func (a *agent) protected(name string) bool {
+	e := a.graph[name]
+	return e != nil && e.async && slices.Contains(a.limits.Protected, name)
+}
+
+// rearmCheck puts withdrawn reflexes back on the menu once their wait is
+// over, on trial: the first act it bets on is a probe, and until that bet
+// settles the fallback stands in again. A kept probe ends the trial; a lost
+// one withdraws it at once, with another strike.
 func (a *agent) rearmCheck() {
 	now := time.Now()
 	for name, r := range a.reflexes {
@@ -329,13 +377,15 @@ func (a *agent) rearmCheck() {
 			continue
 		}
 		r.withdrawn, r.rearmStep, r.rearmAt, r.scored = false, 0, time.Time{}, true
+		r.probing = !a.protected(name)
+		r.trial++
 		a.misses.forget(name)
 		slot := "world"
 		if e := a.graph[name]; e != nil {
 			slot = e.slot()
 			a.slot(slot).step, a.slot(slot).at = 0, time.Time{}
 		}
-		a.note("embody.rearmed", map[string]any{"reflex": name, "slot": slot, "strikes": r.strikes, "step": a.step})
+		a.note("embody.rearmed", map[string]any{"reflex": name, "slot": slot, "strikes": r.strikes, "probe": r.probing, "step": a.step})
 	}
 }
 
@@ -353,7 +403,7 @@ func (a *agent) withdraw(name string, why cause, detail string, line []byte, sig
 		return
 	}
 	slot := a.slotOf(name)
-	r.withdrawn, r.rearmStep, r.rearmAt = true, 0, time.Time{}
+	r.withdrawn, r.rearmStep, r.rearmAt, r.probing = true, 0, time.Time{}, false
 	r.strikes++
 	a.pool.Drop(name)
 	st := a.slot(slot)
@@ -382,8 +432,7 @@ func (a *agent) withdraw(name string, why cause, detail string, line []byte, sig
 // there, so the world will not say whether they would have held.
 func (a *agent) voidFor(reflex, subject string) {
 	n := len(a.owed)
-	delete(a.owed, owedKey{reflex, subject, false})
-	delete(a.owed, owedKey{reflex, subject, true})
+	maps.DeleteFunc(a.owed, func(k owedKey, _ *bet) bool { return k.reflex == reflex && k.subject == subject })
 	n -= len(a.owed)
 	if r := a.reflex(reflex); r.forecasts > 0 {
 		if bets := a.parked[subject]; len(bets) > 0 {
@@ -435,6 +484,10 @@ func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byt
 	}
 	s.Kept++
 	r.strikes = max(r.strikes-1, 0)
+	if r.probing && b.probe == r.trial && !a.probeOpen(b.reflex, r.trial) {
+		r.probing = false
+		a.note("embody.requalified", map[string]any{"reflex": b.reflex, "trial": r.trial, "step": a.step})
+	}
 	if a.enforcing() {
 		a.tissue.reinforce(b.reflex, b.credit, true, 0)
 	}
@@ -468,12 +521,18 @@ func (a *agent) miss(b *bet, key missKey, expected string, line []byte) {
 		}
 		a.note("embody.surprised", p)
 	}
-	if run := a.misses.add(key, bits); run >= a.limits.Surprise && !r.withdrawn && a.enforcing() {
-		if e := a.graph[b.reflex]; e != nil && e.async && slices.Contains(a.limits.Protected, b.reflex) {
+	run := a.misses.add(key, bits)
+	probe := r.probing && b.probe == r.trial
+	if (run >= a.limits.Surprise || probe) && !r.withdrawn && a.enforcing() {
+		if a.protected(b.reflex) {
 			a.misses.drop(key)
 			return
 		}
-		a.withdraw(b.reflex, causeSurprised, fmt.Sprintf("it expected %s and the world did not do that", expected), line, run*w)
+		why := fmt.Sprintf("it expected %s and the world did not do that", expected)
+		if probe {
+			why = fmt.Sprintf("its probe after re-arming lost: it expected %s and the world did not do that", expected)
+		}
+		a.withdraw(b.reflex, causeSurprised, why, line, run*w)
 		if r.withdrawn {
 			a.misses.drop(key)
 		}
@@ -536,18 +595,7 @@ func (a *agent) check(state map[string]any, line []byte, p pass) {
 		}
 		ready = append(ready, key)
 	}
-	slices.SortFunc(ready, func(x, y owedKey) int {
-		if d := cmp.Or(strings.Compare(x.reflex, y.reflex), strings.Compare(x.subject, y.subject)); d != 0 {
-			return d
-		}
-		if x.hold == y.hold {
-			return 0
-		}
-		if x.hold {
-			return -1
-		}
-		return 1
-	})
+	slices.SortFunc(ready, owedOrder)
 	for _, key := range ready {
 		b := a.owed[key]
 		settled, kept, why := settleOwed(b, state, b.subject == subject, a.step)
@@ -555,8 +603,15 @@ func (a *agent) check(state map[string]any, line []byte, p pass) {
 			continue
 		}
 		delete(a.owed, key)
+		b.held = b.held || b.x.By > 0 && kept && b.x.vacuous(state)
 		a.settle(b, kept, why, false, line)
 	}
+}
+
+// owedOrder settles a reflex's bets subject by subject, holds first.
+func owedOrder(x, y owedKey) int {
+	return cmp.Or(strings.Compare(x.reflex, y.reflex), strings.Compare(x.subject, y.subject),
+		-cmp.Compare(btoi(x.hold), btoi(y.hold)), strings.Compare(x.claim, y.claim))
 }
 
 func (a *agent) checkDue(state map[string]any, subject string, line []byte, p pass) {
@@ -617,6 +672,14 @@ func (a *agent) settlesIn(p pass, x *expectation, state map[string]any) bool {
 }
 
 func settleOwed(b *bet, state map[string]any, here bool, step int) (bool, bool, string) {
+	if b.x.By > 0 {
+		// judged on the first state that carries its fields, else at its deadline
+		if here && b.x.evident(state) || b.overdue(step, here) {
+			kept, why := b.x.settle(state, b.snap)
+			return true, kept, why
+		}
+		return false, false, ""
+	}
 	if here {
 		kept, why := b.x.settle(state, b.snap)
 		if kept != b.x.Hold { // an expectation came true, or a hold broke
@@ -639,10 +702,10 @@ func subjectOf(state map[string]any) string {
 }
 
 // owe stakes an expectation of the chosen reflex: a forecast for the state it
-// names, or a bet owed by a deadline, one of each kind per subject.
+// names, or a bet owed by a deadline, one per claim and subject.
 func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []byte) {
 	subject := x.subject(state)
-	key := owedKey{reflex, subject, x.Hold}
+	key := owedKey{reflex, subject, x.Hold, x.String()}
 	if x.At == 0 && a.owed[key] != nil {
 		return
 	}
@@ -654,22 +717,31 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 	if a.enforcing() {
 		b.credit = a.tissue.capture(reflex)
 	}
+	if r := a.reflex(reflex); r.probing {
+		b.probe = r.trial
+	}
 	holds, _ := x.settle(state, b.snap)
-	b.held = (x.At > 0 || !x.Hold) && subject == subjectOf(state) && holds
+	b.held = (x.At > 0 || !x.Hold) && subject == subjectOf(state) && holds && (x.By == 0 || x.evident(state))
 	if x.At > 0 {
 		a.due[a.step+x.At] = append(a.due[a.step+x.At], b)
 		a.reflex(reflex).forecasts++
 		return
 	}
-	switch {
-	case x.within.steps > 0:
-		b.due = byStep(a.step + x.within.steps)
-	case x.within.dur > 0:
-		b.due = byTime(time.Now().Add(x.within.dur))
-	default:
-		b.due = byStep(a.step + 1)
-	}
+	b.due = x.deadline(a.step)
 	a.owed[key] = &b
+}
+
+// deadline is when a bet owed from step falls due.
+func (x *expectation) deadline(step int) deadline {
+	switch {
+	case x.By > 0:
+		return byStep(step + x.By)
+	case x.within.steps > 0:
+		return byStep(step + x.within.steps)
+	case x.within.dur > 0:
+		return byTime(time.Now().Add(x.within.dur))
+	}
+	return byStep(step + 1)
 }
 
 func (a *agent) resumeForecasts(subject string) {

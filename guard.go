@@ -186,6 +186,22 @@ func (g guard) holds(state map[string]any, snap map[string]float64) bool {
 	return false
 }
 
+// field is the key a guard reads, if it reads one.
+func (g guard) field() (string, bool) {
+	switch t := g.test.(type) {
+	case set:
+		return t.key, true
+	case among:
+		return t.key, true
+	case compare:
+		return t.key, true
+	case moved:
+		return t.key, true
+	case always:
+	}
+	return "", false
+}
+
 func holdsAll(gs []guard, state map[string]any, snap map[string]float64) bool {
 	return !slices.ContainsFunc(gs, func(g guard) bool { return !g.holds(state, snap) })
 }

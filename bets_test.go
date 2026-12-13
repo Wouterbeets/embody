@@ -406,3 +406,116 @@ func TestBetPolicyIsCheckedInLimitsAndOnTheCommandLine(t *testing.T) {
 		}
 	}
 }
+
+func TestABetBySettlesOnTheStateItsFieldsArriveOn(t *testing.T) {
+	for _, c := range []struct {
+		arrives                 string
+		kept, missed, settledAt int
+	}{
+		{`{"rc":{"j":1}}`, 1, 0, 3},
+		{`{"rc":{"j":0}}`, 0, 1, 3},
+	} {
+		a := betAgent(t)
+		x := expects(t, `{"guards":["rc.j!=0"],"by":7}`)[0]
+		a.step++
+		a.owe("fast", x, state(t, `{}`), nil)
+		a.step++
+		a.check(state(t, `{"rc":{}}`), nil, beforePipes)
+		if s := a.score("fast"); s.Kept+s.Missed != 0 {
+			t.Fatalf("settled before its field arrived: %+v", s)
+		}
+		a.step++
+		a.check(state(t, c.arrives), nil, beforePipes)
+		s := a.score("fast")
+		if s.Kept != c.kept || s.Missed != c.missed || a.step != c.settledAt || len(a.owed) != 0 {
+			t.Fatalf("%s: want kept %d missed %d on step %d, got %+v on %d, %d owed", c.arrives, c.kept, c.missed, c.settledAt, s, a.step, len(a.owed))
+		}
+	}
+}
+
+func TestABetByWithNoEvidenceIsJudgedAtItsDeadline(t *testing.T) {
+	a := betAgent(t)
+	play(t, a, "fast", expects(t, `{"guards":["rc.j!=0"],"by":2}`), `{}`)
+	play(t, a, "other", nil, `{}`, `{}`)
+	if s := a.score("fast"); s.Missed != 1 || len(a.owed) != 0 {
+		t.Fatalf("a by bet whose field never came should miss at its deadline, got %+v", s)
+	}
+}
+
+func TestABetByThatAlreadyHoldsEarnsNothing(t *testing.T) {
+	a := betAgent(t)
+	play(t, a, "fast", expects(t, `{"guards":["rc.j!=0"],"by":3}`), `{"rc":{"j":1}}`, `{"rc":{"j":1}}`)
+	if s := a.score("fast"); s.Kept != 0 || s.Unbet != 1 {
+		t.Fatalf("a by bet true when made proves nothing, got %+v", s)
+	}
+}
+
+func TestExpectTakesOneOfWithinAtAndBy(t *testing.T) {
+	for _, raw := range []string{`{"guards":["x"],"by":2,"at":2}`, `{"guards":["x"],"by":2,"within":2}`, `{"hold":["x"],"by":2}`} {
+		if _, err := parseExpect([]byte(raw)); err == nil {
+			t.Fatalf("%s should be refused", raw)
+		}
+	}
+}
+
+func TestAReflexOwesDifferentClaimsOnOneSubjectAtOnce(t *testing.T) {
+	a := betAgent(t)
+	a.step++
+	for _, raw := range []string{`{"guards":["rc.a!=0"],"by":5}`, `{"guards":["rc.b!=0"],"by":5}`, `{"guards":["rc.a!=0"],"by":5}`} {
+		a.owe("fast", expects(t, raw)[0], state(t, `{}`), nil)
+	}
+	if len(a.owed) != 2 {
+		t.Fatalf("want one owed bet per claim, got %d", len(a.owed))
+	}
+	a.step++
+	a.check(state(t, `{"rc":{"a":0,"b":1}}`), nil, beforePipes)
+	if s := a.score("fast"); s.Kept != 1 || s.Missed != 1 {
+		t.Fatalf("each claim should settle on its own, got %+v", s)
+	}
+}
+
+func TestARearmedReflexProbesOnceBeforeComingBack(t *testing.T) {
+	for _, c := range []struct {
+		receipt   string
+		withdrawn bool
+		strikes   int
+	}{
+		{`{"rc":{"j":1}}`, false, 0},
+		{`{"rc":{"j":0}}`, true, 2},
+	} {
+		a := betAgent(t)
+		a.limits.Surprise, a.limits.RearmAfter = 100, span{steps: 1}
+		a.graph = map[string]*edge{"fast": {name: "fast", fallback: "safe"}, "safe": {name: "safe"}}
+		a.withdraw("fast", causeSurprised, "test", nil, 0)
+		a.step++
+		a.rearmCheck()
+		r := a.reflex("fast")
+		if r.withdrawn || !r.probing || a.off("fast") {
+			t.Fatalf("re-armed fast should be back on trial: %+v", r)
+		}
+		a.owe("fast", expects(t, `{"guards":["rc.j!=0"],"by":5}`)[0], state(t, `{}`), nil)
+		if !a.off("fast") || a.standIn("fast") == nil {
+			t.Fatalf("with its probe open fast should be off the menu, its fallback standing in")
+		}
+		a.step++
+		a.check(state(t, c.receipt), nil, beforePipes)
+		if r.withdrawn != c.withdrawn || r.probing || r.strikes != c.strikes || a.off("fast") != c.withdrawn {
+			t.Fatalf("%s: want withdrawn %v strikes %d, got %+v", c.receipt, c.withdrawn, c.strikes, r)
+		}
+	}
+}
+
+func TestABetFromAnEarlierTrialDoesNotEndThisOne(t *testing.T) {
+	a := betAgent(t)
+	a.limits.Surprise, a.limits.RearmAfter = 100, span{steps: 1}
+	a.graph = map[string]*edge{"fast": {name: "fast", fallback: "safe"}, "safe": {name: "safe"}}
+	a.step++
+	a.owe("fast", expects(t, `{"guards":["rc.old!=0"],"by":5}`)[0], state(t, `{}`), nil)
+	a.withdraw("fast", causeSurprised, "test", nil, 0)
+	a.step++
+	a.rearmCheck()
+	a.check(state(t, `{"rc":{"old":1}}`), nil, beforePipes)
+	if r := a.reflex("fast"); !r.probing {
+		t.Fatalf("a bet staked before the trial should not end it: %+v", r)
+	}
+}
