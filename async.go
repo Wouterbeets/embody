@@ -142,13 +142,13 @@ func (a *agent) finishAsyncSlot(slot string, outcomes []asyncOutcome, snapLine [
 		}
 		if o.err != nil {
 			p.failed = true
-			a.withdraw(e.name, causeFailed, o.err.Error(), snapLine, 0)
+			a.withdraw(e.name, causeFailed, o.err.Error(), snapLine, 0, "")
 			continue
 		}
 		prop, err := a.replyProposal(e, o.reply)
 		if err != nil {
 			p.failed = true
-			a.withdraw(e.name, causeFailed, err.Error(), snapLine, 0)
+			a.withdraw(e.name, causeFailed, err.Error(), snapLine, 0, "")
 			continue
 		}
 		if r := a.reflex(e.name); r.held == causeFailed {

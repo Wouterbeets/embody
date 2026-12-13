@@ -765,7 +765,7 @@ EOF
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !a.wake(notice{"_nudge", "nudge", "build the body", []byte("{}")}) {
+	if !a.wake(notice{"_nudge", "nudge", "build the body", []byte("{}"), ""}) {
 		t.Fatalf("the body was not installed: %v", events(t, dir, "embody.refused"))
 	}
 	for _, id := range []string{"a", "b", "c"} {
@@ -1444,7 +1444,7 @@ func TestOwePrefersStepsOverDuration(t *testing.T) {
 	if err != nil || len(xs) != 1 {
 		t.Fatalf("parseExpect: %v %v", xs, err)
 	}
-	a.owe("walk", xs[0], map[string]any{"ok": false}, []byte(`{"ok":false}`))
+	a.owe("walk", xs[0], map[string]any{"ok": false}, []byte(`{"ok":false}`), nil)
 	b := a.owed[owedKey{"walk", "", false, xs[0].String()}]
 	if b == nil {
 		t.Fatal("expected owed bet")

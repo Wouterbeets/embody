@@ -55,7 +55,7 @@ func (a *agent) trigger(e *edge, event string, payload any, line []byte) []json.
 	a.note("embody.triggered", map[string]any{"reflex": e.name, "event": event})
 	acts := a.deliver(e, got.Acts)
 	if got.Wake != "" {
-		a.callFrom(notice{"", causeAsked, got.Wake, line}, false)
+		a.callFrom(notice{"", causeAsked, got.Wake, line, ""}, false)
 	}
 	return acts
 }
@@ -70,16 +70,16 @@ func (a *agent) clock(line []byte) {
 		a.looked()
 		if last, ok := s.quietSince(); ok && time.Since(last) >= every.dur && last.After(s.clocked) {
 			s.clocked = time.Now()
-			a.callFrom(notice{"_timer", causeClock, fmt.Sprintf("you have been quiet since %s, %v ago, without calling embody sleep: look at the world again, then sleep or watch", last.Format("15:04:05.000"), time.Since(last).Round(time.Second)), line}, true)
+			a.callFrom(notice{"_timer", causeClock, fmt.Sprintf("you have been quiet since %s, %v ago, without calling embody sleep: look at the world again, then sleep or watch", last.Format("15:04:05.000"), time.Since(last).Round(time.Second)), line, ""}, true)
 		}
 	case s != nil:
 		a.looked()
 	case every.steps > 0 && a.step-a.lastWake >= every.steps:
 		a.looked()
-		a.callFrom(notice{"_timer", causeClock, fmt.Sprintf("%d states have passed since you last looked", every.steps), line}, false)
+		a.callFrom(notice{"_timer", causeClock, fmt.Sprintf("%d states have passed since you last looked", every.steps), line, ""}, false)
 	case every.dur > 0 && time.Since(a.lastWakeAt) >= every.dur:
 		a.looked()
-		a.callFrom(notice{"_timer", causeClock, fmt.Sprintf("%v has passed since you last looked", every.dur), line}, false)
+		a.callFrom(notice{"_timer", causeClock, fmt.Sprintf("%v has passed since you last looked", every.dur), line, ""}, false)
 	}
 	a.daily(line)
 }
@@ -94,7 +94,7 @@ func (a *agent) daily(line []byte) {
 	done, _ := os.ReadFile(stamp)
 	if today := now.Format("2006-01-02"); string(done) != today && now.Hour()*60+now.Minute() >= at.Hour()*60+at.Minute() {
 		_ = os.WriteFile(stamp, []byte(today), 0o644) // if the stamp cannot be kept, the review comes round again
-		a.callFrom(notice{"_timer", causeClock, "the daily review: look over what the body did and what it should do better", line}, false)
+		a.callFrom(notice{"_timer", causeClock, "the daily review: look over what the body did and what it should do better", line, ""}, false)
 	}
 }
 
@@ -356,7 +356,7 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 		reason = fmt.Sprint(why)
 	}
 	if a.worldAsked != reason && reason != "" {
-		a.callFrom(notice{"_sense", causeAsked, reason, line}, false)
+		a.callFrom(notice{"_sense", causeAsked, reason, line, ""}, false)
 	}
 	a.worldAsked = reason
 	if off {
@@ -409,7 +409,7 @@ func (a *agent) runSlots(state map[string]any, line []byte) slotRun {
 // stall counts the states in a row that no reflex wanted, and wakes the mind
 // when they reach the stall limit, which doubles each time.
 func (a *agent) stall(r slotRun, line []byte) {
-	empty := notice{"_empty", causeEmpty, "no reflex wants this state", line}
+	empty := notice{"_empty", causeEmpty, "no reflex wants this state", line, ""}
 	switch {
 	case r.proposed > 0 || r.failed:
 		a.stalled, a.patience = 0, a.limits.Stall

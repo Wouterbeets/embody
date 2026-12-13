@@ -99,10 +99,10 @@ func (a *agent) doubted(answer string, ranked []*proposal, line []byte) {
 	if d.bits < a.limits.Surprise {
 		return
 	}
-	n := notice{"_decide", causeUnsure, fmt.Sprintf("the decider did not recognise the state (last answer: %s)", answer), line}
+	n := notice{"_decide", causeUnsure, fmt.Sprintf("the decider did not recognise the state (last answer: %s)", answer), line, ""}
 	if answer == "" {
 		first, second := ranked[0].e.name, ranked[1].e.name
-		n = notice{"_unsure", causeUnsure, fmt.Sprintf("the body could not choose between %s and %s (within hold_margin %.2f)", min(first, second), max(first, second), a.limits.HoldMargin), line}
+		n = notice{"_unsure", causeUnsure, fmt.Sprintf("the body could not choose between %s and %s (within hold_margin %.2f)", min(first, second), max(first, second), a.limits.HoldMargin), line, ""}
 	}
 	a.callFrom(n, true)
 	d.bits = 0

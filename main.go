@@ -312,7 +312,7 @@ func (a *agent) think(why string) error {
 	if err := a.startCtl(); err != nil {
 		return err
 	}
-	installed := a.wake(notice{"_nudge", causeNudge, cmp.Or(why, "you were asked to look at this agent"), []byte("{}")})
+	installed := a.wake(notice{"_nudge", causeNudge, cmp.Or(why, "you were asked to look at this agent"), []byte("{}"), ""})
 	a.stopCtl()
 	if !installed {
 		return errors.New("nothing was installed; see embody.refused in the log and runs/")

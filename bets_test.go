@@ -28,7 +28,7 @@ func play(t *testing.T, a *agent, reflex string, xs []*expectation, states ...st
 		a.step++
 		a.check(st, []byte(raw), beforePipes)
 		for _, x := range xs {
-			a.owe(reflex, x, st, []byte(raw))
+			a.owe(reflex, x, st, []byte(raw), nil)
 		}
 	}
 }
@@ -161,7 +161,7 @@ func TestABetOnAPipeSensedFieldSettlesAfterThePipes(t *testing.T) {
 		a.check(st, []byte(`{}`), beforePipes)
 		st["score"] = float64(i)
 		a.check(st, []byte(`{}`), afterPipes)
-		a.owe("pull", x, st, []byte(`{}`))
+		a.owe("pull", x, st, []byte(`{}`), nil)
 	}
 	if s := a.score("pull"); s.Kept != 4 || s.Missed != 0 {
 		t.Fatalf("a bet on a field a pipe senses should settle on the state the pipe sensed, got %+v", s)
@@ -181,7 +181,7 @@ func TestAForecastOnOneSubjectDoesNotSettleOnAnother(t *testing.T) {
 	a := betAgent(t)
 	x := expects(t, `{"near":{"x":1},"tol":0.5,"at":1}`)[0]
 	a.step++
-	a.owe("aim", x, state(t, `{"subject":"A","x":0}`), nil)
+	a.owe("aim", x, state(t, `{"subject":"A","x":0}`), nil, nil)
 	for _, raw := range []string{`{"subject":"B","x":1}`, `{"subject":"B","x":1}`} {
 		a.step++
 		a.check(state(t, raw), []byte(raw), beforePipes)
@@ -208,7 +208,7 @@ func TestAForecastNamingAMissingFieldIsJudgedAlikeWhenMadeAndWhenSettled(t *test
 		a := betAgent(t)
 		x := expects(t, `{"near":{"x":1,"missing":1},"tol":0.5,"at":1}`)[0]
 		a.step++
-		a.owe("aim", x, state(t, c.states[0]), nil)
+		a.owe("aim", x, state(t, c.states[0]), nil, nil)
 		a.step++
 		a.check(state(t, c.states[1]), nil, beforePipes)
 		if s := a.score("aim"); s.Kept != c.kept || s.Unbet != c.unbet || s.Missed != 0 {
@@ -258,7 +258,7 @@ func TestAForecastOfAReplacedRevisionDoesNotScoreItsSuccessor(t *testing.T) {
 	a := betAgent(t)
 	a.graph = map[string]*edge{"aim": {name: "aim", rev: "A"}}
 	a.step++
-	a.owe("aim", expects(t, `{"near":{"x":1},"tol":0.5,"at":1}`)[0], state(t, `{"x":0}`), nil)
+	a.owe("aim", expects(t, `{"near":{"x":1},"tol":0.5,"at":1}`)[0], state(t, `{"x":0}`), nil, nil)
 	a.swap([]string{"aim"}, map[string]*edge{"aim": {name: "aim", rev: "B"}})
 	a.step++
 	a.check(state(t, `{"x":0}`), nil, beforePipes)
@@ -418,7 +418,7 @@ func TestABetBySettlesOnTheStateItsFieldsArriveOn(t *testing.T) {
 		a := betAgent(t)
 		x := expects(t, `{"guards":["rc.j!=0"],"by":7}`)[0]
 		a.step++
-		a.owe("fast", x, state(t, `{}`), nil)
+		a.owe("fast", x, state(t, `{}`), nil, nil)
 		a.step++
 		a.check(state(t, `{"rc":{}}`), nil, beforePipes)
 		if s := a.score("fast"); s.Kept+s.Missed != 0 {
@@ -462,7 +462,7 @@ func TestAReflexOwesDifferentClaimsOnOneSubjectAtOnce(t *testing.T) {
 	a := betAgent(t)
 	a.step++
 	for _, raw := range []string{`{"guards":["rc.a!=0"],"by":5}`, `{"guards":["rc.b!=0"],"by":5}`, `{"guards":["rc.a!=0"],"by":5}`} {
-		a.owe("fast", expects(t, raw)[0], state(t, `{}`), nil)
+		a.owe("fast", expects(t, raw)[0], state(t, `{}`), nil, nil)
 	}
 	if len(a.owed) != 2 {
 		t.Fatalf("want one owed bet per claim, got %d", len(a.owed))
@@ -486,14 +486,14 @@ func TestARearmedReflexProbesOnceBeforeComingBack(t *testing.T) {
 		a := betAgent(t)
 		a.limits.Surprise, a.limits.RearmAfter = 100, span{steps: 1}
 		a.graph = map[string]*edge{"fast": {name: "fast", fallback: "safe"}, "safe": {name: "safe"}}
-		a.withdraw("fast", causeSurprised, "test", nil, 0)
+		a.withdraw("fast", causeSurprised, "test", nil, 0, "")
 		a.step++
 		a.rearmCheck()
 		r := a.reflex("fast")
 		if r.withdrawn || !r.probing || a.off("fast") {
 			t.Fatalf("re-armed fast should be back on trial: %+v", r)
 		}
-		a.owe("fast", expects(t, `{"guards":["rc.j!=0"],"by":5}`)[0], state(t, `{}`), nil)
+		a.owe("fast", expects(t, `{"guards":["rc.j!=0"],"by":5}`)[0], state(t, `{}`), nil, nil)
 		if !a.off("fast") || a.standIn("fast") == nil {
 			t.Fatalf("with its probe open fast should be off the menu, its fallback standing in")
 		}
@@ -510,12 +510,57 @@ func TestABetFromAnEarlierTrialDoesNotEndThisOne(t *testing.T) {
 	a.limits.Surprise, a.limits.RearmAfter = 100, span{steps: 1}
 	a.graph = map[string]*edge{"fast": {name: "fast", fallback: "safe"}, "safe": {name: "safe"}}
 	a.step++
-	a.owe("fast", expects(t, `{"guards":["rc.old!=0"],"by":5}`)[0], state(t, `{}`), nil)
-	a.withdraw("fast", causeSurprised, "test", nil, 0)
+	a.owe("fast", expects(t, `{"guards":["rc.old!=0"],"by":5}`)[0], state(t, `{}`), nil, nil)
+	a.withdraw("fast", causeSurprised, "test", nil, 0, "")
 	a.step++
 	a.rearmCheck()
 	a.check(state(t, `{"rc":{"old":1}}`), nil, beforePipes)
 	if r := a.reflex("fast"); !r.probing {
 		t.Fatalf("a bet staked before the trial should not end it: %+v", r)
+	}
+}
+
+func TestALostBetCarriesItsCaseToTheMind(t *testing.T) {
+	a := betAgent(t)
+	a.step = 10
+	staked := `{"loot_open":1,"odo_x":-1745,"seq":100,"hud_ok":1}`
+	x := expects(t, `{"guards":["loot_open=0"],"within":14}`)[0]
+	a.owe("close_info", x, state(t, staked), []byte(staked), []json.RawMessage{json.RawMessage(`{"mx":648,"my":8,"lmb":1}`)})
+	b := a.owed[owedKey{"close_info", "", false, x.String()}]
+	r := a.reflex("close_info")
+	for range 3 {
+		r.remember(true)
+	}
+	r.remember(false)
+	a.step = 24
+	got := a.caseOf(b, "loot_open=0", []byte(`{"loot_open":1,"odo_x":648,"seq":440,"hud_ok":1}`))
+	for _, want := range []string{
+		"close_info bet: loot_open=0 within 14",
+		"Staked on step 10 at ", "14 states later",
+		`What it sent with this bet: [{"mx":648,"my":8,"lmb":1}]`,
+		"loot_open: 1 → 1",
+		"odo_x: -1745 → 648",
+		"seq: 100 → 440",
+		"KKKM",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("case file lacks %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "hud_ok") {
+		t.Fatalf("a field that did not change is not news:\n%s", got)
+	}
+}
+
+func TestTheCaseReachesTheWakePromptButNotTheLoggedWhy(t *testing.T) {
+	a := betAgent(t)
+	n := notice{"close_info", causeSurprised, "the reflex close_info was taken off the menu", []byte(`{"x":1}`), "## The bet that lost\n\nclose_info bet: loot_open=0"}
+	got := a.buildPrompt(&session{notice: n, try: t.TempDir()})
+	if !strings.Contains(got, "taken off the menu\n\n## The bet that lost") || !strings.Contains(got, "The state at that moment") {
+		t.Fatalf("prompt lacks the case:\n%s", got)
+	}
+	a.alert(n)
+	if bytes.Contains(a.pending, []byte("The bet that lost")) {
+		t.Fatalf("the case went into the log: %s", a.pending)
 	}
 }

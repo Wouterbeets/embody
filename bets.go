@@ -28,9 +28,10 @@ type reflexState struct {
 	asking        bool   // it gave one on this state
 	told          told
 	lastBet       *betOutcome
-	forecasts     int  // its bets waiting in agent.due
-	probing       bool // re-armed on trial: one act, then off until its bets settle
-	trial         int  // which trial, so a bet from an earlier one is not taken for it
+	forecasts     int    // its bets waiting in agent.due
+	recent        string // its last settled bets, oldest first: K kept, M missed
+	probing       bool   // re-armed on trial: one act, then off until its bets settle
+	trial         int    // which trial, so a bet from an earlier one is not taken for it
 }
 
 type betOutcome struct {
@@ -77,8 +78,11 @@ type bet struct {
 	made            int
 	expires         int
 	credit          *fieldCredit
-	held            bool // it held already when it was made, so keeping it proves nothing
-	probe           int  // the trial it was staked on, if its reflex was on trial
+	held            bool              // it held already when it was made, so keeping it proves nothing
+	probe           int               // the trial it was staked on, if its reflex was on trial
+	seen            []byte            // the state it was staked on, for the case file
+	acts            []json.RawMessage // what the reflex sent with it
+	at              time.Time         // when it was staked
 }
 
 // A deadline is when an owed bet falls due.
@@ -392,13 +396,13 @@ func (a *agent) rearmCheck() {
 // withdraw takes a reflex off the menu in favour of its fallback, for a
 // while or after enough strikes for good, and tells the mind when it should
 // know. A reflex with no fallback stays on, and the mind is told once.
-func (a *agent) withdraw(name string, why cause, detail string, line []byte, signal float64) {
+func (a *agent) withdraw(name string, why cause, detail string, line []byte, signal float64, evidence string) {
 	r := a.reflex(name)
 	if a.standIn(name) == nil && !treeHasFallback(a.graph, name) {
 		if r.held == "" {
 			r.held = why
 			a.record("embody.held", map[string]any{"reflex": name, "impasse": why, "why": detail, "step": a.step})
-			a.callFrom(notice{name, why, fmt.Sprintf("the reflex %s would have been taken off the menu, but it has no fallback, so it stays on: %s", name, detail), line}, true)
+			a.callFrom(notice{name, why, fmt.Sprintf("the reflex %s would have been taken off the menu, but it has no fallback, so it stays on: %s", name, detail), line, evidence}, true)
 		}
 		return
 	}
@@ -424,7 +428,7 @@ func (a *agent) withdraw(name string, why cause, detail string, line []byte, sig
 	if escalate {
 		st.signal, st.signalAt = 0, time.Time{}
 		a.syncMindSignal()
-		a.callFrom(notice{name, why, fmt.Sprintf("the reflex %s was taken off the menu, %s: %s", name, until, detail), line}, true)
+		a.callFrom(notice{name, why, fmt.Sprintf("the reflex %s was taken off the menu, %s: %s", name, until, detail), line, evidence}, true)
 	}
 }
 
@@ -471,6 +475,7 @@ func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byt
 		a.decide.settle(b, kept, a.step)
 	}
 	if !kept {
+		r.remember(false)
 		a.miss(b, key, expected, line)
 		return
 	}
@@ -478,6 +483,7 @@ func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byt
 		s.Unbet++
 		return
 	}
+	r.remember(true)
 	a.misses.drop(key)
 	if r.held == causeSurprised {
 		r.held = ""
@@ -521,21 +527,28 @@ func (a *agent) miss(b *bet, key missKey, expected string, line []byte) {
 		}
 		a.note("embody.surprised", p)
 	}
-	run := a.misses.add(key, bits)
+	a.charge(b, key, a.misses.add(key, bits), w, expected, line)
+}
+
+// charge withdraws a reflex whose run of misses reached the surprise limit,
+// or whose probe after re-arming lost, and tells the mind the case.
+func (a *agent) charge(b *bet, key missKey, run, w float64, expected string, line []byte) {
+	r := a.reflex(b.reflex)
 	probe := r.probing && b.probe == r.trial
-	if (run >= a.limits.Surprise || probe) && !r.withdrawn && a.enforcing() {
-		if a.protected(b.reflex) {
-			a.misses.drop(key)
-			return
-		}
-		why := fmt.Sprintf("it expected %s and the world did not do that", expected)
-		if probe {
-			why = fmt.Sprintf("its probe after re-arming lost: it expected %s and the world did not do that", expected)
-		}
-		a.withdraw(b.reflex, causeSurprised, why, line, run*w)
-		if r.withdrawn {
-			a.misses.drop(key)
-		}
+	if run < a.limits.Surprise && !probe || r.withdrawn || !a.enforcing() {
+		return
+	}
+	if a.protected(b.reflex) {
+		a.misses.drop(key)
+		return
+	}
+	why := fmt.Sprintf("it expected %s and the world did not do that", expected)
+	if probe {
+		why = "its probe after re-arming lost: " + why
+	}
+	a.withdraw(b.reflex, causeSurprised, why, line, run*w, a.caseOf(b, expected, line))
+	if r.withdrawn {
+		a.misses.drop(key)
 	}
 }
 
@@ -703,7 +716,7 @@ func subjectOf(state map[string]any) string {
 
 // owe stakes an expectation of the chosen reflex: a forecast for the state it
 // names, or a bet owed by a deadline, one per claim and subject.
-func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []byte) {
+func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []byte, acts []json.RawMessage) {
 	subject := x.subject(state)
 	key := owedKey{reflex, subject, x.Hold, x.String()}
 	if x.At == 0 && a.owed[key] != nil {
@@ -713,7 +726,8 @@ func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []
 	if dt <= 0 {
 		dt = 1
 	}
-	b := bet{reflex: reflex, subject: subject, x: x, made: a.step, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt)}
+	b := bet{reflex: reflex, subject: subject, x: x, made: a.step, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt),
+		seen: slices.Clone(line), acts: acts, at: time.Now()}
 	if a.enforcing() {
 		b.credit = a.tissue.capture(reflex)
 	}

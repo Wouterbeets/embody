@@ -131,7 +131,7 @@ func TestParkedForecastExpiresOrResumes(t *testing.T) {
 		a.step = step
 		st := map[string]any{"subject": string(rune('A' + step))}
 		a.check(st, nil, beforePipes)
-		a.owe("predict", x, st, nil)
+		a.owe("predict", x, st, nil, nil)
 	}
 	if len(a.parked) != 3 || len(a.due[21]) != 1 || a.score("predict").Void != 16 {
 		t.Fatal(*a.score("predict"))
@@ -156,7 +156,7 @@ func TestSimultaneousBetsUseSamePrior(t *testing.T) {
 		a.reflexes = map[string]*reflexState{}
 		a.misses = newSurprise()
 		for _, x := range xs {
-			a.owe("foo", x, map[string]any{"ok": true}, nil)
+			a.owe("foo", x, map[string]any{"ok": true}, nil, nil)
 		}
 		a.step++
 		a.check(map[string]any{"won": false, "ok": true}, []byte(`{"won":false,"ok":true}`), beforePipes)
@@ -207,7 +207,7 @@ func TestFieldCreditsOnlyOriginalFeatures(t *testing.T) {
 	if string(acts[0]) != `{"id":9007199254740993,"other":2,"u":[0,1]}` {
 		t.Fatal(string(acts[0]))
 	}
-	a.owe("go", expects(t, `{"guards":"ok","at":2}`)[0], nil, nil)
+	a.owe("go", expects(t, `{"guards":"ok","at":2}`)[0], nil, nil, nil)
 	c.features[0] = -1
 	c.changes = nil
 	a.step = 2

@@ -109,7 +109,7 @@ func (a *agent) answer(req ctlRequest) ctlResponse {
 		a.do(func() { resp = a.sleep(req.Note) })
 	case opNudge:
 		a.do(func() {
-			a.callFrom(notice{cmp.Or(req.Source, "_nudge"), causeNudge, req.Note, []byte(cmp.Or(string(a.lastState), "{}"))}, false)
+			a.callFrom(notice{cmp.Or(req.Source, "_nudge"), causeNudge, req.Note, []byte(cmp.Or(string(a.lastState), "{}")), ""}, false)
 			resp = ctlResponse{OK: true, Message: "nudged"}
 		})
 	default:
@@ -213,7 +213,7 @@ func (a *agent) sleep(note string) ctlResponse {
 			list := strings.Join(items, ", ")
 			why := "before sleeping, playground/ will be cleared (archived to runs/): " + list
 			prompt := fmt.Sprintf("## Consolidate before sleep\n\n%s\n\nPromote any reusable helper, probe, or orientation tool into self (`self make command <name> \"<summary>\" < file`), record any verified facts (`self hear`), retire temporary probes, run `embody apply` if you staged changes, then call `embody sleep` again.\n", why)
-			n := notice{"_sleep", causeAsked, why, []byte(cmp.Or(string(a.lastState), "{}"))}
+			n := notice{"_sleep", causeAsked, why, []byte(cmp.Or(string(a.lastState), "{}")), ""}
 			a.alert(n)
 			s.send(n.message("sleep", prompt))
 			return ctlResponse{OK: true, Message: why + " — promote what you want to keep into self, then call embody sleep again"}

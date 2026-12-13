@@ -786,7 +786,7 @@ func (a *agent) evalLeaf(name string, state map[string]any, line []byte) evalRes
 	}
 	p, err := a.propose(e, state, line)
 	if err != nil {
-		a.withdraw(e.name, causeFailed, err.Error(), line, 0)
+		a.withdraw(e.name, causeFailed, err.Error(), line, 0, "")
 		return evalRes{status: evalFail, line: line, failed: true}
 	}
 	if r := a.reflex(e.name); r.held == causeFailed {

@@ -59,6 +59,9 @@ type notice struct {
 	cause  cause
 	why    string
 	state  []byte
+	// evidence is what the mind needs to judge the notice, such as a lost
+	// bet's case; it goes to the mind but not into the log's why.
+	evidence string
 }
 
 // message is the notice as a line for a warm mind.
@@ -214,14 +217,25 @@ func (a *agent) queue(n notice) {
 	a.alert(n)
 }
 
+// paragraph is text followed by a blank line, or nothing.
+func paragraph(text string) string {
+	if text = strings.TrimSpace(text); text == "" {
+		return ""
+	}
+	return text + "\n\n"
+}
+
 // popLater merges the notices that waited into one: every reason, the latest
 // state, and an impasse before any other cause.
 func (a *agent) popLater() notice {
 	var n notice
-	var whys []string
+	var whys, evidence []string
 	for _, l := range a.later {
 		if l.why != "" && !slices.Contains(whys, l.why) {
 			whys = append(whys, l.why)
+		}
+		if l.evidence != "" {
+			evidence = append(evidence, l.evidence)
 		}
 		if len(l.state) > 0 {
 			n.state = l.state
@@ -230,7 +244,7 @@ func (a *agent) popLater() notice {
 			n.cause = l.cause
 		}
 	}
-	a.later, n.why = nil, strings.Join(whys, "\n")
+	a.later, n.why, n.evidence = nil, strings.Join(whys, "\n"), strings.Join(evidence, "\n")
 	return n
 }
 
@@ -254,7 +268,7 @@ func (a *agent) inject(n notice, urgent bool) bool {
 	listens, news := a.mind.hears(n, urgent)
 	if news {
 		a.alert(n)
-		a.mind.send(n.message("surprise", fmt.Sprintf("## Live update from your body\n\n%s\n\nCurrent state:\n\n%s\n", n.why, n.state)))
+		a.mind.send(n.message("surprise", fmt.Sprintf("## Live update from your body\n\n%s\n\n%sCurrent state:\n\n%s\n", n.why, paragraph(n.evidence), n.state)))
 	}
 	return listens
 }
@@ -380,7 +394,7 @@ func (a *agent) deadline(s *session, timeout time.Duration) {
 		if !sleepCtx(s.ctx, timeout-time.Minute) {
 			return
 		}
-		s.send(notice{"embody", causeClock, "session time limit approaching (60s left): run embody apply for any staged changes, save key facts, and call embody sleep", nil}.message("surprise", ""))
+		s.send(notice{"embody", causeClock, "session time limit approaching (60s left): run embody apply for any staged changes, save key facts, and call embody sleep", nil, ""}.message("surprise", ""))
 		timeout = time.Minute
 	}
 	if sleepCtx(s.ctx, timeout) {
@@ -695,7 +709,7 @@ func (a *agent) buildPrompt(s *session) string {
 	if line := impasses[s.cause]; line != "" {
 		prompt.WriteString(line + "\n\n")
 	}
-	fmt.Fprintf(&prompt, "%s\n\nThe state at that moment:\n\n%s\n\n", s.why, s.state)
+	fmt.Fprintf(&prompt, "%s\n\n%sThe state at that moment:\n\n%s\n\n", s.why, paragraph(s.evidence), s.state)
 	if s.refused != "" {
 		fmt.Fprintf(&prompt, "## Your last change was refused\n\n%s\n\nNothing from it was installed. Your files in your workshop are still here.\n\n", s.refused)
 	}

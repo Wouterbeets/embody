@@ -224,7 +224,7 @@ func (a *agent) proposals(admitted []string, state map[string]any, line []byte) 
 			}
 			failed = true
 			fallback := a.standIn(e.name)
-			a.withdraw(e.name, causeFailed, err.Error(), line, 0)
+			a.withdraw(e.name, causeFailed, err.Error(), line, 0, "")
 			e = fallback
 		}
 	}
@@ -343,7 +343,7 @@ func (a *agent) tell(plan *slotPlan, line []byte) {
 		}
 		if rs.asking = true; rs.asked != p.wake {
 			rs.asked = p.wake
-			a.callFrom(notice{p.e.name, causeAsked, p.wake, line}, false)
+			a.callFrom(notice{p.e.name, causeAsked, p.wake, line, ""}, false)
 		}
 	}
 }
@@ -363,7 +363,7 @@ func (a *agent) accept(plan *slotPlan, state map[string]any, line []byte) {
 		a.slot(slot).fallback = false
 	}
 	for _, x := range chosen.expects {
-		a.owe(pick, x, state, line)
+		a.owe(pick, x, state, line, chosen.acts)
 	}
 	if len(chosen.expects) > 0 {
 		a.reflex(pick).unbet = 0
