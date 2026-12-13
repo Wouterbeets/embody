@@ -35,6 +35,16 @@ GRIDS = {
         {"alpha": (0.2, 0.35, 0.5, 0.7), "theta": (0.3, 0.45, 0.6, 0.75), "cooldown": (50, 100, 200, 400)},
         {"surprise": (4, 6, 8, 10, 12, 16), "rearm_after": (32, 64, 128, 256, 512), "at": (7, 9), "strikes": (0,), "safe_want": (0.2,)},
     ),
+    # After the ablation: the primary grid on a build where a re-armed reflex probes once
+    # (probe, bets still at 7), and with bets that settle when the receipt arrives (settle: by 7).
+    "probe": (
+        {"alpha": (0.1, 0.2, 0.35, 0.5), "theta": (0.1, 0.2, 0.3, 0.45), "cooldown": (15, 40, 100, 200)},
+        {"surprise": (3, 5, 8, 12), "rearm_after": (8, 16, 32, 64), "strikes": (0, 5), "safe_want": (0.2, 0.45), "at": (7,)},
+    ),
+    "settle": (
+        {"alpha": (0.1, 0.2, 0.35, 0.5), "theta": (0.1, 0.2, 0.3, 0.45), "cooldown": (15, 40, 100, 200)},
+        {"surprise": (3, 5, 8, 12), "rearm_after": (8, 16, 32, 64), "strikes": (0, 5), "safe_want": (0.2, 0.45), "at": (7,), "mode": ("by",)},
+    ),
 }
 CB_GRID, EMBODY_GRID = GRIDS["primary"]
 

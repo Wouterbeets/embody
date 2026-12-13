@@ -14,6 +14,21 @@ Date: 2026-12-12. Harness: `bench/causality_ablation/`. Raw per-seed results: `b
 
 In one sentence: enforcing bets is what turns embody's fast reflexes from unprotected (B) into protected (C), and that effect is large and causal, but in this world a well-tuned per-format EWMA circuit breaker with a half-open canary does the same job better, and embody's bets add nothing when layered on top of it.
 
+## After the ablation: settle on arrival, probe on re-arm (13/12, post-hoc)
+
+The two mechanisms below were changed in embody and the primary grid rerun unchanged (same seeds, same tuning grids, same calibration and freeze), on branch `embody/bet-settle`:
+
+- **probe**: a re-armed reflex gets one act, then waits for that bet to settle; a lost probe withdraws it at once. Bets still `at 7`.
+- **settle**: the probe, and `fast_X` bets on `by 7`, which settle on the state the receipt arrives on.
+
+| grid | C − A (overall) | C − B | C+CB − B+CB | stationary C | single shift C | multi shift C |
+|---|---:|---:|---:|---:|---:|---:|
+| primary (before) | −339 [−447, −235] | +1,706 | −2 | 6,630 | 5,796 | 5,058 |
+| probe | −259 [−352, −171] | +1,786 | −182 [−263, −112] | 6,487 | 5,967 | 5,272 |
+| settle | **−5 [−54, +45]** (16/10/4) | +2,040 | **0** (30 ties) | 6,642 | **6,219** | 5,625 |
+
+With both, embody's bets match the tuned breaker overall, beat it on single-shift seeds (A: 6,190), and cost nothing when layered on it. Probing alone hurts on stationary seeds: a probe that settles at the horizon keeps the reflex off for 7 jobs after each false alarm. Settling on arrival is what makes the probe cheap. The same caveats apply (one designer, synthetic world), and these grids were run after the primary result was known. Raw: `causality_ablation/results_posthoc_probe.json` and `results_posthoc_settle.json`; reproduce with `python3 run_ablation.py --grid probe` or `--grid settle`.
+
 ## What was compared
 
 World (`sim.py`): logical-time request–response, 1,000 jobs per campaign (200 warm-up + 800 blind, scored), formats A/B/C uniform. `fast` costs 1 and is right 98% of the time; in a failure regime it silently returns wrong results 85% of the time. `safe` costs 4 and is always right. Validation receipts arrive 2–5 ticks after execution; 10% never arrive (15% on seeds 20–29). Every arm sees the same observation each tick (tick, job, subject = format, queue depth, the receipts that arrived, last fast receipt, per-format accepted/rejected counters overall and for the fast path). No hidden regime state reaches any arm. Common random numbers: a job's format, fast outcome draw, receipt delay and drop are fixed per seed, so arms are paired job-for-job.

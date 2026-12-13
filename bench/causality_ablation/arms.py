@@ -77,7 +77,7 @@ def build_template(dest, variant, cfg, cb_params):
         when = " cb_fast"
     scripts["safe"] = fill("safe.py", SAFEWANT=cfg["safe_want"])
     for f in FORMATS:
-        scripts[f"fast_{f}"] = fill("fast.py", FMT=f, WHEN=when, WANT=cfg["fast_want"], AT=cfg["at"])
+        scripts[f"fast_{f}"] = fill("fast.py", FMT=f, WHEN=when, WANT=cfg["fast_want"], AT=cfg["at"], MODE=cfg.get("mode", "at"))
     digest = hashlib.sha256(json.dumps(scripts, sort_keys=True).encode()).hexdigest()
     marker = dest / "ready"
 
