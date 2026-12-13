@@ -14,6 +14,7 @@ automatically via `self brief` + `self view <name>`.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -21,6 +22,7 @@ import struct
 import subprocess
 import sys
 import time
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -35,7 +37,11 @@ HEADER_SIZE = struct.calcsize(HEADER_FMT)
 AGENT_ID = os.environ.get("EMBODY_AGENT_ID") or os.environ.get("PZ_AGENT_ID", "agent")
 RETINA_ENV = os.environ.get("EMBODY_RETINA") or os.environ.get("PZ_RETINA", "")
 MODEL = os.environ.get("EMBODY_COG_MODEL") or os.environ.get("PZ_COG_MODEL", "gemini-4-neon-low")
+COG_EFFORT = os.environ.get("EMBODY_COG_EFFORT") or os.environ.get("PZ_COG_EFFORT", "low")
+LOCAL_API = os.environ.get("EMBODY_LOCAL_API", "http://127.0.0.1:8080/v1")
 IS_CLAUDE = MODEL in ("fable", "opus", "sonnet", "haiku") or MODEL.startswith("claude")
+IS_CODEX = MODEL.startswith("gpt-") or "astra" in MODEL or "codex" in MODEL
+IS_LOCAL = MODEL.startswith("llamacpp/") or MODEL.startswith("local:")
 QUOTA_FLOOR = float(os.environ.get("EMBODY_QUOTA_FLOOR") or os.environ.get("PZ_QUOTA_FLOOR", "0.15"))
 SELF_HOME = os.environ.get("SELF_HOME", "")
 IMG_PATH = Path(f"/tmp/embody_cog_{AGENT_ID}.jpg")
@@ -213,7 +219,7 @@ def grab_frame(st: dict) -> bool:
 
 
 def parse_json_obj(text: str) -> dict | None:
-    text = text.strip()
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
     if text.startswith("```"):
         text = re.sub(r"^```[a-zA-Z]*\n?", "", text)
         text = re.sub(r"\n?```$", "", text.strip())
@@ -235,20 +241,66 @@ def default_wake_bet(valid_keys: dict[str, object]) -> dict | None:
     return None
 
 
+def _guard_holds_now(gs: str, valid_keys: dict[str, object]) -> bool | None:
+    """Best-effort check whether a simple guard holds on the current state."""
+    m = re.match(r"^(!?)([A-Za-z0-9_.]+)(?:(==|=|!=|>=|<=|>|<)(.+))?$", gs)
+    if not m:
+        return None
+    neg, key, op, rhs = m.groups()
+    if key not in valid_keys:
+        return None
+    val = valid_keys[key]
+    if op is None:
+        truthy = bool(val)
+        return (not truthy) if neg else truthy
+    if rhs.startswith("@0"):
+        return False
+    try:
+        fv = float(val)  # type: ignore[arg-type]
+        fr = float(rhs)
+        if op in ("=", "=="):
+            return fv == fr
+        if op == "!=":
+            return fv != fr
+        if op == ">":
+            return fv > fr
+        if op == ">=":
+            return fv >= fr
+        if op == "<":
+            return fv < fr
+        if op == "<=":
+            return fv <= fr
+    except Exception:
+        sv = str(val)
+        if op in ("=", "=="):
+            return sv in rhs.split("|")
+        if op == "!=":
+            return sv not in rhs.split("|")
+    return None
+
+
 def sanitize_wake_bet(raw: object, valid_keys: dict[str, object]) -> dict | None:
     if not isinstance(raw, dict):
         return default_wake_bet(valid_keys)
+    hold = bool(raw.get("hold", False))
     guards: list[str] = []
     for g in (raw.get("guards") or [])[:4]:
         gs = str(g).strip()
         if not gs or " " in gs:
             continue
         key = re.split(r"[!=<>]", gs, maxsplit=1)[0].lstrip("!")
-        if key in valid_keys:
-            guards.append(gs)
+        if key not in valid_keys:
+            continue
+        now_ok = _guard_holds_now(gs, valid_keys)
+        if hold and now_ok is False:
+            # A hold invariant that is already false would immediately miss on tick 1.
+            continue
+        guards.append(gs)
     if not guards:
         return default_wake_bet(valid_keys)
-    hold = bool(raw.get("hold", False))
+    if not hold and all(_guard_holds_now(g, valid_keys) is True for g in guards):
+        # A goal bet whose guards already all hold would settle immediately on tick 1.
+        return default_wake_bet(valid_keys)
     within = str(raw.get("within", "3m")).strip()
     m = DUR_RE.match(within)
     if not m:
@@ -306,7 +358,7 @@ def main() -> int:
     last_frame = mem.get("last_frame") if isinstance(mem.get("last_frame"), dict) else {}
     valid_keys = collect_guard_keys(st)
 
-    if not IS_CLAUDE and not quota_ok():
+    if not IS_CLAUDE and not IS_CODEX and not IS_LOCAL and not quota_ok():
         emit_proposal(last_frame or {"intent": "cog/quota-hold"}, default_wake_bet(valid_keys))
         return 0
 
@@ -339,7 +391,56 @@ def main() -> int:
     )
 
     try:
-        if IS_CLAUDE:
+        if IS_LOCAL:
+            model_id = MODEL.split("/", 1)[1] if "/" in MODEL else MODEL.split(":", 1)[1]
+            content: list[dict[str, object]] = [{"type": "text", "text": prompt}]
+            if has_img and IMG_PATH.exists():
+                b64 = base64.b64encode(IMG_PATH.read_bytes()).decode("ascii")
+                content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}})
+            body = json.dumps({
+                "model": model_id,
+                "messages": [{"role": "user", "content": content}],
+                "temperature": 0.2,
+                "max_tokens": 1600,
+                "chat_template_kwargs": {"enable_thinking": False},
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                f"{LOCAL_API.rstrip('/')}/chat/completions",
+                data=body,
+                headers={"Content-Type": "application/json", "Authorization": "Bearer local"},
+            )
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            msg = ((data.get("choices") or [{}])[0].get("message") or {})
+            dec = parse_json_obj(str(msg.get("content") or ""))
+        elif IS_CODEX:
+            cmd = [
+                "codex", "exec",
+                "--sandbox", "read-only",
+                "--ephemeral",
+                "--skip-git-repo-check",
+                "--json",
+                "-m", MODEL,
+                "-c", f"model_reasoning_effort={COG_EFFORT}",
+                "-c", 'approval_policy="never"',
+            ]
+            if has_img:
+                cmd.extend(["-i", str(IMG_PATH)])
+            cmd.append("-")
+            r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=60)
+            last_text = ""
+            if r.returncode == 0 and r.stdout.strip():
+                for ln in r.stdout.splitlines():
+                    try:
+                        ev = json.loads(ln)
+                    except Exception:
+                        continue
+                    item = ev.get("item")
+                    if ev.get("type") == "item.completed" and isinstance(item, dict) and item.get("type") == "agent_message":
+                        if item.get("text"):
+                            last_text = str(item["text"])
+            dec = parse_json_obj(last_text)
+        elif IS_CLAUDE:
             cenv = dict(os.environ)
             cenv.pop("CLAUDE_CODE_USE_BEDROCK", None)
             cenv["SELF_RECALL_SKIP"] = "1"

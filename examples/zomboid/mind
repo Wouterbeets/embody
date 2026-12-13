@@ -10,6 +10,7 @@ to wake (or terminates agy cleanly) so other live agents (e.g. agai) keep their
 import json
 import os
 import queue
+import shutil
 import signal
 import subprocess
 import sys
@@ -19,8 +20,13 @@ from pathlib import Path
 
 MODEL = os.environ.get("PZ_MODEL", "gemini-4-neon-medium")
 EFFORT = os.environ.get("PZ_EFFORT", "low")
+OPENCODE_BIN = os.environ.get(
+    "OPENCODE_BIN",
+    "/home/wouter/.local/share/mise/installs/opencode/latest/node_modules/.bin/opencode",
+)
 IS_CLAUDE = MODEL in ("fable", "opus", "sonnet", "haiku") or MODEL.startswith("claude")
 IS_CODEX = MODEL.startswith("gpt-") or "astra" in MODEL or "codex" in MODEL
+IS_OPENCODE = MODEL.startswith("llamacpp/") or MODEL.startswith("opencode:")
 QUOTA_FLOOR = float(os.environ.get("PZ_QUOTA_FLOOR", "0.15"))
 QUOTA_POLL_S = float(os.environ.get("PZ_QUOTA_POLL_S", "60"))
 FEED_PATH = Path(os.environ.get("PZ_MIND_FEED", "/home/wouter/.cache/pz-watch/mind_feed.jsonl"))
@@ -29,6 +35,95 @@ FEED_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 CHILD_ENV = dict(os.environ)
 CHILD_ENV["SELF_RECALL_SKIP"] = "1"
+USE_BWRAP = os.environ.get("PZ_BWRAP", "1" if IS_OPENCODE else "0") == "1"
+
+
+def wrap_bwrap(cmd: list[str], env: dict[str, str]) -> tuple[list[str], dict[str, str]]:
+    """Wrap mind child in bubblewrap so it only sees its own agent directory."""
+    if not USE_BWRAP:
+        return cmd, env
+    bwrap = shutil.which("bwrap")
+    agent_dir = env.get("EMBODY_DIR")
+    if not bwrap or not agent_dir or not os.path.isdir(agent_dir):
+        return cmd, env
+
+    agent = Path(agent_dir).resolve()
+    xdg_data = agent / "xdg_data"
+    xdg_state = agent / "xdg_state"
+    xdg_cache = agent / "xdg_cache"
+    xdg_cache_oc = xdg_cache / "opencode"
+    for d in (xdg_data, xdg_state, xdg_cache_oc):
+        d.mkdir(parents=True, exist_ok=True)
+    # Seed opencode-pty helper + models cache once so host ~/.cache/opencode stays hidden.
+    host_oc_cache = Path("/home/wouter/.cache/opencode")
+    for sub in ("bin", "models.json"):
+        src, dst = host_oc_cache / sub, xdg_cache_oc / sub
+        if src.exists() and not dst.exists():
+            if src.is_dir():
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy2(src, dst)
+
+    args: list[str] = [
+        bwrap,
+        "--die-with-parent",
+        "--unshare-pid",
+        "--share-net",
+        "--ro-bind", "/usr", "/usr",
+        "--ro-bind", "/etc", "/etc",
+        "--symlink", "usr/bin", "/bin",
+        "--symlink", "usr/bin", "/sbin",
+        "--symlink", "usr/lib", "/lib",
+        "--symlink", "usr/lib", "/lib64",
+        "--proc", "/proc",
+        "--dev", "/dev",
+        "--tmpfs", "/tmp",
+        "--tmpfs", "/dev/shm",
+        "--tmpfs", "/home/wouter",
+    ]
+    # Expose only the specific binaries needed, never the embody Go repo or ~/.self.
+    for ro_path in (
+        "/home/wouter/embody/embody",
+        "/home/wouter/go/bin/self",
+        "/home/wouter/.local/share/mise/installs/opencode",
+        "/home/wouter/.local/share/mise/installs/node",
+    ):
+        if os.path.exists(ro_path):
+            args += ["--ro-bind", ro_path, ro_path]
+
+    # Bind agent_dir so embody apply's syncTry() recreation of try/ stays live inside bwrap,
+    # then lock down home/, runs/, config, and operator files read-only (keeping embody.sock connectable)
+    # and hide pz_home/.
+    args += ["--bind", str(agent), str(agent)]
+    for sub in ("home", "runs", "xdg_config", "limits.json", "meta.json", "mind", "world"):
+        p = agent / sub
+        if p.exists():
+            args += ["--ro-bind", str(p), str(p)]
+    sock = env.get("EMBODY_SOCK") or str(agent / "runs" / "embody.sock")
+    if os.path.exists(sock):
+        args += ["--bind", sock, sock]
+    pz_home = agent / "pz_home"
+    if pz_home.exists():
+        args += ["--tmpfs", str(pz_home)]
+    retina = env.get("PZ_RETINA")
+    if retina and os.path.exists(retina):
+        args += ["--ro-bind", retina, retina]
+
+    cwd = os.getcwd()
+    if os.path.isdir(cwd):
+        args += ["--chdir", cwd]
+
+    sb_env = dict(env)
+    sb_env["PATH"] = (
+        "/home/wouter/embody:/home/wouter/go/bin:"
+        "/home/wouter/.local/share/mise/installs/opencode/latest/node_modules/.bin:"
+        "/home/wouter/.local/share/mise/installs/node/latest/bin:"
+        "/usr/local/bin:/usr/bin"
+    )
+    sb_env["XDG_DATA_HOME"] = str(xdg_data)
+    sb_env["XDG_STATE_HOME"] = str(xdg_state)
+    sb_env["XDG_CACHE_HOME"] = str(xdg_cache)
+    return args + ["--"] + cmd, sb_env
 if IS_CLAUDE:
     CHILD_ENV.pop("CLAUDE_CODE_USE_BEDROCK", None)
     CMD = [
@@ -127,6 +222,110 @@ def check_gemini_quota() -> tuple[bool, float | None, float | None]:
         return True, state["quota_weekly"], state["quota_5h"]
 
 
+if IS_OPENCODE:
+    state["awake"] = True
+    write_state()
+    log_feed("wake", f"mind awake ({MODEL} via opencode · $0.00/hr local)")
+
+    oq: queue.Queue[str | None] = queue.Queue()
+
+    def read_opencode_stdin():
+        try:
+            for line in sys.stdin:
+                line = line.strip()
+                if not line:
+                    continue
+                msg = json.loads(line)
+                prompt = msg.get("prompt") or msg.get("why") or ""
+                if prompt:
+                    oq.put(prompt)
+        except Exception:
+            pass
+        finally:
+            oq.put(None)
+
+    threading.Thread(target=read_opencode_stdin, daemon=True).start()
+
+    session_id: str | None = None
+    last_rc = 0
+    try:
+        while True:
+            prompt = oq.get()
+            if prompt is None:
+                break
+            parts = [prompt]
+            eof = False
+            while True:
+                try:
+                    nxt = oq.get_nowait()
+                    if nxt is None:
+                        eof = True
+                        break
+                    parts.append(nxt)
+                except queue.Empty:
+                    break
+            full_prompt = "\n\n---\n\n".join(parts)
+            state["turns"] += 1
+            state["last_why"] = full_prompt[:140]
+            state["last_activity"] = time.time()
+            write_state()
+            log_feed("nudge", state["last_why"])
+
+            cmd = [
+                OPENCODE_BIN, "run",
+                "--standalone",
+                "--auto",
+                "--archived",
+                "--format", "json",
+                "--model", MODEL,
+            ]
+            if session_id:
+                cmd.extend(["--session", session_id])
+
+            run_cmd, run_env = wrap_bwrap(cmd, CHILD_ENV)
+            proc = subprocess.Popen(
+                run_cmd,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=sys.stderr,
+                env=run_env,
+                text=True,
+                bufsize=1,
+                start_new_session=True,
+            )
+            assert proc.stdin is not None and proc.stdout is not None
+            proc.stdin.write(full_prompt)
+            proc.stdin.close()
+            for out_line in proc.stdout:
+                sys.stdout.write(out_line)
+                sys.stdout.flush()
+                state["last_activity"] = time.time()
+                s = out_line.strip()
+                if s.startswith("{"):
+                    try:
+                        ev = json.loads(s)
+                        sid = ev.get("sessionID") or ev.get("session_id")
+                        if sid and not session_id:
+                            session_id = str(sid)
+                        et = ev.get("type") or ev.get("event") or ""
+                        if "tool" in et.lower():
+                            name = ev.get("tool") or (ev.get("part") or {}).get("tool") or et
+                            log_feed("tool", str(name))
+                        elif et in ("text", "message", "step_finish"):
+                            txt = ev.get("text") or (ev.get("part") or {}).get("text") or ""
+                            if txt:
+                                log_feed("thought", str(txt))
+                    except ValueError:
+                        pass
+            last_rc = proc.wait()
+            if eof:
+                break
+    finally:
+        state["awake"] = False
+        write_state()
+        log_feed("sleep", "mind asleep")
+    sys.exit(0 if last_rc == 0 else last_rc)
+
 if IS_CODEX:
     state["awake"] = True
     write_state()
@@ -198,12 +397,13 @@ if IS_CODEX:
                     "-",
                 ]
 
+            run_cmd, run_env = wrap_bwrap(cmd, CHILD_ENV)
             proc = subprocess.Popen(
-                cmd,
+                run_cmd,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=sys.stderr,
-                env=CHILD_ENV,
+                env=run_env,
                 text=True,
                 bufsize=1,
                 start_new_session=True,
