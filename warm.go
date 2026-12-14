@@ -291,12 +291,40 @@ func nudgeRunning(dir, why string) (bool, error) {
 	return true, ctlSend(conn, ctlRequest{Op: opNudge, Source: "_nudge", Note: cmp.Or(why, "you were asked to look at this agent")})
 }
 
+// resolveCtlSock locates the running loop's control socket from EMBODY_SOCK,
+// EMBODY_DIR, the sibling runs/ of SELF_HOME (e.g. inside `self view`, where
+// self strips non-SELF_* env vars), or an enclosing agent directory of cwd.
+func resolveCtlSock() string {
+	if sock := os.Getenv("EMBODY_SOCK"); sock != "" {
+		return sock
+	}
+	if dir := os.Getenv("EMBODY_DIR"); dir != "" {
+		return sockPath(filepath.Join(dir, "runs"))
+	}
+	if home := os.Getenv("SELF_HOME"); home != "" {
+		if abs, err := filepath.Abs(home); err == nil {
+			if cand := sockPath(filepath.Join(filepath.Dir(abs), "runs")); exists(cand) {
+				return cand
+			}
+		}
+	}
+	if wd, err := os.Getwd(); err == nil {
+		for dir := wd; ; dir = filepath.Dir(dir) {
+			if cand := sockPath(filepath.Join(dir, "runs")); exists(cand) {
+				return cand
+			}
+			parent := filepath.Dir(dir)
+			if parent == dir {
+				break
+			}
+		}
+	}
+	return ""
+}
+
 // ctlCall sends a request to the embody that woke this process, and prints its answer.
 func ctlCall(req ctlRequest) error {
-	sock := os.Getenv("EMBODY_SOCK")
-	if dir := os.Getenv("EMBODY_DIR"); sock == "" && dir != "" {
-		sock = sockPath(filepath.Join(dir, "runs"))
-	}
+	sock := resolveCtlSock()
 	if sock == "" {
 		return errors.New("EMBODY_SOCK is not set (are you running inside an embody wake?)")
 	}
