@@ -766,8 +766,10 @@ func (a *agent) writeSessionContext(prompt *strings.Builder, s *session) {
 	if len(lims) > 0 {
 		fmt.Fprintf(prompt, "- Active limits: %s\n", strings.Join(lims, ", "))
 	}
-	prompt.WriteString("- Continuous control: include `\"expect\":{\"id\":\"lift:1\",\"skill\":\"lift\",\"guards\":\"z>@0+0.1\",\"within\":500}` with your acts. Repeat the ID each tick; advance only on matching `embody.last_bet.id` + `kept`. New ID each try. Named retries can run to deadline; unnamed retries get ONE act. `at` samples once; `hold` + `for` checks continuously.\n")
-	prompt.WriteString("- `embody help skills` · `embody scaffold demo --skills` (plan + motor) · `embody skills` (history) · after apply: `embody experiment demo_plan.py --attempts 10 --for 30000` sleeps and reports. No shell waits or per-tick wake_mind.\n")
+	if s.cause == causeSurprised {
+		prompt.WriteString("- Continuous control: include `\"expect\":{\"id\":\"lift:1\",\"skill\":\"lift\",\"guards\":\"z>@0+0.1\",\"within\":500}` with your acts. Repeat the ID each tick; advance only on matching `embody.last_bet.id` + `kept`. New ID each try. Named retries can run to deadline; unnamed retries get ONE act. `at` samples once; `hold` + `for` checks continuously.\n")
+	}
+	prompt.WriteString("- `self` for body guidance · `self brief` for capabilities · `self brief intent/` for all goals · `self brief intent/<name>` for detail · `embody help skills` for continuous control.\n")
 	prompt.WriteString("- Commands: `embody status` · `embody state [--schema|--diff]` · `embody bets` · `embody trace` · `embody diff` · `embody check` · `embody replay [--at wake|--last N]` · `embody probe --act '<json>' [--for N]` · `embody apply` · `embody reset` · `embody sleep` · `embody help [topic]`\n\n")
 }
 
@@ -784,20 +786,39 @@ func (a *agent) buildPrompt(s *session) string {
 		fmt.Fprintf(&prompt, "## Your last change was refused\n\n%s\n\nNothing from it was installed. Your files in your workshop are still here.\n\n", s.refused)
 	}
 	a.writeSessionContext(&prompt, s)
-	says := func(args ...string) []byte {
-		out, err := self(s.try, nil, args...)
-		if err != nil {
-			return nil
+	index, _ := self(s.try, nil, "brief", "intent/")
+	goals := wakeGoals(string(index), s.why)
+	if name, _, ok := strings.Cut(strings.TrimPrefix(goals, "- "), " — "); ok && strings.Count(goals, "\n") == 1 && !strings.HasPrefix(name, "intent/learn/") {
+		if detail, err := self(s.try, nil, "brief", name); err == nil {
+			goals = strings.ToValidUTF8(string(detail[:min(len(detail), 3000)]), "")
 		}
-		return append(bytes.TrimSpace(out), "\n\n"...)
 	}
-	prompt.Write(says())
-	for _, line := range strings.Split(string(says("brief", "intent/")), "\n") {
-		if line = strings.TrimSpace(line); strings.HasPrefix(line, "- intent/") {
-			prompt.Write(says("brief", strings.Fields(line[2:])[0]))
-		}
+	prompt.WriteString(goals)
+	if s.cause == causeEmpty {
+		out, _ := self(s.try, nil)
+		prompt.WriteString(strings.ToValidUTF8(string(out[:min(len(out), 13500-len(goals))]), ""))
 	}
 	return prompt.String()
+}
+
+func wakeGoals(index, why string) string {
+	var focus, others strings.Builder
+	for line := range strings.Lines(index) {
+		name, _, ok := strings.Cut(strings.TrimPrefix(line, "- "), " — ")
+		if !ok || !strings.HasPrefix(name, "intent/") {
+			continue
+		}
+		dst := &others
+		if strings.Contains(why, name) || name == "intent/goal" {
+			dst = &focus
+		} else if strings.HasPrefix(name, "intent/learn/") {
+			continue
+		}
+		if dst.Len() < 1800 {
+			fmt.Fprintf(dst, "%.300s\n", strings.TrimSpace(line))
+		}
+	}
+	return focus.String() + others.String()
 }
 
 // spawn runs a build or a gate in its own process group, so that a timeout stops all of it.
