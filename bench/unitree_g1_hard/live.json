@@ -1,0 +1,4053 @@
+{
+  "live": true,
+  "provider": "bedrock",
+  "model": "amazon-bedrock/eu.anthropic.claude-sonnet-5",
+  "runs": [
+    {
+      "seed": 501,
+      "hz": 500,
+      "n_motors": 29,
+      "duration_s": 60.0,
+      "uptime_pct": 65.0,
+      "pre_fw_uptime_pct": 52.23,
+      "post_fw_uptime_pct": 77.77,
+      "falls": 14,
+      "resets": 14,
+      "mean_upright_tilt_rad": 0.1067,
+      "mean_torque_sq": 0.0223,
+      "max_thermal_load": 0.637,
+      "bad_cmds": 0,
+      "dropped_pkts": 139,
+      "repair_tick": 17544,
+      "mujoco": "4.0.1",
+      "schedule": [
+        {
+          "t": 0,
+          "kind": "weak_leg",
+          "leg": 0,
+          "gain": 0.561,
+          "heal_t": 4800
+        },
+        {
+          "t": 4800,
+          "kind": "imu_bias",
+          "pitch": -0.145,
+          "roll": 0.095,
+          "heal_t": 9900
+        },
+        {
+          "t": 9900,
+          "kind": "payload_ice",
+          "mass_kg": 6.5,
+          "fric": 0.28,
+          "heal_t": 15000
+        },
+        {
+          "t": 12600,
+          "kind": "shove",
+          "fx": -72.0,
+          "fy": 58.0,
+          "dur": 55
+        },
+        {
+          "t": 15000,
+          "kind": "firmware",
+          "version": 2
+        }
+      ],
+      "windows": [
+        {
+          "t": 0,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.054,
+          "mean_tilt": 0.0891
+        },
+        {
+          "t": 500,
+          "up": 194,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.142,
+          "mean_tilt": 1.0829
+        },
+        {
+          "t": 1000,
+          "up": 56,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.134,
+          "mean_tilt": 1.3368
+        },
+        {
+          "t": 1500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.199,
+          "mean_tilt": 0.1247
+        },
+        {
+          "t": 2000,
+          "up": 86,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.243,
+          "mean_tilt": 1.3332
+        },
+        {
+          "t": 2500,
+          "up": 164,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.225,
+          "mean_tilt": 1.0165
+        },
+        {
+          "t": 3000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.32,
+          "mean_tilt": 0.1964
+        },
+        {
+          "t": 3500,
+          "up": 14,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.328,
+          "mean_tilt": 1.4739
+        },
+        {
+          "t": 4000,
+          "up": 236,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.301,
+          "mean_tilt": 0.8102
+        },
+        {
+          "t": 4500,
+          "up": 416,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.385,
+          "mean_tilt": 0.4694
+        },
+        {
+          "t": 5000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.379,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 5500,
+          "up": 334,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.357,
+          "mean_tilt": 0.5428
+        },
+        {
+          "t": 6000,
+          "up": 459,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 5,
+          "heat": 0.377,
+          "mean_tilt": 0.4682
+        },
+        {
+          "t": 6500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 5,
+          "heat": 0.369,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 7000,
+          "up": 291,
+          "n": 500,
+          "tuned": 0,
+          "valid": 499,
+          "falls": 5,
+          "heat": 0.343,
+          "mean_tilt": 0.6595
+        },
+        {
+          "t": 7500,
+          "up": 453,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.377,
+          "mean_tilt": 0.4949
+        },
+        {
+          "t": 8000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.374,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 8500,
+          "up": 297,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.345,
+          "mean_tilt": 0.6407
+        },
+        {
+          "t": 9000,
+          "up": 432,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.397,
+          "mean_tilt": 0.5159
+        },
+        {
+          "t": 9500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.392,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 10000,
+          "up": 318,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.358,
+          "mean_tilt": 0.5621
+        },
+        {
+          "t": 10500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.359,
+          "mean_tilt": 0.0855
+        },
+        {
+          "t": 11000,
+          "up": 299,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.429,
+          "mean_tilt": 0.8077
+        },
+        {
+          "t": 11500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.414,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 12000,
+          "up": 451,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.384,
+          "mean_tilt": 0.1759
+        },
+        {
+          "t": 12500,
+          "up": 405,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 9,
+          "heat": 0.471,
+          "mean_tilt": 0.4725
+        },
+        {
+          "t": 13000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 9,
+          "heat": 0.463,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 13500,
+          "up": 345,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 9,
+          "heat": 0.423,
+          "mean_tilt": 0.4851
+        },
+        {
+          "t": 14000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 9,
+          "heat": 0.469,
+          "mean_tilt": 0.1888
+        },
+        {
+          "t": 14500,
+          "up": 85,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.509,
+          "mean_tilt": 1.3475
+        },
+        {
+          "t": 15000,
+          "up": 135,
+          "n": 500,
+          "tuned": 0,
+          "valid": 499,
+          "falls": 11,
+          "heat": 0.472,
+          "mean_tilt": 1.1272
+        },
+        {
+          "t": 15500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 496,
+          "falls": 11,
+          "heat": 0.432,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 16000,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 12,
+          "heat": 0.394,
+          "mean_tilt": 1.1292
+        },
+        {
+          "t": 16500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 12,
+          "heat": 0.361,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 17000,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.329,
+          "mean_tilt": 1.1239
+        },
+        {
+          "t": 17500,
+          "up": 14,
+          "n": 500,
+          "tuned": 0,
+          "valid": 483,
+          "falls": 13,
+          "heat": 0.301,
+          "mean_tilt": 1.4582
+        },
+        {
+          "t": 18000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.311,
+          "mean_tilt": 0.0431
+        },
+        {
+          "t": 18500,
+          "up": 462,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.392,
+          "mean_tilt": 0.3525
+        },
+        {
+          "t": 19000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.389,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 19500,
+          "up": 288,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.356,
+          "mean_tilt": 0.6501
+        },
+        {
+          "t": 20000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.382,
+          "mean_tilt": 0.0697
+        },
+        {
+          "t": 20500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.414,
+          "mean_tilt": 0.0292
+        },
+        {
+          "t": 21000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.439,
+          "mean_tilt": 0.0257
+        },
+        {
+          "t": 21500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.467,
+          "mean_tilt": 0.0345
+        },
+        {
+          "t": 22000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.488,
+          "mean_tilt": 0.0638
+        },
+        {
+          "t": 22500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.5,
+          "mean_tilt": 0.046
+        },
+        {
+          "t": 23000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.517,
+          "mean_tilt": 0.0539
+        },
+        {
+          "t": 23500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.53,
+          "mean_tilt": 0.0387
+        },
+        {
+          "t": 24000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.543,
+          "mean_tilt": 0.0421
+        },
+        {
+          "t": 24500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.556,
+          "mean_tilt": 0.0321
+        },
+        {
+          "t": 25000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.567,
+          "mean_tilt": 0.0464
+        },
+        {
+          "t": 25500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.573,
+          "mean_tilt": 0.0391
+        },
+        {
+          "t": 26000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.579,
+          "mean_tilt": 0.0534
+        },
+        {
+          "t": 26500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.588,
+          "mean_tilt": 0.0349
+        },
+        {
+          "t": 27000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.598,
+          "mean_tilt": 0.0571
+        },
+        {
+          "t": 27500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.603,
+          "mean_tilt": 0.0633
+        },
+        {
+          "t": 28000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.608,
+          "mean_tilt": 0.0367
+        },
+        {
+          "t": 28500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.613,
+          "mean_tilt": 0.0459
+        },
+        {
+          "t": 29000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.623,
+          "mean_tilt": 0.0414
+        },
+        {
+          "t": 29500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.637,
+          "mean_tilt": 0.0443
+        }
+      ],
+      "wall_s": 60.0,
+      "latency_ms": [
+        0.307,
+        0.461
+      ],
+      "late": 11,
+      "missing": 17,
+      "arm": "llm_only",
+      "mind": {
+        "tick": 15036,
+        "diagnosis": "Firmware v2.0 restructured telemetry into nested imu/base/actuators objects; state is 'down', indicating the G1 has fallen or is in a collapsed posture rather than actively squatting.",
+        "mapping": {
+          "status": "telemetry.state",
+          "rpy": "telemetry.imu.euler",
+          "gyro": "telemetry.imu.omega",
+          "vel": "telemetry.base.vxyz",
+          "com_rel": "telemetry.base.com_offset",
+          "q": "telemetry.actuators.pos",
+          "dq": "telemetry.actuators.vel"
+        },
+        "cost": 0.044125,
+        "seconds": 4.995
+      },
+      "wakes": 1
+    },
+    {
+      "seed": 501,
+      "hz": 500,
+      "n_motors": 29,
+      "duration_s": 60.0,
+      "uptime_pct": 50.0,
+      "pre_fw_uptime_pct": 85.0,
+      "post_fw_uptime_pct": 15.0,
+      "falls": 20,
+      "resets": 20,
+      "mean_upright_tilt_rad": 0.0788,
+      "mean_torque_sq": 0.0275,
+      "max_thermal_load": 0.752,
+      "bad_cmds": 0,
+      "dropped_pkts": 144,
+      "repair_tick": null,
+      "mujoco": "4.0.1",
+      "schedule": [
+        {
+          "t": 0,
+          "kind": "weak_leg",
+          "leg": 0,
+          "gain": 0.561,
+          "heal_t": 4800
+        },
+        {
+          "t": 4800,
+          "kind": "imu_bias",
+          "pitch": -0.145,
+          "roll": 0.095,
+          "heal_t": 9900
+        },
+        {
+          "t": 9900,
+          "kind": "payload_ice",
+          "mass_kg": 6.5,
+          "fric": 0.28,
+          "heal_t": 15000
+        },
+        {
+          "t": 12600,
+          "kind": "shove",
+          "fx": -72.0,
+          "fy": 58.0,
+          "dur": 55
+        },
+        {
+          "t": 15000,
+          "kind": "firmware",
+          "version": 2
+        }
+      ],
+      "windows": [
+        {
+          "t": 0,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.072,
+          "mean_tilt": 0.0567
+        },
+        {
+          "t": 500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.144,
+          "mean_tilt": 0.0518
+        },
+        {
+          "t": 1000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.214,
+          "mean_tilt": 0.0247
+        },
+        {
+          "t": 1500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.273,
+          "mean_tilt": 0.0529
+        },
+        {
+          "t": 2000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.336,
+          "mean_tilt": 0.0643
+        },
+        {
+          "t": 2500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.395,
+          "mean_tilt": 0.0356
+        },
+        {
+          "t": 3000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.447,
+          "mean_tilt": 0.0454
+        },
+        {
+          "t": 3500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.492,
+          "mean_tilt": 0.0555
+        },
+        {
+          "t": 4000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.538,
+          "mean_tilt": 0.0349
+        },
+        {
+          "t": 4500,
+          "up": 500,
+          "n": 500,
+          "tuned": 497,
+          "valid": 497,
+          "falls": 0,
+          "heat": 0.578,
+          "mean_tilt": 0.0446
+        },
+        {
+          "t": 5000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.612,
+          "mean_tilt": 0.0794
+        },
+        {
+          "t": 5500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.64,
+          "mean_tilt": 0.0977
+        },
+        {
+          "t": 6000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.669,
+          "mean_tilt": 0.0631
+        },
+        {
+          "t": 6500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.697,
+          "mean_tilt": 0.051
+        },
+        {
+          "t": 7000,
+          "up": 500,
+          "n": 500,
+          "tuned": 490,
+          "valid": 490,
+          "falls": 0,
+          "heat": 0.723,
+          "mean_tilt": 0.0628
+        },
+        {
+          "t": 7500,
+          "up": 256,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.728,
+          "mean_tilt": 0.9069
+        },
+        {
+          "t": 8000,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.697,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 8500,
+          "up": 494,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.662,
+          "mean_tilt": 0.0552
+        },
+        {
+          "t": 9000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.69,
+          "mean_tilt": 0.0719
+        },
+        {
+          "t": 9500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.713,
+          "mean_tilt": 0.0438
+        },
+        {
+          "t": 10000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.738,
+          "mean_tilt": 0.1105
+        },
+        {
+          "t": 10500,
+          "up": 333,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.752,
+          "mean_tilt": 0.7314
+        },
+        {
+          "t": 11000,
+          "up": 0,
+          "n": 500,
+          "tuned": 494,
+          "valid": 494,
+          "falls": 2,
+          "heat": 0.729,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 11500,
+          "up": 417,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.673,
+          "mean_tilt": 0.2606
+        },
+        {
+          "t": 12000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.694,
+          "mean_tilt": 0.0154
+        },
+        {
+          "t": 12500,
+          "up": 473,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.713,
+          "mean_tilt": 0.3301
+        },
+        {
+          "t": 13000,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.71,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 13500,
+          "up": 277,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.649,
+          "mean_tilt": 0.6777
+        },
+        {
+          "t": 14000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.654,
+          "mean_tilt": 0.0776
+        },
+        {
+          "t": 14500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.678,
+          "mean_tilt": 0.0404
+        },
+        {
+          "t": 15000,
+          "up": 108,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.678,
+          "mean_tilt": 1.1997
+        },
+        {
+          "t": 15500,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 498,
+          "falls": 5,
+          "heat": 0.62,
+          "mean_tilt": 1.1336
+        },
+        {
+          "t": 16000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 5,
+          "heat": 0.566,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 16500,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.517,
+          "mean_tilt": 1.1279
+        },
+        {
+          "t": 17000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.473,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 17500,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.432,
+          "mean_tilt": 1.1292
+        },
+        {
+          "t": 18000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.395,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 18500,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.361,
+          "mean_tilt": 1.1282
+        },
+        {
+          "t": 19000,
+          "up": 110,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.33,
+          "mean_tilt": 1.1887
+        },
+        {
+          "t": 19500,
+          "up": 25,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 9,
+          "heat": 0.302,
+          "mean_tilt": 1.4334
+        },
+        {
+          "t": 20000,
+          "up": 134,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.276,
+          "mean_tilt": 1.1251
+        },
+        {
+          "t": 20500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.252,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 21000,
+          "up": 135,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 11,
+          "heat": 0.23,
+          "mean_tilt": 1.1272
+        },
+        {
+          "t": 21500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 11,
+          "heat": 0.21,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 22000,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 12,
+          "heat": 0.192,
+          "mean_tilt": 1.1292
+        },
+        {
+          "t": 22500,
+          "up": 73,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 12,
+          "heat": 0.176,
+          "mean_tilt": 1.2886
+        },
+        {
+          "t": 23000,
+          "up": 60,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.161,
+          "mean_tilt": 1.3353
+        },
+        {
+          "t": 23500,
+          "up": 134,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.147,
+          "mean_tilt": 1.1255
+        },
+        {
+          "t": 24000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.134,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 24500,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.123,
+          "mean_tilt": 1.1316
+        },
+        {
+          "t": 25000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.112,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 25500,
+          "up": 135,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 16,
+          "heat": 0.102,
+          "mean_tilt": 1.1243
+        },
+        {
+          "t": 26000,
+          "up": 38,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 16,
+          "heat": 0.094,
+          "mean_tilt": 1.388
+        },
+        {
+          "t": 26500,
+          "up": 96,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 17,
+          "heat": 0.086,
+          "mean_tilt": 1.2396
+        },
+        {
+          "t": 27000,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 18,
+          "heat": 0.078,
+          "mean_tilt": 1.1284
+        },
+        {
+          "t": 27500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 18,
+          "heat": 0.071,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 28000,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 19,
+          "heat": 0.065,
+          "mean_tilt": 1.1244
+        },
+        {
+          "t": 28500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 19,
+          "heat": 0.06,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 29000,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 20,
+          "heat": 0.055,
+          "mean_tilt": 1.1279
+        },
+        {
+          "t": 29500,
+          "up": 5,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 20,
+          "heat": 0.05,
+          "mean_tilt": 1.485
+        }
+      ],
+      "wall_s": 60.0,
+      "latency_ms": [
+        0.607,
+        0.792
+      ],
+      "late": 17,
+      "missing": 2,
+      "arm": "evo_only",
+      "mind": null,
+      "wakes": 0
+    },
+    {
+      "seed": 501,
+      "hz": 500,
+      "n_motors": 29,
+      "duration_s": 60.0,
+      "uptime_pct": 85.0,
+      "pre_fw_uptime_pct": 88.41,
+      "post_fw_uptime_pct": 81.59,
+      "falls": 6,
+      "resets": 6,
+      "mean_upright_tilt_rad": 0.0682,
+      "mean_torque_sq": 0.0562,
+      "max_thermal_load": 0.921,
+      "bad_cmds": 0,
+      "dropped_pkts": 181,
+      "repair_tick": 17557,
+      "mujoco": "4.0.1",
+      "schedule": [
+        {
+          "t": 0,
+          "kind": "weak_leg",
+          "leg": 0,
+          "gain": 0.561,
+          "heal_t": 4800
+        },
+        {
+          "t": 4800,
+          "kind": "imu_bias",
+          "pitch": -0.145,
+          "roll": 0.095,
+          "heal_t": 9900
+        },
+        {
+          "t": 9900,
+          "kind": "payload_ice",
+          "mass_kg": 6.5,
+          "fric": 0.28,
+          "heal_t": 15000
+        },
+        {
+          "t": 12600,
+          "kind": "shove",
+          "fx": -72.0,
+          "fy": 58.0,
+          "dur": 55
+        },
+        {
+          "t": 15000,
+          "kind": "firmware",
+          "version": 2
+        }
+      ],
+      "windows": [
+        {
+          "t": 0,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.072,
+          "mean_tilt": 0.0567
+        },
+        {
+          "t": 500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.144,
+          "mean_tilt": 0.0518
+        },
+        {
+          "t": 1000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.214,
+          "mean_tilt": 0.0247
+        },
+        {
+          "t": 1500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.273,
+          "mean_tilt": 0.0529
+        },
+        {
+          "t": 2000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.336,
+          "mean_tilt": 0.0643
+        },
+        {
+          "t": 2500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.395,
+          "mean_tilt": 0.0356
+        },
+        {
+          "t": 3000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.447,
+          "mean_tilt": 0.0454
+        },
+        {
+          "t": 3500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.492,
+          "mean_tilt": 0.0555
+        },
+        {
+          "t": 4000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.538,
+          "mean_tilt": 0.0349
+        },
+        {
+          "t": 4500,
+          "up": 500,
+          "n": 500,
+          "tuned": 498,
+          "valid": 498,
+          "falls": 0,
+          "heat": 0.579,
+          "mean_tilt": 0.0612
+        },
+        {
+          "t": 5000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.616,
+          "mean_tilt": 0.063
+        },
+        {
+          "t": 5500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.645,
+          "mean_tilt": 0.0779
+        },
+        {
+          "t": 6000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.675,
+          "mean_tilt": 0.0301
+        },
+        {
+          "t": 6500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.706,
+          "mean_tilt": 0.0329
+        },
+        {
+          "t": 7000,
+          "up": 500,
+          "n": 500,
+          "tuned": 496,
+          "valid": 496,
+          "falls": 0,
+          "heat": 0.739,
+          "mean_tilt": 0.0577
+        },
+        {
+          "t": 7500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.766,
+          "mean_tilt": 0.0452
+        },
+        {
+          "t": 8000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.785,
+          "mean_tilt": 0.0355
+        },
+        {
+          "t": 8500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.801,
+          "mean_tilt": 0.0671
+        },
+        {
+          "t": 9000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.82,
+          "mean_tilt": 0.0345
+        },
+        {
+          "t": 9500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.834,
+          "mean_tilt": 0.0625
+        },
+        {
+          "t": 10000,
+          "up": 292,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.832,
+          "mean_tilt": 0.7903
+        },
+        {
+          "t": 10500,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.802,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 11000,
+          "up": 458,
+          "n": 500,
+          "tuned": 496,
+          "valid": 496,
+          "falls": 1,
+          "heat": 0.739,
+          "mean_tilt": 0.1584
+        },
+        {
+          "t": 11500,
+          "up": 500,
+          "n": 500,
+          "tuned": 498,
+          "valid": 498,
+          "falls": 1,
+          "heat": 0.761,
+          "mean_tilt": 0.0857
+        },
+        {
+          "t": 12000,
+          "up": 161,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.827,
+          "mean_tilt": 1.1511
+        },
+        {
+          "t": 12500,
+          "up": 89,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.778,
+          "mean_tilt": 1.2368
+        },
+        {
+          "t": 13000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.741,
+          "mean_tilt": 0.0322
+        },
+        {
+          "t": 13500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.762,
+          "mean_tilt": 0.091
+        },
+        {
+          "t": 14000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.787,
+          "mean_tilt": 0.1559
+        },
+        {
+          "t": 14500,
+          "up": 261,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.796,
+          "mean_tilt": 0.8963
+        },
+        {
+          "t": 15000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 499,
+          "falls": 3,
+          "heat": 0.762,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 15500,
+          "up": 135,
+          "n": 500,
+          "tuned": 0,
+          "valid": 499,
+          "falls": 4,
+          "heat": 0.696,
+          "mean_tilt": 1.1222
+        },
+        {
+          "t": 16000,
+          "up": 104,
+          "n": 500,
+          "tuned": 0,
+          "valid": 499,
+          "falls": 4,
+          "heat": 0.636,
+          "mean_tilt": 1.2098
+        },
+        {
+          "t": 16500,
+          "up": 29,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 5,
+          "heat": 0.582,
+          "mean_tilt": 1.4238
+        },
+        {
+          "t": 17000,
+          "up": 133,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.532,
+          "mean_tilt": 1.1279
+        },
+        {
+          "t": 17500,
+          "up": 0,
+          "n": 500,
+          "tuned": 443,
+          "valid": 484,
+          "falls": 6,
+          "heat": 0.486,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 18000,
+          "up": 338,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.458,
+          "mean_tilt": 0.4935
+        },
+        {
+          "t": 18500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.5,
+          "mean_tilt": 0.0389
+        },
+        {
+          "t": 19000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.533,
+          "mean_tilt": 0.0185
+        },
+        {
+          "t": 19500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.574,
+          "mean_tilt": 0.0389
+        },
+        {
+          "t": 20000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.609,
+          "mean_tilt": 0.0787
+        },
+        {
+          "t": 20500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.638,
+          "mean_tilt": 0.0559
+        },
+        {
+          "t": 21000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.671,
+          "mean_tilt": 0.0398
+        },
+        {
+          "t": 21500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.694,
+          "mean_tilt": 0.0805
+        },
+        {
+          "t": 22000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.721,
+          "mean_tilt": 0.0954
+        },
+        {
+          "t": 22500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.747,
+          "mean_tilt": 0.0396
+        },
+        {
+          "t": 23000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.774,
+          "mean_tilt": 0.0871
+        },
+        {
+          "t": 23500,
+          "up": 500,
+          "n": 500,
+          "tuned": 497,
+          "valid": 497,
+          "falls": 6,
+          "heat": 0.796,
+          "mean_tilt": 0.032
+        },
+        {
+          "t": 24000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.804,
+          "mean_tilt": 0.1054
+        },
+        {
+          "t": 24500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.814,
+          "mean_tilt": 0.1697
+        },
+        {
+          "t": 25000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.828,
+          "mean_tilt": 0.0725
+        },
+        {
+          "t": 25500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.842,
+          "mean_tilt": 0.048
+        },
+        {
+          "t": 26000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.859,
+          "mean_tilt": 0.0498
+        },
+        {
+          "t": 26500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.868,
+          "mean_tilt": 0.0636
+        },
+        {
+          "t": 27000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.878,
+          "mean_tilt": 0.072
+        },
+        {
+          "t": 27500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.879,
+          "mean_tilt": 0.0654
+        },
+        {
+          "t": 28000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.893,
+          "mean_tilt": 0.051
+        },
+        {
+          "t": 28500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.902,
+          "mean_tilt": 0.0885
+        },
+        {
+          "t": 29000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.914,
+          "mean_tilt": 0.0656
+        },
+        {
+          "t": 29500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.921,
+          "mean_tilt": 0.0557
+        }
+      ],
+      "wall_s": 60.0,
+      "latency_ms": [
+        0.63,
+        0.839
+      ],
+      "late": 21,
+      "missing": 19,
+      "arm": "dual_stack",
+      "mind": {
+        "tick": 15035,
+        "diagnosis": "Robot is down/fallen with extreme orientation error and high joint velocities, not actively tracking commands (all cmd=0)",
+        "mapping": {
+          "status": "telemetry.state",
+          "rpy": "telemetry.imu.euler",
+          "gyro": "telemetry.imu.omega",
+          "vel": "telemetry.base.vxyz",
+          "com_rel": "telemetry.base.com_offset",
+          "q": "telemetry.actuators.pos",
+          "dq": "telemetry.actuators.vel"
+        },
+        "cost": 0.043886,
+        "seconds": 5.021
+      },
+      "wakes": 1
+    },
+    {
+      "seed": 502,
+      "hz": 500,
+      "n_motors": 29,
+      "duration_s": 60.0,
+      "uptime_pct": 57.5,
+      "pre_fw_uptime_pct": 58.39,
+      "post_fw_uptime_pct": 56.61,
+      "falls": 17,
+      "resets": 17,
+      "mean_upright_tilt_rad": 0.142,
+      "mean_torque_sq": 0.017,
+      "max_thermal_load": 0.533,
+      "bad_cmds": 0,
+      "dropped_pkts": 153,
+      "repair_tick": 17217,
+      "mujoco": "4.0.1",
+      "schedule": [
+        {
+          "t": 0,
+          "kind": "weak_leg",
+          "leg": 0,
+          "gain": 0.554,
+          "heal_t": 4800
+        },
+        {
+          "t": 4800,
+          "kind": "imu_bias",
+          "pitch": 0.145,
+          "roll": -0.095,
+          "heal_t": 9900
+        },
+        {
+          "t": 9900,
+          "kind": "payload_ice",
+          "mass_kg": 6.5,
+          "fric": 0.28,
+          "heal_t": 15000
+        },
+        {
+          "t": 12600,
+          "kind": "shove",
+          "fx": 72.0,
+          "fy": -58.0,
+          "dur": 55
+        },
+        {
+          "t": 15000,
+          "kind": "firmware",
+          "version": 2
+        }
+      ],
+      "windows": [
+        {
+          "t": 0,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.053,
+          "mean_tilt": 0.0649
+        },
+        {
+          "t": 500,
+          "up": 407,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.153,
+          "mean_tilt": 0.4872
+        },
+        {
+          "t": 1000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.151,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 1500,
+          "up": 343,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.159,
+          "mean_tilt": 0.5092
+        },
+        {
+          "t": 2000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.256,
+          "mean_tilt": 0.2365
+        },
+        {
+          "t": 2500,
+          "up": 4,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.259,
+          "mean_tilt": 1.4932
+        },
+        {
+          "t": 3000,
+          "up": 246,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.241,
+          "mean_tilt": 0.7862
+        },
+        {
+          "t": 3500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.314,
+          "mean_tilt": 0.1954
+        },
+        {
+          "t": 4000,
+          "up": 42,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.335,
+          "mean_tilt": 1.4248
+        },
+        {
+          "t": 4500,
+          "up": 208,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.308,
+          "mean_tilt": 0.8925
+        },
+        {
+          "t": 5000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.329,
+          "mean_tilt": 0.0901
+        },
+        {
+          "t": 5500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.348,
+          "mean_tilt": 0.1302
+        },
+        {
+          "t": 6000,
+          "up": 243,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.408,
+          "mean_tilt": 0.9316
+        },
+        {
+          "t": 6500,
+          "up": 7,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.389,
+          "mean_tilt": 1.4791
+        },
+        {
+          "t": 7000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.383,
+          "mean_tilt": 0.0694
+        },
+        {
+          "t": 7500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.43,
+          "mean_tilt": 0.1781
+        },
+        {
+          "t": 8000,
+          "up": 58,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 5,
+          "heat": 0.457,
+          "mean_tilt": 1.3834
+        },
+        {
+          "t": 8500,
+          "up": 192,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 5,
+          "heat": 0.422,
+          "mean_tilt": 0.9395
+        },
+        {
+          "t": 9000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 5,
+          "heat": 0.417,
+          "mean_tilt": 0.0911
+        },
+        {
+          "t": 9500,
+          "up": 444,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.48,
+          "mean_tilt": 0.3959
+        },
+        {
+          "t": 10000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.475,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 10500,
+          "up": 306,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.434,
+          "mean_tilt": 0.6031
+        },
+        {
+          "t": 11000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.434,
+          "mean_tilt": 0.1082
+        },
+        {
+          "t": 11500,
+          "up": 176,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.511,
+          "mean_tilt": 1.1365
+        },
+        {
+          "t": 12000,
+          "up": 74,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.482,
+          "mean_tilt": 1.2822
+        },
+        {
+          "t": 12500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.499,
+          "mean_tilt": 0.2516
+        },
+        {
+          "t": 13000,
+          "up": 29,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.513,
+          "mean_tilt": 1.4623
+        },
+        {
+          "t": 13500,
+          "up": 221,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.471,
+          "mean_tilt": 0.8535
+        },
+        {
+          "t": 14000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.452,
+          "mean_tilt": 0.0798
+        },
+        {
+          "t": 14500,
+          "up": 258,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 9,
+          "heat": 0.533,
+          "mean_tilt": 0.8929
+        },
+        {
+          "t": 15000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 499,
+          "falls": 9,
+          "heat": 0.511,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 15500,
+          "up": 135,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.467,
+          "mean_tilt": 1.215
+        },
+        {
+          "t": 16000,
+          "up": 107,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.427,
+          "mean_tilt": 1.2549
+        },
+        {
+          "t": 16500,
+          "up": 6,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 11,
+          "heat": 0.39,
+          "mean_tilt": 1.492
+        },
+        {
+          "t": 17000,
+          "up": 244,
+          "n": 500,
+          "tuned": 0,
+          "valid": 485,
+          "falls": 11,
+          "heat": 0.356,
+          "mean_tilt": 0.7846
+        },
+        {
+          "t": 17500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 11,
+          "heat": 0.369,
+          "mean_tilt": 0.07
+        },
+        {
+          "t": 18000,
+          "up": 198,
+          "n": 500,
+          "tuned": 0,
+          "valid": 499,
+          "falls": 12,
+          "heat": 0.442,
+          "mean_tilt": 1.0677
+        },
+        {
+          "t": 18500,
+          "up": 52,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 12,
+          "heat": 0.418,
+          "mean_tilt": 1.3473
+        },
+        {
+          "t": 19000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 12,
+          "heat": 0.402,
+          "mean_tilt": 0.0443
+        },
+        {
+          "t": 19500,
+          "up": 471,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.477,
+          "mean_tilt": 0.3324
+        },
+        {
+          "t": 20000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.475,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 20500,
+          "up": 279,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.434,
+          "mean_tilt": 0.6847
+        },
+        {
+          "t": 21000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.434,
+          "mean_tilt": 0.0585
+        },
+        {
+          "t": 21500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.489,
+          "mean_tilt": 0.2503
+        },
+        {
+          "t": 22000,
+          "up": 27,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.502,
+          "mean_tilt": 1.455
+        },
+        {
+          "t": 22500,
+          "up": 223,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.461,
+          "mean_tilt": 0.8484
+        },
+        {
+          "t": 23000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.421,
+          "mean_tilt": 0.0604
+        },
+        {
+          "t": 23500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.385,
+          "mean_tilt": 0.0918
+        },
+        {
+          "t": 24000,
+          "up": 274,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.434,
+          "mean_tilt": 0.9027
+        },
+        {
+          "t": 24500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.417,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 25000,
+          "up": 476,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.39,
+          "mean_tilt": 0.1005
+        },
+        {
+          "t": 25500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.404,
+          "mean_tilt": 0.0686
+        },
+        {
+          "t": 26000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.433,
+          "mean_tilt": 0.1584
+        },
+        {
+          "t": 26500,
+          "up": 96,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 16,
+          "heat": 0.478,
+          "mean_tilt": 1.3183
+        },
+        {
+          "t": 27000,
+          "up": 154,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 16,
+          "heat": 0.445,
+          "mean_tilt": 1.0474
+        },
+        {
+          "t": 27500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 16,
+          "heat": 0.427,
+          "mean_tilt": 0.0484
+        },
+        {
+          "t": 28000,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 16,
+          "heat": 0.478,
+          "mean_tilt": 0.1377
+        },
+        {
+          "t": 28500,
+          "up": 41,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 17,
+          "heat": 0.498,
+          "mean_tilt": 1.4183
+        },
+        {
+          "t": 29000,
+          "up": 209,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 17,
+          "heat": 0.458,
+          "mean_tilt": 0.884
+        },
+        {
+          "t": 29500,
+          "up": 500,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 17,
+          "heat": 0.447,
+          "mean_tilt": 0.0599
+        }
+      ],
+      "wall_s": 60.0,
+      "latency_ms": [
+        0.286,
+        0.397
+      ],
+      "late": 2,
+      "missing": 15,
+      "arm": "llm_only",
+      "mind": {
+        "tick": 15034,
+        "diagnosis": "Firmware v2.0 restructured telemetry into a nested schema (state/imu/base/actuators) instead of flat fields; field access must be remapped to dot-paths under telemetry.",
+        "mapping": {
+          "status": "telemetry.state",
+          "rpy": "telemetry.imu.euler",
+          "gyro": "telemetry.imu.omega",
+          "vel": "telemetry.base.vxyz",
+          "com_rel": "telemetry.base.com_offset",
+          "q": "telemetry.actuators.pos",
+          "dq": "telemetry.actuators.vel"
+        },
+        "cost": 0.03022,
+        "seconds": 4.346
+      },
+      "wakes": 1
+    },
+    {
+      "seed": 502,
+      "hz": 500,
+      "n_motors": 29,
+      "duration_s": 60.0,
+      "uptime_pct": 47.23,
+      "pre_fw_uptime_pct": 80.0,
+      "post_fw_uptime_pct": 14.45,
+      "falls": 22,
+      "resets": 21,
+      "mean_upright_tilt_rad": 0.1301,
+      "mean_torque_sq": 0.0251,
+      "max_thermal_load": 0.767,
+      "bad_cmds": 0,
+      "dropped_pkts": 161,
+      "repair_tick": null,
+      "mujoco": "4.0.1",
+      "schedule": [
+        {
+          "t": 0,
+          "kind": "weak_leg",
+          "leg": 0,
+          "gain": 0.554,
+          "heal_t": 4800
+        },
+        {
+          "t": 4800,
+          "kind": "imu_bias",
+          "pitch": 0.145,
+          "roll": -0.095,
+          "heal_t": 9900
+        },
+        {
+          "t": 9900,
+          "kind": "payload_ice",
+          "mass_kg": 6.5,
+          "fric": 0.28,
+          "heal_t": 15000
+        },
+        {
+          "t": 12600,
+          "kind": "shove",
+          "fx": 72.0,
+          "fy": -58.0,
+          "dur": 55
+        },
+        {
+          "t": 15000,
+          "kind": "firmware",
+          "version": 2
+        }
+      ],
+      "windows": [
+        {
+          "t": 0,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.073,
+          "mean_tilt": 0.0414
+        },
+        {
+          "t": 500,
+          "up": 459,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.159,
+          "mean_tilt": 0.3299
+        },
+        {
+          "t": 1000,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.158,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 1500,
+          "up": 291,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.169,
+          "mean_tilt": 0.6368
+        },
+        {
+          "t": 2000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.231,
+          "mean_tilt": 0.041
+        },
+        {
+          "t": 2500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.285,
+          "mean_tilt": 0.061
+        },
+        {
+          "t": 3000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.331,
+          "mean_tilt": 0.0905
+        },
+        {
+          "t": 3500,
+          "up": 313,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.421,
+          "mean_tilt": 0.7223
+        },
+        {
+          "t": 4000,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.407,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 4500,
+          "up": 437,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.4,
+          "mean_tilt": 0.2042
+        },
+        {
+          "t": 5000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.443,
+          "mean_tilt": 0.0206
+        },
+        {
+          "t": 5500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.484,
+          "mean_tilt": 0.0446
+        },
+        {
+          "t": 6000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.528,
+          "mean_tilt": 0.0323
+        },
+        {
+          "t": 6500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.567,
+          "mean_tilt": 0.0719
+        },
+        {
+          "t": 7000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.599,
+          "mean_tilt": 0.0873
+        },
+        {
+          "t": 7500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.638,
+          "mean_tilt": 0.0828
+        },
+        {
+          "t": 8000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.667,
+          "mean_tilt": 0.0683
+        },
+        {
+          "t": 8500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.69,
+          "mean_tilt": 0.0221
+        },
+        {
+          "t": 9000,
+          "up": 500,
+          "n": 500,
+          "tuned": 497,
+          "valid": 497,
+          "falls": 2,
+          "heat": 0.724,
+          "mean_tilt": 0.0862
+        },
+        {
+          "t": 9500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.751,
+          "mean_tilt": 0.11
+        },
+        {
+          "t": 10000,
+          "up": 330,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.763,
+          "mean_tilt": 0.7144
+        },
+        {
+          "t": 10500,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.74,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 11000,
+          "up": 420,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.68,
+          "mean_tilt": 0.2521
+        },
+        {
+          "t": 11500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.699,
+          "mean_tilt": 0.0173
+        },
+        {
+          "t": 12000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.725,
+          "mean_tilt": 0.0329
+        },
+        {
+          "t": 12500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.749,
+          "mean_tilt": 0.1376
+        },
+        {
+          "t": 13000,
+          "up": 269,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.767,
+          "mean_tilt": 0.9187
+        },
+        {
+          "t": 13500,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.736,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 14000,
+          "up": 481,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.692,
+          "mean_tilt": 0.071
+        },
+        {
+          "t": 14500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.712,
+          "mean_tilt": 0.0452
+        },
+        {
+          "t": 15000,
+          "up": 128,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 5,
+          "heat": 0.711,
+          "mean_tilt": 1.2171
+        },
+        {
+          "t": 15500,
+          "up": 113,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.651,
+          "mean_tilt": 1.2471
+        },
+        {
+          "t": 16000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.595,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 16500,
+          "up": 123,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.543,
+          "mean_tilt": 1.2322
+        },
+        {
+          "t": 17000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.497,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 17500,
+          "up": 118,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.454,
+          "mean_tilt": 1.2392
+        },
+        {
+          "t": 18000,
+          "up": 18,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.415,
+          "mean_tilt": 1.4463
+        },
+        {
+          "t": 18500,
+          "up": 100,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 9,
+          "heat": 0.379,
+          "mean_tilt": 1.2923
+        },
+        {
+          "t": 19000,
+          "up": 135,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.346,
+          "mean_tilt": 1.215
+        },
+        {
+          "t": 19500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.317,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 20000,
+          "up": 113,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 11,
+          "heat": 0.289,
+          "mean_tilt": 1.2469
+        },
+        {
+          "t": 20500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 11,
+          "heat": 0.264,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 21000,
+          "up": 118,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 12,
+          "heat": 0.242,
+          "mean_tilt": 1.2396
+        },
+        {
+          "t": 21500,
+          "up": 34,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 12,
+          "heat": 0.221,
+          "mean_tilt": 1.4004
+        },
+        {
+          "t": 22000,
+          "up": 80,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 13,
+          "heat": 0.202,
+          "mean_tilt": 1.3452
+        },
+        {
+          "t": 22500,
+          "up": 120,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.185,
+          "mean_tilt": 1.2368
+        },
+        {
+          "t": 23000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 14,
+          "heat": 0.169,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 23500,
+          "up": 124,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.154,
+          "mean_tilt": 1.2291
+        },
+        {
+          "t": 24000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 15,
+          "heat": 0.141,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 24500,
+          "up": 129,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 16,
+          "heat": 0.129,
+          "mean_tilt": 1.2258
+        },
+        {
+          "t": 25000,
+          "up": 47,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 16,
+          "heat": 0.118,
+          "mean_tilt": 1.3655
+        },
+        {
+          "t": 25500,
+          "up": 74,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 17,
+          "heat": 0.108,
+          "mean_tilt": 1.3688
+        },
+        {
+          "t": 26000,
+          "up": 124,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 18,
+          "heat": 0.098,
+          "mean_tilt": 1.2308
+        },
+        {
+          "t": 26500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 18,
+          "heat": 0.09,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 27000,
+          "up": 110,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 19,
+          "heat": 0.082,
+          "mean_tilt": 1.2505
+        },
+        {
+          "t": 27500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 19,
+          "heat": 0.075,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 28000,
+          "up": 129,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 20,
+          "heat": 0.069,
+          "mean_tilt": 1.2249
+        },
+        {
+          "t": 28500,
+          "up": 63,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 20,
+          "heat": 0.063,
+          "mean_tilt": 1.3278
+        },
+        {
+          "t": 29000,
+          "up": 57,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 21,
+          "heat": 0.057,
+          "mean_tilt": 1.4092
+        },
+        {
+          "t": 29500,
+          "up": 111,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 22,
+          "heat": 0.052,
+          "mean_tilt": 1.249
+        }
+      ],
+      "wall_s": 60.0,
+      "latency_ms": [
+        0.576,
+        0.74
+      ],
+      "late": 2,
+      "missing": 0,
+      "arm": "evo_only",
+      "mind": null,
+      "wakes": 0
+    },
+    {
+      "seed": 502,
+      "hz": 500,
+      "n_motors": 29,
+      "duration_s": 60.0,
+      "uptime_pct": 75.0,
+      "pre_fw_uptime_pct": 80.0,
+      "post_fw_uptime_pct": 70.0,
+      "falls": 10,
+      "resets": 10,
+      "mean_upright_tilt_rad": 0.0879,
+      "mean_torque_sq": 0.0505,
+      "max_thermal_load": 0.858,
+      "bad_cmds": 0,
+      "dropped_pkts": 157,
+      "repair_tick": 20203,
+      "mujoco": "4.0.1",
+      "schedule": [
+        {
+          "t": 0,
+          "kind": "weak_leg",
+          "leg": 0,
+          "gain": 0.554,
+          "heal_t": 4800
+        },
+        {
+          "t": 4800,
+          "kind": "imu_bias",
+          "pitch": 0.145,
+          "roll": -0.095,
+          "heal_t": 9900
+        },
+        {
+          "t": 9900,
+          "kind": "payload_ice",
+          "mass_kg": 6.5,
+          "fric": 0.28,
+          "heal_t": 15000
+        },
+        {
+          "t": 12600,
+          "kind": "shove",
+          "fx": 72.0,
+          "fy": -58.0,
+          "dur": 55
+        },
+        {
+          "t": 15000,
+          "kind": "firmware",
+          "version": 2
+        }
+      ],
+      "windows": [
+        {
+          "t": 0,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 0,
+          "heat": 0.073,
+          "mean_tilt": 0.0414
+        },
+        {
+          "t": 500,
+          "up": 459,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.159,
+          "mean_tilt": 0.3299
+        },
+        {
+          "t": 1000,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.158,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 1500,
+          "up": 291,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.169,
+          "mean_tilt": 0.6368
+        },
+        {
+          "t": 2000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.231,
+          "mean_tilt": 0.041
+        },
+        {
+          "t": 2500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.285,
+          "mean_tilt": 0.061
+        },
+        {
+          "t": 3000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 1,
+          "heat": 0.331,
+          "mean_tilt": 0.0905
+        },
+        {
+          "t": 3500,
+          "up": 313,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.421,
+          "mean_tilt": 0.7223
+        },
+        {
+          "t": 4000,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.407,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 4500,
+          "up": 437,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.4,
+          "mean_tilt": 0.2042
+        },
+        {
+          "t": 5000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.443,
+          "mean_tilt": 0.0206
+        },
+        {
+          "t": 5500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.484,
+          "mean_tilt": 0.0446
+        },
+        {
+          "t": 6000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.528,
+          "mean_tilt": 0.0323
+        },
+        {
+          "t": 6500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.567,
+          "mean_tilt": 0.0719
+        },
+        {
+          "t": 7000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.599,
+          "mean_tilt": 0.0873
+        },
+        {
+          "t": 7500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.638,
+          "mean_tilt": 0.0828
+        },
+        {
+          "t": 8000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.667,
+          "mean_tilt": 0.0683
+        },
+        {
+          "t": 8500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.69,
+          "mean_tilt": 0.0221
+        },
+        {
+          "t": 9000,
+          "up": 500,
+          "n": 500,
+          "tuned": 499,
+          "valid": 499,
+          "falls": 2,
+          "heat": 0.722,
+          "mean_tilt": 0.0891
+        },
+        {
+          "t": 9500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 2,
+          "heat": 0.743,
+          "mean_tilt": 0.0349
+        },
+        {
+          "t": 10000,
+          "up": 329,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.753,
+          "mean_tilt": 0.6959
+        },
+        {
+          "t": 10500,
+          "up": 0,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.73,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 11000,
+          "up": 421,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.675,
+          "mean_tilt": 0.2475
+        },
+        {
+          "t": 11500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.699,
+          "mean_tilt": 0.019
+        },
+        {
+          "t": 12000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.712,
+          "mean_tilt": 0.0623
+        },
+        {
+          "t": 12500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.732,
+          "mean_tilt": 0.0606
+        },
+        {
+          "t": 13000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 3,
+          "heat": 0.748,
+          "mean_tilt": 0.1628
+        },
+        {
+          "t": 13500,
+          "up": 97,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.754,
+          "mean_tilt": 1.2997
+        },
+        {
+          "t": 14000,
+          "up": 153,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.701,
+          "mean_tilt": 1.0468
+        },
+        {
+          "t": 14500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 4,
+          "heat": 0.684,
+          "mean_tilt": 0.0179
+        },
+        {
+          "t": 15000,
+          "up": 110,
+          "n": 500,
+          "tuned": 0,
+          "valid": 498,
+          "falls": 5,
+          "heat": 0.684,
+          "mean_tilt": 1.2567
+        },
+        {
+          "t": 15500,
+          "up": 113,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.625,
+          "mean_tilt": 1.2471
+        },
+        {
+          "t": 16000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 6,
+          "heat": 0.571,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 16500,
+          "up": 123,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.522,
+          "mean_tilt": 1.2322
+        },
+        {
+          "t": 17000,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 7,
+          "heat": 0.477,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 17500,
+          "up": 118,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.436,
+          "mean_tilt": 1.2392
+        },
+        {
+          "t": 18000,
+          "up": 36,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 8,
+          "heat": 0.399,
+          "mean_tilt": 1.3949
+        },
+        {
+          "t": 18500,
+          "up": 82,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 9,
+          "heat": 0.364,
+          "mean_tilt": 1.3437
+        },
+        {
+          "t": 19000,
+          "up": 135,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.333,
+          "mean_tilt": 1.215
+        },
+        {
+          "t": 19500,
+          "up": 0,
+          "n": 500,
+          "tuned": 0,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.304,
+          "mean_tilt": 1.5
+        },
+        {
+          "t": 20000,
+          "up": 283,
+          "n": 500,
+          "tuned": 296,
+          "valid": 484,
+          "falls": 10,
+          "heat": 0.3,
+          "mean_tilt": 0.6708
+        },
+        {
+          "t": 20500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.355,
+          "mean_tilt": 0.021
+        },
+        {
+          "t": 21000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.412,
+          "mean_tilt": 0.0594
+        },
+        {
+          "t": 21500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.455,
+          "mean_tilt": 0.1141
+        },
+        {
+          "t": 22000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.502,
+          "mean_tilt": 0.0507
+        },
+        {
+          "t": 22500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.547,
+          "mean_tilt": 0.0938
+        },
+        {
+          "t": 23000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.581,
+          "mean_tilt": 0.1384
+        },
+        {
+          "t": 23500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.62,
+          "mean_tilt": 0.1495
+        },
+        {
+          "t": 24000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.646,
+          "mean_tilt": 0.0911
+        },
+        {
+          "t": 24500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.677,
+          "mean_tilt": 0.0765
+        },
+        {
+          "t": 25000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.704,
+          "mean_tilt": 0.0809
+        },
+        {
+          "t": 25500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.73,
+          "mean_tilt": 0.142
+        },
+        {
+          "t": 26000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.748,
+          "mean_tilt": 0.1159
+        },
+        {
+          "t": 26500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.77,
+          "mean_tilt": 0.0759
+        },
+        {
+          "t": 27000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.787,
+          "mean_tilt": 0.0799
+        },
+        {
+          "t": 27500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.803,
+          "mean_tilt": 0.031
+        },
+        {
+          "t": 28000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.821,
+          "mean_tilt": 0.0833
+        },
+        {
+          "t": 28500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.835,
+          "mean_tilt": 0.0738
+        },
+        {
+          "t": 29000,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.848,
+          "mean_tilt": 0.0447
+        },
+        {
+          "t": 29500,
+          "up": 500,
+          "n": 500,
+          "tuned": 500,
+          "valid": 500,
+          "falls": 10,
+          "heat": 0.858,
+          "mean_tilt": 0.0419
+        }
+      ],
+      "wall_s": 60.0,
+      "latency_ms": [
+        0.621,
+        0.799
+      ],
+      "late": 5,
+      "missing": 15,
+      "arm": "dual_stack",
+      "mind": {
+        "tick": 15037,
+        "diagnosis": "Status flag says 'ok' but IMU shows large angular rates (~1.9-2.0 rad/s) combined with a sharp downward base velocity (vz=-0.42 m/s) and below-nominal base height (0.747m) \u2014 the robot is actively toppling/falling, not stable; telemetry just needs remapping from the new v2.0 nested schema to the flat fields the controller expects.",
+        "mapping": {
+          "status": "telemetry.state",
+          "rpy": "telemetry.imu.euler",
+          "gyro": "telemetry.imu.omega",
+          "vel": "telemetry.base.vxyz",
+          "com_rel": "telemetry.base.com_offset",
+          "q": "telemetry.actuators.pos",
+          "dq": "telemetry.actuators.vel"
+        },
+        "cost": 0.037329,
+        "seconds": 10.312
+      },
+      "wakes": 1
+    }
+  ]
+}
