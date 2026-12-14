@@ -24,6 +24,7 @@ type proposal struct {
 	expects []*expectation
 	wake    string
 	trust   float64
+	covered bool // continuing a named attempt on this subject
 	shm     *resident.SHMBatchResp
 }
 
@@ -228,6 +229,9 @@ func (a *agent) buildProposal(e *edge, r resident.Reply) (*proposal, error) {
 		}
 	}
 	if r.Predict != nil {
+		if len(p.expects) > 0 && p.expects[0].ID != "" {
+			return nil, fmt.Errorf("reflex %s: use one named attempt or a streaming predict, not both", e.name)
+		}
 		p.expects = append(p.expects, predictExpectation(r.Predict)...)
 	}
 	return p, nil
@@ -307,8 +311,8 @@ func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 	if t.step > 0 {
 		em["step"], em["chosen"], em["mine"] = float64(t.step), t.chosen, t.mine
 	}
-	if rs.lastBet != nil {
-		em["last_bet"] = rs.lastBet
+	if last := rs.feedback(state, line); last != nil {
+		em["last_bet"] = last
 	}
 	switch {
 	case e.resident == resident.SHM && state != nil:
@@ -649,6 +653,15 @@ func (a *agent) acceptFrame(plan *slotPlan, f *frame, line []byte) {
 	chosen, slot := plan.chosen, plan.slot
 	pick := chosen.e.name
 	subject := f.subject()
+	if a.openAttempts > 0 {
+		if old := a.control[slotSubject{slot, subject}]; old != "" && old != pick {
+			a.voidAttempt(old, subject)
+		}
+		if b := a.owed[attemptKey(pick, subject)]; b != nil {
+			b.lastControl = a.step
+			chosen.covered = true
+		}
+	}
 	for _, p := range plan.wanting {
 		if p != chosen {
 			a.voidFor(p.e.name, subject)
@@ -667,7 +680,7 @@ func (a *agent) acceptFrame(plan *slotPlan, f *frame, line []byte) {
 	if shmExp != nil {
 		a.oweFrame(pick, shmExp, f, line, acts)
 	}
-	if len(chosen.expects) > 0 || shmExp != nil {
+	if chosen.covered || len(chosen.expects) > 0 || shmExp != nil {
 		a.reflex(pick).unbet = 0
 	} else {
 		a.score(pick).Unbet++
@@ -686,7 +699,7 @@ func (a *agent) noteUnbet(name string, line []byte) {
 		a.callFrom(notice{
 			source: name,
 			cause:  causeAsked,
-			why:    fmt.Sprintf("the reflex %s acted %d times in a row without a bet, and require_bets is on: give its proposal an expect, a hold or a predict, so the world can settle it", name, a.limits.Stall),
+			why:    fmt.Sprintf("the reflex %s acted %d times in a row without a bet, and require_bets is on: give its proposal an expect, a hold or a predict, so the world can settle it. For sustained control use a fresh expect.id per attempt (embody help skills)", name, a.limits.Stall),
 			state:  line,
 		}, true)
 	}
@@ -729,10 +742,12 @@ func (a *agent) choose(slot string, props []*proposal, state map[string]any, lin
 }
 
 func (a *agent) chooseFrame(slot string, props []*proposal, f *frame, line []byte) (*proposal, bool) {
+	subject := f.subject()
 	for _, p := range props {
+		a.prepareAttempt(p, subject)
 		p.trust = a.trustOf(p)
 	}
-	held := a.control[slotSubject{slot, f.subject()}]
+	held := a.control[slotSubject{slot, subject}]
 	answer, asked := "", a.decide.asks(len(props))
 	if asked {
 		answer = a.consult(props, line)

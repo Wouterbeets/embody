@@ -186,6 +186,12 @@ func (a *agent) announce(n notice, refused string) bool {
 // callFrom brings a notice to the mind: it wakes it, tells it if it is awake
 // and listening, or keeps the notice for when it has finished.
 func (a *agent) callFrom(n notice, urgent bool) {
+	if e := a.experiment; e != nil {
+		if !urgent && e.routine(n) {
+			return
+		}
+		n.why += "\n" + a.closeExperiment("interrupted")
+	}
 	switch {
 	case !a.mindful():
 	case a.mind == nil:
@@ -436,7 +442,6 @@ func (a *agent) ended(s *session, c *candidate, g map[string]*edge, err error) {
 	if slept {
 		a.clearPlayground()
 	}
-	a.mind = nil
 	a.looked()
 	if err != nil {
 		a.record("embody.refused", map[string]any{"why": "the mind ended badly: " + err.Error()})
@@ -444,6 +449,7 @@ func (a *agent) ended(s *session, c *candidate, g map[string]*edge, err error) {
 	if g != nil {
 		a.swap(c.commands, g)
 	}
+	a.mind = nil // notices during swap must queue until this session ends
 	if a.stopping && a.limits.WarmMind {
 		return
 	}
@@ -470,6 +476,13 @@ func (a *agent) shutdown() {
 // swap puts a new body in place. What the loop remembered of the commands
 // that changed starts afresh, with the notices that the change may have answered.
 func (a *agent) swap(names []string, g map[string]*edge) {
+	if e := a.experiment; e != nil && len(names) > 0 {
+		a.callFrom(notice{"_experiment", causeAsked, a.closeExperiment("revision changed"), a.lastState, ""}, true)
+	}
+	for _, name := range names {
+		a.cancelAttempts(name)
+	}
+	a.keepSkills()
 	a.graph, a.slots = g, slotOrder(g)
 	if a.tissue.active() && len(names) > 0 {
 		for _, name := range names {
@@ -753,6 +766,8 @@ func (a *agent) writeSessionContext(prompt *strings.Builder, s *session) {
 	if len(lims) > 0 {
 		fmt.Fprintf(prompt, "- Active limits: %s\n", strings.Join(lims, ", "))
 	}
+	prompt.WriteString("- Continuous control: include `\"expect\":{\"id\":\"lift:1\",\"skill\":\"lift\",\"guards\":\"z>@0+0.1\",\"within\":500}` with your acts. Repeat the ID each tick; advance only on matching `embody.last_bet.id` + `kept`. New ID each try. Named retries can run to deadline; unnamed retries get ONE act. `at` samples once; `hold` + `for` checks continuously.\n")
+	prompt.WriteString("- `embody help skills` · `embody scaffold demo --skills` (plan + motor) · `embody skills` (history) · after apply: `embody experiment demo_plan.py --attempts 10 --for 30000` sleeps and reports. No shell waits or per-tick wake_mind.\n")
 	prompt.WriteString("- Commands: `embody status` · `embody state [--schema|--diff]` · `embody bets` · `embody trace` · `embody diff` · `embody check` · `embody replay [--at wake|--last N]` · `embody probe --act '<json>' [--for N]` · `embody apply` · `embody reset` · `embody sleep` · `embody help [topic]`\n\n")
 }
 

@@ -72,6 +72,7 @@ func (a *agent) estimateHz() float64 {
 }
 
 type statusReport struct {
+	Experiment string         `json:"experiment,omitempty"`
 	Step       int            `json:"step"`
 	TickHz     float64        `json:"tick_hz"`
 	UptimeSec  int            `json:"uptime_sec"`
@@ -139,6 +140,9 @@ func (a *agent) buildStatus() statusReport {
 			HoldMargin: a.limits.HoldMargin, Protected: a.limits.Protected,
 		},
 	}
+	if a.experiment != nil {
+		rep.Experiment = a.experiment.progress(a.step)
+	}
 	for _, slot := range a.slots {
 		rep.Slots = append(rep.Slots, a.buildSlotReport(slot))
 	}
@@ -185,7 +189,7 @@ func (a *agent) buildReflexReport(name string, openBets int, now time.Time) refl
 		Strikes: r.strikes, OpenBets: openBets,
 		Kept: s.Kept, Missed: s.Missed, Unbet: s.Unbet,
 		Precision: math.Round(s.precision()*1000) / 1000,
-		Wanted: s.Wanted, Chosen: s.Chosen, Void: s.Void, Recent: r.recent,
+		Wanted:    s.Wanted, Chosen: s.Chosen, Void: s.Void, Recent: r.recent,
 	}
 }
 
@@ -269,6 +273,9 @@ func formatStatus(rep statusReport) string {
 	fmt.Fprintf(&b, "step=%d  rate=%.1fHz  uptime=%ds  installs=%d  signal=%.2f  policy=%s\n",
 		rep.Step, rep.TickHz, rep.UptimeSec, rep.Installs, rep.MindSignal, rep.Limits.BetPolicy)
 	fmt.Fprintf(&b, "workspace=%s  live=%s\n", rep.BodyDir, rep.LiveDir)
+	if rep.Experiment != "" {
+		fmt.Fprintf(&b, "experiment: %s\n", rep.Experiment)
+	}
 	if len(rep.Limits.Protected) > 0 {
 		fmt.Fprintf(&b, "protected=%s\n", strings.Join(rep.Limits.Protected, ", "))
 	}
@@ -375,6 +382,8 @@ func (a *agent) formatStateDiff(since int) string {
 }
 
 type betReport struct {
+	ID          string            `json:"id,omitempty"`
+	Skill       string            `json:"skill,omitempty"`
 	Reflex      string            `json:"reflex"`
 	Subject     string            `json:"subject,omitempty"`
 	Kind        string            `json:"kind"`
@@ -420,7 +429,7 @@ func (a *agent) inspectBets(reflexFilter string, asJSON bool) ctlResponse {
 func (a *agent) describeBet(b *bet, cur map[string]any, now time.Time, forecast bool) betReport {
 	kind := "within"
 	switch {
-	case forecast:
+	case forecast || b.x.At > 0:
 		kind = "at"
 	case b.x.By > 0:
 		kind = "by"
@@ -433,7 +442,7 @@ func (a *agent) describeBet(b *bet, cur map[string]any, now time.Time, forecast 
 		fields[k] = show(before, k) + " -> " + show(cur, k)
 	}
 	return betReport{
-		Reflex: b.reflex, Subject: b.subject, Kind: kind, Claim: b.x.String(),
+		ID: b.x.ID, Skill: b.x.Skill, Reflex: b.reflex, Subject: b.subject, Kind: kind, Claim: b.x.String(),
 		MadeStep: b.made, AgeSteps: a.step - b.made, Remaining: betRemaining(b, a.step, now, forecast),
 		AlreadyHeld: b.held, Fields: fields,
 	}
@@ -464,6 +473,9 @@ func (a *agent) formatBets(list []betReport, reflexFilter string) string {
 		fmt.Fprintf(&b, "open bets (%d):\n", len(list))
 		for _, br := range list {
 			warn := ""
+			if br.ID != "" {
+				br.Claim = "[" + br.ID + "] " + br.Claim
+			}
 			if br.AlreadyHeld {
 				warn = " [ALREADY_HELD -> unbet!]"
 			}
@@ -493,7 +505,13 @@ func (a *agent) appendRecentOutcomes(b *strings.Builder, reflexFilter string) {
 			if r.lastBet.Kept {
 				verdict = "kept"
 			}
+			if r.lastBet.Void {
+				verdict = "void"
+			}
 			last = fmt.Sprintf(" last=%s@%d(%s)", verdict, r.lastBet.Step, r.lastBet.Expected)
+			if r.lastBet.ID != "" {
+				last += " id=" + r.lastBet.ID
+			}
 		}
 		lines = append(lines, fmt.Sprintf("  %-16s [%s]%s", name, r.recent, last))
 	}

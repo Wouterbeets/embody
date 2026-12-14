@@ -15,7 +15,9 @@ import (
 	"github.com/wouterbeets/embody/resident"
 )
 
-const authorHelp = `Offline C reflex authoring:
+const authorHelp = `Multi-step JSONL skills: embody scaffold demo --skills (see embody help skills)
+
+Offline C reflex authoring:
   embody scaffold balance --in roll,rate --out torque
   # Edit balance.c. Inputs and outputs follow the listed order.
   embody smoke balance.c --state '{"roll":0.1,"rate":0.2}'
@@ -51,6 +53,9 @@ func scaffold(args []string) error {
 	}
 	if len(args) == 0 || !fieldName.MatchString(args[0]) {
 		return errors.New("usage: embody scaffold <name> --in roll,rate --out torque")
+	}
+	if len(args) == 2 && args[1] == "--skills" {
+		return scaffoldSkills(args[0])
 	}
 	fs := flag.NewFlagSet("scaffold", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)

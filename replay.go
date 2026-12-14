@@ -438,7 +438,13 @@ func summarizeReplayProp(ev *agent, p *proposal, state map[string]any, us float6
 		Acts:  p.acts, Wake: p.wake, Us: math.Round(us*10) / 10,
 	}
 	for _, x := range p.expects {
-		rp.Expects = append(rp.Expects, x.String()+x.span())
+		claim := x.String() + x.span()
+		if x.ID != "" {
+			claim = fmt.Sprintf("[id=%s skill=%s] %s", x.ID, cmp.Or(x.Skill, p.e.name), claim)
+		} else if p.e.fallback != "" && (x.within.steps > 1 || x.within.dur > 0 || x.At > 1) {
+			claim += " (one-act retry; for continuous control see embody help skills)"
+		}
+		rp.Expects = append(rp.Expects, claim)
 		snap := x.snapshot(state)
 		holds, _ := x.settle(state, snap)
 		if (x.At > 0 || !x.Hold) && holds && (x.By == 0 || x.evident(state)) {

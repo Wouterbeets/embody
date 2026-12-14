@@ -19,6 +19,9 @@ Operator commands:
 Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody status [--json]            live loop status: slots, reflexes, strikes, limits, protected
   embody state [--schema|--diff|--raw]  current live state, field ownership schema, or recent diff
+  embody skills [--reflex X] [--json]   per-skill outcomes by revision
+  embody experiment REFLEX --for STEPS [--attempts N] [--skill LABEL]
+                                    sleep until N new attempts settle or the step budget ends
   embody bets [--reflex X] [--json] open bets, deadlines, field deltas, and ALREADY_HELD warnings
   embody trace [--last N] [--reflex X] [--json]  recent ticks from the in-memory flight recorder
   embody diff                       show uncommitted edits in body/ and staged try/ events
@@ -32,25 +35,28 @@ Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody sleep [note…]              consolidate playground/ and end this wake
 
 Authoring utilities:
+  embody scaffold <name> --skills   create JSONL planner, motor and fallback here
   embody scaffold <name> --in roll,rate --out torque     create <name>.c (SHM)
   embody smoke <main.c> --state '{"roll":1,"rate":0}'   compile and run one offline SHM step
   embody pack <name> <main.c> [--output PATH] …  print script or create a new executable
   embody unpack <name> [dest-dir]   extract a packed command back into editable source files
   embody header                     print embody_resident.h (supports top-include via EMBODY_NO_MAIN + EMBODY_MAIN)
-  embody help [topic]               protocol reference: cli, workspace, headers, proposals, loop, slots, bets, limits, shm, protocol
+  embody help [topic]               protocol reference: cli, workspace, headers, proposals, loop, slots, bets, skills, limits, shm, protocol
 `
 
 var helpSections = map[string]string{
-	"headers":   "## Reflex headers",
-	"proposals": "## Proposals and expectations",
-	"loop":      "## Loop mechanics",
-	"slots":     "## Slots",
-	"bets":      "### Bets, precision, withdrawal, and escalation",
-	"decide":    "## `decide`",
-	"warm":      "## Warm minds, gates, and `playground/`",
-	"limits":    "## `limits.json`",
-	"subjects":  "## Multi-subject worlds (`worlds/subjects`)",
-	"events":    "## Recorded events and views",
+	"skills":     "## Named attempts and skills",
+	"experiment": "## Named attempts and skills",
+	"headers":    "## Reflex headers",
+	"proposals":  "## Proposals and expectations",
+	"loop":       "## Loop mechanics",
+	"slots":      "## Slots",
+	"bets":       "### Bets, precision, withdrawal, and escalation",
+	"decide":     "## `decide`",
+	"warm":       "## Warm minds, gates, and `playground/`",
+	"limits":     "## `limits.json`",
+	"subjects":   "## Multi-subject worlds (`worlds/subjects`)",
+	"events":     "## Recorded events and views",
 }
 
 const workspaceHelp = `## Editable workspace (body/)
@@ -107,7 +113,7 @@ func helpCmd(args []string) error {
 	}
 	heading, ok := helpSections[topic]
 	if !ok {
-		return fmt.Errorf("unknown help topic %q; try: cli, workspace, headers, proposals, loop, slots, bets, decide, warm, limits, shm, protocol", topic)
+		return fmt.Errorf("unknown help topic %q; try: cli, workspace, headers, proposals, loop, slots, bets, skills, decide, warm, limits, shm, protocol", topic)
 	}
 	fmt.Print(extractMarkdownSection(protocolDoc, heading))
 	return nil

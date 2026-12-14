@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/wouterbeets/embody/resident"
 )
@@ -18,6 +19,8 @@ import (
 // An expectation is what a reflex bets the world will do: guards that will
 // hold, fields that will be near values, within a span or at a state.
 type expectation struct {
+	ID        string             `json:"id,omitempty"`
+	Skill     string             `json:"skill,omitempty"`
 	Guards    []string           `json:"guards,omitempty"`
 	Near      map[string]float64 `json:"near,omitempty"`
 	Tol       map[string]float64 `json:"tol,omitempty"`
@@ -121,6 +124,17 @@ func guardsIn(raw json.RawMessage) ([]string, bool, error) {
 func (x *expectation) setField(k string, v json.RawMessage) error {
 	var n float64
 	switch k {
+	case "id", "skill":
+		var s string
+		if err := json.Unmarshal(v, &s); err != nil || !validLabel(s) {
+			return errors.New("use a nonempty label of at most 96 letters, digits or ._:-")
+		}
+		if k == "id" {
+			x.ID = s
+		} else {
+			x.Skill = s
+		}
+		return nil
 	case "guards":
 		guards, _, err := guardsIn(v)
 		x.Guards = guards
@@ -135,14 +149,22 @@ func (x *expectation) setField(k string, v json.RawMessage) error {
 		return nil
 	case "within", "for":
 		return x.fillWithin(v)
-	case "at":
-		err := json.Unmarshal(v, &n)
-		x.At = min(max(int(math.Round(n)), 1), 500)
-		return err
-	case "by":
-		err := json.Unmarshal(v, &n)
-		x.By = min(max(int(math.Round(n)), 1), 500)
-		return err
+	case "at", "by":
+		if err := json.Unmarshal(v, &n); err != nil {
+			return fmt.Errorf("read horizon: %w", err)
+		}
+		if x.ID == "" {
+			// Preserve the legacy streaming queue limit and rounding.
+			n = min(max(math.Round(n), 1), 500)
+		} else if n < 1 || n > 1_000_000 || math.Trunc(n) != n {
+			return errors.New("use a positive integer horizon up to 1000000")
+		}
+		if k == "at" {
+			x.At = int(n)
+		} else {
+			x.By = int(n)
+		}
+		return nil
 	case "hold":
 		if json.Unmarshal(v, &x.Hold) == nil {
 			return nil
@@ -155,7 +177,7 @@ func (x *expectation) setField(k string, v json.RawMessage) error {
 		x.Subject = &s
 		return json.Unmarshal(v, &s)
 	}
-	return errors.New("unknown field: expect takes guards, near, tol, within, for, at, by, hold and subject")
+	return errors.New("unknown field: expect takes id, skill, guards, near, tol, within, for, at, by, hold and subject")
 }
 
 func (x *expectation) fillWithin(v json.RawMessage) error {
@@ -170,11 +192,17 @@ func (x *expectation) fillWithin(v json.RawMessage) error {
 	return x.setWithin(s)
 }
 
-// fill reads an expect object, field by field in the order of their names.
+// Read the ID first: named attempts and streaming forecasts have different bounds.
 func (x *expectation) fill(raw json.RawMessage) error {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return fmt.Errorf("read expect: %w", err)
+	}
+	if id, ok := fields["id"]; ok {
+		if err := x.setField("id", id); err != nil {
+			return fmt.Errorf("expect.id: %w", err)
+		}
+		delete(fields, "id")
 	}
 	for _, k := range slices.Sorted(maps.Keys(fields)) {
 		if err := x.setField(k, fields[k]); err != nil {
@@ -183,6 +211,21 @@ func (x *expectation) fill(raw json.RawMessage) error {
 	}
 	if n := btoi(x.At > 0) + btoi(x.By > 0) + btoi(x.Within != nil); n > 1 {
 		return errors.New("expect takes one of within (true by then), at (on that state) and by (when its fields arrive), not two")
+	}
+	if x.ID != "" {
+		if x.Subject != nil || len(x.Guards)+len(x.Near) == 0 || x.At == 0 && x.By == 0 && x.Within == nil {
+			return errors.New("an attempt needs guards or near and a deadline (within, at or by); it owns the current subject")
+		}
+		if x.within.steps > 1_000_000 || x.within.dur > time.Hour || x.At > 0 && x.Hold {
+			return errors.New("attempts allow up to 1000000 steps or 1h; use hold with for, not at")
+		}
+		for _, text := range x.Guards {
+			if err := validateGuard(text, true); err != nil {
+				return fmt.Errorf("attempt %s: %w", x.ID, err)
+			}
+		}
+	} else if x.Skill != "" {
+		return errors.New("expect.skill needs a unique expect.id per attempt")
 	}
 	if x.By > 0 && x.Hold {
 		return errors.New("expect.by settles once, when its fields arrive: it takes no hold")

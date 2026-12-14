@@ -106,6 +106,7 @@ A reflex answers a state with one JSON proposal (all fields optional):
 
 | Field | Meaning |
 |---|---|
+| `id`, `skill` | An `id` opts into a [continuous attempt](#named-attempts-and-skills); `skill` optionally groups IDs across revisions. |
 | `guards` | Guard string or list of guard strings |
 | `near` | Numeric targets within tolerance, e.g. `{"x": 4}` |
 | `tol` | Per-field `{"x": 0.5}` or scalar `0.5` tolerance (default `0.25`) |
@@ -132,6 +133,25 @@ Over `shm`, declare `embody.mine`, `embody.step`, `embody.signal`, or `embody.fa
 
 ---
 
+## Named attempts and skills
+
+For a multi-step activity use **one named expectation**. In JSONL, send this on entry, then continue proposing acts (or repeat the same expectation):
+
+```json
+{"acts":[{"dx":1}],"expect":{"id":"advance:7","skill":"advance","guards":"x>@0+2","within":8}}
+```
+
+- Start on the first **chosen** proposal. One open ID per reflex and current subject. Omit `subject` and streaming `predict`. Use a fresh string ID for each attempt (1–96 letters, digits or `._:-`). `skill` is a stable label, defaulting to the reflex name.
+- Subsequent acts are covered even without another `expect`. Repeating the ID never resets the clock or stacks forecasts; the first claim wins until settlement. A different ID sent too early is ignored, not queued. Repeating the most recently finished ID earns no credit. Preemption voids the attempt. A world reflex must keep winning; an internal slot may latch. Safety limits, guards and arbitration still apply.
+- `within` means reach once. `{"id":"stable:8","hold":"upright","for":1500}` means keep continuously for 1500 steps. `at` only samples once. Named deadlines are required (up to 1000000 steps or 1h); unnamed streaming `at`/`by` are capped at 500 steps. On rearm, a named attempt can keep controlling until its deadline, not just one tick. A lost trial withdraws immediately.
+- Only advance when `s.get("embody", {}).get("last_bet", {}).get("id")` matches **your current ID** and `kept` is true. Handle `void` (interrupted) separately from failure. Feedback includes `made`, `step`, `skill`, and nonempty `subject`. Use a new ID even on retry. Do not send `wake_mind` as a progress message.
+
+**Working example:** run `cd "$EMBODY_BODY/commands" && embody scaffold demo --skills`. Adapt the toy `x`/`dx` world in `demo_plan.py` (skills with success tests), `demo_motor.py` (fast output) and `demo_rest.py` (fallback). The plan publishes an internal goal; the motor reads it on the same tick. Run `embody check`, `embody replay --at wake`, then `embody apply` when ready. No separate scheduler or SDK.
+
+**Measure:** `embody bets` shows active IDs. `embody skills [--reflex demo_plan.py] [--json]` shows the last eight revisions per skill, oldest first; neutral = kept without evidence of change, void = interrupted. Counts checkpoint each minute, at swap and exit, not every tick.
+
+**Sleep through a trial:** after apply, `embody experiment demo_plan.py --skill advance --attempts 10 --for 30000` observes new named attempts and wakes with a summary at 10 settlements or 30000 incoming steps. `--for` is required (1..10000000); omit `--skill` for all skills, `--attempts` for a fixed window. Void does not count. This bounds observation, not execution. Normal sleep consolidation applies; repeat the command if prompted. `embody status` shows progress. Routine asks from that reflex and periodic timer reminders are coalesced; failures, surprises, other wakes and revisions interrupt. The result is logged as `embody.experiment`; the window does not resume after restart. Normal wake limits still apply.
+
 ## Loop mechanics
 
 For each incoming state:
@@ -154,7 +174,7 @@ For each incoming state:
 - A miss carries `-log2(1 - precision)` bits of surprise; a kept bet that did not already hold resets the miss run.
 - When a run (per reflex and subject) reaches `surprise` bits (default `10`), a reflex with a `# fallback:` is taken off the menu (`embody.withdrawn`), handing control to its fallback and adding one strike. A reflex that fails or times out (>1m) is withdrawn immediately.
 - Withdrawn reflexes re-arm automatically (`embody.rearmed`) after `rearm_after` (default: both 10 states and 2 s), doubling the cooldown per held strike. Each kept bet heals one strike. At `strikes` (default `5`), it stays off until reinstalled.
-- A re-armed reflex is on trial: the first act it bets on is a probe, and until the probe's bets settle it is off the menu again, its fallback standing in. A kept probe ends the trial (`embody.requalified`); a lost one withdraws it at once with another strike, whatever its surprise. A trial costs one act, not every state until the next withdrawal. Protected async slots are not put on trial.
+- A re-armed reflex is on trial. For an **unnamed** expectation the first act it bets on is a probe, and until the probe's bets settle it is off the menu again, its fallback standing in. A kept probe ends the trial (`embody.requalified`); a lost one withdraws it at once with another strike, whatever its surprise. For a continuous trial use a bounded `expect.id` (see `embody help skills`). Protected async slots are not put on trial.
 - A reflex owes one bet per claim and subject: staking the same claim again does not restart its clock, and different claims, such as one per job, settle on their own.
 - When lost bets withdraw or hold a reflex, the mind is told the case, after the reason: the bet and its span, the steps and local times it was staked and lost on, the acts the reflex sent with it, the fields it named then and now, the ten fields that changed most meanwhile, and its record with its last 20 outcomes (`K`/`M`). The case goes to the mind only; the logged `why` stays one line.
 - A reflex with no `# fallback:` is never removed: it is recorded as `embody.held` and wakes the mind once until it keeps a bet or runs cleanly again.
@@ -268,7 +288,7 @@ Unknown keys are refused at startup.
 ```
 
 - `bet_policy` is `enforce` (default) or `observe-only`. Under `observe-only` bets are still made, settled and scored (`embody.scored`, and `embody.surprised` with `"shadow": true`), but their outcomes never reach the choice, the menu or the mind: every proposal is trusted at `1`, so wants alone rank them; no reflex is withdrawn or rearmed for lost bets; no surprise raises the signal to the mind or wakes it; and a resident decider is not told how bets settled. Failures, guards, fallbacks for failed reflexes, and the action limits work as under `enforce`. `embody run agent/ --bet-policy=observe-only|enforce` overrides it for one run.
-- `require_bets: true` trusts proposals without an expectation at `0.15` and wakes the mind if a non-fallback reflex acts `stall` times in a row without a bet.
+- `require_bets: true` trusts proposals without an expectation or an open named attempt on this subject at `0.15` and wakes the mind if a non-fallback reflex acts `stall` times in a row without a bet.
 - `per_day` is computed from counted `embody.sent` events over the last 24 hours (survives restarts). Refused acts record `embody.limited`.
 - `wake_every` accepts an integer step count or duration (`"5m"`). A silent warm mind hears the clock once per quiet spell.
 - `try_skip` names subdirectories inside `home/` omitted when syncing `try/`.
@@ -293,7 +313,7 @@ Set `wait_on_empty: false` so one unknown subject never stalls the rest.
 
 ## Recorded events and views
 
-- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.requalified`, `embody.held`, `embody.unsure`, `embody.scored` (per minute and at exit: `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`, and while it has open miss runs `surprise` and `runs`, so trust is the same after a restart), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
+- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.requalified`, `embody.held`, `embody.unsure`, `embody.skill` (revision snapshots), `embody.experiment` (completed or interrupted window), `embody.scored` (per minute and at exit: `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`, and while it has open miss runs `surprise` and `runs`, so trust is the same after a restart), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
 - **In `runs/trace.jsonl`:** per-tick `{step, reflex, proposed, unsure, acts, skipped, reflex_us, step_us}`.
 - **`self view graph`:** every sense and reflex with its headers.
 - **`self view ledger`:** `name  kept  missed  unbet  precision  rev  wanted  chosen  void`, from this body's own `embody.scored` events: scores another body gave and `self learn` deposited (`via` `learn:*`) are not read. `self view ledger runs` adds `surprise` and `runs`.

@@ -38,6 +38,14 @@ func (a *agent) caseOf(b *bet, expected string, line []byte) string {
 	fmt.Fprintf(&c, "## The bet that lost\n\n%s bet: %s%s\n", b.reflex, b.x.String(), b.x.span())
 	fmt.Fprintf(&c, "Staked on step %d at %s, lost on step %d at %s (local time), %d states later.\n",
 		b.made, clock(b.at), a.step, clock(time.Now()), a.step-b.made)
+	switch {
+	case b.x.ID != "":
+		fmt.Fprintf(&c, "Attempt id=%s skill=%s. Compare revisions: embody skills --reflex %s\n", b.x.ID, cmp.Or(b.x.Skill, b.reflex), b.reflex)
+	case b.probe != 0 && a.step-b.made > 1:
+		c.WriteString("This unnamed retry got ONE act; the fallback could act while it waited. For sustained control use a bounded expect.id (embody help skills).\n")
+	case b.x.At > 1 && r.forecasts > 1:
+		fmt.Fprintf(&c, "%d forecasts pending. Each at is independent. For one outcome per activity use expect.id; for continuous truth use hold + for.\n", r.forecasts)
+	}
 	if expected != "" && expected != b.x.String() {
 		fmt.Fprintf(&c, "What failed: %s\n", expected)
 	}

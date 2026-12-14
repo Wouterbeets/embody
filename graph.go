@@ -38,10 +38,11 @@ type logEvent struct {
 	Name    string    `json:"name"`
 	At      time.Time `json:"occurred_at"`
 	Payload struct {
-		Type    string `json:"type"`
-		Name    string `json:"name"`
-		Script  string `json:"script"`
-		Counted bool   `json:"counted"`
+		Type       string      `json:"type"`
+		Name       string      `json:"name"`
+		Script     string      `json:"script"`
+		Counted    bool        `json:"counted"`
+		SkillScore *skillScore `json:"skill_score,omitempty"`
 	} `json:"payload"`
 }
 
@@ -412,7 +413,9 @@ func (a *agent) menuForSlotFrame(slot string, f *frame) []string {
 		if !holdsAllFrame(e.when, f, nil) {
 			continue
 		}
-		if !a.off(e.name) {
+		r := a.reflexes[e.name]
+		otherTrial := r != nil && r.trialAttempt != nil && r.trialAttempt.subject != f.subject()
+		if !otherTrial && !a.off(e.name) {
 			admitted = append(admitted, e.name)
 		} else if fb := a.standIn(e.name); fb != nil {
 			admitted = append(admitted, fb.name)

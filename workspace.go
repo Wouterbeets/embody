@@ -375,7 +375,7 @@ func scanCommandsDir(body string, m *wsManifest, found map[string]bool) ([]wsCha
 		if err != nil || p == root {
 			return nil
 		}
-		if strings.HasPrefix(d.Name(), ".") {
+		if strings.HasPrefix(d.Name(), ".") || d.Name() == "__pycache__" || strings.HasSuffix(d.Name(), ".pyc") {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
