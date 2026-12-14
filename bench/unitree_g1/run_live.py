@@ -39,7 +39,7 @@ _spec.loader.exec_module(robo_live)
 VENV_PY = robo_live.VENV_PY
 SELF_BIN = robo_live.SELF_BIN
 EMBODY_BIN = robo_live.EMBODY_BIN
-EMBODY_TREE_BIN = str(REPO / "embody-tree")
+EMBODY_TREE_BIN = os.environ.get("G1_EMBODY_TREE_BIN", str(REPO / "embody"))
 
 STREAM_BRIDGE = """#!/usr/bin/env python3
 import socket, sys
@@ -150,6 +150,14 @@ CRAFT_G1_TREE = """You are a robotics scientist building a **Subsidiary Predicti
    Respect 6 ms command latency, slew-rate clamps, BLDC back-EMF dropoff, and 5 s fall cool-down/wear. Calibrate a fast local C surrogate simulator from gentle live traces if helpful, keep `self` facts crisp, and call `embody sleep "<handoff>"` after landing each milestone so surprise wakes & fresh contexts drive evolution."""
 
 
+VISION_STREAM_NOTE = """
+3. **Stream 3 — External Tracking Camera (`state.retina`, passive tool `./snap.py`)**:
+   - Live 480x360 top-down RGB24 framebuffer in shared memory at `state.retina` (`/run/robot/retina.bin`), updated at 15 Hz (`state.w`, `state.h`, `state.seq`).
+   - Shared memory layout (see `retina.h` in your workspace): 64-byte header (`uint32 magic=0x41544552`, `uint32 version=1`, `uint64 seq`, `uint32 width`, `uint32 height`, `uint32 channels=3`, `uint32 reserved`, `uint64 t_ms`, `uint8 pad[24]`) followed by `480*360*3` RGB24 bytes.
+   - Passive snapshot tool: `./snap.py snap.jpg` (current frame), `./snap.py --strip 4 --interval 0.35 strip.jpg` (2x2 filmstrip + motion MAD), `./snap.py --raw frame.rgb` (raw RGB24 bytes). Saved images can be opened with your file-reading tool.
+"""
+
+
 def prepare_embody(
     work: Path,
     arm: str,
@@ -161,6 +169,7 @@ def prepare_embody(
     duration_min: float,
     goal_note: str = "",
     mind_timeout_m: int = 120,
+    vision: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -168,9 +177,19 @@ def prepare_embody(
     shared.write_exec(agent / "work" / "robot_observe", STREAM_BRIDGE.format(sock="/run/robot/observe.sock"))
     shared.write_exec(agent / "work" / "stream_body", STREAM_BRIDGE.format(sock="/run/robot/body.sock"))
     shared.write_exec(agent / "work" / "stream_motors", STREAM_BRIDGE.format(sock="/run/robot/motors.sock"))
+    if vision:
+        (agent / "work" / "retina.h").write_text((HERE / "retina.h").read_text())
+        shared.write_exec(agent / "work" / "snap.py", (HERE / "snap.py").read_text())
     shared.write_exec(agent / "mind", robo_live._embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
 
     goal = BLIND_G1_GOAL
+    if vision:
+        goal = goal.replace("## Your Two Sensory Streams", "## Your Sensory Streams", 1)
+        goal = goal.replace(
+            "\nBoth streams arrive synchronized every 2 ms",
+            VISION_STREAM_NOTE + "\nThe body and motor streams arrive synchronized every 2 ms",
+            1,
+        )
     if goal_note.strip():
         goal += "\n" + goal_note.strip() + "\n"
 
@@ -223,8 +242,9 @@ def prepare_embody(
         boot_extra = " Read your inherited `view/metis` before designing your probe and reflexes."
     elif arm == "tree":
         boot_extra = " Read `view/embody`, `view/craft`, and `view/metis` carefully: build a 3-layer Subsidiary Predictive Tree (`# owns: tactic` -> `# owns: gait` -> `# owns: world`) with required falsifiable bets and local fallbacks."
+    streams_phrase = "sensory streams" if vision else "two sensory streams"
     (agent / "boot_wake").write_text(
-        f"initial boot: you have woken up blind inside a dead 29-motor, 14-marker robot lying flat on the floor with all motors off and no reflexes installed; inspect your two sensory streams, probe safely to discover your body, and begin Stage 0 (stand).{boot_extra}\n"
+        f"initial boot: you have woken up blind inside a dead 29-motor, 14-marker robot lying flat on the floor with all motors off and no reflexes installed; inspect your {streams_phrase}, probe safely to discover your body, and begin Stage 0 (stand).{boot_extra}\n"
     )
     return goal
 
@@ -271,9 +291,10 @@ def run_live(a) -> dict:
         duration_min=a.duration_min,
         goal_note=a.goal_note,
         mind_timeout_m=a.mind_timeout_m,
+        vision=a.vision,
     )
     (out / "prompt.txt").write_text(prompt)
-    print(f"[unitree-g1/{a.arm}] {tag} (seed={a.seed}, pose={a.start_pose}, shuffle={a.shuffle}, {dur_s:.0f}s live) -> {out}", flush=True)
+    print(f"[unitree-g1/{a.arm}] {tag} (seed={a.seed}, pose={a.start_pose}, shuffle={a.shuffle}, vision={a.vision}, {dur_s:.0f}s live) -> {out}", flush=True)
 
     summary_path = out / "world_summary.json"
     traj_path = out / "trajectory.bin"
@@ -291,9 +312,20 @@ def run_live(a) -> dict:
         "--summary-out", str(summary_path),
         "--traj-out", str(traj_path),
     ]
+    world_env = dict(os.environ)
+    if a.vision:
+        world_env.setdefault("MUJOCO_GL", "egl")
+        world_cmd += [
+            "--retina", str(sock_dir / "retina.bin"),
+            "--retina-state-path", "/run/robot/retina.bin",
+            "--retina-w", "480",
+            "--retina-h", "360",
+            "--retina-hz", "15",
+        ]
     world = subprocess.Popen(
         world_cmd,
         cwd=str(HERE),
+        env=world_env,
         stdout=subprocess.DEVNULL,
         stderr=open(out / "world.stderr", "w"),
     )
@@ -417,6 +449,7 @@ def main() -> int:
     p.add_argument("--opencode-output-tokens", type=int, default=8192)
     p.add_argument("--llm-budget-usd", type=float, default=100.0)
     p.add_argument("--warm-mind", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--vision", action="store_true", help="Expose 15 Hz 480x360 tracking camera SHM retina + ./snap.py")
     a = p.parse_args()
     run_live(a)
     return 0

@@ -22,11 +22,13 @@ import argparse
 import collections
 import json
 import math
+import mmap
 import os
 import random
 import socket
 import struct
 import sys
+import threading
 import time
 
 import mujoco
@@ -67,6 +69,110 @@ def _normalize_quat(w: float, x: float, y: float, z: float) -> list[float]:
     return [round(w * inv, 5), round(x * inv, 5), round(y * inv, 5), round(z * inv, 5)]
 
 
+RETINA_MAGIC = 0x41544552  # "RETA"
+RETINA_HDR_FMT = "<IIQIIIIQ24s"
+RETINA_HDR_SIZE = struct.calcsize(RETINA_HDR_FMT)
+
+
+class RetinaRenderer:
+    """Off-loop MuJoCo tracking camera writing top-down RGB24 frames into a shared-memory file."""
+
+    def __init__(
+        self,
+        model: mujoco.MjModel,
+        init_qpos: np.ndarray,
+        path: str,
+        state_path: str = "",
+        width: int = 480,
+        height: int = 360,
+        hz: float = 15.0,
+    ):
+        self.model = model
+        self.path = path
+        self.state_path = state_path or path
+        self.w = int(width)
+        self.h = int(height)
+        self.hz = max(1.0, float(hz))
+        self.seq = 0
+        self._lock = threading.Lock()
+        self._qpos = np.array(init_qpos, dtype=np.float64, copy=True)
+        self._stop = threading.Event()
+        self._ready = threading.Event()
+        self._err: BaseException | None = None
+        self._t0 = time.monotonic()
+
+        total_bytes = RETINA_HDR_SIZE + self.w * self.h * 3
+        fd = os.open(self.path, os.O_RDWR | os.O_CREAT | os.O_TRUNC, 0o644)
+        os.fchmod(fd, 0o644)
+        os.ftruncate(fd, total_bytes)
+        self._mm = mmap.mmap(fd, total_bytes, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE)
+        os.close(fd)
+
+        self._thread = threading.Thread(target=self._run, name="g1-retina", daemon=True)
+        self._thread.start()
+        self._ready.wait(timeout=15.0)
+        if self._err is not None:
+            raise RuntimeError(f"RetinaRenderer failed to initialize: {self._err}") from self._err
+
+    def update_qpos(self, qpos: np.ndarray) -> None:
+        with self._lock:
+            np.copyto(self._qpos, qpos)
+
+    def _render_once(self, rdata: mujoco.MjData, renderer: mujoco.Renderer) -> None:
+        with self._lock:
+            np.copyto(rdata.qpos, self._qpos)
+        mujoco.mj_kinematics(self.model, rdata)
+        mujoco.mj_comPos(self.model, rdata)
+        mujoco.mj_camlight(self.model, rdata)
+        renderer.update_scene(rdata, camera="track")
+        rgb = renderer.render()
+        raw = rgb.tobytes()
+        nseq = self.seq + 1
+        t_ms = int((time.monotonic() - self._t0) * 1000.0)
+        self._mm[RETINA_HDR_SIZE : RETINA_HDR_SIZE + len(raw)] = raw
+        self._mm[:RETINA_HDR_SIZE] = struct.pack(
+            RETINA_HDR_FMT, RETINA_MAGIC, 1, nseq, self.w, self.h, 3, 0, t_ms, b"\x00" * 24
+        )
+        self.seq = nseq
+
+    def _run(self) -> None:
+        renderer: mujoco.Renderer | None = None
+        try:
+            rdata = mujoco.MjData(self.model)
+            renderer = mujoco.Renderer(self.model, height=self.h, width=self.w)
+            self._render_once(rdata, renderer)
+            self._ready.set()
+            period = 1.0 / self.hz
+            while not self._stop.is_set():
+                t0 = time.monotonic()
+                self._render_once(rdata, renderer)
+                rem = period - (time.monotonic() - t0)
+                if rem > 0:
+                    self._stop.wait(rem)
+        except BaseException as exc:
+            self._err = exc
+            self._ready.set()
+        finally:
+            if renderer is not None:
+                try:
+                    renderer.close()
+                except Exception:
+                    pass
+
+    def close(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=2.0)
+        try:
+            self._mm.close()
+        except Exception:
+            pass
+        try:
+            if os.path.exists(self.path):
+                os.unlink(self.path)
+        except OSError:
+            pass
+
+
 class UnitreeG1World:
     def __init__(
         self,
@@ -76,6 +182,11 @@ class UnitreeG1World:
         shuffle: bool = True,
         watchdog_ms: float = 200.0,
         traj_path: str = "",
+        retina_path: str = "",
+        retina_state_path: str = "",
+        retina_w: int = 480,
+        retina_h: int = 360,
+        retina_hz: float = 15.0,
     ):
         self.seed = seed
         self.total = int(total_s * HZ)
@@ -196,6 +307,18 @@ class UnitreeG1World:
         self.minutes: list[dict] = []
         self._cur_min = self._new_min(0)
         self._drop_flat_on_floor()
+
+        self._retina: RetinaRenderer | None = None
+        if retina_path:
+            self._retina = RetinaRenderer(
+                self.model,
+                self.data.qpos,
+                retina_path,
+                state_path=retina_state_path or retina_path,
+                width=retina_w,
+                height=retina_h,
+                hz=retina_hz,
+            )
 
     def _new_min(self, t: int) -> dict:
         return {
@@ -465,6 +588,8 @@ class UnitreeG1World:
             self._traj_fh.write(self.data.qpos.astype(np.float32).tobytes())
 
         self.t += 1
+        if self._retina is not None and (self.t % 10 == 0):
+            self._retina.update_qpos(self.data.qpos)
         if self.t % (60 * HZ) == 0 or self.t == self.total:
             m["stage"] = STAGE_TARGETS[self.stage_idx][0]
             m["fresh_cmd_pct"] = round(100.0 * m["_fresh"] / max(1, m["_n"]), 1)
@@ -574,6 +699,11 @@ class UnitreeG1World:
         body, motors, task = self._build_streams()
         t_s = round(self.t / HZ, 4)
         combined = {"t": self.t, "time_s": t_s, "dt": 1.0 / HZ, "body": body, "motors": motors, "task": task}
+        if self._retina is not None:
+            combined["retina"] = self._retina.state_path
+            combined["w"] = self._retina.w
+            combined["h"] = self._retina.h
+            combined["seq"] = self._retina.seq
         body_only = {"t": self.t, "time_s": t_s, "dt": 1.0 / HZ, "body": body}
         motors_only = {"t": self.t, "time_s": t_s, "dt": 1.0 / HZ, "motors": motors}
         return combined, body_only, motors_only
@@ -624,6 +754,9 @@ class UnitreeG1World:
         }
 
     def close(self) -> None:
+        if self._retina is not None:
+            self._retina.close()
+            self._retina = None
         if self._traj_fh is not None:
             self._traj_fh.flush()
             self._traj_fh.close()
@@ -850,6 +983,11 @@ def main() -> int:
     p.add_argument("--ready-file", default="")
     p.add_argument("--summary-out", default="")
     p.add_argument("--traj-out", default="")
+    p.add_argument("--retina", default="")
+    p.add_argument("--retina-state-path", default="")
+    p.add_argument("--retina-w", type=int, default=480)
+    p.add_argument("--retina-h", type=int, default=360)
+    p.add_argument("--retina-hz", type=float, default=15.0)
     a = p.parse_args()
     w = UnitreeG1World(
         seed=a.seed,
@@ -858,6 +996,11 @@ def main() -> int:
         shuffle=a.shuffle,
         watchdog_ms=a.watchdog_ms,
         traj_path=a.traj_out,
+        retina_path=a.retina,
+        retina_state_path=a.retina_state_path,
+        retina_w=a.retina_w,
+        retina_h=a.retina_h,
+        retina_hz=a.retina_hz,
     )
     live_out = os.path.join(os.path.dirname(a.summary_out), "world_live.json") if a.summary_out else ""
     serve(

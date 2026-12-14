@@ -440,20 +440,34 @@ def sync_creds(cred_dir: Path, stop: threading.Event, every_s: float = 20.0) -> 
 
 def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 0, output_tokens: int = 8192) -> Path:
     provider, model_id = model.split("/", 1) if "/" in model else ("llamacpp", model)
+    input_mods: list[str] = ["text"]
     if ctx_len <= 0:
         ctx_len = 131072
-        try:
-            with urllib.request.urlopen(base_url.rstrip("/") + "/models", timeout=3) as r:
-                data = json.loads(r.read().decode()).get("data") or []
-                for m in data:
-                    if m.get("id") == model_id or len(data) == 1:
-                        n_ctx = int((m.get("meta") or {}).get("n_ctx") or 0)
-                        if n_ctx > 0:
-                            ctx_len = n_ctx
-                            break
-        except Exception:
-            pass
+    try:
+        with urllib.request.urlopen(base_url.rstrip("/") + "/models", timeout=3) as r:
+            data = json.loads(r.read().decode()).get("data") or []
+            for m in data:
+                if m.get("id") == model_id or len(data) == 1:
+                    n_ctx = int((m.get("meta") or {}).get("n_ctx") or 0)
+                    if n_ctx > 0:
+                        ctx_len = n_ctx
+                    arch_in = (m.get("architecture") or {}).get("input_modalities")
+                    if isinstance(arch_in, list) and arch_in:
+                        input_mods = [str(x) for x in arch_in]
+                    break
+    except Exception:
+        pass
     full = f"{provider}/{model_id}"
+    model_entry: dict = {
+        "name": model_id,
+        "limit": {"context": ctx_len, "output": output_tokens},
+    }
+    if "image" in input_mods:
+        model_entry["capabilities"] = {
+            "tools": True,
+            "input": input_mods,
+            "output": ["text"],
+        }
     cfg = {
         "$schema": "https://opencode.ai/config.json",
         "update": "disable",
@@ -469,10 +483,7 @@ def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 0, 
                 "package": "aisdk:@ai-sdk/openai-compatible",
                 "settings": {"baseURL": base_url, "apiKey": "local"},
                 "models": {
-                    model_id: {
-                        "name": model_id,
-                        "limit": {"context": ctx_len, "output": output_tokens},
-                    }
+                    model_id: model_entry
                 },
             }
         },
