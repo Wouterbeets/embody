@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestAttemptRearmControlsUntilDeadline(t *testing.T) {
@@ -21,7 +22,7 @@ func TestAttemptRearmControlsUntilDeadline(t *testing.T) {
 # fallback: rest
 import sys, json
 for i,line in enumerate(sys.stdin):
-    p={"acts":[{"drive":1}]}
+    p={"acts":[{"drive":i+1}]}
     if i==0: p["expect"]={"id":"a1","skill":"rise","guards":"z>@0+0.02","within":2000}
     print(json.dumps(p),flush=True)
 `)
@@ -38,13 +39,28 @@ echo '{"acts":[{"drive":0}]}'
 			a.slots = slotOrder(a.graph)
 			a.limits.Surprise, a.limits.RearmAfter, a.limits.RequireBets = 100, span{steps: 1}, true
 			a.withdraw("rise", causeSurprised, "test", nil, 0, "")
-			for i := 0; i < 2000; i++ {
+			const ticks, hz = 2000, 500
+			var attempt *bet
+			start := time.Now()
+			for i := range ticks {
 				r, ok := a.stepLine([]byte(`{"z":0,"dt":0.002}`))
-				if !ok || r.pick != "rise" {
+				var act struct {
+					Drive int `json:"drive"`
+				}
+				if !ok || r.pick != "rise" || len(r.acts) != 1 || json.Unmarshal(r.acts[0], &act) != nil || act.Drive != i+1 {
 					t.Fatalf("tick %d: %v", i, r)
 				}
+				if i == 0 {
+					attempt = a.reflex("rise").trialAttempt
+				}
+				if attempt == nil || a.reflex("rise").trialAttempt != attempt || len(a.owed) != 1 {
+					t.Fatalf("tick %d: expected one uninterrupted trial", i)
+				}
 			}
-			if r := a.reflex("rise"); r.score.Chosen != 2000 || r.score.Unbet != 0 || r.unbet != 0 || r.trialAttempt == nil {
+			if elapsed := time.Since(start); elapsed > ticks*time.Second/hz {
+				t.Fatalf("%d ticks took %s, below %d Hz", ticks, elapsed, hz)
+			}
+			if r := a.reflex("rise"); r.score.Chosen != ticks || r.score.Unbet != 0 || r.unbet != 0 || r.trialAttempt == nil {
 				t.Fatalf("uncovered retry: %+v", r)
 			}
 			raw := `{"z":0}`
