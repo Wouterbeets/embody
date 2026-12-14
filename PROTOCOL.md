@@ -44,7 +44,7 @@ embody diff                     # show uncommitted edits in body/ and staged try
 embody check                    # dry-run validate, compile, and gate without deploying or wiping body/
 embody replay [--last N|--at wake|--file PATH] [--reflex X] [--json]
                                 # counterfactual evaluation of staged changes on recorded/wake states
-embody probe --act '<json>' [--for N] [--until '<guards>']
+embody probe --act '<json>' [--for N|2s] [--until '<guards>']
                                 # bounded safe live experiment obeying limits.json, returning state diff
 embody apply                    # inside a warm mind: auto-pack body/, validate, gate, hot-swap live
 embody reset                    # discard uncommitted edits in body/ and try/
@@ -249,7 +249,7 @@ In **warm-mind mode** (`"warm_mind": true` in `limits.json`, or `# mode: stream`
 - Live surprises, withdrawals, timers, and `{"op":"nudge","source":"…","note":"…"}` messages on `runs/embody.sock` are recorded as `embody.alert` and injected straight into the open mind.
 - `embody status`, `embody state [--schema|--diff|--raw]`, `embody bets`, and `embody trace` query live memory directly over `EMBODY_SOCK`.
 - `embody diff`, `embody check`, and `embody replay` inspect, dry-run validate/compile/gate, and counterfactually evaluate edits in `body/` + `try/` against the in-memory flight recorder or wake state without mutating live or wiping edits.
-- `embody probe --act '<json>' [--for N] [--until '<guards>']` runs a bounded live experiment obeying `limits.json` and returns the before/after state diff.
+- `embody probe --act '<json>' [--for N|2s] [--until '<guards>']` sends live acts for a tick count (default one) or wall duration, obeying `limits.json`. It stops on the guard, 5000 ticks or 10s, whichever comes first, and returns the before/after state diff.
 - `embody apply` auto-packs edited C/C++ directories in `body/`, validates headers/guards/fallbacks, compiles packed sources, runs every `gate/*` executable (`SELF_HOME=try`, `EMBODY_REFLEX`, `EMBODY_CANDIDATE`, `EMBODY_PREV`), and atomically swaps the new graph live while keeping the mind open. Any failure drops the candidate (`embody.refused`) and resets `try/`, while leaving `body/` and `playground/` untouched so the mind can fix and re-run `embody check` / `embody apply`.
 - `embody sleep [note]` ends the wake cleanly (`0` idle compute). If the mind created files inside `playground/` (excluding operator-seeded files present at startup), the first `embody sleep` holds sleep and injects a one-time `"kind": "sleep"` consolidation nudge listing those files so reusable helpers or orientation tools can be promoted into `self` (`self make command`). The next `embody sleep` records `embody.slept`, closes stdin, and archives mind-created files from `playground/` into `runs/<ts>-playground/` on exit.
 - Only impasse `empty` blocks the loop when `wait_on_empty` is true; all other wakes run asynchronously while the world continues.

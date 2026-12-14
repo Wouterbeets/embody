@@ -163,11 +163,15 @@ func probeVerb(args []string) error {
 			}
 			req.Act = v
 		case "--for":
-			n, err := nextInt(args, &i, "--for")
+			v, err := nextVal(args, &i, "--for")
 			if err != nil {
 				return err
 			}
-			req.For = n
+			s, ok := parseSpan(v)
+			if !ok {
+				return fmt.Errorf("probe: --for expects positive ticks or duration, got %q", v)
+			}
+			req.For, req.Duration = s.steps, s.dur
 		case "--until":
 			v, err := nextVal(args, &i, "--until")
 			if err != nil {
@@ -181,7 +185,7 @@ func probeVerb(args []string) error {
 				req.Act = a
 				continue
 			}
-			return fmt.Errorf("probe: unexpected argument %q (flags: --act '<json>', --for N, --until '<guards>')", a)
+			return fmt.Errorf("probe: unexpected argument %q (flags: --act '<json>', --for N|2s, --until '<guards>')", a)
 		}
 	}
 	return ctlCall(req)

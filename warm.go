@@ -51,6 +51,8 @@ type ctlRequest struct {
 	For      int      `json:"for,omitempty"`
 	JSON     bool     `json:"json,omitempty"`
 	States   []string `json:"states,omitempty"`
+
+	Duration time.Duration `json:"duration,omitempty"`
 }
 
 type ctlResponse struct {

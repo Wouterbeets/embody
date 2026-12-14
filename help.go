@@ -28,8 +28,8 @@ Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody check                      dry-run validate, compile, and gate body/ + try/ (non-destructive)
   embody replay [--last N|--at wake|--file PATH] [--reflex X] [--json]
                                     counterfactual eval of staged changes against recorded/wake states
-  embody probe --act '<json>' [--for N] [--until '<guards>']
-                                    bounded safe live experiment with before/after state diff
+  embody probe --act '<json>' [--for N|2s] [--until '<guards>']
+                                    live acts and state diff; at most 5000 ticks or 10s, whichever comes first
   embody apply                      validate, gate, and hot-swap body/ + try/ live (keeps body/ on refusal)
   embody reset                      discard edits in body/ and try/, resetting both to live home/
   embody sleep [note…]              consolidate playground/ and end this wake

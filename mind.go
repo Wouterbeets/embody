@@ -765,7 +765,7 @@ func (a *agent) writeSessionContext(prompt *strings.Builder, s *session) {
 		prompt.WriteString("- Continuous control: include `\"expect\":{\"id\":\"lift:1\",\"skill\":\"lift\",\"guards\":\"z>@0+0.1\",\"within\":500}` with your acts. Repeat the ID each tick; advance only on matching `embody.last_bet.id` + `kept`. New ID each try. Named retries can run to deadline; unnamed retries get ONE act. `at` samples once; `hold` + `for` checks continuously.\n")
 	}
 	prompt.WriteString("- `self` for body guidance · `self brief` for capabilities · `self brief intent/` for all goals · `self brief intent/<name>` for detail · `embody help skills` for continuous control.\n")
-	prompt.WriteString("- Commands: `embody status` · `embody state [--schema|--diff]` · `embody bets` · `embody trace` · `embody diff` · `embody check` · `embody replay [--at wake|--last N]` · `embody probe --act '<json>' [--for N]` · `embody apply` · `embody reset` · `embody sleep` · `embody help [topic]`\n\n")
+	prompt.WriteString("- Commands: `embody status` · `embody state [--schema|--diff]` · `embody bets` · `embody trace` · `embody diff` · `embody check` · `embody replay [--at wake|--last N]` · `embody probe --act JSON [--for N|2s]` · `embody apply` · `embody reset` · `embody sleep` · `embody help [topic]`\n\n")
 }
 
 // buildPrompt is what a mind reads when it wakes: why, the state, what was
