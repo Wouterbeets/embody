@@ -67,8 +67,9 @@ type guard struct {
 type test interface{ isTest() }
 
 type (
-	// always
+	// always, never
 	always struct{}
+	never  struct{}
 	// key, !key: the key is there and truthy, or there and not
 	set struct {
 		key string
@@ -95,6 +96,7 @@ type (
 )
 
 func (always) isTest()  {}
+func (never) isTest()   {}
 func (set) isTest()     {}
 func (among) isTest()   {}
 func (compare) isTest() {}
@@ -133,6 +135,8 @@ func parseTest(text string, relative bool) test {
 	switch {
 	case text == "always":
 		return always{}
+	case text == "never":
+		return never{}
 	case i <= 0 && relative && strings.Contains(text, "@0"):
 		return compare{op: ops["="], than: math.NaN()} // @0 with nothing to compare never holds
 	case i <= 0:
@@ -177,6 +181,8 @@ func (g guard) holds(state map[string]any, snap map[string]float64) bool {
 	switch t := g.test.(type) {
 	case always:
 		return true
+	case never:
+		return false
 	case set:
 		v, ok := lookupParts(state, g.parts, t.key)
 		return ok && truthy(v) != t.not
@@ -265,6 +271,8 @@ func (g guard) explain(state map[string]any, snap map[string]float64) string {
 	switch t := g.test.(type) {
 	case always:
 		return ""
+	case never:
+		return "never"
 	case set:
 		v, ok := lookupParts(state, g.parts, t.key)
 		if !ok {
@@ -309,7 +317,7 @@ func (g guard) field() (string, bool) {
 		return t.key, true
 	case moved:
 		return t.key, true
-	case always:
+	case always, never:
 	}
 	return "", false
 }
@@ -330,6 +338,8 @@ func (g *guard) holdsFrame(f *frame, snap map[string]float64) bool {
 	switch t := g.test.(type) {
 	case always:
 		return true
+	case never:
+		return false
 	case set:
 		v, ok := f.lookupDoc(g.steps, t.key)
 		return ok && v.Truthy() != t.not

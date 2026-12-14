@@ -309,3 +309,23 @@ EMBODY_MAIN(my_in, my_out, my_step)
 	}
 	_ = time.Second
 }
+
+func TestNeverGuardKeyword(t *testing.T) {
+	gs := parseGuards(false, "never")
+	if len(gs) != 1 {
+		t.Fatalf("expected 1 guard, got %d", len(gs))
+	}
+	if _, ok := gs[0].field(); ok {
+		t.Fatalf("never guard must not report a state field")
+	}
+	if gs[0].holds(map[string]any{"never": true}, nil) {
+		t.Fatalf("never guard must not hold even when state has a truthy 'never' field")
+	}
+	if got := gs[0].explain(map[string]any{}, nil); got != "never" {
+		t.Fatalf("explain(never) = %q, want %q", got, "never")
+	}
+	e := &edge{name: "rest_hold", when: gs}
+	if warns := missingGuardFields(e, nil, map[string]any{"x": 1}); len(warns) != 0 {
+		t.Fatalf("unexpected missingGuardFields warnings for # when: never: %v", warns)
+	}
+}
