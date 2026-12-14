@@ -11,6 +11,40 @@ import (
 	"github.com/wouterbeets/embody/resident"
 )
 
+func TestForecastEvidenceAcrossTransports(t *testing.T) {
+	item := resident.NearItem{Key: "pose.x", Want: 2, Steps: resident.CompilePath("pose.x")}
+	for _, x := range []*expectation{
+		expects(t, `{"near":{"pose.x":2},"at":3}`)[0],
+		predictExpectation(&resident.Predict{Expect: map[string]float64{"pose.x": 2}, Horizon: 3})[0],
+		shmExpectation(&resident.SHMBatchResp{NearCount: 1, Near1: item, Horizon: 3, HasPredict: true}),
+	} {
+		empty := &frame{m: map[string]any{}}
+		if x.At != 3 || x.String() != "pose.x=2±0.25" || x.evidentFrame(empty) || !x.vacuousFrame(empty) {
+			t.Fatal(x)
+		}
+		for _, v := range []float64{2.25, 2.26} {
+			f := &frame{m: map[string]any{"pose": map[string]any{"x": v}}}
+			if ok, _ := x.settleFrame(f, nil); ok != (v == 2.25) || !x.evidentFrame(f) || x.vacuousFrame(f) {
+				t.Fatal(x, v)
+			}
+		}
+	}
+}
+
+func TestReplayExplainsHeldWinner(t *testing.T) {
+	a := betAgent(t)
+	a.limits.HoldMargin = 0.1
+	a.control = map[slotSubject]string{{"world", ""}: "steady"}
+	props := []*proposal{{e: &edge{name: "new"}, want: 0.9}, {e: &edge{name: "steady"}, want: 0.85}}
+	pick, _ := a.choose("world", props, nil, nil)
+	got := explainChoice(pick, props, "steady", 0.1)
+	for _, s := range []string{"winner steady", "runner-up new", "want × precision", "hold_margin=0.1", "retained"} {
+		if !strings.Contains(got, s) {
+			t.Fatal(got)
+		}
+	}
+}
+
 func once(script string) string {
 	return "[ -e \"$EMBODY_DIR/woken\" ] && exit 0\ntouch \"$EMBODY_DIR/woken\"\n" + script
 }

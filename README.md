@@ -74,6 +74,18 @@ embody pack walk walk.c --owns gait --hold up --for 200ms --fallback stand \
 
 Over `jsonl`, a resident reflex answers in `~15 µs`. Over shared memory (`embody header`), `~2 µs`—fast enough for 500 Hz robotics or real-time raw-pixel vision while the LLM sleeps.
 
+## One movement, many ticks
+
+For a sustained activity, use one **named attempt** rather than a fresh forecast every tick:
+
+```json
+{"acts":[{"dx":1}],"expect":{"id":"advance:7","skill":"advance","guards":"x>@0+2","within":8}}
+```
+
+Keep proposing acts. The first win sets the deadline; repeating the ID does not extend it. Advance only when `embody.last_bet.id` matches and `kept` is true. Use a fresh ID on retry. Named retries can keep acting until settlement; unnamed retries still probe with one act.
+
+Run `embody scaffold demo --skills` in an empty directory for a working planner, motor and fallback. Adapt them in `body/commands/`, then check and apply. `embody skills` compares outcomes across revisions. `embody experiment demo_plan.py --attempts 10 --for 30000` sleeps the mind until 10 new attempts settle, 30000 states pass, or another wake interrupts. See `embody help skills`.
+
 ## One atom, three writers
 
 Everything in `embody` is a conditional bet: *in a situation like this, do that, and stake that this follows.* What keeps the bets honest is who is allowed to write what:

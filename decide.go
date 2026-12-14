@@ -177,11 +177,11 @@ func (a *agent) ask(props []*proposal, line []byte) ([]byte, error) {
 	d := a.decide
 	q := question{State: line, Settled: d.settled}
 	for _, p := range props {
+		expects := p.expects
 		if p.shm != nil && p.shm.HasPredict {
-			p.expects = append(slices.Clip(p.expects), predictExpectation(p.shm.ExtractPredict())...)
-			p.shm = nil
+			expects = append(slices.Clip(expects), predictExpectation(p.shm.ExtractPredict())...)
 		}
-		q.Proposals = append(q.Proposals, offer{Reflex: p.e.name, Want: p.want, Expect: p.expects})
+		q.Proposals = append(q.Proposals, offer{Reflex: p.e.name, Want: p.want, Expect: expects})
 		q.Menu = append(q.Menu, p.e.name)
 	}
 	req, err := json.Marshal(q)

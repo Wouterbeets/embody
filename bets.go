@@ -17,6 +17,7 @@ type reflexState struct {
 	precisionStep int
 	prior         float64
 	score         score
+	attempts      []attemptOutcome
 	scored        bool      // the score changed since it was last written to the log
 	withdrawn     bool      // off the menu, its fallback standing in
 	rearmStep     int       // when withdrawn: back on at this step, if not 0,
@@ -26,16 +27,24 @@ type reflexState struct {
 	held          cause  // why it would have been withdrawn, had it a fallback
 	asked         string // the reason it last gave for waking the mind
 	asking        bool   // it gave one on this state
+	failure       string
 	told          told
 	lastBet       *betOutcome
 	lastBetVal    betOutcome
-	forecasts     int    // its bets waiting in agent.due
-	recent        string // its last settled bets, oldest first: K kept, M missed
-	probing       bool   // re-armed on trial: one act, then off until its bets settle
-	trial         int    // which trial, so a bet from an earlier one is not taken for it
+	forecasts     int                   // its bets waiting in agent.due
+	recent        string                // its last settled bets, oldest first: K kept, M missed
+	probing       bool                  // re-armed on trial; unnamed probes still get one act
+	trialAttempt  *bet                  // continuous, only until the first named deadline
+	finished      map[string]betOutcome // last completed attempt per subject
+	trial         int                   // which trial, so a bet from an earlier one is not taken for it
 }
 
 type betOutcome struct {
+	ID       string `json:"id,omitempty"`
+	Skill    string `json:"skill,omitempty"`
+	Subject  string `json:"subject,omitempty"`
+	Made     int    `json:"made,omitempty"`
+	Void     bool   `json:"void,omitempty"`
 	Kept     bool   `json:"kept"`
 	Expected string `json:"expected"`
 	Step     int    `json:"step"`
@@ -77,6 +86,7 @@ type bet struct {
 	snap            map[string]float64 // where its @0 guards measure from
 	horizonSec      float64
 	made            int
+	lastControl     int // named world attempt: last step with control
 	expires         int
 	credit          *fieldCredit
 	held            bool              // it held already when it was made, so keeping it proves nothing
@@ -233,7 +243,7 @@ func (a *agent) score(name string) *score {
 func (a *agent) enforcing() bool { return a.limits.BetPolicy != betsObserveOnly }
 
 func (a *agent) trustOf(p *proposal) float64 {
-	if a.enforcing() && a.limits.RequireBets && !p.hasExpects() && !a.isFallbackTarget(p.e.name) {
+	if a.enforcing() && a.limits.RequireBets && !p.covered && !p.hasExpects() && !a.isFallbackTarget(p.e.name) {
 		return 0.15
 	}
 	return a.historyTrust(p.e.name)
@@ -325,11 +335,11 @@ func (a *agent) scheduleRearm(name string, strikes int) {
 	}
 }
 
-// off reports whether a reflex is off the menu: withdrawn, or on trial with
-// its probe still open.
+// A withdrawn reflex or an open one-act retry is off the menu. A named
+// trial can keep competing, but only for its original subject.
 func (a *agent) off(name string) bool {
 	r := a.reflexes[name]
-	return r != nil && (r.withdrawn || r.probing && a.probeOpen(name, r.trial))
+	return r != nil && (r.withdrawn || r.probing && r.trialAttempt == nil && a.probeOpen(name, r.trial))
 }
 
 // probeOpen reports whether a reflex has a bet open from the given trial.
@@ -364,8 +374,8 @@ func (a *agent) protected(name string) bool {
 }
 
 // rearmCheck puts withdrawn reflexes back on the menu once their wait is
-// over, on trial: the first act it bets on is a probe, and until that bet
-// settles the fallback stands in again. A kept probe ends the trial; a lost
+// over, on trial. An unnamed bet probes once; a named attempt may keep
+// acting until settlement. A kept probe ends the trial; a lost
 // one withdraws it at once, with another strike.
 func (a *agent) rearmCheck() {
 	var now time.Time
@@ -383,6 +393,10 @@ func (a *agent) rearmCheck() {
 		}
 		r.withdrawn, r.rearmStep, r.rearmAt, r.scored = false, 0, time.Time{}, true
 		r.probing = !a.protected(name)
+		r.finished = nil // a restarted resident may start numbering from one again
+		if r.lastBet != nil && r.lastBet.ID != "" {
+			r.lastBet = nil
+		}
 		r.trial++
 		a.misses.forget(name)
 		slot := "world"
@@ -400,6 +414,10 @@ func (a *agent) rearmCheck() {
 func (a *agent) withdraw(name string, why cause, detail string, line []byte, signal float64, evidence string) {
 	r := a.reflex(name)
 	if a.standIn(name) == nil {
+		if why == causeFailed && (r.held == "" || r.held == causeFailed) {
+			detail = strings.TrimSpace(detail)
+			r.failure = strings.Clone(detail[max(strings.LastIndexByte(detail, '\n')+1, len(detail)-512):])
+		}
 		if r.held == "" {
 			r.held = why
 			a.record("embody.held", map[string]any{"reflex": name, "impasse": why, "why": detail, "step": a.step})
@@ -410,6 +428,7 @@ func (a *agent) withdraw(name string, why cause, detail string, line []byte, sig
 	slot := a.slotOf(name)
 	r.withdrawn, r.rearmStep, r.rearmAt, r.probing = true, 0, time.Time{}, false
 	r.strikes++
+	a.cancelAttempts(name)
 	a.pool.Drop(name)
 	st := a.slot(slot)
 	now := time.Now()
@@ -436,6 +455,7 @@ func (a *agent) withdraw(name string, why cause, detail string, line []byte, sig
 // voidFor drops the bets a reflex has open on a subject: it was outscored
 // there, so the world will not say whether they would have held.
 func (a *agent) voidFor(reflex, subject string) {
+	a.voidAttempt(reflex, subject)
 	n := len(a.owed)
 	maps.DeleteFunc(a.owed, func(k owedKey, _ *bet) bool { return k.reflex == reflex && k.subject == subject })
 	n -= len(a.owed)
@@ -468,6 +488,9 @@ func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byt
 	r, s, key := a.reflex(b.reflex), a.score(b.reflex), missKey{b.reflex, b.subject, fast, b.x.Hold}
 	r.lastBetVal = betOutcome{Kept: kept, Expected: expected, Step: a.step}
 	r.lastBet = &r.lastBetVal
+	if b.x.ID != "" {
+		a.finishAttempt(b, r.lastBet)
+	}
 	// Unordered hold/outcome bets share a prior. Forecasts are an ordered
 	// stream of separate observations, including deferred subjects.
 	if !fast && (r.precisionStep != a.step || r.prior == 0) {
@@ -556,11 +579,16 @@ func (a *agent) charge(b *bet, key missKey, run, w float64, expected string, lin
 
 // keepScores writes the scores that changed to the log, where the ledger view reads them.
 func (a *agent) keepScores() {
+	a.pendingAttempts = 0
 	for name, r := range a.reflexes {
 		if e, s := a.graph[name], r.score; e != nil && r.scored {
 			p := map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet, "wanted": s.Wanted, "chosen": s.Chosen, "void": s.Void}
 			if runs := a.misses.runs(name); len(runs) > 0 {
 				p["surprise"], p["runs"] = a.misses.of(name), runs
+			}
+			if len(r.attempts) > 0 {
+				p["attempts"] = r.attempts
+				r.attempts = nil
 			}
 			a.note("embody.scored", p)
 		}
@@ -607,7 +635,9 @@ func (a *agent) checkFrame(f *frame, line []byte) {
 	}
 	ready := slices.SortedFunc(maps.Keys(a.owed), owedOrder)
 	for _, key := range ready {
-		a.trySettleOwedFrame(key, a.owed[key], f, subject, line)
+		if b := a.owed[key]; b != nil { // another miss may have withdrawn its owner
+			a.trySettleOwedFrame(key, b, f, subject, line)
+		}
 	}
 }
 
@@ -617,7 +647,7 @@ func (a *agent) trySettleOwedFrame(key owedKey, b *bet, f *frame, subject string
 		return
 	}
 	delete(a.owed, key)
-	b.held = b.held || b.x.By > 0 && kept && b.x.vacuousFrame(f)
+	b.held = b.held || (b.x.By > 0 || b.x.At > 0) && kept && b.x.vacuousFrame(f)
 	a.settle(b, kept, why, false, line)
 }
 
@@ -662,7 +692,14 @@ func (a *agent) checkDueFrame(f *frame, subject string, line []byte) {
 }
 
 func settleOwedFrame(b *bet, f *frame, here bool, step int) (bool, bool, string) {
-	if b.x.By > 0 {
+	switch b.x.timing() {
+	case "at": // a named forecast occupies one attempt, not a stream
+		if here && b.overdue(step, true) {
+			kept, why := b.x.settleFrame(f, b.snap)
+			return true, kept, why
+		}
+		return false, false, ""
+	case "by":
 		// judged on the first state that carries its fields, else at its deadline
 		if here && b.x.evidentFrame(f) || b.overdue(step, here) {
 			kept, why := b.x.settleFrame(f, b.snap)
@@ -694,7 +731,12 @@ func subjectOf(state map[string]any) string {
 func (a *agent) oweFrame(reflex string, x *expectation, f *frame, line []byte, acts []json.RawMessage) {
 	subject := x.subjectFrame(f)
 	var key owedKey
-	if x.At == 0 {
+	if x.ID != "" {
+		key = attemptKey(reflex, subject)
+		if a.owed[key] != nil || a.reflex(reflex).finished[subject].ID == x.ID {
+			return // repeats never move the deadline or start a second forecast
+		}
+	} else if x.At == 0 {
 		key = owedKey{reflex, subject, x.Hold, x.String()}
 		if a.owed[key] != nil {
 			return
@@ -714,6 +756,15 @@ func (a *agent) oweFrame(reflex string, x *expectation, f *frame, line []byte, a
 	}
 	holds, _ := x.settleFrame(f, b.snap)
 	b.held = (x.At > 0 || !x.Hold) && subject == f.subject() && holds && (x.By == 0 || x.evidentFrame(f))
+	if x.ID != "" {
+		a.openAttempts++
+		b.due, b.lastControl = x.deadline(a.step), a.step
+		if r := a.reflex(reflex); r.probing {
+			r.trialAttempt = &b
+		}
+		a.owed[key] = &b
+		return
+	}
 	if x.At > 0 {
 		dueStep := a.step + x.At
 		bets := a.due[dueStep]
@@ -733,6 +784,8 @@ func (a *agent) oweFrame(reflex string, x *expectation, f *frame, line []byte, a
 // deadline is when a bet owed from step falls due.
 func (x *expectation) deadline(step int) deadline {
 	switch {
+	case x.At > 0:
+		return byStep(step + x.At)
 	case x.By > 0:
 		return byStep(step + x.By)
 	case x.within.steps > 0:

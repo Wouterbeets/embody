@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/wouterbeets/embody/resident"
 )
@@ -18,22 +19,21 @@ import (
 // An expectation is what a reflex bets the world will do: guards that will
 // hold, fields that will be near values, within a span or at a state.
 type expectation struct {
-	Guards    []string           `json:"guards,omitempty"`
-	Near      map[string]float64 `json:"near,omitempty"`
-	Tol       map[string]float64 `json:"tol,omitempty"`
-	Within    any                `json:"within,omitempty"`
-	At        int                `json:"at,omitempty"`
-	By        int                `json:"by,omitempty"`
-	Hold      bool               `json:"hold,omitempty"`
-	Subject   *string            `json:"subject,omitempty"`
-	rules     []guard
-	within    span
-	str       string
-	nearKeys  []string
-	nearParts [][]string
-	nearSteps [][]resident.PathStep
-	hasNear1  bool
-	near1     resident.NearItem
+	ID      string             `json:"id,omitempty"`
+	Skill   string             `json:"skill,omitempty"`
+	Guards  []string           `json:"guards,omitempty"`
+	Near    map[string]float64 `json:"near,omitempty"`
+	Tol     map[string]float64 `json:"tol,omitempty"`
+	Within  any                `json:"within,omitempty"`
+	At      int                `json:"at,omitempty"`
+	By      int                `json:"by,omitempty"`
+	Hold    bool               `json:"hold,omitempty"`
+	Subject *string            `json:"subject,omitempty"`
+	rules   []guard
+	within  span
+	str     string
+	inline  [1]resident.NearItem
+	targets []resident.NearItem
 }
 
 func (x *expectation) setWithin(w string) error {
@@ -121,6 +121,17 @@ func guardsIn(raw json.RawMessage) ([]string, bool, error) {
 func (x *expectation) setField(k string, v json.RawMessage) error {
 	var n float64
 	switch k {
+	case "id", "skill":
+		var s string
+		if err := json.Unmarshal(v, &s); err != nil || !validLabel(s) {
+			return errors.New("use a nonempty label of at most 96 letters, digits or ._:-")
+		}
+		if k == "id" {
+			x.ID = s
+		} else {
+			x.Skill = s
+		}
+		return nil
 	case "guards":
 		guards, _, err := guardsIn(v)
 		x.Guards = guards
@@ -135,14 +146,22 @@ func (x *expectation) setField(k string, v json.RawMessage) error {
 		return nil
 	case "within", "for":
 		return x.fillWithin(v)
-	case "at":
-		err := json.Unmarshal(v, &n)
-		x.At = min(max(int(math.Round(n)), 1), 500)
-		return err
-	case "by":
-		err := json.Unmarshal(v, &n)
-		x.By = min(max(int(math.Round(n)), 1), 500)
-		return err
+	case "at", "by":
+		if err := json.Unmarshal(v, &n); err != nil {
+			return fmt.Errorf("read horizon: %w", err)
+		}
+		if x.ID == "" {
+			// Preserve the legacy streaming queue limit and rounding.
+			n = min(max(math.Round(n), 1), 500)
+		} else if n < 1 || n > 1_000_000 || math.Trunc(n) != n {
+			return errors.New("use a positive integer horizon up to 1000000")
+		}
+		if k == "at" {
+			x.At = int(n)
+		} else {
+			x.By = int(n)
+		}
+		return nil
 	case "hold":
 		if json.Unmarshal(v, &x.Hold) == nil {
 			return nil
@@ -155,7 +174,7 @@ func (x *expectation) setField(k string, v json.RawMessage) error {
 		x.Subject = &s
 		return json.Unmarshal(v, &s)
 	}
-	return errors.New("unknown field: expect takes guards, near, tol, within, for, at, by, hold and subject")
+	return errors.New("unknown field: expect takes id, skill, guards, near, tol, within, for, at, by, hold and subject")
 }
 
 func (x *expectation) fillWithin(v json.RawMessage) error {
@@ -170,11 +189,17 @@ func (x *expectation) fillWithin(v json.RawMessage) error {
 	return x.setWithin(s)
 }
 
-// fill reads an expect object, field by field in the order of their names.
+// Read the ID first: named attempts and streaming forecasts have different bounds.
 func (x *expectation) fill(raw json.RawMessage) error {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return fmt.Errorf("read expect: %w", err)
+	}
+	if id, ok := fields["id"]; ok {
+		if err := x.setField("id", id); err != nil {
+			return fmt.Errorf("expect.id: %w", err)
+		}
+		delete(fields, "id")
 	}
 	for _, k := range slices.Sorted(maps.Keys(fields)) {
 		if err := x.setField(k, fields[k]); err != nil {
@@ -183,6 +208,21 @@ func (x *expectation) fill(raw json.RawMessage) error {
 	}
 	if n := btoi(x.At > 0) + btoi(x.By > 0) + btoi(x.Within != nil); n > 1 {
 		return errors.New("expect takes one of within (true by then), at (on that state) and by (when its fields arrive), not two")
+	}
+	if x.ID != "" {
+		if x.Subject != nil || len(x.Guards)+len(x.Near) == 0 || x.At == 0 && x.By == 0 && x.Within == nil {
+			return errors.New("an attempt needs guards or near and a deadline (within, at or by); it owns the current subject")
+		}
+		if x.within.steps > 1_000_000 || x.within.dur > time.Hour || x.At > 0 && x.Hold {
+			return errors.New("attempts allow up to 1000000 steps or 1h; use hold with for, not at")
+		}
+		for _, text := range x.Guards {
+			if err := validateGuard(text, true); err != nil {
+				return fmt.Errorf("attempt %s: %w", x.ID, err)
+			}
+		}
+	} else if x.Skill != "" {
+		return errors.New("expect.skill needs a unique expect.id per attempt")
 	}
 	if x.By > 0 && x.Hold {
 		return errors.New("expect.by settles once, when its fields arrive: it takes no hold")
@@ -200,24 +240,50 @@ func (x *expectation) tolerance(k string) float64 {
 	return 0.25
 }
 
-func (x *expectation) ensureNear() {
-	if len(x.Near) == 0 || len(x.nearKeys) == len(x.Near) {
-		return
+func (x *expectation) numeric() []resident.NearItem {
+	if x.targets != nil || len(x.Near) == 0 {
+		return x.targets
 	}
 	if len(x.Near) == 1 {
-		for k := range x.Near {
-			x.nearKeys = []string{k}
-			x.nearParts = [][]string{strings.Split(k, ".")}
-			x.nearSteps = [][]resident.PathStep{resident.CompilePath(k)}
+		for k, v := range x.Near {
+			x.inline[0] = resident.NearItem{Key: k, Want: v, Tol: x.tolerance(k)}
 		}
-		return
+		x.targets = x.inline[:]
+	} else {
+		x.targets = make([]resident.NearItem, 0, len(x.Near))
+		for _, k := range slices.Sorted(maps.Keys(x.Near)) {
+			x.targets = append(x.targets, resident.NearItem{Key: k, Want: x.Near[k], Tol: x.tolerance(k), Steps: resident.CompilePath(k)})
+		}
 	}
-	x.nearKeys = slices.Sorted(maps.Keys(x.Near))
-	x.nearParts = make([][]string, len(x.nearKeys))
-	x.nearSteps = make([][]resident.PathStep, len(x.nearKeys))
-	for i, k := range x.nearKeys {
-		x.nearParts[i] = strings.Split(k, ".")
-		x.nearSteps[i] = resident.CompilePath(k)
+	return x.targets
+}
+
+func shmExpectation(shm *resident.SHMBatchResp) *expectation {
+	if shm.NearCount != 1 {
+		if xs := predictExpectation(shm.ExtractPredict()); len(xs) > 0 {
+			return xs[0]
+		}
+		return nil
+	}
+	x := &expectation{At: shm.Horizon}
+	x.inline[0] = shm.Near1
+	if x.inline[0].Tol <= 0 {
+		x.inline[0].Tol = 0.25
+	}
+	x.targets = x.inline[:]
+	return x
+}
+
+func (x *expectation) timing() string {
+	switch {
+	case x.At > 0:
+		return "at"
+	case x.By > 0:
+		return "by"
+	case x.Hold:
+		return "hold"
+	default:
+		return "within"
 	}
 }
 
@@ -254,45 +320,13 @@ func (x *expectation) settleFrame(f *frame, snap map[string]float64) (bool, stri
 	if len(x.rules) > 0 && !holdsAllFrame(x.rules, f, snap) {
 		return false, x.String()
 	}
-	if x.hasNear1 {
-		t := x.near1.Tol
-		if t <= 0 {
-			t = 0.25
-		}
-		got, ok := f.numberAt(x.near1.Steps, nil, x.near1.Key)
+	for _, n := range x.numeric() {
+		got, ok := f.numberAt(n.Steps, nil, n.Key)
 		switch {
 		case !ok && x.At == 0 && x.By == 0:
 			return false, x.String()
-		case ok && math.Abs(got-x.near1.Want) > t:
-			return false, fmt.Sprintf("%s=%g±%g (got %g)", x.near1.Key, x.near1.Want, t, got)
-		}
-		return true, ""
-	}
-	if len(x.Near) == 0 {
-		return true, ""
-	}
-	if len(x.Near) == 1 && len(x.nearKeys) == 0 {
-		for k, want := range x.Near {
-			t := x.tolerance(k)
-			got, ok := f.numberAt(nil, nil, k)
-			switch {
-			case !ok && x.At == 0 && x.By == 0:
-				return false, x.String()
-			case ok && math.Abs(got-want) > t:
-				return false, fmt.Sprintf("%s=%g±%g (got %g)", k, want, t, got)
-			}
-		}
-		return true, ""
-	}
-	x.ensureNear()
-	for i, k := range x.nearKeys {
-		want, t := x.Near[k], x.tolerance(k)
-		got, ok := f.numberAt(x.nearSteps[i], x.nearParts[i], k)
-		switch {
-		case !ok && x.At == 0 && x.By == 0:
-			return false, x.String()
-		case ok && math.Abs(got-want) > t:
-			return false, fmt.Sprintf("%s=%g±%g (got %g)", k, want, t, got)
+		case ok && math.Abs(got-n.Want) > n.Tol:
+			return false, fmt.Sprintf("%s=%g±%g (got %g)", n.Key, n.Want, n.Tol, got)
 		}
 	}
 	return true, ""
@@ -302,21 +336,8 @@ func (x *expectation) vacuousFrame(f *frame) bool {
 	if len(x.rules) > 0 {
 		return false
 	}
-	if x.hasNear1 {
-		_, ok := f.numberAt(x.near1.Steps, nil, x.near1.Key)
-		return !ok
-	}
-	if len(x.Near) == 1 && len(x.nearKeys) == 0 {
-		for k := range x.Near {
-			if _, ok := f.numberAt(nil, nil, k); ok {
-				return false
-			}
-		}
-		return true
-	}
-	x.ensureNear()
-	for i, k := range x.nearKeys {
-		if _, ok := f.numberAt(x.nearSteps[i], x.nearParts[i], k); ok {
+	for _, n := range x.numeric() {
+		if _, ok := f.numberAt(n.Steps, nil, n.Key); ok {
 			return false
 		}
 	}
@@ -352,16 +373,9 @@ func (x *expectation) evidentFrame(f *frame) bool {
 			}
 		}
 	}
-	if x.hasNear1 {
-		_, ok := f.numberAt(x.near1.Steps, nil, x.near1.Key)
-		return ok
-	}
-	if len(x.Near) > 0 {
-		x.ensureNear()
-		for i, k := range x.nearKeys {
-			if _, ok := f.numberAt(x.nearSteps[i], x.nearParts[i], k); !ok {
-				return false
-			}
+	for _, n := range x.numeric() {
+		if _, ok := f.numberAt(n.Steps, nil, n.Key); !ok {
+			return false
 		}
 	}
 	return true
@@ -371,28 +385,13 @@ func (x *expectation) String() string {
 	if x.str != "" {
 		return x.str
 	}
-	if x.hasNear1 && len(x.Guards) == 0 {
-		t := x.near1.Tol
-		if t <= 0 {
-			t = 0.25
-		}
-		s := fmt.Sprintf("%s=%g±%g", x.near1.Key, x.near1.Want, t)
-		if x.Hold {
-			s = "hold " + s
-		}
-		x.str = s
-		return s
-	}
-	if len(x.Near) == 0 && len(x.Guards) == 1 && !x.Hold {
-		x.str = x.Guards[0]
-		return x.str
+	targets := x.numeric()
+	if len(targets) == 0 && len(x.Guards) == 1 && !x.Hold {
+		return x.Guards[0]
 	}
 	parts := slices.Clone(x.Guards)
-	if len(x.Near) > 0 {
-		x.ensureNear()
-		for _, k := range x.nearKeys {
-			parts = append(parts, fmt.Sprintf("%s=%g±%g", k, x.Near[k], x.tolerance(k)))
-		}
+	for _, n := range targets {
+		parts = append(parts, fmt.Sprintf("%s=%g±%g", n.Key, n.Want, n.Tol))
 	}
 	s := strings.Join(parts, " ")
 	if x.Hold {

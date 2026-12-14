@@ -12,6 +12,64 @@ import (
 	"github.com/wouterbeets/embody/resident"
 )
 
+func TestRawStateIsOneWorldRecord(t *testing.T) {
+	a := agent{lastState: []byte("{\n  \"x\": 9007199254740993\n}\n"), lastPostState: []byte(`{"slot":1}`)}
+	if got := a.inspectState("raw", 0); !got.OK || got.Message != `{"x":9007199254740993}` {
+		t.Fatal(got)
+	}
+	if got := a.inspectState("", 0); !got.OK || got.Message != "{\n  \"slot\": 1\n}" {
+		t.Fatal(got)
+	}
+}
+
+func TestProbeBoundsAndDeadline(t *testing.T) {
+	for _, tc := range []struct {
+		req   ctlRequest
+		ticks int
+		wall  time.Duration
+	}{
+		{ctlRequest{}, 1, 10 * time.Second},
+		{ctlRequest{For: 1000}, 1000, 10 * time.Second},
+		{ctlRequest{For: 5001}, 5000, 10 * time.Second},
+		{ctlRequest{Duration: 2 * time.Second}, 5000, 2 * time.Second},
+		{ctlRequest{Duration: time.Hour}, 5000, 10 * time.Second},
+	} {
+		if n, d := tc.req.probeBounds(); n != tc.ticks || d != tc.wall {
+			t.Fatalf("%+v: %d %v", tc.req, n, d)
+		}
+	}
+	p := &liveProbe{total: 5000, left: 5000, deadline: time.Now().Add(time.Second), done: make(chan probeResult, 1)}
+	a := agent{probe: p}
+	for range 1000 {
+		if _, ok := a.stepProbe(nil, []byte(`{}`)); !ok {
+			t.Fatal("probe cut short")
+		}
+	}
+	p.deadline = time.Now()
+	if _, ok := a.stepProbe(nil, []byte(`{}`)); ok || a.probe != nil || len(p.done) != 1 || (<-p.done).Ticks != 1000 {
+		t.Fatal("probe did not return control at deadline")
+	}
+}
+
+func TestProbeDeadlineWithoutWorldTicks(t *testing.T) {
+	a := betAgent(t)
+	go func() {
+		for {
+			select {
+			case f := <-a.inbox:
+				f()
+			case <-a.done:
+				return
+			}
+		}
+	}()
+	defer close(a.done)
+	got := a.runProbe(ctlRequest{Act: `{}`, Duration: time.Millisecond})
+	if got.OK || !strings.Contains(got.Message, "timed out") || a.probe != nil {
+		t.Fatal(got)
+	}
+}
+
 func TestGuardAndFallbackValidation(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -116,6 +174,7 @@ out["trace"] = run(["trace", "--last", "3"]).stdout
 
 # Bounded live probe
 out["probe"] = run(["probe", "--act", '{"a":"boost"}', "--for", "5", "--until", "x>@0+4"]).stdout
+assert "until=HIT" in run(["probe", "--act", '{"a":"boost"}', "--for", "2s", "--until", "x>@0+4"]).stdout
 
 # Edit packed C source in body/ + add a reflex with a bad spaced guard
 c_path = body / "commands" / "ctrl" / "ctrl.c"

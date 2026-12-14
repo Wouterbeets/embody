@@ -18,39 +18,48 @@ Operator commands:
 
 Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody status [--json]            live loop status: slots, reflexes, strikes, limits, protected
-  embody state [--schema|--diff|--raw]  current live state, field ownership schema, or recent diff
+  embody state [--schema|--diff|--raw]  sensed state, ownership, deltas, or one raw world JSON line
+  embody skills [--reflex X] [--json]   per-skill outcomes by revision
+  embody experiment REFLEX --for STEPS [--attempts N] [--skill LABEL]
+                                    sleep until N new attempts settle or the step budget ends
   embody bets [--reflex X] [--json] open bets, deadlines, field deltas, and ALREADY_HELD warnings
   embody trace [--last N] [--reflex X] [--json]  recent ticks from the in-memory flight recorder
   embody diff                       show uncommitted edits in body/ and staged try/ events
   embody check                      dry-run validate, compile, and gate body/ + try/ (non-destructive)
   embody replay [--last N|--at wake|--file PATH] [--reflex X] [--json]
                                     counterfactual eval of staged changes against recorded/wake states
-  embody probe --act '<json>' [--for N] [--until '<guards>']
-                                    bounded safe live experiment with before/after state diff
+  embody probe --act '<json>' [--for N|2s] [--until '<guards>']
+                                    live acts and state diff; at most 5000 ticks or 10s, whichever comes first
   embody apply                      validate, gate, and hot-swap body/ + try/ live (keeps body/ on refusal)
   embody reset                      discard edits in body/ and try/, resetting both to live home/
   embody sleep [note…]              consolidate playground/ and end this wake
+  embody sleep --for STEPS [--until '<guards>' | --reflex NAME [--attempts N] [--skill LABEL]]
+                                    wake on world steps, condition or interruption; for log events see help sleep
 
 Authoring utilities:
+  embody scaffold <name> --skills [--dir DIR|--output DIR]  write to body/commands/ if available, else here
   embody scaffold <name> --in roll,rate --out torque     create <name>.c (SHM)
   embody smoke <main.c> --state '{"roll":1,"rate":0}'   compile and run one offline SHM step
   embody pack <name> <main.c> [--output PATH] …  print script or create a new executable
   embody unpack <name> [dest-dir]   extract a packed command back into editable source files
   embody header                     print embody_resident.h (supports top-include via EMBODY_NO_MAIN + EMBODY_MAIN)
-  embody help [topic]               protocol reference: cli, workspace, headers, proposals, loop, slots, bets, limits, shm, protocol
+  embody help [topic]               protocol reference: cli, workspace, headers, proposals, loop, slots, bets, skills, limits, shm, protocol
 `
 
 var helpSections = map[string]string{
-	"headers":   "## Reflex headers",
-	"proposals": "## Proposals and expectations",
-	"loop":      "## Loop mechanics",
-	"slots":     "## Slots",
-	"bets":      "### Bets, precision, withdrawal, and escalation",
-	"decide":    "## `decide`",
-	"warm":      "## Warm minds, gates, and `playground/`",
-	"limits":    "## `limits.json`",
-	"subjects":  "## Multi-subject worlds (`worlds/subjects`)",
-	"events":    "## Recorded events and views",
+	"skills":     "## Named attempts and skills",
+	"experiment": "## Named attempts and skills",
+	"sleep":      "## Named attempts and skills",
+	"headers":    "## Reflex headers",
+	"proposals":  "## Proposals and expectations",
+	"loop":       "## Loop mechanics",
+	"slots":      "## Slots",
+	"bets":       "### Bets, precision, withdrawal, and escalation",
+	"decide":     "## `decide`",
+	"warm":       "## Warm minds, gates, and `playground/`",
+	"limits":     "## `limits.json`",
+	"subjects":   "## Multi-subject worlds (`worlds/subjects`)",
+	"events":     "## Recorded events and views",
 }
 
 const workspaceHelp = `## Editable workspace (body/)
@@ -107,7 +116,7 @@ func helpCmd(args []string) error {
 	}
 	heading, ok := helpSections[topic]
 	if !ok {
-		return fmt.Errorf("unknown help topic %q; try: cli, workspace, headers, proposals, loop, slots, bets, decide, warm, limits, shm, protocol", topic)
+		return fmt.Errorf("unknown help topic %q; try: cli, workspace, headers, proposals, loop, slots, bets, skills, decide, warm, limits, shm, protocol", topic)
 	}
 	fmt.Print(extractMarkdownSection(protocolDoc, heading))
 	return nil

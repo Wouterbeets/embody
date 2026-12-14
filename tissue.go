@@ -1,3 +1,5 @@
+//go:build embody_field
+
 package main
 
 import (
@@ -174,11 +176,11 @@ type inPathSpec struct {
 }
 
 type outPathSpec struct {
-	key     string
-	root    string
-	idx     int // >= 0 if dotted array path like "u.0"
-	amp     float64
-	hash    uint64
+	key  string
+	root string
+	idx  int // >= 0 if dotted array path like "u.0"
+	amp  float64
+	hash uint64
 }
 
 func fnv64aStr(s string) uint64 {
@@ -1076,4 +1078,14 @@ func encodeArrays(obj map[string]json.RawMessage, arrays map[string][]json.RawMe
 			obj[k], _ = json.Marshal(x)
 		}
 	}
+}
+
+func (t *tissue) swap(names []string, g map[string]*edge) {
+	if t.active() && len(names) > 0 {
+		for _, name := range names {
+			delete(t.cells, name)
+		}
+		t.clearRing()
+	}
+	t.syncGraph(g)
 }

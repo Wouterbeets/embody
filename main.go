@@ -119,12 +119,13 @@ type agent struct {
 	doubt                                   doubt
 	tissue                                  *tissue
 
-	reflexes   map[string]*reflexState
-	slotStates map[string]*slotState
-	control    map[slotSubject]string // the reflex last chosen for a slot on a subject
-	misses     surprise               // bits of surprise since a bet was last kept
-	owed       map[owedKey]*bet
-	due        map[int][]bet // forecasts, by the step that settles them
+	reflexes     map[string]*reflexState
+	slotStates   map[string]*slotState
+	control      map[slotSubject]string // the reflex last chosen for a slot on a subject
+	misses       surprise               // bits of surprise since a bet was last kept
+	openAttempts int                    // named subset of owed; skip ownership scans in ordinary loops
+	owed         map[owedKey]*bet
+	due          map[int][]bet // forecasts, by the step that settles them
 
 	parked                   map[string][]bet
 	expire                   map[int][]string
@@ -142,6 +143,9 @@ type agent struct {
 	tickSlots                map[string]string
 	startedAt                time.Time
 	probe                    *liveProbe
+	skills                   map[skillKey][]*skillScore
+	pendingAttempts          int
+	experiment               *experiment
 
 	mind       *session
 	later      []notice
@@ -212,6 +216,9 @@ func open(dir string) (*agent, error) {
 	}
 	a.slots = slotOrder(a.graph)
 	a.readLedger()
+	if err := a.readSkills(); err != nil {
+		return nil, fmt.Errorf("load skill history: %w", err)
+	}
 	a.tissue = newTissue(a.limits.Field, a.graph)
 	return a, nil
 }
@@ -247,17 +254,19 @@ var verbs = map[string]struct {
 	"revert": {2, false, func(args []string) error {
 		return onDir(args[0], func(a *agent) error { return a.revert(args[1]) })
 	}},
-	"apply":  {0, true, func([]string) error { return ctlCall(ctlRequest{Op: opApply}) }},
-	"sleep":  {0, true, func(args []string) error { return ctlCall(ctlRequest{Op: opSleep, Note: strings.Join(args, " ")}) }},
-	"status": {0, true, statusVerb},
-	"state":  {0, true, stateVerb},
-	"bets":   {0, true, betsVerb},
-	"trace":  {0, true, traceVerb},
-	"diff":   {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opDiff}) }},
-	"check":  {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opCheck}) }},
-	"replay": {0, true, replayVerb},
-	"reset":  {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opReset}) }},
-	"probe":  {0, true, probeVerb},
+	"apply":      {0, true, func([]string) error { return ctlCall(ctlRequest{Op: opApply}) }},
+	"sleep":      {0, true, sleepVerb},
+	"status":     {0, true, statusVerb},
+	"state":      {0, true, stateVerb},
+	"bets":       {0, true, betsVerb},
+	"skills":     {0, true, skillsVerb},
+	"experiment": {1, true, experimentVerb},
+	"trace":      {0, true, traceVerb},
+	"diff":       {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opDiff}) }},
+	"check":      {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opCheck}) }},
+	"replay":     {0, true, replayVerb},
+	"reset":      {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opReset}) }},
+	"probe":      {0, true, probeVerb},
 
 	"scaffold": {0, true, scaffold},
 	"smoke":    {0, true, smoke},

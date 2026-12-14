@@ -10,20 +10,21 @@ import (
 )
 
 const (
-	maxProbeTicks   = 200
-	probeWaitWindow = 20 * time.Second
+	maxProbeTicks = 5000
+	maxProbeTime  = 10 * time.Second
 )
 
 type liveProbe struct {
-	acts    []json.RawMessage
-	total   int
-	left    int
-	until   []guard
-	snap    map[string]float64
-	before  []byte
-	limited int
-	hit     bool
-	done    chan probeResult
+	acts     []json.RawMessage
+	total    int
+	left     int
+	deadline time.Time
+	until    []guard
+	snap     map[string]float64
+	before   []byte
+	limited  int
+	hit      bool
+	done     chan probeResult
 }
 
 type probeResult struct {
@@ -35,42 +36,48 @@ type probeResult struct {
 	Err     string
 }
 
+func (req ctlRequest) probeBounds() (int, time.Duration) {
+	if req.Duration > 0 {
+		return maxProbeTicks, min(req.Duration, maxProbeTime)
+	}
+	return min(max(req.For, 1), maxProbeTicks), maxProbeTime
+}
+
 func (a *agent) runProbe(req ctlRequest) ctlResponse {
 	acts, err := parseProbeActs(req.Act)
 	if err != nil {
 		return ctlResponse{Message: "probe: " + err.Error()}
 	}
-	ticks := req.For
-	if ticks <= 0 {
-		ticks = 1
-	}
-	if ticks > maxProbeTicks {
-		ticks = maxProbeTicks
-	}
-	until, err := parseProbeUntil(req.Until)
+	ticks, duration := req.probeBounds()
+	until, err := parseUntil(req.Until)
 	if err != nil {
 		return ctlResponse{Message: "probe: " + err.Error()}
 	}
 	done := make(chan probeResult, 1)
-	var rejected string
+	p := &liveProbe{acts: acts, total: ticks, left: ticks, until: until, done: done}
 	if !a.do(func() {
-		if a.probe != nil {
-			rejected = "another probe is already running"
-			return
+		if a.probe == nil {
+			p.deadline = time.Now().Add(duration)
+			a.probe = p
 		}
-		a.probe = &liveProbe{acts: acts, total: ticks, left: ticks, until: until, done: done}
 	}) {
 		return shuttingDown
 	}
-	if rejected != "" {
-		return ctlResponse{Message: "probe: " + rejected}
+	if p.deadline.IsZero() {
+		return ctlResponse{Message: "probe: another probe is already running"}
 	}
 	select {
 	case res := <-done:
 		return formatProbeResult(res)
-	case <-time.After(probeWaitWindow):
-		a.do(func() { a.probe = nil })
-		return ctlResponse{Message: fmt.Sprintf("probe timed out after %v waiting for world ticks", probeWaitWindow)}
+	case <-time.After(time.Until(p.deadline)):
+		if !a.do(func() {
+			if a.probe == p {
+				a.finishProbe(a.lastPostState)
+			}
+		}) {
+			return shuttingDown
+		}
+		return formatProbeResult(<-done)
 	case <-a.done:
 		return shuttingDown
 	}
@@ -95,7 +102,7 @@ func parseProbeActs(raw string) ([]json.RawMessage, error) {
 	return []json.RawMessage{json.RawMessage(raw)}, nil
 }
 
-func parseProbeUntil(raw string) ([]guard, error) {
+func parseUntil(raw string) ([]guard, error) {
 	fields := strings.Fields(raw)
 	for _, tok := range fields {
 		if err := validateGuard(tok, true); err != nil {
@@ -122,7 +129,7 @@ func (a *agent) stepProbe(state map[string]any, line []byte) (slotRun, bool) {
 		a.finishProbe(line)
 		return slotRun{}, false
 	}
-	if p.left <= 0 {
+	if p.left <= 0 || !time.Now().Before(p.deadline) {
 		a.finishProbe(line)
 		return slotRun{}, false
 	}
@@ -165,6 +172,9 @@ func (a *agent) finishProbe(after []byte) {
 func formatProbeResult(res probeResult) ctlResponse {
 	if res.Err != "" {
 		return ctlResponse{Message: "probe: " + res.Err}
+	}
+	if res.Ticks == 0 {
+		return ctlResponse{Message: "probe timed out waiting for world ticks"}
 	}
 	before, after := flatten(res.Before), flatten(res.After)
 	changed, more := changedFields(before, after, nil)

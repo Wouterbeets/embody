@@ -25,29 +25,13 @@ const (
 )
 
 type wsEntry struct {
-	Type      string   `json:"type"`
-	Name      string   `json:"name"`
-	Summary   string   `json:"summary,omitempty"`
-	Resident  string   `json:"resident,omitempty"`
-	Consumes  []string `json:"consumes,omitempty"`
-	Brief     bool     `json:"brief,omitempty"`
-	Packed    bool     `json:"packed,omitempty"`
-	Protected bool     `json:"protected,omitempty"`
-	Hash      string   `json:"hash"`
+	Packed    bool   `json:"packed,omitempty"`
+	Protected bool   `json:"protected,omitempty"`
+	Hash      string `json:"hash"`
 }
 
 type wsManifest struct {
 	Entries map[string]wsEntry `json:"entries"`
-}
-
-type capMeta struct {
-	Type     string
-	Name     string
-	Summary  string
-	Resident string
-	Consumes []string
-	Brief    bool
-	Retired  bool
 }
 
 type wsChange struct {
@@ -58,71 +42,54 @@ type wsChange struct {
 	Protected bool   `json:"protected,omitempty"`
 	Script    string `json:"-"`
 	Resident  string `json:"-"`
-	Summary   string `json:"-"`
-	Consumes  []string `json:"-"`
-	Brief     bool   `json:"-"`
 	Hash      string `json:"-"`
 }
 
-// readCapMeta scans home/events.jsonl for the latest declaration metadata of every capability.
-func readCapMeta(home string) map[string]*capMeta {
-	out := map[string]*capMeta{}
+func workspaceDeclarations(home string, changes []wsChange) (map[string]json.RawMessage, error) {
+	out := map[string]json.RawMessage{}
+	for _, ch := range changes {
+		if ch.Kind == "added" || ch.Resident != "" {
+			out[ch.Type+"/"+ch.Name] = nil
+		}
+	}
+	if len(out) == 0 {
+		return out, nil
+	}
 	file, err := os.Open(filepath.Join(home, "events.jsonl"))
+	if errors.Is(err, os.ErrNotExist) {
+		return out, nil
+	}
 	if err != nil {
-		return out
+		return nil, err
 	}
 	defer file.Close()
 	sc := bufio.NewScanner(file)
 	sc.Buffer(make([]byte, 1<<20), 1<<26)
 	for sc.Scan() {
-		applyCapMetaLine(sc.Bytes(), out)
-	}
-	return out
-}
-
-func applyCapMetaLine(line []byte, out map[string]*capMeta) {
-	if !bytes.Contains(line, []byte(`.declared"`)) && !bytes.Contains(line, []byte(`capability.retired"`)) {
-		return
-	}
-	var ev struct {
-		Name    string `json:"name"`
-		Payload struct {
-			Type     string          `json:"type"`
-			Name     string          `json:"name"`
-			Summary  string          `json:"summary"`
-			Resident string          `json:"resident"`
-			Consumes json.RawMessage `json:"consumes"`
-			Brief    json.RawMessage `json:"brief"`
-		} `json:"payload"`
-	}
-	if json.Unmarshal(line, &ev) != nil || ev.Payload.Name == "" {
-		return
-	}
-	switch ev.Name {
-	case "command.declared":
-		key := "command/" + ev.Payload.Name
-		out[key] = &capMeta{Type: "command", Name: ev.Payload.Name, Summary: ev.Payload.Summary, Resident: ev.Payload.Resident}
-	case "view.declared":
-		key := "view/" + ev.Payload.Name
-		out[key] = &capMeta{
-			Type: "view", Name: ev.Payload.Name, Summary: ev.Payload.Summary,
-			Consumes: parseConsumes(ev.Payload.Consumes), Brief: len(ev.Payload.Brief) > 0 && string(ev.Payload.Brief) != "null" && string(ev.Payload.Brief) != "false",
+		line := sc.Bytes()
+		if !bytes.Contains(line, []byte(`.declared"`)) && !bytes.Contains(line, []byte(`capability.retired"`)) {
+			continue
 		}
-	case "capability.retired":
-		delete(out, ev.Payload.Type+"/"+ev.Payload.Name)
+		key, raw := declarationChange(line)
+		if _, ok := out[key]; ok {
+			out[key] = raw
+		}
 	}
+	return out, sc.Err()
 }
 
-func parseConsumes(raw json.RawMessage) []string {
-	var list []string
-	if json.Unmarshal(raw, &list) == nil {
-		return list
+func declarationChange(line []byte) (string, json.RawMessage) {
+	var ev stagedEvent
+	var ref staged
+	if json.Unmarshal(line, &ev) == nil && ev.passesOn() && json.Unmarshal(ev.Payload, &ref) == nil {
+		switch ev.Name {
+		case "command.declared", "view.declared":
+			return strings.TrimSuffix(ev.Name, ".declared") + "/" + ref.Name, ev.Payload
+		case "capability.retired":
+			return ref.Type + "/" + ref.Name, nil
+		}
 	}
-	var single string
-	if json.Unmarshal(raw, &single) == nil && single != "" {
-		return strings.Split(single, ",")
-	}
-	return nil
+	return "", nil
 }
 
 // syncWorkspace materializes home's commands and views into body/ as directly
@@ -134,13 +101,11 @@ func syncWorkspace(home, body string, protected []string) error {
 			return fmt.Errorf("make workspace %s: %w", sub, err)
 		}
 	}
-	meta := readCapMeta(home)
 	m := wsManifest{Entries: map[string]wsEntry{}}
-	if err := exportCommands(home, body, meta, protected, &m); err != nil {
-		return err
-	}
-	if err := exportViews(home, body, meta, &m); err != nil {
-		return err
+	for _, kind := range []string{"command", "view"} {
+		if err := exportCapabilities(home, body, kind, protected, &m); err != nil {
+			return err
+		}
 	}
 	raw, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
@@ -152,13 +117,16 @@ func syncWorkspace(home, body string, protected []string) error {
 	return nil
 }
 
-func exportCommands(home, body string, meta map[string]*capMeta, protected []string, m *wsManifest) error {
-	root := filepath.Join(home, "cap", "command")
+func exportCapabilities(home, body, kind string, protected []string, m *wsManifest) error {
+	root := filepath.Join(home, "cap", kind)
 	if !exists(root) {
 		return nil
 	}
 	return filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || d.Name() != "run" {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || d.Name() != "run" {
 			return nil
 		}
 		rel, rerr := filepath.Rel(root, filepath.Dir(p))
@@ -166,21 +134,21 @@ func exportCommands(home, body string, meta map[string]*capMeta, protected []str
 			return nil
 		}
 		name := filepath.ToSlash(rel)
-		raw, rerr := os.ReadFile(p)
-		if rerr != nil {
-			return fmt.Errorf("read command/%s: %w", name, rerr)
+		if kind == "view" && (name == "graph" || name == "ledger") {
+			return nil
 		}
-		return exportOneCommand(body, name, string(raw), meta["command/"+name], slices.Contains(protected, name), m)
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return exportScript(body, kind, name, string(raw), kind == "command" && slices.Contains(protected, name), m)
 	})
 }
 
-func exportOneCommand(body, name, script string, cm *capMeta, prot bool, m *wsManifest) error {
-	entry := wsEntry{Type: "command", Name: name, Protected: prot}
-	if cm != nil {
-		entry.Summary, entry.Resident = cm.Summary, cm.Resident
-	}
-	dst := filepath.Join(body, "commands", filepath.FromSlash(name))
-	if resident.IsPacked(script) {
+func exportScript(body, kind, name, script string, prot bool, m *wsManifest) error {
+	entry := wsEntry{Protected: prot}
+	dst := filepath.Join(body, kind+"s", filepath.FromSlash(name))
+	if kind == "command" && resident.IsPacked(script) {
 		packed, err := resident.Unpack(script)
 		if err == nil {
 			if err := writePackedDir(dst, packed, prot); err != nil {
@@ -188,22 +156,22 @@ func exportOneCommand(body, name, script string, cm *capMeta, prot bool, m *wsMa
 			}
 			entry.Packed = true
 			entry.Hash = hashDir(dst)
-			m.Entries["command/"+name] = entry
+			m.Entries[kind+"/"+name] = entry
 			return nil
 		}
 	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return fmt.Errorf("mkdir for command/%s: %w", name, err)
+		return fmt.Errorf("mkdir for %s/%s: %w", kind, name, err)
 	}
 	mode := os.FileMode(0o755)
 	if prot {
 		mode = 0o444
 	}
 	if err := os.WriteFile(dst, []byte(script), mode); err != nil {
-		return fmt.Errorf("write command/%s: %w", name, err)
+		return fmt.Errorf("write %s/%s: %w", kind, name, err)
 	}
 	entry.Hash = hashBytes([]byte(script))
-	m.Entries["command/"+name] = entry
+	m.Entries[kind+"/"+name] = entry
 	return nil
 }
 
@@ -238,43 +206,6 @@ func writePackedDir(dst string, p *resident.Packed, prot bool) error {
 		return fmt.Errorf("write %s: %w", wsHeadersFile, err)
 	}
 	return nil
-}
-
-func exportViews(home, body string, meta map[string]*capMeta, m *wsManifest) error {
-	root := filepath.Join(home, "cap", "view")
-	if !exists(root) {
-		return nil
-	}
-	return filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || d.Name() != "run" {
-			return nil
-		}
-		rel, rerr := filepath.Rel(root, filepath.Dir(p))
-		if rerr != nil {
-			return nil
-		}
-		name := filepath.ToSlash(rel)
-		if name == "graph" || name == "ledger" {
-			return nil
-		}
-		raw, rerr := os.ReadFile(p)
-		if rerr != nil {
-			return fmt.Errorf("read view/%s: %w", name, rerr)
-		}
-		dst := filepath.Join(body, "views", filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			return fmt.Errorf("mkdir for view/%s: %w", name, err)
-		}
-		if err := os.WriteFile(dst, raw, 0o755); err != nil {
-			return fmt.Errorf("write view/%s: %w", name, err)
-		}
-		entry := wsEntry{Type: "view", Name: name, Hash: hashBytes(raw)}
-		if cm := meta["view/"+name]; cm != nil {
-			entry.Summary, entry.Consumes, entry.Brief = cm.Summary, cm.Consumes, cm.Brief
-		}
-		m.Entries["view/"+name] = entry
-		return nil
-	})
 }
 
 func hashBytes(b []byte) string {
@@ -343,7 +274,8 @@ func diffWorkspace(body string) ([]wsChange, error) {
 	for _, key := range slices.Sorted(maps.Keys(m.Entries)) {
 		if !found[key] {
 			e := m.Entries[key]
-			changes = append(changes, wsChange{Kind: "deleted", Type: e.Type, Name: e.Name, Packed: e.Packed, Protected: e.Protected})
+			typ, name, _ := strings.Cut(key, "/")
+			changes = append(changes, wsChange{Kind: "deleted", Type: typ, Name: name, Packed: e.Packed, Protected: e.Protected})
 		}
 	}
 	return changes, nil
@@ -375,7 +307,7 @@ func scanCommandsDir(body string, m *wsManifest, found map[string]bool) ([]wsCha
 		if err != nil || p == root {
 			return nil
 		}
-		if strings.HasPrefix(d.Name(), ".") {
+		if strings.HasPrefix(d.Name(), ".") || d.Name() == "__pycache__" || strings.HasSuffix(d.Name(), ".pyc") {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -416,7 +348,7 @@ func visitCommandEntry(root, p string, d fs.DirEntry, m *wsManifest, found map[s
 
 func checkPackedCommand(name, dir string, prev wsEntry) (wsChange, bool, error) {
 	h := hashDir(dir)
-	if prev.Name != "" && prev.Hash == h {
+	if prev.Hash == h {
 		return wsChange{}, false, nil
 	}
 	script, proto, err := packFromDir(name, dir)
@@ -424,12 +356,12 @@ func checkPackedCommand(name, dir string, prev wsEntry) (wsChange, bool, error) 
 		return wsChange{}, false, fmt.Errorf("pack command/%s: %w", name, err)
 	}
 	kind := "added"
-	if prev.Name != "" {
+	if prev.Hash != "" {
 		kind = "modified"
 	}
 	return wsChange{
 		Kind: kind, Type: "command", Name: name, Packed: true, Protected: prev.Protected,
-		Script: script, Resident: cmp.Or(proto, prev.Resident), Summary: cmp.Or(prev.Summary, name), Hash: h,
+		Script: script, Resident: proto, Hash: h,
 	}, true, nil
 }
 
@@ -439,21 +371,18 @@ func checkFileCommand(name, path string, prev wsEntry) (wsChange, bool, error) {
 		return wsChange{}, false, fmt.Errorf("read command/%s: %w", name, err)
 	}
 	h := hashBytes(raw)
-	if prev.Name != "" && prev.Hash == h {
+	if prev.Hash == h {
 		return wsChange{}, false, nil
 	}
 	script := string(raw)
 	proto := headerResident(script)
-	if proto == "" && prev.Name != "" {
-		proto = prev.Resident
-	}
 	kind := "added"
-	if prev.Name != "" {
+	if prev.Hash != "" {
 		kind = "modified"
 	}
 	return wsChange{
 		Kind: kind, Type: "command", Name: name, Protected: prev.Protected,
-		Script: script, Resident: proto, Summary: cmp.Or(prev.Summary, name), Hash: h,
+		Script: script, Resident: proto, Hash: h,
 	}, true, nil
 }
 
@@ -476,16 +405,16 @@ func scanViewsDir(body string, m *wsManifest, found map[string]bool) ([]wsChange
 		}
 		h := hashBytes(raw)
 		prev := m.Entries["view/"+name]
-		if prev.Name != "" && prev.Hash == h {
+		if prev.Hash == h {
 			return nil
 		}
 		kind := "added"
-		if prev.Name != "" {
+		if prev.Hash != "" {
 			kind = "modified"
 		}
 		changes = append(changes, wsChange{
 			Kind: kind, Type: "view", Name: name, Script: string(raw),
-			Summary: cmp.Or(prev.Summary, name), Consumes: prev.Consumes, Brief: prev.Brief, Hash: h,
+			Hash: h,
 		})
 		return nil
 	})
@@ -591,6 +520,15 @@ func gatherDirSources(dir, mainPath string) ([]resident.File, error) {
 // check, replay, and apply all see the exact edits made in body/.
 func stageWorkspace(body, try string, staged map[string]string) error {
 	changes, err := diffWorkspace(body)
+	if err != nil || len(changes) == 0 {
+		return err
+	}
+	for _, ch := range changes {
+		if ch.Kind != "deleted" && !strings.HasPrefix(ch.Script, "#!") {
+			return fmt.Errorf("%ss/%s: missing shebang; start line 1 with #!/usr/bin/env python3 or #!/bin/sh", ch.Type, ch.Name)
+		}
+	}
+	decls, err := workspaceDeclarations(try, changes)
 	if err != nil {
 		return err
 	}
@@ -600,7 +538,7 @@ func stageWorkspace(body, try string, staged map[string]string) error {
 		if staged != nil && staged[key] == sig {
 			continue
 		}
-		if err := applyOneChange(try, ch); err != nil {
+		if err := applyOneChange(try, ch, decls[key]); err != nil {
 			return err
 		}
 		if staged != nil {
@@ -610,7 +548,7 @@ func stageWorkspace(body, try string, staged map[string]string) error {
 	return nil
 }
 
-func applyOneChange(try string, ch wsChange) error {
+func applyOneChange(try string, ch wsChange, raw json.RawMessage) error {
 	if ch.Kind == "deleted" {
 		ev := event("capability.retired", map[string]any{"type": ch.Type, "name": ch.Name})
 		if _, err := self(try, ev, "hear"); err != nil {
@@ -618,22 +556,35 @@ func applyOneChange(try string, ch wsChange) error {
 		}
 		return nil
 	}
-	args := []string{"make", ch.Type, ch.Name, cmp.Or(ch.Summary, ch.Name)}
+	if ch.Kind == "modified" || raw != nil {
+		return updateScript(try, ch, raw)
+	}
+	args := []string{"make", ch.Type, ch.Name, ch.Name}
 	if ch.Type == "command" && ch.Resident != "" {
 		args = append(args, "--resident", ch.Resident)
-	}
-	if ch.Type == "view" {
-		if len(ch.Consumes) > 0 {
-			args = append(args, "--consumes", strings.Join(ch.Consumes, ","))
-		}
-		if ch.Brief {
-			args = append(args, "--brief")
-		}
 	}
 	if _, err := self(try, []byte(ch.Script), args...); err != nil {
 		return fmt.Errorf("stage %s/%s: %w", ch.Type, ch.Name, err)
 	}
 	return nil
+}
+
+func updateScript(try string, ch wsChange, raw json.RawMessage) error {
+	var batch []byte
+	if ch.Resident != "" {
+		var decl map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &decl); err != nil {
+			return fmt.Errorf("read command/%s declaration: %w", ch.Name, err)
+		}
+		var proto string
+		if json.Unmarshal(decl["resident"], &proto) != nil || proto != ch.Resident {
+			decl["resident"], _ = json.Marshal(ch.Resident)
+			batch = event("command.declared", decl)
+		}
+	}
+	batch = append(batch, event("script.authored", map[string]string{"type": ch.Type, "name": ch.Name, "script": ch.Script})...)
+	_, err := self(try, batch, "hear")
+	return err
 }
 
 // unpackCmd extracts a packed command from SELF_HOME (or EMBODY_LIVE) into a directory.

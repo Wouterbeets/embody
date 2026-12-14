@@ -20,33 +20,39 @@ import (
 type ctlOp string
 
 const (
-	opApply  ctlOp = "apply"  // install what is staged in body/ and try/
-	opSleep  ctlOp = "sleep"  // the mind is done for now
-	opNudge  ctlOp = "nudge"  // tell the mind something
-	opStatus ctlOp = "status" // live loop snapshot
-	opState  ctlOp = "state"  // current live state / schema / diff
-	opBets   ctlOp = "bets"   // open bets and recent outcomes
-	opTrace  ctlOp = "trace"  // recent flight-recorder frames
-	opDiff   ctlOp = "diff"   // uncommitted body/ and try/ changes
-	opCheck  ctlOp = "check"  // dry-run vet without mutating live or wiping body/
-	opReplay ctlOp = "replay" // counterfactual eval against recorded/wake/file states
-	opReset  ctlOp = "reset"  // reset body/ and try/ to live home/
-	opProbe  ctlOp = "probe"  // bounded live experiment with before/after diff
+	opApply      ctlOp = "apply"  // install what is staged in body/ and try/
+	opSleep      ctlOp = "sleep"  // the mind is done for now
+	opNudge      ctlOp = "nudge"  // tell the mind something
+	opStatus     ctlOp = "status" // live loop snapshot
+	opState      ctlOp = "state"  // current live state / schema / diff
+	opBets       ctlOp = "bets"   // open bets and recent outcomes
+	opTrace      ctlOp = "trace"  // recent flight-recorder frames
+	opDiff       ctlOp = "diff"   // uncommitted body/ and try/ changes
+	opCheck      ctlOp = "check"  // dry-run vet without mutating live or wiping body/
+	opReplay     ctlOp = "replay" // counterfactual eval against recorded/wake/file states
+	opReset      ctlOp = "reset"  // reset body/ and try/ to live home/
+	opSkills     ctlOp = "skills"
+	opExperiment ctlOp = "experiment"
+	opProbe      ctlOp = "probe" // bounded live experiment with before/after diff
 )
 
 type ctlRequest struct {
-	Op     ctlOp    `json:"op"`
-	Source string   `json:"source,omitempty"`
-	Note   string   `json:"note,omitempty"`
-	Mode   string   `json:"mode,omitempty"`
-	Reflex string   `json:"reflex,omitempty"`
-	At     string   `json:"at,omitempty"`
-	Act    string   `json:"act,omitempty"`
-	Until  string   `json:"until,omitempty"`
-	Last   int      `json:"last,omitempty"`
-	For    int      `json:"for,omitempty"`
-	JSON   bool     `json:"json,omitempty"`
-	States []string `json:"states,omitempty"`
+	Op       ctlOp    `json:"op"`
+	Source   string   `json:"source,omitempty"`
+	Note     string   `json:"note,omitempty"`
+	Mode     string   `json:"mode,omitempty"`
+	Reflex   string   `json:"reflex,omitempty"`
+	At       string   `json:"at,omitempty"`
+	Act      string   `json:"act,omitempty"`
+	Until    string   `json:"until,omitempty"`
+	Skill    string   `json:"skill,omitempty"`
+	Attempts int      `json:"attempts,omitempty"`
+	Last     int      `json:"last,omitempty"`
+	For      int      `json:"for,omitempty"`
+	JSON     bool     `json:"json,omitempty"`
+	States   []string `json:"states,omitempty"`
+
+	Duration time.Duration `json:"duration,omitempty"`
 }
 
 type ctlResponse struct {
@@ -132,7 +138,7 @@ func (a *agent) answer(req ctlRequest) ctlResponse {
 		return a.resetSession()
 	case opProbe:
 		return a.runProbe(req)
-	case opSleep, opNudge, opStatus, opState, opBets, opTrace:
+	case opSleep, opNudge, opStatus, opState, opBets, opTrace, opSkills, opExperiment:
 		return a.answerInLoop(req)
 	default:
 		return ctlResponse{Message: "unknown op: " + string(req.Op)}
@@ -143,8 +149,16 @@ func (a *agent) answerInLoop(req ctlRequest) ctlResponse {
 	resp := shuttingDown
 	a.do(func() {
 		switch req.Op {
+		case opSkills:
+			resp = a.inspectSkills(req.Reflex, req.JSON)
+		case opExperiment:
+			resp = a.startExperiment(req)
 		case opSleep:
-			resp = a.sleep(req.Note)
+			if req.For != 0 || req.Until != "" || req.Reflex != "" || req.Attempts != 0 || req.Skill != "" {
+				resp = a.startExperiment(req)
+			} else {
+				resp = a.sleep(req.Note, "embody sleep")
+			}
 		case opNudge:
 			a.callFrom(notice{cmp.Or(req.Source, "_nudge"), causeNudge, req.Note, []byte(cmp.Or(string(a.lastState), "{}")), ""}, false)
 			resp = ctlResponse{OK: true, Message: "nudged"}
@@ -243,7 +257,7 @@ func (a *agent) clearPlayground() {
 // sleep ends the mind's waking once its turn is over. When a warm mind leaves
 // files in playground/, the first call nudges it once to promote anything worth
 // keeping into self; the second call sleeps and archives playground/ on exit.
-func (a *agent) sleep(note string) ctlResponse {
+func (a *agent) sleep(note, retry string) ctlResponse {
 	s := a.mind
 	if s == nil {
 		return ctlResponse{OK: true, Message: "no mind is awake"}
@@ -258,11 +272,11 @@ func (a *agent) sleep(note string) ctlResponse {
 			s.mu.Unlock()
 			list := strings.Join(items, ", ")
 			why := "before sleeping, playground/ will be cleared (archived to runs/): " + list
-			prompt := fmt.Sprintf("## Consolidate before sleep\n\n%s\n\nPromote any reusable helper, probe, or orientation tool into self (`self make command <name> \"<summary>\" < file`), record any verified facts (`self hear`), retire temporary probes, run `embody apply` if you staged changes, then call `embody sleep` again.\n", why)
+			prompt := fmt.Sprintf("## Consolidate before sleep\n\n%s\n\nPromote any reusable helper, probe, or orientation tool into self (`self make command <name> \"<summary>\" < file`), record any verified facts (`self hear`), retire temporary probes, run `embody apply` if you staged changes, then call `%s` again.\n", why, retry)
 			n := notice{"_sleep", causeAsked, why, []byte(cmp.Or(string(a.lastState), "{}")), ""}
 			a.alert(n)
 			s.send(n.message("sleep", prompt))
-			return ctlResponse{OK: true, Message: why + " — promote what you want to keep into self, then call embody sleep again"}
+			return ctlResponse{OK: true, Message: why + " — promote what you want to keep into self, then call " + retry + " again"}
 		}
 	}
 	s.mu.Lock()

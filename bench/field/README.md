@@ -3,7 +3,7 @@
 Run from the repository root with Go, Python 3 and `self` on PATH.
 
 ```sh
-go build -o /tmp/embody-field .
+go build -tags embody_field -o /tmp/embody-field .
 python3 bench/field/compare.py --binary /tmp/embody-field --seeds 16 --out /tmp/field.json
 python3 bench/field/compare.py --binary /tmp/embody-field --first-seed 17 --seeds 32 --out /tmp/fresh.json
 python3 bench/field/compare.py --report bench/field/fresh.json

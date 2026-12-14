@@ -35,13 +35,18 @@ var initial []byte
 
 // logEvent is a line of a self log, or of a seed for one.
 type logEvent struct {
+	Via     string    `json:"via"`
 	Name    string    `json:"name"`
 	At      time.Time `json:"occurred_at"`
 	Payload struct {
-		Type    string `json:"type"`
-		Name    string `json:"name"`
-		Script  string `json:"script"`
-		Counted bool   `json:"counted"`
+		Type       string           `json:"type"`
+		Name       string           `json:"name"`
+		Script     string           `json:"script"`
+		Counted    bool             `json:"counted"`
+		SkillScore *skillScore      `json:"skill_score,omitempty"`
+		Reflex     string           `json:"reflex,omitempty"`
+		Rev        string           `json:"rev,omitempty"`
+		Attempts   []attemptOutcome `json:"attempts,omitempty"`
 	} `json:"payload"`
 }
 
@@ -59,9 +64,7 @@ func (e logEvent) seeds() string {
 	return ""
 }
 
-// eachEvent calls f with every event in home's log whose line mentions the
-// given text, oldest first. A home with no log yet has no events.
-func eachEvent(home, mention string, f func(logEvent)) error {
+func eachLocalEvent(home, mention string, f func(logEvent)) error {
 	file, err := os.Open(filepath.Join(home, "events.jsonl"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -74,7 +77,7 @@ func eachEvent(home, mention string, f func(logEvent)) error {
 	lines.Buffer(make([]byte, 1<<20), 1<<30)
 	for lines.Scan() {
 		var e logEvent
-		if bytes.Contains(lines.Bytes(), []byte(mention)) && json.Unmarshal(lines.Bytes(), &e) == nil {
+		if bytes.Contains(lines.Bytes(), []byte(mention)) && json.Unmarshal(lines.Bytes(), &e) == nil && !strings.HasPrefix(e.Via, "learn:") {
 			f(e)
 		}
 	}
@@ -88,13 +91,13 @@ func eachEvent(home, mention string, f func(logEvent)) error {
 // leaving out whatever the body already declares.
 func ensureInit(dir, home string) error {
 	seeded, have := false, map[string]bool{}
-	err := eachEvent(home, `"name":"embody.initialised"`, func(e logEvent) {
+	err := eachLocalEvent(home, `"name":"embody.initialised"`, func(e logEvent) {
 		if e.Name == "embody.initialised" {
 			seeded = true
 		}
 	})
 	if err == nil && !seeded {
-		err = eachEvent(home, "", func(e logEvent) {
+		err = eachLocalEvent(home, "", func(e logEvent) {
 			if e.Name != "script.authored" { // a script in the log declares nothing by itself
 				have[e.seeds()] = true
 			}
@@ -412,7 +415,9 @@ func (a *agent) menuForSlotFrame(slot string, f *frame) []string {
 		if !holdsAllFrame(e.when, f, nil) {
 			continue
 		}
-		if !a.off(e.name) {
+		r := a.reflexes[e.name]
+		otherTrial := r != nil && r.trialAttempt != nil && r.trialAttempt.subject != f.subject()
+		if !otherTrial && !a.off(e.name) {
 			admitted = append(admitted, e.name)
 		} else if fb := a.standIn(e.name); fb != nil {
 			admitted = append(admitted, fb.name)
@@ -431,7 +436,7 @@ func (a *agent) menuForSlotFrame(slot string, f *frame) []string {
 // daily limit.
 func sentSince(home string, since time.Time) ([]time.Time, error) {
 	var sent []time.Time
-	err := eachEvent(home, `"embody.sent"`, func(e logEvent) {
+	err := eachLocalEvent(home, `"embody.sent"`, func(e logEvent) {
 		if e.Name == "embody.sent" && e.Payload.Counted && e.At.After(since) {
 			sent = append(sent, e.At)
 		}

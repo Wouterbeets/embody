@@ -293,6 +293,9 @@ func (a *agent) run() error {
 	defer trace.Close()
 	why := a.loop(drain(out), in, bufio.NewWriterSize(trace, 1<<16))
 	a.cancelProbe()
+	if a.experiment != nil {
+		a.closeExperiment("world ended")
+	}
 	in.Close()
 	a.shutdown()
 	a.keepScores()
@@ -359,6 +362,9 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 		if time.Since(flushed) > time.Second {
 			flushed = time.Now()
 			_ = trace.Flush()
+		}
+		if a.pendingAttempts >= 256 {
+			a.keepScores()
 		}
 		if time.Since(scored) > time.Minute {
 			scored = time.Now()
@@ -455,13 +461,16 @@ func (a *agent) advanceFrame(f frame, line []byte) slotRun {
 		clear(a.tickSlots)
 	}
 	a.checkFrame(&f, line)
+	a.checkExperiment(&f, line)
 	a.rearmCheck()
 	a.checkWorldAskFrame(&f, line)
 	if off {
+		a.checkOwnership(&f)
 		return slotRun{pick: "off: " + a.worldMenuSummaryFrame(&f), acts: acts}
 	}
 	if a.probe != nil {
 		if r, probed := a.stepProbe(f.asMap(), line); probed {
+			a.checkOwnership(&f)
 			r.acts = append(acts, r.acts...)
 			return r
 		}
@@ -471,6 +480,7 @@ func (a *agent) advanceFrame(f frame, line []byte) slotRun {
 		a.off,
 	)
 	r := a.runSlotsFrame(&f, line)
+	a.checkOwnership(&f)
 	a.tissue.endTick()
 	if len(acts) > 0 {
 		r.acts = append(acts, r.acts...)
