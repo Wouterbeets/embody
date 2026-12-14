@@ -38,10 +38,26 @@ func TestReplayExplainsHeldWinner(t *testing.T) {
 	props := []*proposal{{e: &edge{name: "new"}, want: 0.9}, {e: &edge{name: "steady"}, want: 0.85}}
 	pick, _ := a.choose("world", props, nil, nil)
 	got := explainChoice(pick, props, "steady", 0.1)
-	for _, s := range []string{"winner steady", "runner-up new", "want × precision", "hold_margin=0.1", "retained"} {
+	for _, s := range []string{"winner steady", "runner-up new", "want × trust", "hold_margin=0.1", "retained"} {
 		if !strings.Contains(got, s) {
 			t.Fatal(got)
 		}
+	}
+}
+
+func TestReplayExplainsRequiredBetTrust(t *testing.T) {
+	a := betAgent(t)
+	a.limits.RequireBets = true
+	bet := expects(t, `{"guards":["up"],"within":600}`)
+	props := []*proposal{
+		{e: &edge{name: "rise"}, want: 1, expects: bet},
+		{e: &edge{name: "hold"}, want: 0.6, expects: bet},
+	}
+	a.reflex("hold").score.Kept = 23
+	pick, _ := a.choose("world", props, nil, nil)
+	got := explainChoice(pick, props, "", 0.1)
+	if !strings.Contains(got, "want × trust: winner hold 0.6 × 0.96 = 0.576; runner-up rise 1 × 0.5 = 0.5") {
+		t.Fatal(got)
 	}
 }
 

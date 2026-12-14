@@ -152,7 +152,7 @@ For a multi-step activity use **one named expectation**. In JSONL, send this on 
 
 **Working example:** run `embody scaffold demo --skills`. Files go to `$EMBODY_BODY/commands`, otherwise an existing `./body/commands`, otherwise the current directory. Override with `--dir DIR` or `--output DIR`. Adapt the toy `x`/`dx` world in `demo_plan.py` (skills with success tests), `demo_motor.py` (fast output) and `demo_rest.py` (fallback). The plan publishes an internal goal; the motor reads it on the same tick. Run `embody check`, `embody replay --at wake`, then `embody apply` when ready. No separate scheduler or SDK.
 
-**Measure:** `embody bets` shows active IDs. `embody skills [--reflex demo_plan.py] [--json]` shows the last eight revisions per skill, oldest first; neutral = kept without evidence of change, void = interrupted. History comes from local `embody.scored` attempt outcomes. Earlier `embody.skill` snapshots seed older history. Replay explains the winner and runner-up by want × precision and the hold margin.
+**Measure:** `embody bets` shows active IDs. `embody skills [--reflex demo_plan.py] [--json]` shows the last eight revisions per skill, oldest first; neutral = kept without evidence of change, void = interrupted. History comes from local `embody.scored` attempt outcomes. Earlier `embody.skill` snapshots seed older history. Replay explains the winner and runner-up by want × trust and the hold margin.
 
 **Sleep through a trial:** after apply, `embody experiment demo_plan.py --skill advance --attempts 10 --for 30000` observes new named attempts and wakes with a summary at 10 settlements or 30000 incoming steps. `--for` is required (1..10000000); omit `--skill` for all skills, `--attempts` for a fixed window. Void does not count. This bounds observation, not execution. Normal sleep consolidation applies; repeat the command if prompted. `embody status` shows progress. Routine asks from that reflex and periodic timer reminders are coalesced; failures, surprises, other wakes and revisions interrupt. The result is logged as `embody.experiment`; the window does not resume after restart. Normal wake limits still apply.
 
@@ -166,7 +166,7 @@ For each incoming state:
 
 ### Choice, inertia, and `unsure`
 
-- In each slot, the loop selects the proposal with the highest `want × trust` (`trust` is the reflex's precision, halved for every `surprise` bits it has missed since its last kept bet, or what `decide` returns).
+- In each slot, the loop selects the proposal with the highest `want × trust`. Under enforcement, history trust starts from ledger precision or, with `require_bets`, `(kept + 1) / (kept + missed + 2)` (initially 0.5 even when `status` shows precision 0.9). It halves for every `surprise` bits missed since the last earned keep. See `limits.json` for unbet proposals. `decide` can override trust.
 - The reflex currently in control keeps control unless a challenger beats it by more than `hold_margin` (default `0.1`). Exact ties break by name. Withdrawal to a fallback overrides inertia immediately.
 - When the top two proposals are within `hold_margin` (or `decide` abstains), the body is **unsure**: that counts `-log2(1 - precision)` bits against the body's own choice record (`embody.unsure`), waking the mind with impasse `unsure` once a run reaches `surprise` bits.
 - Expectations belonging to a reflex that is outscored before they settle are dropped and recorded as `void`.
