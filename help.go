@@ -9,6 +9,9 @@ import (
 //go:embed PROTOCOL.md
 var protocolDoc string
 
+const probeHelp = `  embody probe --act '<json>' [--for N|2s] [--until '<guards>']
+                                    live acts and state diff; default 1 tick, at most 5000 ticks or 10s, whichever comes first`
+
 const cliHelp = `embody — run, inspect, verify, and evolve an embodied self agent
 
 Operator commands:
@@ -28,8 +31,7 @@ Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody check                      dry-run validate, compile, and gate body/ + try/ (non-destructive)
   embody replay [--last N|--at wake|--file PATH] [--reflex X] [--json]
                                     counterfactual eval of staged changes against recorded/wake states
-  embody probe --act '<json>' [--for N|2s] [--until '<guards>']
-                                    live acts and state diff; at most 5000 ticks or 10s, whichever comes first
+` + probeHelp + `
   embody apply                      validate, gate, and hot-swap body/ + try/ live (keeps body/ on refusal)
   embody reset                      discard edits in body/ and try/, resetting both to live home/
   embody sleep [note…]              consolidate playground/ and end this wake
@@ -43,7 +45,7 @@ Authoring utilities:
   embody pack <name> <main.c> [--output PATH] …  print script or create a new executable
   embody unpack <name> [dest-dir]   extract a packed command back into editable source files
   embody header                     print embody_resident.h (supports top-include via EMBODY_NO_MAIN + EMBODY_MAIN)
-  embody help [topic]               protocol reference: cli, workspace, headers, proposals, loop, slots, bets, skills, limits, shm, protocol
+  embody help [topic]               protocol reference: cli, workspace, headers, proposals, loop, slots, bets, skills, probe, sleep, limits, shm, protocol
 `
 
 var helpSections = map[string]string{
@@ -94,6 +96,9 @@ func helpCmd(args []string) error {
 	}
 	topic := strings.ToLower(strings.TrimPrefix(args[0], "--"))
 	switch topic {
+	case "probe":
+		fmt.Println(probeHelp)
+		return nil
 	case "protocol", "all":
 		fmt.Print(protocolDoc)
 		return nil
@@ -116,7 +121,7 @@ func helpCmd(args []string) error {
 	}
 	heading, ok := helpSections[topic]
 	if !ok {
-		return fmt.Errorf("unknown help topic %q; try: cli, workspace, headers, proposals, loop, slots, bets, skills, decide, warm, limits, shm, protocol", topic)
+		return fmt.Errorf("unknown help topic %q; try: cli, workspace, headers, proposals, loop, slots, bets, skills, probe, sleep, decide, warm, limits, shm, protocol", topic)
 	}
 	fmt.Print(extractMarkdownSection(protocolDoc, heading))
 	return nil

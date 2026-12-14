@@ -179,7 +179,7 @@ func probeVerb(args []string) error {
 			}
 			req.Until = v
 		case "-h", "--help":
-			return helpCmd([]string{"cli"})
+			return helpCmd([]string{"probe"})
 		default:
 			if strings.HasPrefix(a, "{") || strings.HasPrefix(a, "[") {
 				req.Act = a

@@ -257,6 +257,9 @@ EMBODY_MAIN(my_in, my_out, my_step)
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build embody: %v\n%s", err, out)
 	}
+	if out, err := exec.Command(bin, "help", "probe").CombinedOutput(); err != nil || !strings.Contains(string(out), "5000 ticks or 10s") {
+		t.Fatalf("probe help missing live bounds: %v\n%s", err, out)
+	}
 	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
 
 	// Run the agent with the freshly built embody binary.
