@@ -69,7 +69,7 @@ func (a *agent) checkSession() ctlResponse {
 	env = replaceEnv(env, "SELF_HOME", tmp)
 	raw, _ := os.ReadFile(filepath.Join(tmp, "events.jsonl"))
 	c := parseCandidate(raw[min(int64(len(raw)), off):])
-	if len(c.lines) == 0 {
+	if c.empty() {
 		return ctlResponse{OK: true, Message: "check ok: nothing staged in body/ or try/"}
 	}
 	if bad := a.vet(c, tmp, env, before); bad != "" {
@@ -155,7 +155,7 @@ func (a *agent) diffSession() ctlResponse {
 	}
 	raw, _ := os.ReadFile(filepath.Join(tryDir, "events.jsonl"))
 	c := parseCandidate(raw[min(int64(len(raw)), off):])
-	if len(changes) == 0 && len(c.lines) == 0 {
+	if len(changes) == 0 && c.empty() {
 		return ctlResponse{OK: true, Message: "no uncommitted changes in body/ or try/"}
 	}
 	var b strings.Builder

@@ -77,6 +77,7 @@ func (a *agent) alert(n notice) {
 // candidate is what a mind staged in try: the events to install, what they
 // declare, and what is wrong with them, if anything.
 type candidate struct {
+	accounts    []delivery
 	lines       []byte
 	said        []byte
 	names       []string
@@ -350,7 +351,7 @@ func (a *agent) spawnMind(s *session) error {
 		return fmt.Errorf("open the mind's log: %w", err)
 	}
 	defer log.Close()
-	env := append(os.Environ(), "SELF_HOME="+s.try, "EMBODY_LIVE="+a.home, "EMBODY_BODY="+s.body, "EMBODY_DIR="+a.dir, "EMBODY_SOCK="+a.sock)
+	env := append(os.Environ(), "SELF_HOME="+s.try, "SELF_RETAIN_WIRE=1", "EMBODY_LIVE="+a.home, "EMBODY_BODY="+s.body, "EMBODY_DIR="+a.dir, "EMBODY_SOCK="+a.sock)
 	if exe, err := os.Executable(); err == nil {
 		env = append(env, "PATH="+filepath.Dir(exe)+":"+os.Getenv("PATH"))
 	}
@@ -544,13 +545,13 @@ func (a *agent) install(s *session) (*candidate, map[string]*edge) {
 	}
 	raw, _ := os.ReadFile(filepath.Join(try, "events.jsonl"))
 	c := parseCandidate(raw[min(int64(len(raw)), off):])
-	if len(c.lines) == 0 {
+	if c.empty() {
 		return nil, nil
 	}
 	vetted := false
 	if c.bad = a.vet(c, try, env, before); c.bad == "" {
 		vetted = true
-		if _, err := self(a.home, c.lines, "hear"); err != nil {
+		if err := c.apply(a.home); err != nil {
 			c.bad = err.Error()
 		}
 	}
@@ -856,21 +857,25 @@ type staged struct {
 
 // passesOn reports whether a staged event is one a mind may install: not
 // embody's or the world's record, and not a script self already rejected.
-func passesOn(name string) bool {
-	return name != "" && name != "script.rejected" && !strings.HasPrefix(name, "embody.") && !strings.HasPrefix(name, "world.")
+func (e stagedEvent) passesOn() bool {
+	return e.Name != "" && e.Name != "script.rejected" && e.Name != "lesson.learned" &&
+		!strings.HasPrefix(e.Via, "learn:") && !strings.HasPrefix(e.Name, "embody.") && !strings.HasPrefix(e.Name, "world.")
 }
 
 // parseCandidate reads the events a mind added to try's log. Installed
 // scripts become script.authored again, for the live body to install itself.
 func parseCandidate(added []byte) *candidate {
 	c := &candidate{declaredCmd: map[string]bool{}, retired: map[string]bool{}, resProto: map[string]string{}}
-	for _, raw := range bytes.Split(added, []byte("\n")) {
-		var e struct {
-			Name    string          `json:"name"`
-			Payload json.RawMessage `json:"payload"`
-		}
+	lines := bytes.Split(bytes.TrimSpace(added), []byte("\n"))
+	for len(lines) > 0 {
+		var e stagedEvent
+		raw := lines[0]
+		lines = lines[1:]
 		var p staged
-		if json.Unmarshal(raw, &e) != nil || !passesOn(e.Name) {
+		if json.Unmarshal(raw, &e) != nil || !e.passesOn() {
+			continue
+		}
+		if e.Name == "intent.declared" && e.Via == "cli" && c.learning(e.Payload, &lines) {
 			continue
 		}
 		_ = json.Unmarshal(e.Payload, &p) // a payload of another shape is passed on as it is
@@ -878,19 +883,22 @@ func parseCandidate(added []byte) *candidate {
 			c.bad = fmt.Sprintf("view/%s is embody's: what the body bet and what the world did is not yours to rewrite", p.Name)
 		}
 		c.take(&e, p)
-		line, _ := json.Marshal(e)
-		c.lines = append(append(c.lines, line...), '\n')
+		line := event(e.Name, e.Payload)
+		c.lines = append(c.lines, line...)
 		if strings.HasPrefix(e.Name, "mind.") {
-			c.said = append(append(c.said, line...), '\n')
+			c.said = append(c.said, line...)
 		}
 	}
 	return c
 }
 
-func (c *candidate) take(e *struct {
+type stagedEvent struct {
+	Via     string          `json:"via"`
 	Name    string          `json:"name"`
 	Payload json.RawMessage `json:"payload"`
-}, p staged) {
+}
+
+func (c *candidate) take(e *stagedEvent, p staged) {
 	switch e.Name {
 	case "command.declared":
 		c.declaredCmd[p.Name], c.resProto[p.Name] = true, p.Resident
