@@ -34,7 +34,7 @@ Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody reset                      discard edits in body/ and try/, resetting both to live home/
   embody sleep [note…]              consolidate playground/ and end this wake
   embody sleep --for STEPS [--until '<guards>' | --reflex NAME [--attempts N] [--skill LABEL]]
-                                    wake on condition, deadline or interruption
+                                    wake on world steps, condition or interruption; for log events see help sleep
 
 Authoring utilities:
   embody scaffold <name> --skills [--dir DIR|--output DIR]  write to body/commands/ if available, else here
