@@ -1,0 +1,148 @@
+{
+  "name": "dual-stack-evo-slot",
+  "intent": "# Dual-Stack Evo Slot (`# owns: tune` + Warm LLM Repair)\n\nA refittable `self` + `embody` lesson for pairing **continuous bottom-up evolutionary tuning** (`# owns: tune`, `$0/tick`) with **rare top-down LLM structural repair** (`wake_mind` only on schema breaks, dead routes, or control-law rewrites) \u2014 with **`+0` kernel LOC**.\n\n## Why This Pattern Wins\n\nSingle-layer architectures fail in opposite halves of real worlds:\n- **`llm_only`** handles structural incidents well, but wastes wakes and misses continuous drift/shocks (or over-tunes from a single lagged snapshot).\n- **`evo_only`** tracks continuous drift and physical perturbations at `$0`, but collapses permanently when a breaking schema change or dead route hits.\n- **`dual_stack`** lets the `# owns: tune` resident absorb continuous drift every tick while reserving LLM wakes exclusively for structural repairs.\n\n## Measured Results (Real `embody` + Real `claude-sonnet-5` on Bedrock)\n\n### 1. Lagged Multi-Pool Service ([`bench/evo_slot/`](../../bench/evo_slot/README.md), 3 held-out seeds, 538,849 requests)\n| Arm | Normal | Drift | Shock | Route Fault | **Overall** | Misses | LLM Wakes / Spend |\n|---|---:|---:|---:|---:|---:|---:|---|\n| `llm_only` | 1.000 | 0.863 | 0.474 | 0.774 | **0.762** | 128,266 | 9 / $0.163 |\n| `evo_only` | 0.988 | 0.992 | 0.791 | 0.648 | **0.842** | 85,257 | 0 / $0.000 |\n| **`dual_stack`** | **0.988** | **0.992** | **0.791** | **0.814** | **0.887** | **60,735 (-53%)** | **4 (-56%) / $0.106** |\n\n### 2. 500 Hz 12-DOF MuJoCo Humanoid ([`bench/robo_evo/`](../../bench/robo_evo/README.md), 2 held-out seeds, 180,000 real-time ticks, no inference pause)\nContinuous faults (weak knee, IMU bias, 1.4x payload, ice + shove) for 0\u201330s, then breaking Firmware v2.0 nested JSON schema at 30s:\n\n| Arm | First 30s (Continuous) | Last 30s (FW v2.0) | **Overall Uptime** | **Total Falls** | Mean `max_x` | Reply `p95 / p99` | Wakes / Spend |\n|---|---:|---:|---:|---:|---:|---:|---|\n| `llm_only` | 69.96% | 61.95% | **65.96%** | 28 | 44.3 m | 0.18 / 0.28 ms | 2 / $0.071 |\n| `evo_only` | **97.50%** | 32.98% *(dead)* | **65.24%** | 29 | 48.2 m | 0.27 / 0.41 ms | 0 / $0.000 |\n| **`dual_stack`** | **95.47%** | **84.50%** | **89.99%** | **8 (-71%)** | **82.6 m** | **0.29 / 0.44 ms** | **2 / $0.072** |\n\n## Hard-Won Invariants (Refit Checklist)\n1. **Use `# owns: tune` upstream of `# after: tune` \u2014 `+0` kernel LOC.** Keep tuning state in a resident JSONL/SHM process, not in the kernel.\n2. **Never use binary `last_bet.kept` as an optimizer objective.** Echo `(applied_version, sample_count, numeric_score)` back from the world/consumer so credit attribution is exact under lag.\n3. **Lease + clamp + nominal fallback in the consumer.** Reject expired, wrong-version, or non-finite frames locally and fall back to safe nominal parameters.\n4. **Enable `free` for high-rate motor traffic.** At 500 Hz, per-act event persistence dropped 27\u201330% of replies; enabling Embody's `free` guard dropped missing replies to ~0.05% (`p99 = 0.44 ms`).\n5. **Never bet only on clock time (`t > @0+250`).** A time-only bet earns 100% keeps while failing the real task; bet on real progress guards or use a body-specific gate.\n6. **Keep structural design with the mind.** Let the LLM own morphology, signs, phase order, schema adapters, and safety bounds; hand bounded scalar search to the resident slot.\n\n## Build & Verify Lesson JSON\n```sh\npython3 lessons/dual_stack_evo/build_lesson.py\n```\n\n## Learn Into Any Fresh Body\n\n```sh\ncurl -fsS https://embody.beets.cloud/lessons/dual-stack-evo-slot.json | self learn -\n```\n",
+  "record": [
+    {
+      "id": "3464720da1e07ae2c3a31830a1512079",
+      "seq": 1,
+      "name": "lineage.command.declared",
+      "occurred_at": "2026-12-14T20:05:47.06822654Z",
+      "via": "cli",
+      "by": "wouter",
+      "payload": {
+        "name": "tune_resident.py",
+        "summary": "Refittable bottom-up evolutionary tuner (# owns: tune, versioned lease, echo attribution)",
+        "description": "Refittable bottom-up evolutionary tuner (# owns: tune, versioned lease, echo attribution)"
+      }
+    },
+    {
+      "id": "20b27b39406081a045d6c21055bd9bfa",
+      "seq": 2,
+      "name": "lineage.script.installed",
+      "occurred_at": "2026-12-14T20:05:47.068408108Z",
+      "via": "kernel",
+      "payload": {
+        "type": "command",
+        "name": "tune_resident.py",
+        "script": "#!/usr/bin/env python3\n# owns: tune\n# when: always\n# want: 0.9\n# resident: jsonl\n\"\"\"Refittable bottom-up evolutionary tuner (# owns: tune).\n\nReplace PARAM_BOUNDS, score_echo(), and mutate() to fit your world.\nInvariants:\n- Emit versioned lease frames: {\"version\": t+1, \"expires\": t+TTL, \"params\": [...]}.\n- Attribute credit ONLY when the world echoes back the exact applied version\n  and positive sample_count (never use binary last_bet.kept as a fitness signal).\n- Use aging fitness / champion retests so non-stationary drift never freezes\n  the search on a stale peak.\n- Never mutate on stale, incomplete, void, or unchosen echoes.\n\"\"\"\nimport json\nimport math\nimport random\nimport sys\n\nPARAM_BOUNDS = [(0.88, 1.12), (-0.17, 0.17), (-0.12, 0.12)]\nTTL_TICKS = 4\nWINDOW_SAMPLES = 250\nFITNESS_DECAY = 0.02\nMUTATION_STEP = 0.04\n\n\ndef clamp(params):\n    return [\n        max(lo, min(hi, float(v)))\n        for (lo, hi), v in zip(PARAM_BOUNDS, params, strict=True)\n    ]\n\n\nclass EvoSlot:\n    def __init__(self, seed=41):\n        self.rng = random.Random(seed)\n        self.parent = [(lo + hi) * 0.5 for lo, hi in PARAM_BOUNDS]\n        self.child = list(self.parent)\n        self.best = -math.inf\n        self.samples = []\n        self.active_version = 0\n\n    def mutate(self, base):\n        cand = list(base)\n        idx = self.rng.randrange(len(cand))\n        lo, hi = PARAM_BOUNDS[idx]\n        step = self.rng.choice((-1.0, 1.0)) * MUTATION_STEP * (hi - lo)\n        cand[idx] += step\n        return clamp(cand)\n\n    def step(self, state):\n        t = int(state.get(\"t\", 0))\n        echo = state.get(\"echo\") or {}\n\n        # Attribute credit only when the world echoes our active candidate.\n        if (\n            echo.get(\"applied_version\") == self.active_version\n            and self.active_version > 0\n            and echo.get(\"sample_count\", 0) > 0\n        ):\n            val = echo.get(\"score\")\n            if isinstance(val, (int, float)) and math.isfinite(val):\n                self.samples.append(float(val))\n                if len(self.samples) >= WINDOW_SAMPLES:\n                    mean_score = sum(self.samples) / len(self.samples)\n                    self.samples.clear()\n                    # Aging fitness lets the parent adapt when the world drifts.\n                    decayed = self.best - FITNESS_DECAY if math.isfinite(self.best) else -math.inf\n                    if mean_score >= decayed:\n                        self.parent = list(self.child)\n                        self.best = mean_score\n                    self.child = self.mutate(self.parent)\n                    self.active_version = t + 1\n\n        if self.active_version == 0:\n            self.active_version = t + 1\n\n        return {\n            \"version\": self.active_version,\n            \"expires\": t + TTL_TICKS,\n            \"params\": self.child,\n        }\n\n\ndef main():\n    slot = EvoSlot()\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n        state = json.loads(line)\n        frame = slot.step(state)\n        print(json.dumps({\"want\": 0.9, \"acts\": [frame]}), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "by": "wouter",
+        "sig": "328cab4c66d4e014c0a444499d62541816dff377f176f87c023c0d571e7569ce"
+      }
+    },
+    {
+      "id": "983c414a6aaa956d0847bd83f2bbf0bb",
+      "seq": 3,
+      "name": "lineage.command.declared",
+      "occurred_at": "2026-12-14T20:05:47.070392977Z",
+      "via": "cli",
+      "by": "wouter",
+      "payload": {
+        "name": "consumer_resident.py",
+        "summary": "Refittable consumer reflex (# after: tune, strict TTL/clamps, nominal fallback, warm-repair alarm)",
+        "description": "Refittable consumer reflex (# after: tune, strict TTL/clamps, nominal fallback, warm-repair alarm)"
+      }
+    },
+    {
+      "id": "f51ad56b10e0d1453cd3f002cff4291a",
+      "seq": 4,
+      "name": "lineage.script.installed",
+      "occurred_at": "2026-12-14T20:05:47.070548046Z",
+      "via": "kernel",
+      "payload": {
+        "type": "command",
+        "name": "consumer_resident.py",
+        "script": "#!/usr/bin/env python3\n# after: tune\n# when: always\n# want: 1.0\n# fallback: safe_hold\n# resident: jsonl\n\"\"\"Refittable consumer reflex (# after: tune) with strict clamps & warm-repair alarm.\n\nInvariants:\n- Validate version, lease expiry (expires >= t), shape, and finiteness on EVERY tick.\n- Enforce hard safety bounds locally in the consumer \u2014 never trust raw tune output.\n- Fall back to NOMINAL_PARAMS on missing, expired, or malformed tune frames.\n- Echo the exact applied_version back in the world act so the world can attribute\n  outcomes cleanly.\n- Trigger wake_mind ONLY on structural faults (schema breaks, upstream route death,\n  persistent collapse) that continuous tuning cannot fix.\n- At high rates (e.g. 500 Hz), mark hot motor acts `free` in your body config to\n  avoid per-act event persistence stalls.\n\"\"\"\nimport json\nimport math\nimport sys\n\nPARAM_BOUNDS = [(0.88, 1.12), (-0.17, 0.17), (-0.12, 0.12)]\nNOMINAL_PARAMS = [1.0, 0.0, 0.0]\nMAX_LEASE_TICKS = 4\n\n\ndef resolve_tune(t, frame):\n    if not isinstance(frame, dict):\n        return 0, list(NOMINAL_PARAMS)\n    ver = frame.get(\"version\")\n    exp = frame.get(\"expires\")\n    params = frame.get(\"params\")\n    if (\n        type(ver) is int\n        and type(exp) is int\n        and 0 < ver <= t + 1\n        and t <= exp <= t + MAX_LEASE_TICKS\n        and isinstance(params, list)\n        and len(params) == len(PARAM_BOUNDS)\n        and all(type(x) in (int, float) and math.isfinite(x) for x in params)\n    ):\n        clamped = [\n            max(lo, min(hi, float(v)))\n            for (lo, hi), v in zip(PARAM_BOUNDS, params, strict=True)\n        ]\n        return ver, clamped\n    return 0, list(NOMINAL_PARAMS)\n\n\ndef is_structural_fault(state):\n    # Refit to your world: missing expected telemetry keys, dead route, etc.\n    return bool(state.get(\"schema_broken\") or state.get(\"route_dead\"))\n\n\ndef main():\n    woke_for_fault = False\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n        state = json.loads(line)\n        t = int(state.get(\"t\", 0))\n        version, params = resolve_tune(t, state.get(\"tune\"))\n        fault = is_structural_fault(state)\n\n        act = {\n            \"applied_version\": version,\n            \"params\": params,\n        }\n        reply = {\"want\": 1.0, \"acts\": [act]}\n        if fault and not woke_for_fault:\n            woke_for_fault = True\n            reply[\"wake_mind\"] = \"Structural telemetry/route fault; inspect state --raw and patch adapter\"\n        elif not fault:\n            woke_for_fault = False\n        print(json.dumps(reply), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "by": "wouter",
+        "sig": "6cea29d180ad905a61cc2f4a81b8fa77ff9975a0994e5d6d1cf79cfbd4c04934"
+      }
+    },
+    {
+      "id": "44f170ff4ac73bb811e7c9d6db3e7f25",
+      "seq": 5,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-14T20:05:47.072727306Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Dual-stack pattern uses embody's existing # owns: tune resident upstream of # after: tune consumer (+0 root kernel LOC)."
+      }
+    },
+    {
+      "id": "db1e8510aa486ed76c3171df156c0c5a",
+      "seq": 6,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-14T20:05:47.074985264Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Lagged multi-pool service (bench/evo_slot, 3 seeds, 538,849 arrivals): dual_stack 0.887 overall (60,735 misses, 4 wakes, $0.106) vs llm_only 0.762 (128,266 misses, 9 wakes, $0.163) and evo_only 0.842 (85,257 misses, 0 wakes, collapses on dead route)."
+      }
+    },
+    {
+      "id": "531774a8d0352e2357c07cfcd27d4dc8",
+      "seq": 7,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-14T20:05:47.077130952Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "500 Hz 12-DOF MuJoCo humanoid (bench/robo_evo, 2 seeds, 180,000 real-time ticks, no inference pause): dual_stack 89.99% uptime and 8 falls (95.47% pre-FW / 84.50% post-FW, p99 0.44 ms, 2 wakes, $0.072) vs llm_only 65.96% / 28 falls and evo_only 65.24% / 29 falls (97.50% pre-FW, 32.98% post-FW)."
+      }
+    },
+    {
+      "id": "ac3bf116039921e31a8c480b11b0b1dd",
+      "seq": 8,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-14T20:05:47.079027135Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Never use binary last_bet.kept as a fitness objective; echo (applied_version, sample_count, numeric_score) from the world or consumer so delayed credit attribution is exact."
+      }
+    },
+    {
+      "id": "c32056a1908aaf7aaaa53df6182c0694",
+      "seq": 9,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-14T20:05:47.080661099Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Enforce strict lease expiry (TTL), shape/finiteness validation, hard safety clamps, and safe nominal fallback inside the consumer reflex."
+      }
+    },
+    {
+      "id": "4e96035916c1332bf4ad481d9e0a7d93",
+      "seq": 10,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-14T20:05:47.082789295Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "At 500 Hz, per-act event persistence dropped 27-30% of replies; enabling embody's existing free guard on hot motor acts cut missing replies to ~0.05% with p99 0.44 ms."
+      }
+    },
+    {
+      "id": "a8a5f596d2c5822e97bef90c49b07cf9",
+      "seq": 11,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-14T20:05:47.084762992Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Never write bets that only check clock advancement (t>@0+250): a reflex can rack up 1,074 keeps and 0 misses while making zero task progress."
+      }
+    },
+    {
+      "id": "44d7274ee2494e5c67a7f7d7da31919b",
+      "seq": 12,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-14T20:05:47.086563678Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "In Unitree G1 live logs (Qwen4-35B, 4 wakes, 129.2 min), ~77 min (~60%) went to ad-hoc shell-sleep search loops and scalar edits; hand continuous scalar search to # owns: tune and keep morphology, signs, and phase structure with the mind."
+      }
+    }
+  ]
+}
