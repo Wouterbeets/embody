@@ -523,6 +523,11 @@ func stageWorkspace(body, try string, staged map[string]string) error {
 	if err != nil || len(changes) == 0 {
 		return err
 	}
+	for _, ch := range changes {
+		if ch.Kind != "deleted" && !strings.HasPrefix(ch.Script, "#!") {
+			return fmt.Errorf("%ss/%s: missing shebang; start line 1 with #!/usr/bin/env python3 or #!/bin/sh", ch.Type, ch.Name)
+		}
+	}
 	decls, err := workspaceDeclarations(try, changes)
 	if err != nil {
 		return err

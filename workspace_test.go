@@ -3,8 +3,33 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+func TestWorkspaceRequiresShebangBeforeStaging(t *testing.T) {
+	home, body := t.TempDir(), t.TempDir()
+	if err := syncWorkspace(home, body, nil); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(body, "commands", "sweep.py")
+	for _, prefix := range []string{"", "#!/usr/bin/env python3\n", "\n#!/usr/bin/env python3\n"} {
+		if err := os.WriteFile(path, []byte(prefix+"import json\n"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		err := stageWorkspace(body, home, nil)
+		if strings.HasPrefix(prefix, "#!") {
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := syncWorkspace(home, body, nil); err != nil {
+				t.Fatal(err)
+			}
+		} else if err == nil || !strings.Contains(err.Error(), "sweep.py: missing shebang") || !strings.Contains(err.Error(), "python3") {
+			t.Fatalf("prefix %q: %v", prefix, err)
+		}
+	}
+}
 
 func TestWorkspaceScriptEditsKeepDeclarations(t *testing.T) {
 	dir := t.TempDir()
