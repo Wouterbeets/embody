@@ -195,8 +195,6 @@ func edgeKind(e *edge) string {
 		return "sense"
 	case e.on != "":
 		return "on:" + e.on
-	case e.tree != nil:
-		return "tree"
 	case e.resident != "":
 		return string(e.resident)
 	default:

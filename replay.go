@@ -317,12 +317,10 @@ func (a *agent) newReplayAgent(home string, liveScores map[string]savedScore) (*
 		pool:       resident.NewPool(a.playground, []string{"SELF_HOME=" + home}),
 		reflexes:   map[string]*reflexState{},
 		slotStates: map[string]*slotState{},
-		treeMem:    map[treeKey]*nodeMem{},
 		control:    map[slotSubject]string{},
 		misses:     newSurprise(),
 		owed:       map[owedKey]*bet{},
 		due:        map[int][]bet{},
-		pipeFed:    map[string]bool{},
 		tissue:     newTissue(fieldConfig{}, g),
 	}
 	for name, e := range g {
@@ -352,10 +350,9 @@ func evalReplayTick(ev *agent, idx int, rawLine []byte, filter string) replayTic
 func evalReplaySenses(ev *agent, state map[string]any, line []byte, out map[string][]string) []byte {
 	changed := false
 	ev.sensed = map[string]bool{}
-	piped := treePipeSenses(ev.graph)
 	for _, name := range slices.Sorted(maps.Keys(ev.graph)) {
 		e := ev.graph[name]
-		if !e.sense || piped[name] || !holdsAll(e.senses, state, nil) {
+		if !e.sense || !holdsAll(e.senses, state, nil) {
 			continue
 		}
 		seen, err := ev.look(e, state, line)
@@ -382,16 +379,15 @@ func evalReplaySenses(ev *agent, state map[string]any, line []byte, out map[stri
 
 func evalReplaySlot(ev *agent, slot string, state map[string]any, line []byte, filter string) (replaySlot, []byte) {
 	rs := replaySlot{Slot: slot}
-	owned := treeOwned(ev.graph, slot)
 	var props []*proposal
 	for _, name := range slices.Sorted(maps.Keys(ev.graph)) {
 		e := ev.graph[name]
-		if !e.onMenu() || e.slot() != slot || owned[name] || (filter != "" && name != filter && e.tree == nil) {
+		if !e.onMenu() || e.slot() != slot || (filter != "" && name != filter) {
 			continue
 		}
 		var ep []*proposal
 		var rp []replayProposal
-		rp, ep, line = evalReplayEdge(ev, e, state, line, filter)
+		rp, ep, line = evalReplayEdge(ev, e, state, line)
 		rs.Reflexes = append(rs.Reflexes, rp...)
 		props = append(props, ep...)
 	}
@@ -406,12 +402,9 @@ func evalReplaySlot(ev *agent, slot string, state map[string]any, line []byte, f
 	return rs, line
 }
 
-func evalReplayEdge(ev *agent, e *edge, state map[string]any, line []byte, filter string) ([]replayProposal, []*proposal, []byte) {
+func evalReplayEdge(ev *agent, e *edge, state map[string]any, line []byte) ([]replayProposal, []*proposal, []byte) {
 	if fails := failedGuards(e.when, state); len(fails) > 0 {
 		return []replayProposal{{Name: e.name, Matched: false, FailedGuard: fails}}, nil, line
-	}
-	if e.tree != nil {
-		return evalReplayTree(ev, e, state, line, filter)
 	}
 	t0 := time.Now()
 	p, err := ev.propose(e, state, line)
@@ -424,21 +417,6 @@ func evalReplayEdge(ev *agent, e *edge, state map[string]any, line []byte, filte
 		return rp, []*proposal{p}, line
 	}
 	return rp, nil, line
-}
-
-func evalReplayTree(ev *agent, e *edge, state map[string]any, line []byte, filter string) ([]replayProposal, []*proposal, []byte) {
-	tprops, nextLine, _ := ev.evalTreeRoot(e, state, line)
-	var rps []replayProposal
-	var active []*proposal
-	for _, p := range tprops {
-		if filter == "" || p.e.name == filter {
-			rps = append(rps, summarizeReplayProp(ev, p, state, 0))
-		}
-		if p.want > 0 {
-			active = append(active, p)
-		}
-	}
-	return rps, active, nextLine
 }
 
 func failedGuards(gs []guard, state map[string]any) []string {

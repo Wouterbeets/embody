@@ -95,7 +95,7 @@ Nobody writes the world; it can only be bet on. Nobody owns the mind; it is whoe
 
 ## How a body grows
 
-- **Build a tree, not a monolith.** Compose small skills, senses, and reusable subtrees in a single `# tree:` command (`fallback`, `sequence`, `choose`, `pipe`, plus `when`/`hold`/`for`/`until`/`cooldown`), or layer slots with `# owns:` / `# every:`. Priority fallbacks drop straight to the next skill when a leaf's bets fail—zero `hold_margin` dead-zones, pinpoint per-skill ledger blame, and `self give`able subtrees.
+- **Build a ladder, not a monolith.** Many small reflexes, each betting small on its own slot (`# owns:` / `# after:` / `# every:`), nested under slower reflexes that hold longer bets. A stumble is caught where it happens by `# fallback:`; only breaks that persist escalate upward, and finally to the mind.
 - **Vision and perception are just senses.** A resident C `# sense: always` can `mmap` raw pixels from `/dev/shm`, extract features in microseconds, and feed the reflex graph below.
 - **Play freely, keep what lasts.** The mind explores in `playground/` (`embody apply` hot-swaps changes live). When it calls `embody sleep`, `embody` nudges it once to promote any reusable tools into `self`, then archives and clears `playground/`.
 - **Wake only on impasses:** `empty` (nothing wants the state), `failed` (a reflex broke), `surprised` (bets missed), `unsure` (top proposals tied or `decide` abstained)—plus explicit `wake_mind`, clocks, or nudges on `runs/embody.sock`.
@@ -111,7 +111,7 @@ embody probe --act '{"a":1}'  # bounded safe live experiment with before/after d
 embody apply                  # inside a warm mind: auto-pack body/, gate, and hot-swap live
 embody sleep [note…]          # inside a warm mind: consolidate playground/ and sleep
 embody revert agent/ <name>   # roll back a command to its previous script
-embody help [topic]           # protocol reference (cli, workspace, headers, tree, shm, protocol)
+embody help [topic]           # protocol reference (cli, workspace, headers, shm, protocol)
 ```
 
 The full specification—headers, proposals, Bayesian surprise, `decide`, `limits.json`, `worlds/subjects`, and events—is in [PROTOCOL.md](PROTOCOL.md).
@@ -143,4 +143,4 @@ Cool. Now this thing is extremely capable, and gets more capable the longer it r
 
 ## Status
 
-Experimental. Apache-2.0. The runtime is ~6,000 lines of Go; the reflexes and events your bodies grow are yours.
+Experimental. Apache-2.0. The runtime is ~13,000 lines of Go; the reflexes and events your bodies grow are yours.

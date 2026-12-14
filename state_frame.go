@@ -83,18 +83,6 @@ func (f *frame) wakeReason() string {
 	return fmt.Sprint(f.asMap()["wake_mind"])
 }
 
-func (f *frame) hasKey(key string) bool {
-	if f.m != nil {
-		_, ok := f.m[key]
-		return ok
-	}
-	if f.doc == nil {
-		return false
-	}
-	_, ok := f.doc.LookupKey(key)
-	return ok
-}
-
 func (f *frame) lookupDoc(steps []resident.PathStep, key string) (resident.Val, bool) {
 	if f.doc == nil {
 		return resident.Val{}, false

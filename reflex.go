@@ -319,13 +319,36 @@ func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 	return line
 }
 
+func (a *agent) recovered(name string) {
+	if r := a.reflexes[name]; r != nil && r.held == causeFailed {
+		r.held = ""
+	}
+}
+
+func (a *agent) standInProposal(e *edge, err error, asked map[string]bool, f *frame, line []byte) *proposal {
+	fallback := a.standIn(e.name)
+	a.withdraw(e.name, causeFailed, err.Error(), line, 0, "")
+	for fb := fallback; fb != nil && !asked[fb.name]; {
+		asked[fb.name] = true
+		fp, ferr := a.proposeFrame(fb, f, line)
+		if ferr == nil {
+			a.recovered(fb.name)
+			return fp
+		}
+		next := a.standIn(fb.name)
+		a.withdraw(fb.name, causeFailed, ferr.Error(), line, 0, "")
+		fb = next
+	}
+	return nil
+}
+
 func (a *agent) canBatchSHM(admitted []string) bool {
 	if len(admitted) == 0 || a.tissue.active() {
 		return false
 	}
 	for _, name := range admitted {
 		e := a.graph[name]
-		if e == nil || e.tree != nil || e.resident != resident.SHM {
+		if e == nil || e.resident != resident.SHM {
 			return false
 		}
 	}
@@ -374,9 +397,7 @@ func (a *agent) proposalsBatchSHM(admitted []string, f *frame, line []byte) ([]*
 			err = fmt.Errorf("ask for a proposal: resident reflex: %w", err)
 		}
 		if err == nil {
-			if r := a.reflexes[e.name]; r != nil && r.held == causeFailed {
-				r.held = ""
-			}
+			a.recovered(e.name)
 			a.propsBuf = append(a.propsBuf, proposal{e: e, want: want, expects: e.expectations, shm: resp})
 			a.propPtrsBuf = append(a.propPtrsBuf, &a.propsBuf[len(a.propsBuf)-1])
 			continue
@@ -388,21 +409,8 @@ func (a *agent) proposalsBatchSHM(admitted []string, f *frame, line []byte) ([]*
 				asked[nm] = true
 			}
 		}
-		fallback := a.standIn(e.name)
-		a.withdraw(e.name, causeFailed, err.Error(), line, 0, "")
-		for fb := fallback; fb != nil && !asked[fb.name]; {
-			asked[fb.name] = true
-			fp, ferr := a.proposeFrame(fb, f, line)
-			if ferr == nil {
-				if r := a.reflexes[fb.name]; r != nil && r.held == causeFailed {
-					r.held = ""
-				}
-				a.propPtrsBuf = append(a.propPtrsBuf, fp)
-				break
-			}
-			next := a.standIn(fb.name)
-			a.withdraw(fb.name, causeFailed, ferr.Error(), line, 0, "")
-			fb = next
+		if fp := a.standInProposal(e, err, asked, f, line); fp != nil {
+			a.propPtrsBuf = append(a.propPtrsBuf, fp)
 		}
 	}
 	return a.propPtrsBuf[ptrStart:], line, failed
@@ -414,7 +422,7 @@ func (a *agent) canBatchJSONL(admitted []string) bool {
 	}
 	for _, name := range admitted {
 		e := a.graph[name]
-		if e == nil || e.tree != nil || e.resident != resident.JSONL {
+		if e == nil || e.resident != resident.JSONL {
 			return false
 		}
 	}
@@ -447,9 +455,7 @@ func (a *agent) proposalsBatchJSONL(admitted []string, f *frame, line []byte) ([
 			err = fmt.Errorf("ask for a proposal: resident reflex: %w", err)
 		}
 		if err == nil {
-			if r := a.reflexes[e.name]; r != nil && r.held == causeFailed {
-				r.held = ""
-			}
+			a.recovered(e.name)
 			a.propPtrsBuf = append(a.propPtrsBuf, p)
 			continue
 		}
@@ -460,21 +466,8 @@ func (a *agent) proposalsBatchJSONL(admitted []string, f *frame, line []byte) ([
 				asked[nm] = true
 			}
 		}
-		fallback := a.standIn(e.name)
-		a.withdraw(e.name, causeFailed, err.Error(), line, 0, "")
-		for fb := fallback; fb != nil && !asked[fb.name]; {
-			asked[fb.name] = true
-			fp, ferr := a.proposeFrame(fb, f, line)
-			if ferr == nil {
-				if r := a.reflexes[fb.name]; r != nil && r.held == causeFailed {
-					r.held = ""
-				}
-				a.propPtrsBuf = append(a.propPtrsBuf, fp)
-				break
-			}
-			next := a.standIn(fb.name)
-			a.withdraw(fb.name, causeFailed, ferr.Error(), line, 0, "")
-			fb = next
+		if fp := a.standInProposal(e, err, asked, f, line); fp != nil {
+			a.propPtrsBuf = append(a.propPtrsBuf, fp)
 		}
 	}
 	return a.propPtrsBuf[ptrStart:], line, failed
@@ -502,11 +495,6 @@ func (a *agent) proposalsFrame(admitted []string, f *frame, line []byte) ([]*pro
 			}
 			if asked != nil {
 				asked[e.name] = true
-			}
-			if e.tree != nil {
-				tprops, nextLine, tfailed := a.evalTreeRoot(e, f.asMap(), line)
-				props, line, failed = append(props, tprops...), nextLine, failed || tfailed
-				break
 			}
 			p, err := a.proposeFrame(e, f, line)
 			if err == nil {
@@ -744,13 +732,13 @@ func (a *agent) chooseFrame(slot string, props []*proposal, f *frame, line []byt
 	for _, p := range props {
 		p.trust = a.trustOf(p)
 	}
+	held := a.control[slotSubject{slot, f.subject()}]
 	answer, asked := "", a.decide.asks(len(props))
 	if asked {
 		answer = a.consult(props, line)
 	}
 	first, second := topTwo(props)
 	pick := first
-	held := a.control[slotSubject{slot, f.subject()}]
 	if held != "" {
 		for _, p := range props {
 			if p.e.name == held && pick.worth() <= p.worth()+a.limits.HoldMargin {

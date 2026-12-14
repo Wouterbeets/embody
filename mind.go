@@ -508,7 +508,6 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 	if len(names) == 0 {
 		return
 	}
-	a.treeMem = map[treeKey]*nodeMem{}
 	a.worldAsked = ""
 	a.later = slices.DeleteFunc(a.later, func(n notice) bool {
 		return slices.Contains(append([]string{"_timer", "_empty", "_sense"}, names...), n.source)
@@ -641,9 +640,6 @@ func (a *agent) vet(c *candidate, try string, env []string, before string) strin
 	}
 	if _, cycle := orderSlots(staged); len(cycle) > 0 {
 		return fmt.Sprintf("the slots %s wait on each other through # after: or # when:, so none of them can run first", strings.Join(cycle, ", "))
-	}
-	if bad := validateTrees(staged); bad != "" {
-		return bad
 	}
 	return a.gates(try, c.commands, env)
 }
@@ -893,7 +889,7 @@ func (c *candidate) script(p staged) {
 
 func (c *candidate) checkHeaderLine(p staged, l string) {
 	trimmed := strings.TrimSpace(l)
-	if headerish.MatchString(l) && !header.MatchString(l) && trimmed != "# tree:" && trimmed != "# async:" {
+	if headerish.MatchString(l) && !header.MatchString(l) && trimmed != "# async:" {
 		c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", p.Name, l)
 		return
 	}

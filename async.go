@@ -78,7 +78,7 @@ func (a *agent) launchAsyncSlot(slot string, admitted []string, state map[string
 	jobs := make([]asyncJob, 0, len(admitted))
 	for _, name := range admitted {
 		e := a.graph[name]
-		if e == nil || e.tree != nil {
+		if e == nil {
 			continue
 		}
 		inLine := bytes.Clone(a.input(e, state, snapLine))
