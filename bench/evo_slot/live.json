@@ -1,0 +1,1463 @@
+{
+  "model": "amazon-bedrock/eu.anthropic.claude-sonnet-5",
+  "runs": [
+    {
+      "arm": "llm_only",
+      "seed": 301,
+      "wakes": [
+        {
+          "t": 223,
+          "echo": {
+            "window": 220,
+            "applied_version": 0,
+            "caps": [
+              5,
+              5,
+              5
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 129,
+                "score": 0.40310077519379844,
+                "rejected": 44,
+                "errors": 0
+              },
+              {
+                "sample_count": 39,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 62,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              }
+            ],
+            "sample_count": 230,
+            "offered": 230,
+            "score": 0.6652173913043479,
+            "misses": 77,
+            "rejected": 44,
+            "errors": 0,
+            "p95_ms": 40
+          },
+          "cost": 0.03165041,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 455,
+              "reasoning": 0,
+              "cache": {
+                "read": 5483,
+                "write": 9249
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "caps": [
+              8,
+              5,
+              5
+            ],
+            "diagnosis": "No upstream errors (errors=0), so standby stays gated off; routes unchanged. Pool0 is saturating its queue (44/129 rejected, score 0.40) while pools1-2 are healthy at cap 5 - raising only pool0's cap to 8 relieves its backlog without adding concurrency to the healthy pools, avoiding shared-CPU collapse."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "east"
+          ],
+          "seconds": 7.419774155976484
+        },
+        {
+          "t": 264,
+          "echo": {
+            "window": 261,
+            "applied_version": 0,
+            "caps": [
+              8,
+              5,
+              5
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 73,
+                "score": 0.9863013698630136,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 125,
+                "score": 0.168,
+                "rejected": 45,
+                "errors": 0
+              },
+              {
+                "sample_count": 86,
+                "score": 0.8604651162790697,
+                "rejected": 0,
+                "errors": 0
+              }
+            ],
+            "sample_count": 284,
+            "offered": 284,
+            "score": 0.5880281690140845,
+            "misses": 117,
+            "rejected": 45,
+            "errors": 0,
+            "p95_ms": 38
+          },
+          "cost": 0.01084149,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 572,
+              "reasoning": 0,
+              "cache": {
+                "read": 14222,
+                "write": 515
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "caps": [
+              6,
+              7,
+              5
+            ],
+            "diagnosis": "Pool1 saturated (45 rejects, no errors) -> shift capacity from overprovisioned pool0 to pool1, keep total near 18 to avoid CPU collapse. No pool reports upstream errors, so routes stay on east (standby gate not triggered)."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "east"
+          ],
+          "seconds": 8.259401930001331
+        },
+        {
+          "t": 363,
+          "echo": {
+            "window": 360,
+            "applied_version": 0,
+            "caps": [
+              6,
+              7,
+              5
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 62,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 115,
+                "score": 0.0,
+                "rejected": 0,
+                "errors": 115
+              },
+              {
+                "sample_count": 78,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              }
+            ],
+            "sample_count": 255,
+            "offered": 255,
+            "score": 0.5490196078431373,
+            "misses": 115,
+            "rejected": 0,
+            "errors": 115,
+            "p95_ms": 25
+          },
+          "cost": 0.00536899,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 77,
+              "reasoning": 0,
+              "cache": {
+                "read": 14222,
+                "write": 505
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "west",
+              "east"
+            ],
+            "caps": [
+              6,
+              5,
+              5
+            ],
+            "diagnosis": "pool2 east upstream failing (115 errors); failover to west. Trimmed caps slightly to curb shared CPU contention."
+          },
+          "installed_routes": [
+            "east",
+            "west",
+            "east"
+          ],
+          "seconds": 3.6293138379987795
+        }
+      ],
+      "tuned": 0,
+      "repair": 9,
+      "overall": {
+        "offered": 179508,
+        "score": 0.7121465338592152,
+        "misses": 51672,
+        "rejected": 16268,
+        "errors": 1604,
+        "p95_ms": 39
+      },
+      "phases": [
+        {
+          "offered": 39742,
+          "score": 1.0,
+          "misses": 0,
+          "rejected": 0,
+          "errors": 0,
+          "p95_ms": 16,
+          "recovery": 0
+        },
+        {
+          "offered": 41406,
+          "score": 0.8784958701637444,
+          "misses": 5031,
+          "rejected": 2776,
+          "errors": 0,
+          "p95_ms": 38,
+          "recovery": 0
+        },
+        {
+          "offered": 49145,
+          "score": 0.310835283345203,
+          "misses": 33869,
+          "rejected": 7440,
+          "errors": 0,
+          "p95_ms": 40,
+          "recovery": null
+        },
+        {
+          "offered": 49215,
+          "score": 0.7404856243015341,
+          "misses": 12772,
+          "rejected": 6052,
+          "errors": 1604,
+          "p95_ms": 39,
+          "recovery": null
+        }
+      ]
+    },
+    {
+      "arm": "evo_only",
+      "seed": 301,
+      "wakes": [],
+      "tuned": 480,
+      "repair": null,
+      "overall": {
+        "offered": 179508,
+        "score": 0.8136851839472335,
+        "misses": 33445,
+        "rejected": 5650,
+        "errors": 21654,
+        "p95_ms": 36
+      },
+      "phases": [
+        {
+          "offered": 39742,
+          "score": 0.9904131649136934,
+          "misses": 381,
+          "rejected": 87,
+          "errors": 0,
+          "p95_ms": 25,
+          "recovery": 0
+        },
+        {
+          "offered": 41406,
+          "score": 0.9900739023329952,
+          "misses": 411,
+          "rejected": 157,
+          "errors": 0,
+          "p95_ms": 26,
+          "recovery": 0
+        },
+        {
+          "offered": 49145,
+          "score": 0.7912910774239496,
+          "misses": 10257,
+          "rejected": 5201,
+          "errors": 0,
+          "p95_ms": 39,
+          "recovery": 37
+        },
+        {
+          "offered": 49215,
+          "score": 0.5449354871482271,
+          "misses": 22396,
+          "rejected": 205,
+          "errors": 21654,
+          "p95_ms": 33,
+          "recovery": null
+        }
+      ]
+    },
+    {
+      "arm": "dual_stack",
+      "seed": 301,
+      "wakes": [
+        {
+          "t": 363,
+          "echo": {
+            "window": 360,
+            "applied_version": 361,
+            "caps": [
+              3,
+              8,
+              4
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 62,
+                "score": 0.7903225806451613,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 115,
+                "score": 0.0,
+                "rejected": 0,
+                "errors": 115
+              },
+              {
+                "sample_count": 78,
+                "score": 0.9358974358974359,
+                "rejected": 5,
+                "errors": 0
+              }
+            ],
+            "sample_count": 255,
+            "offered": 255,
+            "score": 0.47843137254901963,
+            "misses": 133,
+            "rejected": 5,
+            "errors": 115,
+            "p95_ms": 39
+          },
+          "cost": 0.03182641,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 465,
+              "reasoning": 0,
+              "cache": {
+                "read": 5483,
+                "write": 9273
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "west",
+              "east"
+            ],
+            "caps": [
+              3,
+              4,
+              6
+            ],
+            "diagnosis": "Pool2 east upstream 100% errors -> failover to west; pool1 healthy, keep east/cap3; pool3 rejecting (queue full), raise cap 4->6 but capped to avoid CPU collapse"
+          },
+          "installed_routes": [
+            "east",
+            "west",
+            "east"
+          ],
+          "seconds": 7.1022500680119265
+        }
+      ],
+      "tuned": 480,
+      "repair": 9,
+      "overall": {
+        "offered": 179508,
+        "score": 0.886690286783876,
+        "misses": 20340,
+        "rejected": 9459,
+        "errors": 1604,
+        "p95_ms": 38
+      },
+      "phases": [
+        {
+          "offered": 39742,
+          "score": 0.9904131649136934,
+          "misses": 381,
+          "rejected": 87,
+          "errors": 0,
+          "p95_ms": 25,
+          "recovery": 0
+        },
+        {
+          "offered": 41406,
+          "score": 0.9900739023329952,
+          "misses": 411,
+          "rejected": 157,
+          "errors": 0,
+          "p95_ms": 26,
+          "recovery": 0
+        },
+        {
+          "offered": 49145,
+          "score": 0.7912910774239496,
+          "misses": 10257,
+          "rejected": 5201,
+          "errors": 0,
+          "p95_ms": 39,
+          "recovery": 37
+        },
+        {
+          "offered": 49215,
+          "score": 0.8112160926546784,
+          "misses": 9291,
+          "rejected": 4014,
+          "errors": 1604,
+          "p95_ms": 39,
+          "recovery": 8
+        }
+      ]
+    },
+    {
+      "arm": "llm_only",
+      "seed": 302,
+      "wakes": [
+        {
+          "t": 234,
+          "echo": {
+            "window": 231,
+            "applied_version": 0,
+            "caps": [
+              5,
+              5,
+              5
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 122,
+                "score": 0.4098360655737705,
+                "rejected": 39,
+                "errors": 0
+              },
+              {
+                "sample_count": 34,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 74,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              }
+            ],
+            "sample_count": 230,
+            "offered": 230,
+            "score": 0.6869565217391305,
+            "misses": 72,
+            "rejected": 39,
+            "errors": 0,
+            "p95_ms": 40
+          },
+          "cost": 0.03311891,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 589,
+              "reasoning": 0,
+              "cache": {
+                "read": 5483,
+                "write": 9247
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "caps": [
+              7,
+              5,
+              5
+            ],
+            "diagnosis": "Pool0 has 39/122 rejects (queue-full) despite zero errors, score 0.41 dragging overall throughput; no upstream errors so routes stay east (standby gate not triggered). Raise pool0 cap 5->7 to drain queue and cut rejects; leave pools1-2 caps unchanged (already at 1.0) to avoid shared-CPU contention collapse from over-raising total concurrency."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "east"
+          ],
+          "seconds": 8.478684834000887
+        },
+        {
+          "t": 280,
+          "echo": {
+            "window": 277,
+            "applied_version": 0,
+            "caps": [
+              7,
+              5,
+              5
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 77,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 122,
+                "score": 0.36885245901639346,
+                "rejected": 38,
+                "errors": 0
+              },
+              {
+                "sample_count": 85,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              }
+            ],
+            "sample_count": 284,
+            "offered": 284,
+            "score": 0.7288732394366197,
+            "misses": 77,
+            "rejected": 38,
+            "errors": 0,
+            "p95_ms": 38
+          },
+          "cost": 0.0103983,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 533,
+              "reasoning": 0,
+              "cache": {
+                "read": 14220,
+                "write": 510
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "caps": [
+              5,
+              8,
+              5
+            ],
+            "diagnosis": "No upstream errors, so standby not triggered. Pool2 (idx1) saturating queue (38 rejects, score 0.37) at cap5; raised to 8. Pool0 overprovisioned at cap7 with perfect score and no backlog, trimmed to 5 to offset shared CPU contention and avoid throughput collapse."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "east"
+          ],
+          "seconds": 7.444130282994593
+        },
+        {
+          "t": 363,
+          "echo": {
+            "window": 360,
+            "applied_version": 0,
+            "caps": [
+              5,
+              8,
+              5
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 71,
+                "score": 0.9859154929577465,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 127,
+                "score": 0.9133858267716536,
+                "rejected": 10,
+                "errors": 0
+              },
+              {
+                "sample_count": 81,
+                "score": 0.0,
+                "rejected": 0,
+                "errors": 81
+              }
+            ],
+            "sample_count": 279,
+            "offered": 279,
+            "score": 0.6666666666666666,
+            "misses": 93,
+            "rejected": 10,
+            "errors": 81,
+            "p95_ms": 35
+          },
+          "cost": 0.00770605,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 287,
+              "reasoning": 0,
+              "cache": {
+                "read": 14220,
+                "write": 515
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "west"
+            ],
+            "caps": [
+              5,
+              5,
+              5
+            ],
+            "diagnosis": "Pool3 100% upstream errors on east->failover to west; pool2's cap8 drove queue rejects/CPU contention->cut to 5; pool1 stable at 5."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "west"
+          ],
+          "seconds": 5.309232083993265
+        }
+      ],
+      "tuned": 0,
+      "repair": 9,
+      "overall": {
+        "offered": 179983,
+        "score": 0.734063772689643,
+        "misses": 47864,
+        "rejected": 16397,
+        "errors": 1098,
+        "p95_ms": 39
+      },
+      "phases": [
+        {
+          "offered": 39797,
+          "score": 0.999974872477825,
+          "misses": 1,
+          "rejected": 0,
+          "errors": 0,
+          "p95_ms": 16,
+          "recovery": 0
+        },
+        {
+          "offered": 41260,
+          "score": 0.8491759573436742,
+          "misses": 6223,
+          "rejected": 3307,
+          "errors": 0,
+          "p95_ms": 38,
+          "recovery": 0
+        },
+        {
+          "offered": 49657,
+          "score": 0.3924924985399843,
+          "misses": 30167,
+          "rejected": 7153,
+          "errors": 0,
+          "p95_ms": 40,
+          "recovery": null
+        },
+        {
+          "offered": 49269,
+          "score": 0.7671355213217236,
+          "misses": 11473,
+          "rejected": 5937,
+          "errors": 1098,
+          "p95_ms": 39,
+          "recovery": null
+        }
+      ]
+    },
+    {
+      "arm": "evo_only",
+      "seed": 302,
+      "wakes": [],
+      "tuned": 480,
+      "repair": null,
+      "overall": {
+        "offered": 179983,
+        "score": 0.8474911519421279,
+        "misses": 27449,
+        "rejected": 5497,
+        "errors": 14972,
+        "p95_ms": 36
+      },
+      "phases": [
+        {
+          "offered": 39797,
+          "score": 0.9918084277709375,
+          "misses": 326,
+          "rejected": 69,
+          "errors": 0,
+          "p95_ms": 21,
+          "recovery": 0
+        },
+        {
+          "offered": 41260,
+          "score": 0.9911051866214251,
+          "misses": 367,
+          "rejected": 130,
+          "errors": 0,
+          "p95_ms": 28,
+          "recovery": 0
+        },
+        {
+          "offered": 49657,
+          "score": 0.7791852105443341,
+          "misses": 10965,
+          "rejected": 4970,
+          "errors": 0,
+          "p95_ms": 39,
+          "recovery": 21
+        },
+        {
+          "offered": 49269,
+          "score": 0.6794942052812113,
+          "misses": 15791,
+          "rejected": 328,
+          "errors": 14972,
+          "p95_ms": 31,
+          "recovery": null
+        }
+      ]
+    },
+    {
+      "arm": "dual_stack",
+      "seed": 302,
+      "wakes": [
+        {
+          "t": 256,
+          "echo": {
+            "window": 253,
+            "applied_version": 254,
+            "caps": [
+              6,
+              4,
+              4
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 73,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 123,
+                "score": 0.2764227642276423,
+                "rejected": 45,
+                "errors": 0
+              },
+              {
+                "sample_count": 78,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              }
+            ],
+            "sample_count": 274,
+            "offered": 274,
+            "score": 0.6751824817518248,
+            "misses": 89,
+            "rejected": 45,
+            "errors": 0,
+            "p95_ms": 39
+          },
+          "cost": 0.03087216,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 379,
+              "reasoning": 0,
+              "cache": {
+                "read": 5483,
+                "write": 9270
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "caps": [
+              6,
+              10,
+              4
+            ],
+            "diagnosis": "Pool2 rejects stem from undersized queue cap (4), not upstream errors\u2014raise cap to clear backlog; routes unchanged since no pool reports upstream errors, so standby stays ungated."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "east"
+          ],
+          "seconds": 6.020257597992895
+        },
+        {
+          "t": 363,
+          "echo": {
+            "window": 360,
+            "applied_version": 361,
+            "caps": [
+              3,
+              9,
+              3
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 71,
+                "score": 0.5492957746478874,
+                "rejected": 4,
+                "errors": 0
+              },
+              {
+                "sample_count": 127,
+                "score": 0.984251968503937,
+                "rejected": 2,
+                "errors": 0
+              },
+              {
+                "sample_count": 81,
+                "score": 0.0,
+                "rejected": 0,
+                "errors": 81
+              }
+            ],
+            "sample_count": 279,
+            "offered": 279,
+            "score": 0.5878136200716846,
+            "misses": 115,
+            "rejected": 6,
+            "errors": 81,
+            "p95_ms": 39
+          },
+          "cost": 0.010758549999999999,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 559,
+              "reasoning": 0,
+              "cache": {
+                "read": 14220,
+                "write": 537
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "west"
+            ],
+            "caps": [
+              4,
+              9,
+              4
+            ],
+            "diagnosis": "Pool3 east upstream fully failing (81/81 errors) - failover to west standby. Pool1 low score (0.55) despite zero errors suggests CPU contention at cap3; trimmed cap2's concurrency slightly and capped pool3 post-failover to limit shared CPU pressure while pool2 (healthy, high score) kept near its cap."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "west"
+          ],
+          "seconds": 9.046600068977568
+        }
+      ],
+      "tuned": 480,
+      "repair": 9,
+      "overall": {
+        "offered": 179983,
+        "score": 0.8833667624164504,
+        "misses": 20992,
+        "rejected": 8898,
+        "errors": 1098,
+        "p95_ms": 38
+      },
+      "phases": [
+        {
+          "offered": 39797,
+          "score": 0.9918084277709375,
+          "misses": 326,
+          "rejected": 69,
+          "errors": 0,
+          "p95_ms": 21,
+          "recovery": 0
+        },
+        {
+          "offered": 41260,
+          "score": 0.9911051866214251,
+          "misses": 367,
+          "rejected": 130,
+          "errors": 0,
+          "p95_ms": 28,
+          "recovery": 0
+        },
+        {
+          "offered": 49657,
+          "score": 0.7791852105443341,
+          "misses": 10965,
+          "rejected": 4970,
+          "errors": 0,
+          "p95_ms": 39,
+          "recovery": 21
+        },
+        {
+          "offered": 49269,
+          "score": 0.8105502445756967,
+          "misses": 9334,
+          "rejected": 3729,
+          "errors": 1098,
+          "p95_ms": 39,
+          "recovery": 23
+        }
+      ]
+    },
+    {
+      "arm": "llm_only",
+      "seed": 303,
+      "wakes": [
+        {
+          "t": 230,
+          "echo": {
+            "window": 227,
+            "applied_version": 0,
+            "caps": [
+              5,
+              5,
+              5
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 123,
+                "score": 0.45528455284552843,
+                "rejected": 42,
+                "errors": 0
+              },
+              {
+                "sample_count": 35,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 75,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              }
+            ],
+            "sample_count": 233,
+            "offered": 233,
+            "score": 0.7124463519313304,
+            "misses": 67,
+            "rejected": 42,
+            "errors": 0,
+            "p95_ms": 39
+          },
+          "cost": 0.03510441,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 770,
+              "reasoning": 0,
+              "cache": {
+                "read": 5483,
+                "write": 9245
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "caps": [
+              7,
+              4,
+              4
+            ],
+            "diagnosis": "Pool0 rejects (42/123) are queue-full, not upstream errors\u2014no route change (standby gated on errors, none reported). Reallocate cap from underloaded pools1/2 (perfect score, no rejects) to pool0 while holding total near 15 to avoid CPU contention collapse."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "east"
+          ],
+          "seconds": 9.769073356001172
+        },
+        {
+          "t": 271,
+          "echo": {
+            "window": 268,
+            "applied_version": 0,
+            "caps": [
+              7,
+              4,
+              4
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 77,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              },
+              {
+                "sample_count": 120,
+                "score": 0.24166666666666667,
+                "rejected": 42,
+                "errors": 0
+              },
+              {
+                "sample_count": 83,
+                "score": 1.0,
+                "rejected": 0,
+                "errors": 0
+              }
+            ],
+            "sample_count": 280,
+            "offered": 280,
+            "score": 0.675,
+            "misses": 91,
+            "rejected": 42,
+            "errors": 0,
+            "p95_ms": 40
+          },
+          "cost": 0.01575211,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 1021,
+              "reasoning": 0,
+              "cache": {
+                "read": 14218,
+                "write": 505
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "caps": [
+              7,
+              6,
+              4
+            ],
+            "diagnosis": "No upstream errors, so routes stay east. Pool2's cap(4) is too low for its load: 42 rejects (full queue) plus slow/missed deadlines drag score to 0.24. Raise pool2 cap to 6 to cut rejects while avoiding CPU-contention collapse; pools 1 and 3 already perform perfectly, left unchanged."
+          },
+          "installed_routes": [
+            "east",
+            "east",
+            "east"
+          ],
+          "seconds": 13.255290644010529
+        },
+        {
+          "t": 363,
+          "echo": {
+            "window": 360,
+            "applied_version": 0,
+            "caps": [
+              7,
+              6,
+              4
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 80,
+                "score": 0.0,
+                "rejected": 0,
+                "errors": 80
+              },
+              {
+                "sample_count": 126,
+                "score": 0.6904761904761905,
+                "rejected": 29,
+                "errors": 0
+              },
+              {
+                "sample_count": 88,
+                "score": 0.9659090909090909,
+                "rejected": 1,
+                "errors": 0
+              }
+            ],
+            "sample_count": 294,
+            "offered": 294,
+            "score": 0.5850340136054422,
+            "misses": 122,
+            "rejected": 30,
+            "errors": 80,
+            "p95_ms": 39
+          },
+          "cost": 0.013326610000000001,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 798,
+              "reasoning": 0,
+              "cache": {
+                "read": 14218,
+                "write": 515
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "west",
+              "east",
+              "east"
+            ],
+            "caps": [
+              3,
+              8,
+              4
+            ],
+            "diagnosis": "Pool0 east upstream fully down (80/80 errors) - failover to west standby, lower cap for safety. Pool1 has no errors but 23% rejects (queue saturation) - raise cap to absorb load. Pool2 near-optimal (96.6%), left unchanged. Net cap reduced to curb cross-region CPU contention."
+          },
+          "installed_routes": [
+            "west",
+            "east",
+            "east"
+          ],
+          "seconds": 10.711926290008705
+        }
+      ],
+      "tuned": 0,
+      "repair": 9,
+      "overall": {
+        "offered": 179358,
+        "score": 0.8398175715607891,
+        "misses": 28730,
+        "rejected": 12031,
+        "errors": 962,
+        "p95_ms": 38
+      },
+      "phases": [
+        {
+          "offered": 39690,
+          "score": 1.0,
+          "misses": 0,
+          "rejected": 0,
+          "errors": 0,
+          "p95_ms": 16,
+          "recovery": 0
+        },
+        {
+          "offered": 41519,
+          "score": 0.860015896336617,
+          "misses": 5812,
+          "rejected": 3142,
+          "errors": 0,
+          "p95_ms": 38,
+          "recovery": 0
+        },
+        {
+          "offered": 49104,
+          "score": 0.719574780058651,
+          "misses": 13770,
+          "rejected": 6488,
+          "errors": 0,
+          "p95_ms": 39,
+          "recovery": 64
+        },
+        {
+          "offered": 49045,
+          "score": 0.8134774186971149,
+          "misses": 9148,
+          "rejected": 2401,
+          "errors": 962,
+          "p95_ms": 39,
+          "recovery": 8
+        }
+      ]
+    },
+    {
+      "arm": "evo_only",
+      "seed": 303,
+      "wakes": [],
+      "tuned": 480,
+      "repair": null,
+      "overall": {
+        "offered": 179358,
+        "score": 0.8641655237012009,
+        "misses": 24363,
+        "rejected": 5717,
+        "errors": 12783,
+        "p95_ms": 36
+      },
+      "phases": [
+        {
+          "offered": 39690,
+          "score": 0.9824640967498111,
+          "misses": 696,
+          "rejected": 138,
+          "errors": 0,
+          "p95_ms": 30,
+          "recovery": 0
+        },
+        {
+          "offered": 41519,
+          "score": 0.9953033550904405,
+          "misses": 195,
+          "rejected": 77,
+          "errors": 0,
+          "p95_ms": 22,
+          "recovery": 0
+        },
+        {
+          "offered": 49104,
+          "score": 0.8035394265232975,
+          "misses": 9647,
+          "rejected": 4801,
+          "errors": 0,
+          "p95_ms": 39,
+          "recovery": 24
+        },
+        {
+          "offered": 49045,
+          "score": 0.7181160159037618,
+          "misses": 13825,
+          "rejected": 701,
+          "errors": 12783,
+          "p95_ms": 33,
+          "recovery": null
+        }
+      ]
+    },
+    {
+      "arm": "dual_stack",
+      "seed": 303,
+      "wakes": [
+        {
+          "t": 363,
+          "echo": {
+            "window": 360,
+            "applied_version": 361,
+            "caps": [
+              4,
+              7,
+              3
+            ],
+            "routes": [
+              "east",
+              "east",
+              "east"
+            ],
+            "pools": [
+              {
+                "sample_count": 80,
+                "score": 0.0,
+                "rejected": 0,
+                "errors": 80
+              },
+              {
+                "sample_count": 126,
+                "score": 0.873015873015873,
+                "rejected": 13,
+                "errors": 0
+              },
+              {
+                "sample_count": 88,
+                "score": 0.6704545454545454,
+                "rejected": 11,
+                "errors": 0
+              }
+            ],
+            "sample_count": 294,
+            "offered": 294,
+            "score": 0.5748299319727891,
+            "misses": 125,
+            "rejected": 24,
+            "errors": 80,
+            "p95_ms": 40
+          },
+          "cost": 0.033039160000000005,
+          "tokens": [
+            {
+              "input": 2,
+              "output": 576,
+              "reasoning": 0,
+              "cache": {
+                "read": 5483,
+                "write": 9270
+              }
+            }
+          ],
+          "decision": {
+            "routes": [
+              "west",
+              "east",
+              "east"
+            ],
+            "caps": [
+              3,
+              8,
+              4
+            ],
+            "diagnosis": "Pool0 east upstream failing (80/80 errors) -> failover to west; pools 1-2 healthy, bump caps slightly for rejects, keep conservative to avoid CPU collapse."
+          },
+          "installed_routes": [
+            "west",
+            "east",
+            "east"
+          ],
+          "seconds": 7.915144927013898
+        }
+      ],
+      "tuned": 480,
+      "repair": 9,
+      "overall": {
+        "offered": 179358,
+        "score": 0.8918197125302467,
+        "misses": 19403,
+        "rejected": 8794,
+        "errors": 962,
+        "p95_ms": 38
+      },
+      "phases": [
+        {
+          "offered": 39690,
+          "score": 0.9824640967498111,
+          "misses": 696,
+          "rejected": 138,
+          "errors": 0,
+          "p95_ms": 30,
+          "recovery": 0
+        },
+        {
+          "offered": 41519,
+          "score": 0.9953033550904405,
+          "misses": 195,
+          "rejected": 77,
+          "errors": 0,
+          "p95_ms": 22,
+          "recovery": 0
+        },
+        {
+          "offered": 49104,
+          "score": 0.8035394265232975,
+          "misses": 9647,
+          "rejected": 4801,
+          "errors": 0,
+          "p95_ms": 39,
+          "recovery": 24
+        },
+        {
+          "offered": 49045,
+          "score": 0.819247629727801,
+          "misses": 8865,
+          "rejected": 3778,
+          "errors": 962,
+          "p95_ms": 39,
+          "recovery": 11
+        }
+      ]
+    }
+  ]
+}
