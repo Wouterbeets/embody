@@ -1,3 +1,5 @@
+//go:build embody_field
+
 package main
 
 import (

@@ -485,13 +485,7 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 	}
 	a.keepSkills()
 	a.graph, a.slots = g, slotOrder(g)
-	if a.tissue.active() && len(names) > 0 {
-		for _, name := range names {
-			delete(a.tissue.cells, name)
-		}
-		a.tissue.clearRing()
-	}
-	a.tissue.syncGraph(g)
+	a.tissue.swap(names, g)
 	a.installs++
 	a.looked()
 	a.mindSignal = 0
