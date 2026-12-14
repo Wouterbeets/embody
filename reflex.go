@@ -25,7 +25,6 @@ type proposal struct {
 	wake    string
 	trust   float64
 	shm     *resident.SHMBatchResp
-	actOne  [1]json.RawMessage
 }
 
 func (p *proposal) worth() float64 { return p.want * p.trust }
@@ -40,8 +39,7 @@ func (p *proposal) hasActs() bool {
 
 func (p *proposal) materializeActs() []json.RawMessage {
 	if len(p.acts) == 0 && p.shm != nil {
-		p.actOne[0] = p.shm.FormatAct(nil)
-		p.acts = p.actOne[:]
+		p.acts = []json.RawMessage{p.shm.FormatAct(nil)}
 	}
 	return p.acts
 }
@@ -721,6 +719,12 @@ func (a *agent) publish(slot string, chosen *proposal, state map[string]any, lin
 	s := a.slot(slot)
 	s.step, s.at = a.step, time.Now()
 	acts := chosen.materializeActs()
+	if a.tickSlots != nil {
+		a.tickSlots[slot] = chosen.e.name
+	}
+	if a.fieldSources != nil {
+		a.fieldSources[slot] = "slot:" + slot
+	}
 	var frame map[string]any
 	if len(acts) == 0 || json.Unmarshal(acts[0], &frame) != nil || frame == nil {
 		return line
@@ -732,6 +736,10 @@ func (a *agent) publish(slot string, chosen *proposal, state map[string]any, lin
 // choose picks the proposal worth most, want times trust, keeping the last
 // pick while it is within the hold margin, and reports whether the body was
 // unsure: the decider had no answer, or the two best were within the margin.
+func (a *agent) choose(slot string, props []*proposal, state map[string]any, line []byte) (*proposal, bool) {
+	return a.chooseFrame(slot, props, &frame{m: state}, line)
+}
+
 func (a *agent) chooseFrame(slot string, props []*proposal, f *frame, line []byte) (*proposal, bool) {
 	for _, p := range props {
 		p.trust = a.trustOf(p)

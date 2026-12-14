@@ -27,7 +27,11 @@
 #define EMBODY_PAUSE() ((void)0)
 #endif
 
+#ifndef EMBODY_NO_MAIN
 static void embody_step(const double *in, double *out);
+#endif
+
+typedef void (*embody_step_fn)(const double *in, double *out);
 
 typedef struct {
 	char key[256];
@@ -190,19 +194,19 @@ static int embody_pred(const char *name, const char *group, const char **field) 
 	return 0;
 }
 
-static void embody_emit(const double *out, int n) {
+static void embody_emit(const char *const *out_names, const double *out, int n) {
 	const char *sep = "", *field;
 	int expect = 0;
 	putchar('{');
 	for (int i = 0; i < n; i++) {
-		if (strncmp(embody_out[i], "predict.", 8) == 0) {
-			if (embody_pred(embody_out[i], "expect", &field) && field && !isnan(out[i]))
+		if (strncmp(out_names[i], "predict.", 8) == 0) {
+			if (embody_pred(out_names[i], "expect", &field) && field && !isnan(out[i]))
 				expect = 1;
 			continue;
 		}
 		if (isnan(out[i]))
 			continue;
-		printf("%s\"%s\":", sep, embody_out[i]);
+		printf("%s\"%s\":", sep, out_names[i]);
 		embody_num(out[i]);
 		sep = ",";
 	}
@@ -214,7 +218,7 @@ static void embody_emit(const double *out, int n) {
 			const char *gsep = "";
 			int open = 0;
 			for (int i = 0; i < n; i++) {
-				if (!embody_pred(embody_out[i], groups[g], &field) || !field || isnan(out[i]))
+				if (!embody_pred(out_names[i], groups[g], &field) || !field || isnan(out[i]))
 					continue;
 				if (!open) {
 					printf("%s\"%s\":{", psep, groups[g]);
@@ -229,7 +233,7 @@ static void embody_emit(const double *out, int n) {
 				putchar('}');
 		}
 		for (int i = 0; i < n; i++) {
-			if (embody_pred(embody_out[i], "horizon", &field) && !field && !isnan(out[i])) {
+			if (embody_pred(out_names[i], "horizon", &field) && !field && !isnan(out[i])) {
 				printf("%s\"horizon\":", psep);
 				embody_num(out[i]);
 			}
@@ -240,8 +244,7 @@ static void embody_emit(const double *out, int n) {
 	fflush(stdout);
 }
 
-static int embody_serve_jsonl(void) {
-	int nin = EMBODY_COUNT(embody_in), nout = EMBODY_COUNT(embody_out);
+static int embody_serve_jsonl_fn(const char *const *in_names, int nin, const char *const *out_names, int nout, embody_step_fn step_fn) {
 	static double in[EMBODY_MAX], out[EMBODY_MAX];
 	static int guess[EMBODY_MAX];
 	size_t cap = 1 << 16;
@@ -272,8 +275,8 @@ static int embody_serve_jsonl(void) {
 		embody_value(key, 0);
 		for (int i = 0; i < nin; i++) {
 			int g = guess[i];
-			if (g >= embody_nkv || strcmp(embody_kvs[g].key, embody_in[i]) != 0) {
-				for (g = 0; g < embody_nkv && strcmp(embody_kvs[g].key, embody_in[i]) != 0; g++)
+			if (g >= embody_nkv || strcmp(embody_kvs[g].key, in_names[i]) != 0) {
+				for (g = 0; g < embody_nkv && strcmp(embody_kvs[g].key, in_names[i]) != 0; g++)
 					;
 				guess[i] = g;
 			}
@@ -281,13 +284,12 @@ static int embody_serve_jsonl(void) {
 		}
 		for (int i = 0; i < nout; i++)
 			out[i] = NAN;
-		embody_step(in, out);
-		embody_emit(out, nout);
+		step_fn(in, out);
+		embody_emit(out_names, out, nout);
 	}
 }
 
-static int embody_serve_shm(const char *path) {
-	int nin = EMBODY_COUNT(embody_in), nout = EMBODY_COUNT(embody_out);
+static int embody_serve_shm_fn(const char *path, const char *const *in_names, int nin, const char *const *out_names, int nout, embody_step_fn step_fn) {
 #ifdef __linux__
 	prctl(PR_SET_PDEATHSIG, SIGKILL);
 #endif
@@ -310,7 +312,7 @@ static int embody_serve_shm(const char *path) {
 	char *names = (char *)m + 64;
 	size_t off = 0;
 	for (int i = 0; i < nin + nout; i++) {
-		const char *s = i < nin ? embody_in[i] : embody_out[i - nin];
+		const char *s = i < nin ? in_names[i] : out_names[i - nin];
 		size_t l = strlen(s) + 1;
 		if (off + l > 4096) {
 			fputs("embody_resident: field names exceed 4096 bytes\n", stderr);
@@ -337,16 +339,27 @@ static int embody_serve_shm(const char *path) {
 		last = r;
 		for (int i = 0; i < nout; i++)
 			out[i] = NAN;
-		embody_step(in, out);
+		step_fn(in, out);
 		__atomic_store_n(resp, r, __ATOMIC_RELEASE);
 	}
 }
 
-int main(void) {
+static int embody_run(const char *const *in_names, int nin, const char *const *out_names, int nout, embody_step_fn step_fn) {
 	const char *shm = getenv("EMBODY_SHM");
 	if (shm && *shm)
-		return embody_serve_shm(shm);
-	return embody_serve_jsonl();
+		return embody_serve_shm_fn(shm, in_names, nin, out_names, nout, step_fn);
+	return embody_serve_jsonl_fn(in_names, nin, out_names, nout, step_fn);
 }
+
+#define EMBODY_MAIN(in_arr, out_arr, step_fn) \
+	int main(void) { \
+		return embody_run((in_arr), (int)EMBODY_COUNT(in_arr), (out_arr), (int)EMBODY_COUNT(out_arr), (step_fn)); \
+	}
+
+#ifndef EMBODY_NO_MAIN
+int main(void) {
+	return embody_run(embody_in, (int)EMBODY_COUNT(embody_in), embody_out, (int)EMBODY_COUNT(embody_out), embody_step);
+}
+#endif
 
 #endif

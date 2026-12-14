@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -142,6 +143,13 @@ func (a *agent) sense(state map[string]any, line []byte) []byte {
 			continue
 		}
 		a.merge(state, seen)
+		if a.fieldSources != nil {
+			for k := range seen {
+				if a.sensed[k] {
+					a.fieldSources[k] = "sense:" + e.name
+				}
+			}
+		}
 		changed = true
 	}
 	if changed {
@@ -284,6 +292,7 @@ func (a *agent) run() error {
 	}
 	defer trace.Close()
 	why := a.loop(drain(out), in, bufio.NewWriterSize(trace, 1<<16))
+	a.cancelProbe()
 	in.Close()
 	a.shutdown()
 	a.keepScores()
@@ -333,6 +342,15 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 		}
 		reply = answer(reply, r.acts)
 		us := float64(time.Since(t0).Nanoseconds()) / 1000
+		var slots map[string]string
+		if len(a.tickSlots) > 0 {
+			slots = maps.Clone(a.tickSlots)
+		}
+		a.recordFrame(tickFrame{
+			Step: a.step, At: t0, RawState: line, State: a.lastPostState,
+			Pick: r.pick, Proposed: r.proposed, Unsure: r.unsure, Failed: r.failed,
+			Acts: r.acts, ReflexUs: a.reflexUs, StepUs: us, Slots: slots,
+		})
 		if _, err := world.Write(reply); err != nil {
 			return "writing to the world failed: " + err.Error()
 		}
@@ -431,22 +449,29 @@ func (a *agent) advanceFrame(f frame, line []byte) slotRun {
 		}
 	}
 	a.clock(line)
+	a.markWorldFieldsFrame(&f)
 	if len(a.sensed) > 0 {
 		clear(a.sensed)
 	}
 	if len(a.cache().senses) > 0 {
 		line = a.sense(f.asMap(), line)
 	}
+	a.lastPostState = line
+	if len(a.tickSlots) > 0 {
+		clear(a.tickSlots)
+	}
 	a.checkFrame(&f, line, beforePipes)
 	a.rearmCheck()
-	reason := f.wakeReason()
-	if a.worldAsked != reason && reason != "" {
-		a.callFrom(notice{"_sense", causeAsked, reason, line, ""}, false)
-	}
-	a.worldAsked = reason
+	a.checkWorldAskFrame(&f, line)
 	if off {
 		a.checkFrame(&f, line, afterPipes)
 		return slotRun{pick: "off: " + a.worldMenuSummaryFrame(&f), acts: acts}
+	}
+	if a.probe != nil {
+		if r, probed := a.stepProbe(f.asMap(), line); probed {
+			r.acts = append(acts, r.acts...)
+			return r
+		}
 	}
 	a.tissue.beginTick(
 		a.historyTrust,
@@ -465,6 +490,39 @@ func (a *agent) advanceFrame(f frame, line []byte) slotRun {
 		rs.asking = false
 	}
 	return r
+}
+
+func (a *agent) markWorldFieldsFrame(f *frame) {
+	if a.fieldSources == nil {
+		return
+	}
+	if f.m != nil {
+		for k := range f.m {
+			if k != "events" && k != "embody" && a.fieldSources[k] != "world" {
+				a.fieldSources[k] = "world"
+			}
+		}
+		return
+	}
+	if f.doc == nil {
+		return
+	}
+	f.doc.ForEachRootKey(func(kb []byte) {
+		if string(kb) == "events" || string(kb) == "embody" {
+			return
+		}
+		if a.fieldSources[string(kb)] != "world" {
+			a.fieldSources[string(kb)] = "world"
+		}
+	})
+}
+
+func (a *agent) checkWorldAskFrame(f *frame, line []byte) {
+	reason := f.wakeReason()
+	if a.worldAsked != reason && reason != "" {
+		a.callFrom(notice{"_sense", causeAsked, reason, line, ""}, false)
+	}
+	a.worldAsked = reason
 }
 
 func (a *agent) worldMenuSummaryFrame(f *frame) string {
@@ -499,6 +557,7 @@ func (a *agent) runSlotsFrame(f *frame, line []byte) slotRun {
 		line, plan = a.planFrame(slot, f, line)
 		a.worldsBuf = append(a.worldsBuf, plan)
 	}
+	a.lastPostState = line
 	// All world pipes have now run. Resolve pending withdrawals before ranking.
 	a.checkFrame(f, line, afterPipes)
 	return a.commitWorldFrame(a.worldsBuf, f, line)

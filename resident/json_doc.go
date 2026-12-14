@@ -320,6 +320,18 @@ func (s *State) objLookup(obj Val, key string) (Val, bool) {
 	return Val{}, false
 }
 
+// ForEachRootKey invokes fn for every top-level key in s without allocating.
+func (s *State) ForEachRootKey(fn func(key []byte)) {
+	if s.root < 0 {
+		return
+	}
+	obj := s.nodes[s.root]
+	end := obj.first + obj.count
+	for i := obj.first; i < end; i++ {
+		fn(s.entries[i].key)
+	}
+}
+
 // HasNonEmptyArray reports whether a top-level key holds a non-empty JSON array.
 func (s *State) HasNonEmptyArray(key string) bool {
 	v, ok := s.LookupKey(key)

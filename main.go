@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"cmp"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,9 +21,6 @@ import (
 
 	"github.com/wouterbeets/embody/resident"
 )
-
-//go:embed README.md
-var contract string
 
 // limits is limits.json: what the body may send, and when the mind is woken.
 type limits struct {
@@ -96,32 +92,32 @@ func readLimits(dir string) (limits, error) {
 // agent is one body: its folder, its reflexes, and what the loop remembers
 // between states. Only the loop's goroutine touches it; others ask through do.
 type agent struct {
-	dir, home, playground, runs, sock string
-	seeded                            map[string]bool
-	limits                            limits
-	free                              []guard
-	graph                             map[string]*edge
-	gcache                            *graphCache
-	slots                             []string
-	offPath                           string
-	offCached                         bool
-	offCheckedAt                      time.Time
-	dailyParsed                       string
-	dailyMin                          int // minutes since midnight for wake_daily, or -1
-	dailyDone                         string
-	pool                              *resident.Pool
-	doc                               resident.State
-	shmReqs                           []resident.SHMBatchReq
-	shmResps                          []resident.SHMBatchResp
-	admittedBuf                       []string
-	propsBuf                          []proposal
-	propPtrsBuf                       []*proposal
-	wantingBuf                        []*proposal
-	worldsBuf                         []slotPlan
-	betSlicePool                      [][]bet
-	decide                            *decider
-	doubt                             doubt
-	tissue                            *tissue
+	dir, home, body, playground, runs, sock string
+	seeded                                  map[string]bool
+	limits                                  limits
+	free                                    []guard
+	graph                                   map[string]*edge
+	gcache                                  *graphCache
+	slots                                   []string
+	offPath                                 string
+	offCached                               bool
+	offCheckedAt                            time.Time
+	dailyParsed                             string
+	dailyMin                                int // minutes since midnight for wake_daily, or -1
+	dailyDone                               string
+	pool                                    *resident.Pool
+	doc                                     resident.State
+	shmReqs                                 []resident.SHMBatchReq
+	shmResps                                []resident.SHMBatchResp
+	admittedBuf                             []string
+	propsBuf                                []proposal
+	propPtrsBuf                             []*proposal
+	wantingBuf                              []*proposal
+	worldsBuf                               []slotPlan
+	betSlicePool                            [][]bet
+	decide                                  *decider
+	doubt                                   doubt
+	tissue                                  *tissue
 
 	reflexes   map[string]*reflexState
 	slotStates map[string]*slotState
@@ -131,16 +127,23 @@ type agent struct {
 	owed       map[owedKey]*bet
 	due        map[int][]bet // forecasts, by the step that settles them
 
-	parked                   map[string][]bet
-	expire                   map[int][]string
-	step, stepSent           int
-	sent                     []time.Time // the counted acts of the last day
-	reflexUs, mindSignal, dt float64
-	stalled, patience        int
-	worldAsked               string // the reason the world last gave for waking the mind
-	sensed                   map[string]bool
-	pipeFed                  map[string]bool
-	lastState, pending       []byte
+	parked                       map[string][]bet
+	expire                       map[int][]string
+	step, stepSent               int
+	sent                         []time.Time // the counted acts of the last day
+	reflexUs, mindSignal, dt     float64
+	stalled, patience            int
+	worldAsked                   string // the reason the world last gave for waking the mind
+	sensed                       map[string]bool
+	pipeFed                      map[string]bool
+	lastState, lastPostState     []byte
+	pending                      []byte
+	fieldSources                 map[string]string
+	history                      []tickFrame
+	histHead, histLen            int
+	tickSlots                    map[string]string
+	startedAt                    time.Time
+	probe                        *liveProbe
 
 	mind       *session
 	later      []notice
@@ -176,10 +179,11 @@ func open(dir string) (*agent, error) {
 		return nil, fmt.Errorf("resolve the agent folder: %w", err)
 	}
 	a := &agent{
-		dir: dir, home: filepath.Join(dir, "home"), playground: playgroundDir(dir), runs: filepath.Join(dir, "runs"),
+		dir: dir, home: filepath.Join(dir, "home"), body: filepath.Join(dir, "body"), playground: playgroundDir(dir), runs: filepath.Join(dir, "runs"),
 		offPath: filepath.Join(dir, "off"), dailyMin: -1,
 		reflexes: map[string]*reflexState{}, slotStates: map[string]*slotState{}, treeMem: map[treeKey]*nodeMem{}, control: map[slotSubject]string{},
 		misses: newSurprise(), owed: map[owedKey]*bet{}, due: map[int][]bet{}, pipeFed: map[string]bool{},
+		fieldSources: map[string]string{}, tickSlots: map[string]string{}, startedAt: time.Now(),
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}), decide: openDecider(dir),
 	}
 	a.sock = sockPath(a.runs)
@@ -233,7 +237,7 @@ var verbs = map[string]struct {
 	"run": {1, true, runVerb},
 	"mind": {1, true, func(args []string) error {
 		if strings.HasPrefix(args[0], "-") {
-			fmt.Print(contract)
+			fmt.Print(cliHelp)
 			return nil
 		}
 		why := strings.Join(args[1:], " ")
@@ -245,11 +249,20 @@ var verbs = map[string]struct {
 	"revert": {2, false, func(args []string) error {
 		return onDir(args[0], func(a *agent) error { return a.revert(args[1]) })
 	}},
-	"apply": {0, true, func([]string) error { return ctlCall(ctlRequest{Op: opApply}) }},
-	"sleep": {0, true, func(args []string) error {
-		return ctlCall(ctlRequest{Op: opSleep, Note: strings.Join(args, " ")})
-	}},
-	"pack": {0, true, pack},
+	"apply":  {0, true, func([]string) error { return ctlCall(ctlRequest{Op: opApply}) }},
+	"sleep":  {0, true, func(args []string) error { return ctlCall(ctlRequest{Op: opSleep, Note: strings.Join(args, " ")}) }},
+	"status": {0, true, statusVerb},
+	"state":  {0, true, stateVerb},
+	"bets":   {0, true, betsVerb},
+	"trace":  {0, true, traceVerb},
+	"diff":   {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opDiff}) }},
+	"check":  {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opCheck}) }},
+	"replay": {0, true, replayVerb},
+	"reset":  {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opReset}) }},
+	"probe":  {0, true, probeVerb},
+	"pack":   {0, true, pack},
+	"unpack": {0, true, unpackCmd},
+	"help":   {0, true, helpCmd},
 	"header": {0, false, func([]string) error {
 		fmt.Print(resident.Header)
 		return nil
@@ -299,7 +312,7 @@ func (a *agent) runConfigured(cut bool) error {
 
 func onDir(dir string, f func(*agent) error) error {
 	if strings.HasPrefix(dir, "-") {
-		fmt.Print(contract)
+		fmt.Print(cliHelp)
 		return nil
 	}
 	return on(dir, f)
@@ -312,14 +325,14 @@ func main() {
 	}
 }
 
-// command runs the verb the arguments name. Anything else prints the contract.
+// command runs the verb the arguments name. Anything else prints the CLI help.
 func command(args []string) error {
 	if len(args) > 0 {
 		if v, ok := verbs[args[0]]; ok && len(args) > v.needs && (v.more || len(args) == v.needs+1) {
 			return v.do(args[1:])
 		}
 	}
-	fmt.Print(contract)
+	fmt.Print(cliHelp)
 	return nil
 }
 

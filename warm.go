@@ -20,15 +20,33 @@ import (
 type ctlOp string
 
 const (
-	opApply ctlOp = "apply" // install what is staged in try
-	opSleep ctlOp = "sleep" // the mind is done for now
-	opNudge ctlOp = "nudge" // tell the mind something
+	opApply  ctlOp = "apply"  // install what is staged in body/ and try/
+	opSleep  ctlOp = "sleep"  // the mind is done for now
+	opNudge  ctlOp = "nudge"  // tell the mind something
+	opStatus ctlOp = "status" // live loop snapshot
+	opState  ctlOp = "state"  // current live state / schema / diff
+	opBets   ctlOp = "bets"   // open bets and recent outcomes
+	opTrace  ctlOp = "trace"  // recent flight-recorder frames
+	opDiff   ctlOp = "diff"   // uncommitted body/ and try/ changes
+	opCheck  ctlOp = "check"  // dry-run vet without mutating live or wiping body/
+	opReplay ctlOp = "replay" // counterfactual eval against recorded/wake/file states
+	opReset  ctlOp = "reset"  // reset body/ and try/ to live home/
+	opProbe  ctlOp = "probe"  // bounded live experiment with before/after diff
 )
 
 type ctlRequest struct {
-	Op     ctlOp  `json:"op"`
-	Source string `json:"source,omitempty"`
-	Note   string `json:"note,omitempty"`
+	Op     ctlOp    `json:"op"`
+	Source string   `json:"source,omitempty"`
+	Note   string   `json:"note,omitempty"`
+	Mode   string   `json:"mode,omitempty"`
+	Reflex string   `json:"reflex,omitempty"`
+	At     string   `json:"at,omitempty"`
+	Act    string   `json:"act,omitempty"`
+	Until  string   `json:"until,omitempty"`
+	Last   int      `json:"last,omitempty"`
+	For    int      `json:"for,omitempty"`
+	JSON   bool     `json:"json,omitempty"`
+	States []string `json:"states,omitempty"`
 }
 
 type ctlResponse struct {
@@ -101,24 +119,51 @@ func (a *agent) serve(conn io.ReadWriteCloser) {
 
 // answer does what a request asks, in the loop where it touches what the loop keeps.
 func (a *agent) answer(req ctlRequest) ctlResponse {
-	resp := shuttingDown
 	switch req.Op {
 	case opApply:
 		return a.apply()
-	case opSleep:
-		a.do(func() { resp = a.sleep(req.Note) })
-	case opNudge:
-		a.do(func() {
+	case opCheck:
+		return a.checkSession()
+	case opDiff:
+		return a.diffSession()
+	case opReplay:
+		return a.replaySession(req)
+	case opReset:
+		return a.resetSession()
+	case opProbe:
+		return a.runProbe(req)
+	case opSleep, opNudge, opStatus, opState, opBets, opTrace:
+		return a.answerInLoop(req)
+	default:
+		return ctlResponse{Message: "unknown op: " + string(req.Op)}
+	}
+}
+
+func (a *agent) answerInLoop(req ctlRequest) ctlResponse {
+	resp := shuttingDown
+	a.do(func() {
+		switch req.Op {
+		case opSleep:
+			resp = a.sleep(req.Note)
+		case opNudge:
 			a.callFrom(notice{cmp.Or(req.Source, "_nudge"), causeNudge, req.Note, []byte(cmp.Or(string(a.lastState), "{}")), ""}, false)
 			resp = ctlResponse{OK: true, Message: "nudged"}
-		})
-	default:
-		resp.Message = "unknown op: " + string(req.Op)
-	}
+		case opStatus:
+			resp = a.inspectStatus(req.JSON)
+		case opState:
+			resp = a.inspectState(req.Mode, req.Last)
+		case opBets:
+			resp = a.inspectBets(req.Reflex, req.JSON)
+		case opTrace:
+			resp = a.inspectTrace(req.Last, req.Reflex, req.JSON)
+		case opApply, opCheck, opDiff, opReplay, opReset, opProbe:
+		}
+	})
 	return resp
 }
 
-// apply installs what the mind that is awake has staged, and gives it a fresh try.
+// apply installs what the mind that is awake has staged in body/ or try/,
+// refreshing body/ on success and preserving body/ on refusal.
 func (a *agent) apply() ctlResponse {
 	var s *session
 	if !a.do(func() { s = a.mind }) {
@@ -129,22 +174,23 @@ func (a *agent) apply() ctlResponse {
 	}
 	c, g := a.install(s)
 	if c == nil {
-		return ctlResponse{OK: true, Message: "nothing staged in try"}
+		return ctlResponse{OK: true, Message: "nothing staged in body/ or try/"}
 	}
 	if g != nil && !a.do(func() { a.swap(c.commands, g) }) {
 		return shuttingDown
 	}
 	if off, graphHash, err := a.syncTry(s.try); err == nil {
 		s.mu.Lock()
-		s.offset, s.graphBefore = off, graphHash
+		s.offset, s.graphBefore, s.staged = off, graphHash, map[string]string{}
 		for _, name := range append(c.commands, "_empty", "_sense") {
 			delete(s.said, name)
 		}
 		s.mu.Unlock()
 	}
 	if g == nil {
-		return ctlResponse{Names: c.names, Message: "refused: " + c.bad + " (try has been reset to the live body; your files in playground/ are untouched)"}
+		return ctlResponse{Names: c.names, Message: "refused: " + c.bad + " (your files in body/ and playground/ are untouched; fix and re-run embody check or embody apply)"}
 	}
+	_ = syncWorkspace(a.home, s.body, a.limits.Protected)
 	return ctlResponse{OK: true, Names: c.names, Message: "installed: " + strings.Join(c.names, ", ")}
 }
 

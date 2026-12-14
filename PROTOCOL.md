@@ -18,6 +18,7 @@ agent/
   goal.md      optional legacy file: migrated once into self as intent/goal
   limits.json  optional: action limits, surprise thresholds, timers, warm-mind settings
   home/        the live body (self instance)
+  body/        editable source checkout of home/ (unpacked C dirs + scripts + views; EMBODY_BODY)
   playground/  scratch space for probing and exploring; archived to runs/ and cleared on sleep
                (existing work/ folders are still recognised when playground/ is absent)
   runs/        mind logs, prompts, gate logs, archived playgrounds, trace.jsonl, embody.sock
@@ -35,11 +36,24 @@ agent/
 embody run agent/               # start the world and loop
 embody run agent/ --bet-policy=observe-only   # settle bets in shadow, never act on them
 embody mind agent/ [why…]       # nudge a running loop, or wake the mind once if stopped
-embody apply                    # inside a warm mind: validate, build, gate, hot-swap try/ live
+embody status [--json]          # live loop status: slots, reflexes, strikes, limits, protected
+embody state [--schema|--diff|--raw]  # live post-sense/slot state, field ownership, or recent diff
+embody bets [--reflex X] [--json]     # open bets, deadlines, field deltas, ALREADY_HELD warnings
+embody trace [--last N] [--reflex X] [--json]  # recent frames from the in-memory flight recorder
+embody diff                     # show uncommitted edits in body/ and staged try/ events
+embody check                    # dry-run validate, compile, and gate without deploying or wiping body/
+embody replay [--last N|--at wake|--file PATH] [--reflex X] [--json]
+                                # counterfactual evaluation of staged changes on recorded/wake states
+embody probe --act '<json>' [--for N] [--until '<guards>']
+                                # bounded safe live experiment obeying limits.json, returning state diff
+embody apply                    # inside a warm mind: auto-pack body/, validate, gate, hot-swap live
+embody reset                    # discard uncommitted edits in body/ and try/
 embody sleep [note…]            # inside a warm mind: consolidate playground/, record embody.slept, exit
 embody revert agent/ <name>     # reinstall the previous script of a command (stop the loop first)
 embody pack <name> <main.c> …   # emit a self-building script carrying C/C++ source and local #includes
-embody header                   # print embody_resident.h
+embody unpack <name> [dir]      # extract a packed command back into editable source files + HEADERS
+embody header                   # print embody_resident.h (supports top-include via EMBODY_NO_MAIN + EMBODY_MAIN)
+embody help [topic]             # print CLI or protocol topic reference (cli, workspace, headers, tree, shm, protocol)
 ```
 
 A running loop reads `home/` at startup and after its own installs. `embody mind` forwards as a live nudge when the loop is running; stop the loop before `embody revert`.
@@ -93,7 +107,7 @@ pipe {
 - **`sequence { ... }`**: runs steps in order, advancing when a step finishes (`for <span/dur>` or `until <guards>`), resetting to step 0 on failure or preemption.
 - **`choose { ... }`**: explicit Bayesian competition (`want × trust` + `decide` + `unsure`) among peer hypotheses.
 - **`pipe { ... }`**: sequential dataflow—bare `# sense:` stages merge into `state` (adding fields, never overwriting one the world sent; a bet on a field a pipe stage senses settles once the pipes have sensed it, before the choice that could void it), `slot = <expr>` stages commit and publish `state.<slot>`, and the final expression proposes for the enclosing slot.
-- **Modifiers (`when`, `hold`, `for`, `until`, `cooldown`)**: `when <guards>` gates entry; `hold <span/dur>` latches active past its entry guard; `for <span/dur>` / `until <guards>` bound a step and return done; `cooldown <span/dur>` blocks re-entry after completion. Preemption by a higher branch resets active `hold` / `sequence` timers cleanly.
+- **Modifiers (`when`, `latch` / `hold`, `for`, `until`, `cooldown`)**: `when <guards>` gates entry; `latch <span/dur>` (alias `hold`) latches active past its entry guard; `for <span/dur>` / `until <guards>` bound a step and return done; `cooldown <span/dur>` blocks re-entry after completion. Preemption by a higher branch resets active latch / `sequence` timers cleanly.
 - **Validation & ownership**: `embody apply` checks syntax, unknown command names, and subtree cycles before installing. Commands referenced inside a tree are owned by that tree on its slot and do not compete as duplicate top-level peers. Pure skill leaves need no `# when:` or `# want:` headers.
 
 ---
@@ -226,12 +240,15 @@ An optional operator-owned executable in `agent/decide` that scores trust (never
 
 ## Warm minds, gates, and `playground/`
 
-Waking the mind runs `./mind` in `playground/` with `SELF_HOME` pointing to `try/` (a copy of `home/`), `EMBODY_LIVE` pointing to `home/`, `EMBODY_DIR` pointing to `agent/`, and `EMBODY_SOCK` pointing to `runs/embody.sock`.
+Waking the mind runs `./mind` in `playground/` with `SELF_HOME` pointing to `try/` (a copy of `home/`), `EMBODY_LIVE` pointing to `home/`, `EMBODY_BODY` pointing to `body/` (an editable source checkout of `home/` with unpacked C/C++ directories and read-only protected commands), `EMBODY_DIR` pointing to `agent/`, and `EMBODY_SOCK` pointing to `runs/embody.sock`.
 
 In **warm-mind mode** (`"warm_mind": true` in `limits.json`, or `# mode: stream` in `./mind`), `./mind` stays open across turns via NDJSON on stdin:
 
 - Live surprises, withdrawals, timers, and `{"op":"nudge","source":"…","note":"…"}` messages on `runs/embody.sock` are recorded as `embody.alert` and injected straight into the open mind.
-- `embody apply` validates headers, compiles packed sources, runs every `gate/*` executable (`SELF_HOME=try`, `EMBODY_REFLEX`, `EMBODY_CANDIDATE`, `EMBODY_PREV`), and atomically swaps the new graph live while keeping the mind open. Any failure drops the candidate (`embody.refused`) and resets `try/`.
+- `embody status`, `embody state [--schema|--diff|--raw]`, `embody bets`, and `embody trace` query live memory directly over `EMBODY_SOCK`.
+- `embody diff`, `embody check`, and `embody replay` inspect, dry-run validate/compile/gate, and counterfactually evaluate edits in `body/` + `try/` against the in-memory flight recorder or wake state without mutating live or wiping edits.
+- `embody probe --act '<json>' [--for N] [--until '<guards>']` runs a bounded live experiment obeying `limits.json` and returns the before/after state diff.
+- `embody apply` auto-packs edited C/C++ directories in `body/`, validates headers/guards/fallbacks/trees, compiles packed sources, runs every `gate/*` executable (`SELF_HOME=try`, `EMBODY_REFLEX`, `EMBODY_CANDIDATE`, `EMBODY_PREV`), and atomically swaps the new graph live while keeping the mind open. Any failure drops the candidate (`embody.refused`) and resets `try/`, while leaving `body/` and `playground/` untouched so the mind can fix and re-run `embody check` / `embody apply`.
 - `embody sleep [note]` ends the wake cleanly (`0` idle compute). If the mind created files inside `playground/` (excluding operator-seeded files present at startup), the first `embody sleep` holds sleep and injects a one-time `"kind": "sleep"` consolidation nudge listing those files so reusable helpers or orientation tools can be promoted into `self` (`self make command`). The next `embody sleep` records `embody.slept`, closes stdin, and archives mind-created files from `playground/` into `runs/<ts>-playground/` on exit.
 - Only impasse `empty` blocks the loop when `wait_on_empty` is true; all other wakes run asynchronously while the world continues.
 - `embody` always drains the world's stdout to work on the newest state, carrying skipped states' events forward and recording `skipped` in `runs/trace.jsonl`.

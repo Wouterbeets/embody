@@ -219,7 +219,7 @@ func (p *treeParser) expect(kind string) error {
 }
 
 func isModifierWord(w string) bool {
-	return w == "when" || w == "hold" || w == "for" || w == "until" || w == "cooldown"
+	return w == "when" || w == "hold" || w == "latch" || w == "for" || w == "until" || w == "cooldown"
 }
 
 func (p *treeParser) parseExpr() (treeNode, error) {
@@ -362,14 +362,24 @@ func (p *treeParser) parseModifier(m *modNode) error {
 		if len(gs) == 0 {
 			return fmt.Errorf("line %d: when requires at least one guard", kw.line)
 		}
+		for _, g := range gs {
+			if err := validateGuard(g, false); err != nil {
+				return fmt.Errorf("line %d: %w", kw.line, err)
+			}
+		}
 		m.when = append(m.when, parseGuards(false, gs...)...)
 	case "until":
 		gs := p.readGuardWords()
 		if len(gs) == 0 {
 			return fmt.Errorf("line %d: until requires at least one guard", kw.line)
 		}
+		for _, g := range gs {
+			if err := validateGuard(g, false); err != nil {
+				return fmt.Errorf("line %d: %w", kw.line, err)
+			}
+		}
 		m.until = append(m.until, parseGuards(false, gs...)...)
-	case "hold", "for", "cooldown":
+	case "hold", "latch", "for", "cooldown":
 		return p.parseSpanMod(m, kw)
 	}
 	return nil
@@ -382,7 +392,7 @@ func (p *treeParser) parseSpanMod(m *modNode, kw token) error {
 		return fmt.Errorf("line %d: %s expects a positive duration or step count, got %q", kw.line, kw.text, val.text)
 	}
 	switch kw.text {
-	case "hold":
+	case "hold", "latch":
 		m.hold = sp
 	case "for":
 		m.forSpan = sp

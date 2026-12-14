@@ -208,6 +208,96 @@ func guardString(v any) string {
 	}
 }
 
+// validateGuard checks whether text is a well-formed guard expression, catching
+// common mistakes such as spaces around operators ("x > 1") or non-numeric bounds.
+func validateGuard(text string, relative bool) error {
+	if text == "" {
+		return errors.New("empty guard")
+	}
+	if text == "always" || text == "never" {
+		return nil
+	}
+	if slices.Contains([]string{"!", "<", ">", "<=", ">=", "=", "!="}, text) {
+		return fmt.Errorf("invalid guard %q (do not put spaces around operators; write e.g. speed<2)", text)
+	}
+	i := strings.IndexAny(text, "<>=")
+	if i == 0 {
+		return fmt.Errorf("invalid guard %q: missing field name before operator (do not put spaces around operators)", text)
+	}
+	if i < 0 {
+		if strings.Contains(text, "@0") {
+			return fmt.Errorf("invalid guard %q: @0 requires a comparison such as x>@0+1", text)
+		}
+		return nil
+	}
+	return validateCompare(text, i, relative)
+}
+
+func validateCompare(text string, i int, relative bool) error {
+	key, op, rest := splitOp(text, i)
+	if key == "" {
+		return fmt.Errorf("invalid guard %q: missing field name", text)
+	}
+	if rest == "" {
+		return fmt.Errorf("invalid guard %q: missing value after %s (do not put spaces around operators)", text, op)
+	}
+	if by, ok := strings.CutPrefix(rest, "@0"); ok {
+		if !relative {
+			return fmt.Errorf("invalid guard %q: @0 is only valid in expect or hold", text)
+		}
+		if by != "" {
+			if _, err := strconv.ParseFloat(by, 64); err != nil {
+				return fmt.Errorf("invalid guard %q: offset %q after @0 is not a number", text, by)
+			}
+		}
+		return nil
+	}
+	if op != "=" && op != "!=" {
+		if _, err := strconv.ParseFloat(rest, 64); err != nil {
+			return fmt.Errorf("invalid guard %q: %q is not a number", text, rest)
+		}
+	}
+	return nil
+}
+
+// explain describes why g failed against state, naming the actual value seen.
+func (g guard) explain(state map[string]any, snap map[string]float64) string {
+	switch t := g.test.(type) {
+	case always:
+		return ""
+	case set:
+		v, ok := lookupParts(state, g.parts, t.key)
+		if !ok {
+			return fmt.Sprintf("%s (field absent)", g.text)
+		}
+		return fmt.Sprintf("%s (got %v)", g.text, v)
+	case among:
+		v, ok := lookupParts(state, g.parts, t.key)
+		if !ok {
+			return fmt.Sprintf("%s (field absent)", g.text)
+		}
+		return fmt.Sprintf("%s (got %v)", g.text, v)
+	case compare:
+		have, ok := numberAtParts(state, g.parts, t.key)
+		if !ok {
+			v, exists := lookupParts(state, g.parts, t.key)
+			if !exists {
+				return fmt.Sprintf("%s (field absent)", g.text)
+			}
+			return fmt.Sprintf("%s (got non-number %v)", g.text, v)
+		}
+		return fmt.Sprintf("%s (got %g)", g.text, have)
+	case moved:
+		from, bet := snap[t.key]
+		have, ok := numberAtParts(state, g.parts, t.key)
+		if !bet || !ok {
+			return fmt.Sprintf("%s (missing baseline or value)", g.text)
+		}
+		return fmt.Sprintf("%s (was %g, got %g)", g.text, from, have)
+	}
+	return g.text
+}
+
 // field is the key a guard reads, if it reads one.
 func (g guard) field() (string, bool) {
 	switch t := g.test.(type) {
