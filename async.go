@@ -145,7 +145,7 @@ func (a *agent) finishAsyncSlot(slot string, outcomes []asyncOutcome, snapLine [
 			a.withdraw(e.name, causeFailed, o.err.Error(), snapLine, 0, "")
 			continue
 		}
-		prop, err := a.replyProposal(e, o.reply)
+		prop, err := replyProposal(e, o.reply)
 		if err != nil {
 			p.failed = true
 			a.withdraw(e.name, causeFailed, err.Error(), snapLine, 0, "")
@@ -164,24 +164,4 @@ func (a *agent) finishAsyncSlot(slot string, outcomes []asyncOutcome, snapLine [
 	}
 	a.tell(&p, snapLine)
 	a.flush()
-}
-
-func (a *agent) replyProposal(e *edge, r resident.Reply) (*proposal, error) {
-	p := &proposal{e: e, acts: r.Acts, wake: r.Wake, expects: slices.Clip(e.expectations)}
-	switch {
-	case r.HasWant && !(r.Want >= 0 && r.Want <= 1):
-		return nil, fmt.Errorf("reflex: %s: want %g is not from 0 to 1", e.name, r.Want)
-	case r.HasWant:
-		p.want = r.Want
-	case len(e.when) > 0 || len(r.Acts) > 0:
-		p.want = e.want
-	}
-	if r.Expect != nil {
-		var err error
-		if p.expects, err = parseExpect(r.Expect); err != nil {
-			return nil, fmt.Errorf("reflex: %s: %w", e.name, err)
-		}
-	}
-	p.expects = append(p.expects, predictExpectation(r.Predict)...)
-	return p, nil
 }

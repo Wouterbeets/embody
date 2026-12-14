@@ -203,11 +203,12 @@ type replayTick struct {
 }
 
 type replaySlot struct {
-	Slot      string           `json:"slot"`
-	Winner    string           `json:"winner,omitempty"`
-	Unsure    bool             `json:"unsure,omitempty"`
-	Published map[string]any   `json:"published,omitempty"`
-	Reflexes  []replayProposal `json:"reflexes"`
+	Slot        string           `json:"slot"`
+	Explanation string           `json:"explanation,omitempty"`
+	Winner      string           `json:"winner,omitempty"`
+	Unsure      bool             `json:"unsure,omitempty"`
+	Published   map[string]any   `json:"published,omitempty"`
+	Reflexes    []replayProposal `json:"reflexes"`
 }
 
 type replayProposal struct {
@@ -394,12 +395,34 @@ func evalReplaySlot(ev *agent, slot string, state map[string]any, line []byte, f
 	if len(props) > 0 {
 		chosen, unsure := ev.choose(slot, props, state, line)
 		rs.Winner, rs.Unsure = chosen.e.name, unsure
+		key := slotSubject{slot, subjectOf(state)}
+		rs.Explanation = explainChoice(chosen, props, ev.control[key], ev.limits.HoldMargin)
+		ev.control[key] = rs.Winner
 		if !isWorldSlot(slot) {
 			line = ev.publish(slot, chosen, state, line)
 			rs.Published = ev.slot(slot).frame
 		}
 	}
 	return rs, line
+}
+
+func explainChoice(pick *proposal, props []*proposal, held string, margin float64) string {
+	score := func(p *proposal) string {
+		return fmt.Sprintf("%s %.4g × %.4g = %.4g", p.e.name, p.want, p.trust, p.worth())
+	}
+	first, other := topTwo(props)
+	if first != pick {
+		other = first
+	}
+	text := "want × precision: winner " + score(pick)
+	if other != nil {
+		text += "; runner-up " + score(other)
+	}
+	text += fmt.Sprintf("; hold_margin=%g", margin)
+	if held != "" && held == pick.e.name && first != pick {
+		text += " (incumbent retained within margin)"
+	}
+	return text
 }
 
 func evalReplayEdge(ev *agent, e *edge, state map[string]any, line []byte) ([]replayProposal, []*proposal, []byte) {
@@ -470,6 +493,9 @@ func formatReplay(ticks []replayTick) string {
 				unsure = " [UNSURE/TIE]"
 			}
 			fmt.Fprintf(&b, "  slot %s: winner=%s%s\n", sl.Slot, cmp.Or(sl.Winner, "(none)"), unsure)
+			if sl.Explanation != "" {
+				fmt.Fprintf(&b, "    %s\n", sl.Explanation)
+			}
 			for _, r := range sl.Reflexes {
 				formatReplayProposal(&b, r)
 			}

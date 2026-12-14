@@ -682,14 +682,14 @@ func (a *agent) checkDueFrame(f *frame, subject string, line []byte) {
 }
 
 func settleOwedFrame(b *bet, f *frame, here bool, step int) (bool, bool, string) {
-	if b.x.At > 0 { // a named forecast occupies one attempt, not a stream
+	switch b.x.timing() {
+	case "at": // a named forecast occupies one attempt, not a stream
 		if here && b.overdue(step, true) {
 			kept, why := b.x.settleFrame(f, b.snap)
 			return true, kept, why
 		}
 		return false, false, ""
-	}
-	if b.x.By > 0 {
+	case "by":
 		// judged on the first state that carries its fields, else at its deadline
 		if here && b.x.evidentFrame(f) || b.overdue(step, here) {
 			kept, why := b.x.settleFrame(f, b.snap)

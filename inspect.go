@@ -427,15 +427,7 @@ func (a *agent) inspectBets(reflexFilter string, asJSON bool) ctlResponse {
 }
 
 func (a *agent) describeBet(b *bet, cur map[string]any, now time.Time, forecast bool) betReport {
-	kind := "within"
-	switch {
-	case forecast || b.x.At > 0:
-		kind = "at"
-	case b.x.By > 0:
-		kind = "by"
-	case b.x.Hold:
-		kind = "hold"
-	}
+	kind := b.x.timing()
 	before := flatten(b.seen)
 	fields := map[string]string{}
 	for _, k := range b.x.fields() {

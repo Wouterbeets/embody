@@ -51,14 +51,7 @@ func (p *proposal) takeSHMExpect() *expectation {
 	}
 	shm := p.shm
 	p.shm = nil
-	if shm.NearCount == 1 {
-		return &expectation{At: shm.Horizon, hasNear1: true, near1: shm.Near1}
-	}
-	xs := predictExpectation(shm.ExtractPredict())
-	if len(xs) > 0 {
-		return xs[0]
-	}
-	return nil
+	return shmExpectation(shm)
 }
 
 func (a *agent) target(e *edge) resident.Target {
@@ -212,6 +205,14 @@ func (a *agent) proposeFrame(e *edge, f *frame, line []byte) (*proposal, error) 
 }
 
 func (a *agent) buildProposal(e *edge, r resident.Reply) (*proposal, error) {
+	p, err := replyProposal(e, r)
+	if err == nil {
+		p.want = a.tissue.modulateWant(e.name, p.want)
+	}
+	return p, err
+}
+
+func replyProposal(e *edge, r resident.Reply) (*proposal, error) {
 	p := &proposal{e: e, acts: r.Acts, wake: r.Wake, expects: slices.Clip(e.expectations)}
 	switch {
 	case r.HasWant && !(r.Want >= 0 && r.Want <= 1):
@@ -221,7 +222,6 @@ func (a *agent) buildProposal(e *edge, r resident.Reply) (*proposal, error) {
 	case len(e.when) > 0 || len(r.Acts) > 0:
 		p.want = e.want
 	}
-	p.want = a.tissue.modulateWant(e.name, p.want)
 	if r.Expect != nil {
 		var err error
 		if p.expects, err = parseExpect(r.Expect); err != nil {
