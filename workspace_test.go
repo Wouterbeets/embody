@@ -41,6 +41,40 @@ func TestWorkspaceScriptEditsKeepDeclarations(t *testing.T) {
 	}
 }
 
+func TestWorkspaceProtocolChangePreservesOpaqueDeclaration(t *testing.T) {
+	dir := t.TempDir()
+	home, body := filepath.Join(dir, "home"), filepath.Join(dir, "body")
+	batch := `{"name":"command.declared","payload":{"name":"nested/counter","summary":"count","resident":"jsonl","consumes":["counter.value"],"extension":{"size":23}}}
+{"name":"script.authored","payload":{"type":"command","name":"nested/counter","script":"#!/bin/sh\ncat\n"}}
+`
+	if _, err := self(home, []byte(batch), "hear"); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncWorkspace(home, body, nil); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(body, "commands", "nested", "counter")
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n# resident: shm\ncat\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := stageWorkspace(body, home, nil); err != nil {
+		t.Fatal(err)
+	}
+	ds := events(t, dir, "command.declared")
+	if len(ds) != 2 || ds[1]["resident"] != "shm" || ds[1]["extension"].(map[string]any)["size"] != 23.0 || ds[1]["consumes"].([]any)[0] != "counter.value" {
+		t.Fatal(ds)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := stageWorkspace(body, home, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := events(t, dir, "capability.retired"); len(got) != 1 || got[0]["name"] != "nested/counter" || got[0]["type"] != "command" {
+		t.Fatal(got)
+	}
+}
+
 func TestWorkspaceResidentScriptEdit(t *testing.T) {
 	dir := t.TempDir()
 	home, body := filepath.Join(dir, "home"), filepath.Join(dir, "body")

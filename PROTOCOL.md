@@ -150,7 +150,7 @@ For a multi-step activity use **one named expectation**. In JSONL, send this on 
 
 **Working example:** run `cd "$EMBODY_BODY/commands" && embody scaffold demo --skills`. Adapt the toy `x`/`dx` world in `demo_plan.py` (skills with success tests), `demo_motor.py` (fast output) and `demo_rest.py` (fallback). The plan publishes an internal goal; the motor reads it on the same tick. Run `embody check`, `embody replay --at wake`, then `embody apply` when ready. No separate scheduler or SDK.
 
-**Measure:** `embody bets` shows active IDs. `embody skills [--reflex demo_plan.py] [--json]` shows the last eight revisions per skill, oldest first; neutral = kept without evidence of change, void = interrupted. Counts checkpoint each minute, at swap and exit, not every tick.
+**Measure:** `embody bets` shows active IDs. `embody skills [--reflex demo_plan.py] [--json]` shows the last eight revisions per skill, oldest first; neutral = kept without evidence of change, void = interrupted. History comes from local `embody.scored` attempt outcomes. Earlier `embody.skill` snapshots seed older history. Replay explains the winner and runner-up by want × precision and the hold margin.
 
 **Sleep through a trial:** after apply, `embody experiment demo_plan.py --skill advance --attempts 10 --for 30000` observes new named attempts and wakes with a summary at 10 settlements or 30000 incoming steps. `--for` is required (1..10000000); omit `--skill` for all skills, `--attempts` for a fixed window. Void does not count. This bounds observation, not execution. Normal sleep consolidation applies; repeat the command if prompted. `embody status` shows progress. Routine asks from that reflex and periodic timer reminders are coalesced; failures, surprises, other wakes and revisions interrupt. The result is logged as `embody.experiment`; the window does not resume after restart. Normal wake limits still apply.
 
@@ -201,7 +201,7 @@ A shard can abstain or submit one nonempty object. On a collision the earlier sl
 
 ### Experimental field
 
-The field is off by default. To enable it, include a `field` object in `limits.json`. The [paired adaptation benchmark](bench/field/README.md) tests communication and evolution separately.
+Build with `go build -tags embody_field .` and include a `field` object in `limits.json` to enable the field. Default builds accept `--cut-field` as a no-op and reject `field.enabled: true`. The [paired adaptation benchmark](bench/field/README.md) tests communication and evolution separately.
 
 ```json
 {
@@ -315,7 +315,7 @@ Set `wait_on_empty: false` so one unknown subject never stalls the rest.
 
 ## Recorded events and views
 
-- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.requalified`, `embody.held`, `embody.unsure`, `embody.skill` (revision snapshots), `embody.experiment` (completed or interrupted window), `embody.scored` (per minute and at exit: `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`, and while it has open miss runs `surprise` and `runs`, so trust is the same after a restart), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
+- **In `home/events.jsonl`:** `embody.initialised`, `embody.woke`, `embody.alert`, `embody.installed`, `embody.refused`, `embody.surprised`, `embody.withdrawn`, `embody.rearmed`, `embody.requalified`, `embody.held`, `embody.unsure`, `embody.experiment` (completed or interrupted window), `embody.scored` (cumulative `kept`, `missed`, `unbet`, `wanted`, `chosen`, `void`, optional `surprise` and `runs`, and new `attempts` since the last checkpoint), `embody.sent` (non-resident acts and daily-counted resident acts), `embody.limited`, `embody.failed`, `embody.reverted`, `embody.slept`, `embody.ended`.
 - **In `runs/trace.jsonl`:** per-tick `{step, reflex, proposed, unsure, acts, skipped, reflex_us, step_us}`.
 - **`self view graph`:** every sense and reflex with its headers.
 - **`self view ledger`:** `name  kept  missed  unbet  precision  rev  wanted  chosen  void`, from this body's own `embody.scored` events: scores another body gave and `self learn` deposited (`via` `learn:*`) are not read. `self view ledger runs` adds `surprise` and `runs`.
