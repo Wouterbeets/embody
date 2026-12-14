@@ -1,0 +1,62 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestWorkspaceScriptEditsKeepDeclarations(t *testing.T) {
+	dir := t.TempDir()
+	home, body := filepath.Join(dir, "home"), filepath.Join(dir, "body")
+	if _, err := self(home, []byte("#!/bin/sh\ntrue\n"), "make", "command", "counter", "count", "--atomic", "--stdin", "--consumes", "counter.value"); err != nil {
+		t.Fatal(err)
+	}
+	batch := `{"name":"view.declared","payload":{"name":"total","summary":"count","consumes":["counter.value"],"brief":{"order":5,"max_bytes":512}}}
+{"name":"script.authored","payload":{"type":"view","name":"total","script":"#!/bin/sh\ncat\n"}}
+`
+	if _, err := self(home, []byte(batch), "hear"); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncWorkspace(home, body, nil); err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\necho changed"
+	caps := map[string]string{"command": "counter", "view": "total"}
+	for kind, name := range caps {
+		if err := os.WriteFile(filepath.Join(body, kind+"s", name), []byte(script+"\n"), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := stageWorkspace(body, home, nil); err != nil {
+		t.Fatal(err)
+	}
+	for kind, name := range caps {
+		if got := read(t, filepath.Join(home, "cap", kind, name, "run")); got != script {
+			t.Errorf("%s installed %q", kind, got)
+		}
+		if ds := events(t, dir, kind+".declared"); len(ds) != 1 {
+			t.Errorf("script edit redeclared %s: %v", name, ds)
+		}
+	}
+}
+
+func TestWorkspaceResidentScriptEdit(t *testing.T) {
+	dir := t.TempDir()
+	home, body := filepath.Join(dir, "home"), filepath.Join(dir, "body")
+	if _, err := self(home, []byte("#!/bin/sh\ncat\n"), "make", "command", "stream", "stream", "--resident", "jsonl"); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncWorkspace(home, body, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(body, "commands", "stream"), []byte("#!/bin/sh\nexec cat\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := stageWorkspace(body, home, nil); err != nil {
+		t.Fatal(err)
+	}
+	if ds := events(t, dir, "command.declared"); len(ds) != 1 || ds[0]["resident"] != "jsonl" {
+		t.Fatalf("resident declaration changed: %v", ds)
+	}
+}
