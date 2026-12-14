@@ -414,7 +414,7 @@ func explainChoice(pick *proposal, props []*proposal, held string, margin float6
 	if first != pick {
 		other = first
 	}
-	text := "want × precision: winner " + score(pick)
+	text := "want × trust: winner " + score(pick)
 	if other != nil {
 		text += "; runner-up " + score(other)
 	}
