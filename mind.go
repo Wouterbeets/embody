@@ -987,7 +987,7 @@ func (a *agent) gates(try string, commands []string, env []string) string {
 // revert installs again the version of a command before its latest.
 func (a *agent) revert(name string) error {
 	var versions []string
-	err := eachEvent(a.home, `"command"`, func(e logEvent) {
+	err := eachLocalEvent(a.home, `"command"`, func(e logEvent) {
 		switch {
 		case e.Payload.Type != "command" || e.Payload.Name != name:
 		case e.Name == "script.installed":

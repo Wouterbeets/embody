@@ -178,7 +178,7 @@ func (a *agent) skillRow(row skillScore) *skillScore {
 }
 
 func (a *agent) readSkills() error {
-	return eachEvent(a.home, `"embody.skill"`, func(e logEvent) {
+	return eachLocalEvent(a.home, `"embody.skill"`, func(e logEvent) {
 		if s := e.Payload.SkillScore; e.Name == "embody.skill" && s != nil {
 			*a.skillRow(*s) = *s
 		}
