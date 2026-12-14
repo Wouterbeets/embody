@@ -12,6 +12,16 @@ import (
 	"github.com/wouterbeets/embody/resident"
 )
 
+func TestRawStateIsOneWorldRecord(t *testing.T) {
+	a := agent{lastState: []byte("{\n  \"x\": 9007199254740993\n}\n"), lastPostState: []byte(`{"slot":1}`)}
+	if got := a.inspectState("raw", 0); !got.OK || got.Message != `{"x":9007199254740993}` {
+		t.Fatal(got)
+	}
+	if got := a.inspectState("", 0); !got.OK || got.Message != "{\n  \"slot\": 1\n}" {
+		t.Fatal(got)
+	}
+}
+
 func TestGuardAndFallbackValidation(t *testing.T) {
 	for _, tc := range []struct {
 		name   string

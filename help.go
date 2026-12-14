@@ -18,7 +18,7 @@ Operator commands:
 
 Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody status [--json]            live loop status: slots, reflexes, strikes, limits, protected
-  embody state [--schema|--diff|--raw]  current live state, field ownership schema, or recent diff
+  embody state [--schema|--diff|--raw]  sensed state, ownership, deltas, or one raw world JSON line
   embody skills [--reflex X] [--json]   per-skill outcomes by revision
   embody experiment REFLEX --for STEPS [--attempts N] [--skill LABEL]
                                     sleep until N new attempts settle or the step budget ends

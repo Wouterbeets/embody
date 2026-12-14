@@ -318,13 +318,18 @@ func (a *agent) inspectState(mode string, since int) ctlResponse {
 	if len(raw) == 0 {
 		return ctlResponse{OK: true, Message: "{}"}
 	}
+	var buf bytes.Buffer
 	switch mode {
+	case "raw":
+		if err := json.Compact(&buf, raw); err != nil {
+			return ctlResponse{Message: err.Error()}
+		}
+		return ctlResponse{OK: true, Message: buf.String()}
 	case "schema":
 		return ctlResponse{OK: true, Message: a.formatSchema(raw)}
 	case "diff":
 		return ctlResponse{OK: true, Message: a.formatStateDiff(since)}
 	default:
-		var buf bytes.Buffer
 		if json.Indent(&buf, raw, "", "  ") == nil {
 			return ctlResponse{OK: true, Message: buf.String()}
 		}
