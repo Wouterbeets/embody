@@ -6,13 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/wouterbeets/embody/resident"
@@ -22,7 +22,7 @@ import (
 // handle them (# on:), returning their acts.
 func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 	var acts []json.RawMessage
-	names := slices.Sorted(maps.Keys(a.graph))
+	handlers := a.cache().eventHandlers
 	for _, raw := range events {
 		ev, _ := raw.(map[string]any)
 		name, _ := ev["name"].(string)
@@ -31,9 +31,12 @@ func (a *agent) observe(events []any, line []byte, off bool) []json.RawMessage {
 		}
 		name = "world." + name
 		a.note(name, ev["payload"])
+		if off {
+			continue
+		}
 		payload, _ := ev["payload"].(map[string]any)
-		for _, reflex := range names {
-			if e := a.graph[reflex]; !off && e.on == name && holdsAll(e.when, payload, nil) {
+		for _, e := range handlers[name] {
+			if holdsAll(e.when, payload, nil) {
 				acts = append(acts, a.trigger(e, name, ev["payload"], line)...)
 			}
 		}
@@ -86,26 +89,51 @@ func (a *agent) clock(line []byte) {
 
 // daily wakes the mind for its review, once a day at wake_daily.
 func (a *agent) daily(line []byte) {
-	at, err := time.Parse("15:04", a.limits.WakeDaily)
-	if err != nil {
+	if a.limits.WakeDaily == "" {
 		return
 	}
-	now, stamp := time.Now(), filepath.Join(a.runs, "daily")
-	done, _ := os.ReadFile(stamp)
-	if today := now.Format("2006-01-02"); string(done) != today && now.Hour()*60+now.Minute() >= at.Hour()*60+at.Minute() {
-		_ = os.WriteFile(stamp, []byte(today), 0o644) // if the stamp cannot be kept, the review comes round again
-		a.callFrom(notice{"_timer", causeClock, "the daily review: look over what the body did and what it should do better", line, ""}, false)
+	if a.dailyParsed != a.limits.WakeDaily {
+		a.dailyParsed = a.limits.WakeDaily
+		if at, err := time.Parse("15:04", a.limits.WakeDaily); err == nil {
+			a.dailyMin = at.Hour()*60 + at.Minute()
+		} else {
+			a.dailyMin = -1
+		}
 	}
+	if a.dailyMin < 0 {
+		return
+	}
+	now := time.Now()
+	if now.Hour()*60+now.Minute() < a.dailyMin {
+		return
+	}
+	today := now.Format("2006-01-02")
+	if a.dailyDone == today {
+		return
+	}
+	stamp := filepath.Join(a.runs, "daily")
+	if done, _ := os.ReadFile(stamp); string(done) == today {
+		a.dailyDone = today
+		return
+	}
+	_ = os.WriteFile(stamp, []byte(today), 0o644) // if the stamp cannot be kept, the review comes round again
+	a.dailyDone = today
+	a.callFrom(notice{"_timer", causeClock, "the daily review: look over what the body did and what it should do better", line, ""}, false)
 }
 
 // sense runs the senses whose guards hold and merges what they see into the state.
 func (a *agent) sense(state map[string]any, line []byte) []byte {
+	senses := a.cache().senses
+	if len(senses) == 0 {
+		return line
+	}
 	changed := false
-	a.sensed = map[string]bool{}
-	piped := treePipeSenses(a.graph)
-	for _, name := range slices.Sorted(maps.Keys(a.graph)) {
-		e := a.graph[name]
-		if !e.sense || piped[name] || !holdsAll(e.senses, state, nil) {
+	clear(a.sensed)
+	if a.sensed == nil {
+		a.sensed = map[string]bool{}
+	}
+	for _, e := range senses {
+		if !holdsAll(e.senses, state, nil) {
 			continue
 		}
 		seen, err := a.look(e, state, line)
@@ -123,6 +151,9 @@ func (a *agent) sense(state map[string]any, line []byte) []byte {
 }
 
 func (a *agent) merge(state, seen map[string]any) {
+	if a.sensed == nil {
+		a.sensed = map[string]bool{}
+	}
 	for k, v := range seen {
 		if _, world := state[k]; !world || a.sensed[k] {
 			state[k], a.sensed[k] = v, true
@@ -276,7 +307,9 @@ func (a *agent) run() error {
 func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) string {
 	defer func() { _ = trace.Flush() }() // a trace that cannot be written does not stop the body
 	a.stalled, a.patience = 0, a.limits.Stall
-	flushed, scored, reply := time.Now(), time.Now(), make([]byte, 0, 256)
+	flushed, scored := time.Now(), time.Now()
+	reply := make([]byte, 0, 256)
+	traceBuf := make([]byte, 0, 256)
 	for {
 		select {
 		case <-frames.ready:
@@ -294,17 +327,17 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 		}
 		a.lastState = line
 		t0 := time.Now()
-		var state map[string]any
-		if json.Unmarshal(line, &state) != nil {
+		r, ok := a.stepLine(line)
+		if !ok {
 			continue
 		}
-		r := a.advance(state, line)
 		reply = answer(reply, r.acts)
 		us := float64(time.Since(t0).Nanoseconds()) / 1000
 		if _, err := world.Write(reply); err != nil {
 			return "writing to the world failed: " + err.Error()
 		}
-		fmt.Fprintf(trace, `{"step":%d,"reflex":%q,"proposed":%d,"unsure":%t,"acts":%d,"skipped":%d,"reflex_us":%.1f,"step_us":%.1f}`+"\n", a.step, r.pick, r.proposed, r.unsure, len(r.acts), skipped, a.reflexUs, us)
+		traceBuf = appendTrace(traceBuf, a.step, r.pick, r.proposed, r.unsure, len(r.acts), skipped, a.reflexUs, us)
+		_, _ = trace.Write(traceBuf)
 		if time.Since(flushed) > time.Second {
 			flushed = time.Now()
 			_ = trace.Flush()
@@ -321,6 +354,27 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 	}
 }
 
+// appendTrace formats one trace.jsonl line into buf without fmt reflection.
+func appendTrace(buf []byte, step int, pick string, proposed int, unsure bool, acts, skipped int, reflexUs, stepUs float64) []byte {
+	buf = append(buf[:0], `{"step":`...)
+	buf = strconv.AppendInt(buf, int64(step), 10)
+	buf = append(buf, `,"reflex":`...)
+	buf = strconv.AppendQuote(buf, pick)
+	buf = append(buf, `,"proposed":`...)
+	buf = strconv.AppendInt(buf, int64(proposed), 10)
+	buf = append(buf, `,"unsure":`...)
+	buf = strconv.AppendBool(buf, unsure)
+	buf = append(buf, `,"acts":`...)
+	buf = strconv.AppendInt(buf, int64(acts), 10)
+	buf = append(buf, `,"skipped":`...)
+	buf = strconv.AppendInt(buf, int64(skipped), 10)
+	buf = append(buf, `,"reflex_us":`...)
+	buf = strconv.AppendFloat(buf, reflexUs, 'f', 1, 64)
+	buf = append(buf, `,"step_us":`...)
+	buf = strconv.AppendFloat(buf, stepUs, 'f', 1, 64)
+	return append(buf, "}\n"...)
+}
+
 // answer is the line the world reads after a state: the acts, in buf.
 func answer(buf []byte, acts []json.RawMessage) []byte {
 	buf = append(buf[:0], `{"acts":[`...)
@@ -333,43 +387,76 @@ func answer(buf []byte, acts []json.RawMessage) []byte {
 	return append(buf, "]}\n"...)
 }
 
+// stepLine parses a JSON state line without full map reflection and advances one tick.
+func (a *agent) stepLine(line []byte) (slotRun, bool) {
+	if err := a.doc.Parse(line); err != nil {
+		return slotRun{}, false
+	}
+	return a.advanceFrame(frame{doc: &a.doc}, line), true
+}
+
 // advance takes the body through one state and returns the world slot's turn,
 // with every act for the world.
 func (a *agent) advance(state map[string]any, line []byte) slotRun {
-	if d, ok := resident.Number(state["dt"]); ok && d > 0 {
+	return a.advanceFrame(frame{m: state}, line)
+}
+
+func (a *agent) isOff() bool {
+	if a.offPath == "" && a.dir != "" {
+		a.offPath = filepath.Join(a.dir, "off")
+	}
+	if a.offPath == "" {
+		return false
+	}
+	now := time.Now()
+	if a.offCheckedAt.IsZero() || now.Sub(a.offCheckedAt) >= 5*time.Millisecond {
+		a.offCached = syscall.Access(a.offPath, 0) == nil
+		a.offCheckedAt = now
+	}
+	return a.offCached
+}
+
+func (a *agent) advanceFrame(f frame, line []byte) slotRun {
+	if d, ok := f.dt(); ok && d > 0 {
 		a.dt = d
 	}
 	a.step++
 	a.stepSent, a.reflexUs = 0, 0
-	off := exists(filepath.Join(a.dir, "off"))
+	off := a.isOff()
 	var acts []json.RawMessage
-	if events, _ := state["events"].([]any); len(events) > 0 {
-		acts = a.observe(events, line, off)
-		a.flush()
+	if f.hasEvents() {
+		if events, _ := f.asMap()["events"].([]any); len(events) > 0 {
+			acts = a.observe(events, line, off)
+			a.flush()
+		}
 	}
 	a.clock(line)
-	line = a.sense(state, line)
-	a.check(state, line, beforePipes)
-	a.rearmCheck()
-	reason := ""
-	if why := state["wake_mind"]; truthy(why) {
-		reason = fmt.Sprint(why)
+	if len(a.sensed) > 0 {
+		clear(a.sensed)
 	}
+	if len(a.cache().senses) > 0 {
+		line = a.sense(f.asMap(), line)
+	}
+	a.checkFrame(&f, line, beforePipes)
+	a.rearmCheck()
+	reason := f.wakeReason()
 	if a.worldAsked != reason && reason != "" {
 		a.callFrom(notice{"_sense", causeAsked, reason, line, ""}, false)
 	}
 	a.worldAsked = reason
 	if off {
-		a.check(state, line, afterPipes)
-		return slotRun{pick: "off: " + a.worldMenuSummary(state), acts: acts}
+		a.checkFrame(&f, line, afterPipes)
+		return slotRun{pick: "off: " + a.worldMenuSummaryFrame(&f), acts: acts}
 	}
 	a.tissue.beginTick(
 		a.historyTrust,
 		a.off,
 	)
-	r := a.runSlots(state, line)
+	r := a.runSlotsFrame(&f, line)
 	a.tissue.endTick()
-	r.acts = append(acts, r.acts...)
+	if len(acts) > 0 {
+		r.acts = append(acts, r.acts...)
+	}
 	a.stall(r, line)
 	for _, rs := range a.reflexes {
 		if !rs.asking {
@@ -380,30 +467,41 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 	return r
 }
 
-func (a *agent) worldMenuSummary(state map[string]any) string {
+func (a *agent) worldMenuSummaryFrame(f *frame) string {
 	var names []string
 	for _, slot := range a.slots {
 		if isWorldSlot(slot) {
-			names = append(names, a.menuForSlot(slot, state)...)
+			names = append(names, a.menuForSlotFrame(slot, f)...)
 		}
 	}
 	return strings.Join(names, " ")
 }
 
-func (a *agent) runSlots(state map[string]any, line []byte) slotRun {
-	var worlds []slotPlan
+func (a *agent) runSlotsFrame(f *frame, line []byte) slotRun {
+	n := len(a.graph)
+	if cap(a.propsBuf) < n {
+		a.propsBuf = make([]proposal, 0, n)
+	}
+	if cap(a.shmResps) < n {
+		a.shmResps = make([]resident.SHMBatchResp, 0, n)
+	}
+	a.propsBuf = a.propsBuf[:0]
+	a.propPtrsBuf = a.propPtrsBuf[:0]
+	a.wantingBuf = a.wantingBuf[:0]
+	a.shmResps = a.shmResps[:0]
+	a.worldsBuf = a.worldsBuf[:0]
 	for _, slot := range a.slots {
 		if !isWorldSlot(slot) {
-			line = a.runInternal(slot, state, line)
+			line = a.runInternal(slot, f.asMap(), line)
 			continue
 		}
 		var plan slotPlan
-		line, plan = a.plan(slot, state, line)
-		worlds = append(worlds, plan)
+		line, plan = a.planFrame(slot, f, line)
+		a.worldsBuf = append(a.worldsBuf, plan)
 	}
 	// All world pipes have now run. Resolve pending withdrawals before ranking.
-	a.check(state, line, afterPipes)
-	return a.commitWorld(worlds, state, line)
+	a.checkFrame(f, line, afterPipes)
+	return a.commitWorldFrame(a.worldsBuf, f, line)
 }
 
 // stall counts the states in a row that no reflex wanted, and wakes the mind

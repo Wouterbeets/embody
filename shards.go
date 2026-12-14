@@ -12,12 +12,12 @@ import (
 // The ordinary world slot sends ordered commands. Each world.* slot can
 // contribute one object to a separate, atomic frame. Resolve whole fragments
 // before charging the budget or letting contributors bet on the frame.
-func (a *agent) commitWorld(plans []slotPlan, state map[string]any, line []byte) slotRun {
+func (a *agent) commitWorldFrame(plans []slotPlan, f *frame, line []byte) slotRun {
 	var out slotRun
 	var frame worldFrame
 	for i := range plans {
 		p := &plans[i]
-		a.rank(p, state, line)
+		a.rankFrame(p, f, line)
 		out.proposed += len(p.wanting)
 		out.failed = out.failed || p.failed
 		out.unsure = out.unsure || p.unsure
@@ -26,11 +26,20 @@ func (a *agent) commitWorld(plans []slotPlan, state map[string]any, line []byte)
 	if len(frame.parts) > 0 {
 		a.sendFrame(&frame, &out)
 	}
+	if len(plans) == 1 {
+		p := &plans[0]
+		if p.chosen != nil {
+			a.acceptFrame(p, f, line)
+			out.pick = p.chosen.e.name
+		}
+		a.tell(p, line)
+		return out
+	}
 	var picks []string
 	for i := range plans {
 		p := &plans[i]
 		if p.chosen != nil {
-			a.accept(p, state, line)
+			a.acceptFrame(p, f, line)
 			picks = append(picks, p.chosen.e.name)
 		}
 		a.tell(p, line)
@@ -65,11 +74,11 @@ type worldFrame struct {
 }
 
 func (a *agent) addWorldPlan(f *worldFrame, p *slotPlan, out *slotRun) {
-	if p.chosen == nil || len(p.chosen.acts) == 0 {
+	if p.chosen == nil || !p.chosen.hasActs() {
 		return
 	}
 	e := p.chosen.e
-	acts := a.tissue.modulateActs(e.name, p.chosen.acts)
+	acts := a.tissue.modulateActs(e.name, p.chosen.materializeActs())
 	if p.slot == "world" {
 		delivered := a.deliver(e, acts)
 		out.acts = append(out.acts, delivered...)

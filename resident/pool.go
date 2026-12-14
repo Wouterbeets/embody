@@ -28,8 +28,6 @@ type Target struct {
 	Protocol Protocol
 }
 
-func (t Target) id() string { return string(t.Protocol) + "\x00" + t.Path + "\x00" + t.Rev }
-
 type conn interface {
 	exchange(state map[string]any, line []byte, timeout time.Duration) (reply, error)
 	close()
@@ -58,6 +56,16 @@ type record struct {
 	vals  []float64
 }
 
+type shmReply struct {
+	names  []string
+	vals   []float64
+	layout *shmOutLayout
+}
+
+func (rec shmReply) fields(string) (map[string]any, error) {
+	return record{names: rec.names, vals: rec.vals}.fields("")
+}
+
 func (rec record) fields(string) (map[string]any, error) {
 	out := map[string]any{}
 	for i, n := range rec.names {
@@ -69,8 +77,9 @@ func (rec record) fields(string) (map[string]any, error) {
 }
 
 type proc struct {
-	id   string
-	conn conn
+	mu     sync.Mutex
+	target Target
+	conn   conn
 }
 
 // Pool holds one running process per resident name.
@@ -89,22 +98,45 @@ func NewPool(dir string, env []string) *Pool {
 
 func (p *Pool) Close() {
 	p.mu.Lock()
-	defer p.mu.Unlock()
-	for name := range p.procs {
-		p.drop(name)
+	all := make([]*proc, 0, len(p.procs))
+	for name, pr := range p.procs {
+		all = append(all, pr)
+		delete(p.procs, name)
+	}
+	p.mu.Unlock()
+	for _, pr := range all {
+		pr.closeLocked()
 	}
 }
 
 func (p *Pool) Drop(name string) {
 	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.drop(name)
+	pr := p.procs[name]
+	delete(p.procs, name)
+	p.mu.Unlock()
+	if pr != nil {
+		pr.closeLocked()
+	}
 }
 
-func (p *Pool) drop(name string) {
-	if r := p.procs[name]; r != nil {
-		r.conn.close()
+func (pr *proc) closeLocked() {
+	pr.mu.Lock()
+	if pr.conn != nil {
+		pr.conn.close()
+		pr.conn = nil
+	}
+	pr.mu.Unlock()
+}
+
+func (p *Pool) dropIfSame(name string, pr *proc) {
+	p.mu.Lock()
+	if p.procs[name] == pr {
 		delete(p.procs, name)
+	}
+	p.mu.Unlock()
+	if pr.conn != nil {
+		pr.conn.close()
+		pr.conn = nil
 	}
 }
 
@@ -133,11 +165,18 @@ func Tail(b []byte, n int) string {
 	return string(b[max(len(b)-n, 0):])
 }
 
-func (p *Pool) connect(name string, t Target) (conn, error) {
-	if r := p.procs[name]; r != nil && r.id == t.id() {
-		return r.conn, nil
+func (p *Pool) connect(name string, t Target) (*proc, error) {
+	p.mu.Lock()
+	if r := p.procs[name]; r != nil && r.target == t {
+		p.mu.Unlock()
+		return r, nil
 	}
-	p.drop(name)
+	old := p.procs[name]
+	delete(p.procs, name)
+	p.mu.Unlock()
+	if old != nil {
+		old.closeLocked()
+	}
 	if err := p.build(t); err != nil {
 		return nil, fmt.Errorf("build %s: %w", name, err)
 	}
@@ -154,41 +193,70 @@ func (p *Pool) connect(name string, t Target) (conn, error) {
 	if err != nil {
 		return nil, fmt.Errorf("start %s: %w", name, err)
 	}
-	p.procs[name] = &proc{id: t.id(), conn: c}
-	return c, nil
+	pr := &proc{target: t, conn: c}
+	p.mu.Lock()
+	if prev := p.procs[name]; prev != nil {
+		delete(p.procs, name)
+		old = prev
+	} else {
+		old = nil
+	}
+	p.procs[name] = pr
+	p.mu.Unlock()
+	if old != nil {
+		old.closeLocked()
+	}
+	return pr, nil
+}
+
+// acquire returns a connected *proc with pr.mu locked.
+func (p *Pool) acquire(name string, t Target) (*proc, error) {
+	for range 2 {
+		pr, err := p.connect(name, t)
+		if err != nil {
+			return nil, fmt.Errorf("resident start %s: %w", name, err)
+		}
+		pr.mu.Lock()
+		if pr.conn != nil {
+			return pr, nil
+		}
+		pr.mu.Unlock()
+	}
+	return nil, fmt.Errorf("resident start %s: closed during acquire", name)
 }
 
 func (p *Pool) Start(name string, t Target) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
 	if _, err := p.connect(name, t); err != nil {
 		return fmt.Errorf("resident start %s: %w", name, err)
 	}
 	return nil
 }
 
-func (p *Pool) exchange(name string, t Target, state map[string]any, line []byte) (reply, float64, error) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	c, err := p.connect(name, t)
-	if err != nil {
-		return nil, 0, fmt.Errorf("resident start %s: %w", name, err)
-	}
-	t0 := time.Now()
-	r, err := c.exchange(state, line, p.Timeout)
-	us := float64(time.Since(t0).Nanoseconds()) / 1000.0
-	if err != nil {
-		p.drop(name)
-		return nil, us, fmt.Errorf("resident %s: %w", name, err)
-	}
-	return r, us, nil
-}
-
 // Act sends a state and reads the proposal the resident makes for it.
 func (p *Pool) Act(name string, t Target, state map[string]any, line []byte) (Reply, float64, error) {
-	r, us, err := p.exchange(name, t, state, line)
+	return p.ActState(name, t, nil, state, nil, line)
+}
+
+// ActState sends a state (from doc or map, plus optional SHM EmbodyMeta) and reads the proposal.
+func (p *Pool) ActState(name string, t Target, doc *State, state map[string]any, meta *EmbodyMeta, line []byte) (Reply, float64, error) {
+	pr, err := p.acquire(name, t)
 	if err != nil {
-		return Reply{}, us, fmt.Errorf("act: %w", err)
+		return Reply{}, 0, fmt.Errorf("act: %w", err)
+	}
+	defer pr.mu.Unlock()
+	t0 := time.Now()
+	var r reply
+	if sc, ok := pr.conn.(*shmConn); ok {
+		sc.fillState(doc, state, meta)
+		sc.ring()
+		r, err = sc.wait(p.Timeout)
+	} else {
+		r, err = pr.conn.exchange(state, line, p.Timeout)
+	}
+	us := float64(time.Since(t0).Nanoseconds()) / 1000.0
+	if err != nil {
+		p.dropIfSame(name, pr)
+		return Reply{}, us, fmt.Errorf("act: resident %s: %w", name, err)
 	}
 	rep, err := r.proposal(name)
 	if err != nil {
@@ -197,11 +265,167 @@ func (p *Pool) Act(name string, t Target, state map[string]any, line []byte) (Re
 	return rep, us, nil
 }
 
+// SHMBatchReq is one SHM reflex request in a parallel batch.
+type SHMBatchReq struct {
+	Name   string
+	Target Target
+	Meta   EmbodyMeta
+}
+
+// SHMBatchResp holds a zero-alloc SHM snapshot until a reflex is actually chosen.
+type SHMBatchResp struct {
+	Want       float64
+	HasWant    bool
+	HasPredict bool
+	Horizon    int
+	NearCount  int
+	Near1      NearItem
+	layout     *shmOutLayout
+	valsBuf    [32]float64
+	vals       []float64
+	Err        error
+}
+
+// ActBatchSHM rings all SHM residents in reqs before waiting so they run in parallel across cores.
+func (p *Pool) ActBatchSHM(reqs []SHMBatchReq, out []SHMBatchResp, doc *State, state map[string]any) float64 {
+	n := len(reqs)
+	var stackProcs [8]*proc
+	var stackConns [8]*shmConn
+	var procs []*proc
+	var conns []*shmConn
+	if n > len(stackProcs) {
+		procs = make([]*proc, n)
+		conns = make([]*shmConn, n)
+	} else {
+		procs = stackProcs[:n]
+		conns = stackConns[:n]
+	}
+	t0 := time.Now()
+	for i := range reqs {
+		out[i].Err = nil
+		req := &reqs[i]
+		pr, err := p.acquire(req.Name, req.Target)
+		if err != nil {
+			out[i].Err = fmt.Errorf("act: %w", err)
+			continue
+		}
+		sc, ok := pr.conn.(*shmConn)
+		if !ok {
+			pr.mu.Unlock()
+			out[i].Err = fmt.Errorf("act: resident %s is not shm", req.Name)
+			continue
+		}
+		procs[i] = pr
+		conns[i] = sc
+		sc.fillState(doc, state, &req.Meta)
+		sc.ring()
+	}
+	for i := range reqs {
+		sc := conns[i]
+		if sc == nil {
+			continue
+		}
+		pr := procs[i]
+		_, err := sc.wait(p.Timeout)
+		if err != nil {
+			p.dropIfSame(reqs[i].Name, pr)
+			pr.mu.Unlock()
+			out[i].Err = fmt.Errorf("act: resident %s: %w", reqs[i].Name, err)
+			continue
+		}
+		sc.layout.snapshot(reqs[i].Name, sc.out, &out[i])
+		pr.mu.Unlock()
+	}
+	return float64(time.Since(t0).Nanoseconds()) / 1000.0
+}
+
+// JSONLBatchReq is one JSONL resident request in a parallel pipe batch.
+type JSONLBatchReq struct {
+	Name   string
+	Target Target
+	Line   []byte
+}
+
+// JSONLBatchResp is one JSONL resident result from ActBatchJSONL.
+type JSONLBatchResp struct {
+	Reply Reply
+	Err   error
+}
+
+// ActBatchJSONL writes all JSONL requests before reading replies so residents
+// compute in parallel across cores with zero goroutine overhead.
+func (p *Pool) ActBatchJSONL(reqs []JSONLBatchReq, out []JSONLBatchResp) float64 {
+	n := len(reqs)
+	var stackProcs [8]*proc
+	var stackConns [8]*pipeConn
+	var procs []*proc
+	var conns []*pipeConn
+	if n > len(stackProcs) {
+		procs = make([]*proc, n)
+		conns = make([]*pipeConn, n)
+	} else {
+		procs = stackProcs[:n]
+		conns = stackConns[:n]
+	}
+	t0 := time.Now()
+	for i := range reqs {
+		out[i] = JSONLBatchResp{}
+		req := &reqs[i]
+		pr, err := p.acquire(req.Name, req.Target)
+		if err != nil {
+			out[i].Err = fmt.Errorf("act: %w", err)
+			continue
+		}
+		pc, ok := pr.conn.(*pipeConn)
+		if !ok {
+			pr.mu.Unlock()
+			out[i].Err = fmt.Errorf("act: resident %s is not jsonl", req.Name)
+			continue
+		}
+		if err := pc.writeLine(req.Line); err != nil {
+			p.dropIfSame(req.Name, pr)
+			pr.mu.Unlock()
+			out[i].Err = fmt.Errorf("act: resident %s: %w", req.Name, err)
+			continue
+		}
+		procs[i] = pr
+		conns[i] = pc
+	}
+	for i := range reqs {
+		pc := conns[i]
+		if pc == nil {
+			continue
+		}
+		pr := procs[i]
+		r, err := pc.readLine(p.Timeout)
+		if err != nil {
+			p.dropIfSame(reqs[i].Name, pr)
+			pr.mu.Unlock()
+			out[i].Err = fmt.Errorf("act: resident %s: %w", reqs[i].Name, err)
+			continue
+		}
+		rep, err := r.proposal(reqs[i].Name)
+		pr.mu.Unlock()
+		if err != nil {
+			out[i].Err = fmt.Errorf("read the reply of %s: %w", reqs[i].Name, err)
+			continue
+		}
+		out[i].Reply = rep
+	}
+	return float64(time.Since(t0).Nanoseconds()) / 1000.0
+}
+
 // Ask sends a line and returns the line the resident answers, unread.
 func (p *Pool) Ask(name string, t Target, line []byte) ([]byte, error) {
-	r, _, err := p.exchange(name, t, nil, line)
+	pr, err := p.acquire(name, t)
 	if err != nil {
 		return nil, fmt.Errorf("ask: %w", err)
+	}
+	defer pr.mu.Unlock()
+	r, err := pr.conn.exchange(nil, line, p.Timeout)
+	if err != nil {
+		p.dropIfSame(name, pr)
+		return nil, fmt.Errorf("ask: resident %s: %w", name, err)
 	}
 	raw, _ := r.(lineReply)
 	return raw, nil
@@ -209,9 +433,15 @@ func (p *Pool) Ask(name string, t Target, line []byte) ([]byte, error) {
 
 // Sense sends a state and reads the fields the resident adds to it.
 func (p *Pool) Sense(name string, t Target, state map[string]any, line []byte) (map[string]any, error) {
-	r, _, err := p.exchange(name, t, state, line)
+	pr, err := p.acquire(name, t)
 	if err != nil {
 		return nil, fmt.Errorf("sense %s: %w", name, err)
+	}
+	defer pr.mu.Unlock()
+	r, err := pr.conn.exchange(state, line, p.Timeout)
+	if err != nil {
+		p.dropIfSame(name, pr)
+		return nil, fmt.Errorf("sense %s: resident %s: %w", name, name, err)
 	}
 	return r.fields(name)
 }

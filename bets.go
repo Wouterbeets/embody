@@ -28,6 +28,7 @@ type reflexState struct {
 	asking        bool   // it gave one on this state
 	told          told
 	lastBet       *betOutcome
+	lastBetVal    betOutcome
 	forecasts     int    // its bets waiting in agent.due
 	recent        string // its last settled bets, oldest first: K kept, M missed
 	probing       bool   // re-armed on trial: one act, then off until its bets settle
@@ -235,10 +236,14 @@ func (a *agent) score(name string) *score {
 func (a *agent) enforcing() bool { return a.limits.BetPolicy != betsObserveOnly }
 
 func (a *agent) trustOf(p *proposal) float64 {
-	if a.enforcing() && a.limits.RequireBets && len(p.expects) == 0 && !fallsBackTo(a.graph, p.e.name) {
+	if a.enforcing() && a.limits.RequireBets && !p.hasExpects() && !a.isFallbackTarget(p.e.name) {
 		return 0.15
 	}
 	return a.historyTrust(p.e.name)
+}
+
+func (a *agent) isFallbackTarget(name string) bool {
+	return a.cache().fallbackTargets[name]
 }
 
 func (a *agent) historyTrust(name string) float64 {
@@ -335,8 +340,8 @@ func (a *agent) scheduleRearm(name string, strikes int) {
 // off reports whether a reflex is off the menu: withdrawn, or on trial with
 // its probe still open.
 func (a *agent) off(name string) bool {
-	r := a.reflex(name)
-	return r.withdrawn || r.probing && a.probeOpen(name, r.trial)
+	r := a.reflexes[name]
+	return r != nil && (r.withdrawn || r.probing && a.probeOpen(name, r.trial))
 }
 
 // probeOpen reports whether a reflex has a bet open from the given trial.
@@ -375,10 +380,18 @@ func (a *agent) protected(name string) bool {
 // settles the fallback stands in again. A kept probe ends the trial; a lost
 // one withdraws it at once, with another strike.
 func (a *agent) rearmCheck() {
-	now := time.Now()
+	var now time.Time
 	for name, r := range a.reflexes {
-		if !r.withdrawn || r.rearmStep == 0 && r.rearmAt.IsZero() || now.Before(r.rearmAt) || a.step < r.rearmStep {
+		if !r.withdrawn || r.rearmStep == 0 && r.rearmAt.IsZero() || a.step < r.rearmStep {
 			continue
+		}
+		if !r.rearmAt.IsZero() {
+			if now.IsZero() {
+				now = time.Now()
+			}
+			if now.Before(r.rearmAt) {
+				continue
+			}
 		}
 		r.withdrawn, r.rearmStep, r.rearmAt, r.scored = false, 0, time.Time{}, true
 		r.probing = !a.protected(name)
@@ -465,7 +478,8 @@ func (a *agent) voidFor(reflex, subject string) {
 // the signal to the mind, unless the bet held already when it was made.
 func (a *agent) settle(b *bet, kept bool, expected string, fast bool, line []byte) {
 	r, s, key := a.reflex(b.reflex), a.score(b.reflex), missKey{b.reflex, b.subject, fast, b.x.Hold}
-	r.lastBet = &betOutcome{Kept: kept, Expected: expected, Step: a.step}
+	r.lastBetVal = betOutcome{Kept: kept, Expected: expected, Step: a.step}
+	r.lastBet = &r.lastBetVal
 	// Unordered hold/outcome bets share a prior. Forecasts are an ordered
 	// stream of separate observations, including deferred subjects.
 	if !fast && (r.precisionStep != a.step || r.prior == 0) {
@@ -599,26 +613,50 @@ const (
 // check settles the bets this state decides: forecasts due now, and owed bets
 // that came true, broke, or ran out of time.
 func (a *agent) check(state map[string]any, line []byte, p pass) {
-	subject := subjectOf(state)
-	a.checkDue(state, subject, line, p)
+	a.checkFrame(&frame{m: state}, line, p)
+}
+
+func (a *agent) checkFrame(f *frame, line []byte, p pass) {
+	if p == afterPipes && len(a.pipeFed) == 0 {
+		return
+	}
+	if len(a.owed) == 0 && len(a.due) == 0 && len(a.parked) == 0 && len(a.expire) == 0 {
+		return
+	}
+	subject := f.subject()
+	a.checkDueFrame(f, subject, line, p)
+	if len(a.owed) == 0 {
+		return
+	}
+	if len(a.owed) == 1 {
+		for key, b := range a.owed {
+			if a.settlesInFrame(p, b.x, f) && (p == beforePipes || b.made != a.step) {
+				a.trySettleOwedFrame(key, b, f, subject, line)
+			}
+		}
+		return
+	}
 	var ready []owedKey
 	for key, b := range a.owed {
-		if !a.settlesIn(p, b.x, state) || p != beforePipes && b.made == a.step {
+		if !a.settlesInFrame(p, b.x, f) || p != beforePipes && b.made == a.step {
 			continue
 		}
 		ready = append(ready, key)
 	}
 	slices.SortFunc(ready, owedOrder)
 	for _, key := range ready {
-		b := a.owed[key]
-		settled, kept, why := settleOwed(b, state, b.subject == subject, a.step)
-		if !settled {
-			continue
-		}
-		delete(a.owed, key)
-		b.held = b.held || b.x.By > 0 && kept && b.x.vacuous(state)
-		a.settle(b, kept, why, false, line)
+		a.trySettleOwedFrame(key, a.owed[key], f, subject, line)
 	}
+}
+
+func (a *agent) trySettleOwedFrame(key owedKey, b *bet, f *frame, subject string, line []byte) {
+	settled, kept, why := settleOwedFrame(b, f, b.subject == subject, a.step)
+	if !settled {
+		return
+	}
+	delete(a.owed, key)
+	b.held = b.held || b.x.By > 0 && kept && b.x.vacuousFrame(f)
+	a.settle(b, kept, why, false, line)
 }
 
 // owedOrder settles a reflex's bets subject by subject, holds first.
@@ -627,12 +665,17 @@ func owedOrder(x, y owedKey) int {
 		-cmp.Compare(btoi(x.hold), btoi(y.hold)), strings.Compare(x.claim, y.claim))
 }
 
-func (a *agent) checkDue(state map[string]any, subject string, line []byte, p pass) {
-	if p == beforePipes {
+func (a *agent) checkDueFrame(f *frame, subject string, line []byte, p pass) {
+	if p == beforePipes && (len(a.parked) > 0 || len(a.expire) > 0) {
 		a.resumeForecasts(subject)
 	}
+	dueNow := a.due[a.step]
+	if len(dueNow) == 0 {
+		return
+	}
 	var wait []bet
-	for _, b := range a.due[a.step] {
+	for i := range dueNow {
+		b := &dueNow[i]
 		if b.subject != subject {
 			if a.parked == nil {
 				a.parked = map[string][]bet{}
@@ -642,30 +685,41 @@ func (a *agent) checkDue(state map[string]any, subject string, line []byte, p pa
 				b.expires = a.step + w
 				a.expire[b.expires] = append(a.expire[b.expires], b.subject)
 			}
-			a.parked[b.subject] = append(a.parked[b.subject], b)
+			a.parked[b.subject] = append(a.parked[b.subject], *b)
 			continue
 		}
-		if !a.settlesIn(p, b.x, state) {
-			wait = append(wait, b)
+		if !a.settlesInFrame(p, b.x, f) {
+			wait = append(wait, *b)
 			continue
 		}
 		a.reflex(b.reflex).forecasts--
-		kept, why := b.x.settle(state, b.snap)
-		b.held = b.held || kept && b.x.vacuous(state)
-		a.settle(&b, kept, why, true, line)
+		kept, why := b.x.settleFrame(f, b.snap)
+		b.held = b.held || kept && b.x.vacuousFrame(f)
+		a.settle(b, kept, why, true, line)
 	}
-	if a.due[a.step] = wait; len(wait) == 0 || p == afterPipes {
+	if len(wait) == 0 || p == afterPipes {
 		delete(a.due, a.step)
+		if len(wait) == 0 && len(a.betSlicePool) < 16 {
+			clear(dueNow)
+			a.betSlicePool = append(a.betSlicePool, dueNow[:0])
+		}
+	} else {
+		a.due[a.step] = wait
 	}
 }
 
-func (a *agent) settlesIn(p pass, x *expectation, state map[string]any) bool {
+func (a *agent) settlesInFrame(p pass, x *expectation, f *frame) bool {
+	if len(a.pipeFed) == 0 {
+		return p == beforePipes
+	}
 	fed, ready := false, true
 	read := func(k string) {
 		if a.pipeFed[k] {
-			_, has := state[k]
-			fed, ready = true, ready && has
+			fed, ready = true, ready && f.hasKey(k)
 		}
+	}
+	if x.hasNear1 && len(x.near1.Steps) > 0 {
+		read(x.near1.Steps[0].Key)
 	}
 	for k := range x.Near {
 		root, _, _ := strings.Cut(k, ".")
@@ -684,17 +738,17 @@ func (a *agent) settlesIn(p pass, x *expectation, state map[string]any) bool {
 	return fed
 }
 
-func settleOwed(b *bet, state map[string]any, here bool, step int) (bool, bool, string) {
+func settleOwedFrame(b *bet, f *frame, here bool, step int) (bool, bool, string) {
 	if b.x.By > 0 {
 		// judged on the first state that carries its fields, else at its deadline
-		if here && b.x.evident(state) || b.overdue(step, here) {
-			kept, why := b.x.settle(state, b.snap)
+		if here && b.x.evidentFrame(f) || b.overdue(step, here) {
+			kept, why := b.x.settleFrame(f, b.snap)
 			return true, kept, why
 		}
 		return false, false, ""
 	}
 	if here {
-		kept, why := b.x.settle(state, b.snap)
+		kept, why := b.x.settleFrame(f, b.snap)
 		if kept != b.x.Hold { // an expectation came true, or a hold broke
 			return true, kept, why
 		}
@@ -717,27 +771,41 @@ func subjectOf(state map[string]any) string {
 // owe stakes an expectation of the chosen reflex: a forecast for the state it
 // names, or a bet owed by a deadline, one per claim and subject.
 func (a *agent) owe(reflex string, x *expectation, state map[string]any, line []byte, acts []json.RawMessage) {
-	subject := x.subject(state)
-	key := owedKey{reflex, subject, x.Hold, x.String()}
-	if x.At == 0 && a.owed[key] != nil {
-		return
+	a.oweFrame(reflex, x, &frame{m: state}, line, acts)
+}
+
+func (a *agent) oweFrame(reflex string, x *expectation, f *frame, line []byte, acts []json.RawMessage) {
+	subject := x.subjectFrame(f)
+	var key owedKey
+	if x.At == 0 {
+		key = owedKey{reflex, subject, x.Hold, x.String()}
+		if a.owed[key] != nil {
+			return
+		}
 	}
 	dt := a.tick()
 	if dt <= 0 {
 		dt = 1
 	}
-	b := bet{reflex: reflex, subject: subject, x: x, made: a.step, state: a.decide.keep(line), snap: x.snapshot(state), horizonSec: x.timeframeSec(dt),
-		seen: slices.Clone(line), acts: acts, at: time.Now()}
+	b := bet{reflex: reflex, subject: subject, x: x, made: a.step, state: a.decide.keep(line), snap: x.snapshotFrame(f), horizonSec: x.timeframeSec(dt),
+		seen: line, acts: acts, at: time.Now()}
 	if a.enforcing() {
 		b.credit = a.tissue.capture(reflex)
 	}
 	if r := a.reflex(reflex); r.probing {
 		b.probe = r.trial
 	}
-	holds, _ := x.settle(state, b.snap)
-	b.held = (x.At > 0 || !x.Hold) && subject == subjectOf(state) && holds && (x.By == 0 || x.evident(state))
+	holds, _ := x.settleFrame(f, b.snap)
+	b.held = (x.At > 0 || !x.Hold) && subject == f.subject() && holds && (x.By == 0 || x.evidentFrame(f))
 	if x.At > 0 {
-		a.due[a.step+x.At] = append(a.due[a.step+x.At], b)
+		dueStep := a.step + x.At
+		bets := a.due[dueStep]
+		if bets == nil && len(a.betSlicePool) > 0 {
+			last := len(a.betSlicePool) - 1
+			bets = a.betSlicePool[last]
+			a.betSlicePool = a.betSlicePool[:last]
+		}
+		a.due[dueStep] = append(bets, b)
 		a.reflex(reflex).forecasts++
 		return
 	}

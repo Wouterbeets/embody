@@ -101,8 +101,24 @@ type agent struct {
 	limits                            limits
 	free                              []guard
 	graph                             map[string]*edge
+	gcache                            *graphCache
 	slots                             []string
+	offPath                           string
+	offCached                         bool
+	offCheckedAt                      time.Time
+	dailyParsed                       string
+	dailyMin                          int // minutes since midnight for wake_daily, or -1
+	dailyDone                         string
 	pool                              *resident.Pool
+	doc                               resident.State
+	shmReqs                           []resident.SHMBatchReq
+	shmResps                          []resident.SHMBatchResp
+	admittedBuf                       []string
+	propsBuf                          []proposal
+	propPtrsBuf                       []*proposal
+	wantingBuf                        []*proposal
+	worldsBuf                         []slotPlan
+	betSlicePool                      [][]bet
 	decide                            *decider
 	doubt                             doubt
 	tissue                            *tissue
@@ -161,6 +177,7 @@ func open(dir string) (*agent, error) {
 	}
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), playground: playgroundDir(dir), runs: filepath.Join(dir, "runs"),
+		offPath: filepath.Join(dir, "off"), dailyMin: -1,
 		reflexes: map[string]*reflexState{}, slotStates: map[string]*slotState{}, treeMem: map[treeKey]*nodeMem{}, control: map[slotSubject]string{},
 		misses: newSurprise(), owed: map[owedKey]*bet{}, due: map[int][]bet{}, pipeFed: map[string]bool{},
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}), decide: openDecider(dir),

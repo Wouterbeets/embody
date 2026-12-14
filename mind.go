@@ -470,7 +470,7 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 		for _, name := range names {
 			delete(a.tissue.cells, name)
 		}
-		a.tissue.ring = nil
+		a.tissue.clearRing()
 	}
 	a.tissue.syncGraph(g)
 	a.installs++

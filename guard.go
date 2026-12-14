@@ -54,8 +54,11 @@ func (s *span) UnmarshalJSON(b []byte) error {
 
 // A guard is one condition on a state, kept with the words it was written in.
 type guard struct {
-	text string
-	test test
+	text    string
+	rootKey string
+	parts   []string
+	steps   []resident.PathStep
+	test    test
 }
 
 // A test is what a guard checks.
@@ -112,7 +115,15 @@ var ops = map[string]func(have, want float64) bool{
 func parseGuards(relative bool, texts ...string) []guard {
 	gs := make([]guard, len(texts))
 	for i, text := range texts {
-		gs[i] = guard{text, parseTest(text, relative)}
+		g := guard{text: text, test: parseTest(text, relative)}
+		if k, ok := g.field(); ok {
+			g.parts = strings.Split(k, ".")
+			g.steps = resident.CompilePath(k)
+			g.rootKey = g.parts[0]
+		} else {
+			g.rootKey = guardRoot(text)
+		}
+		gs[i] = g
 	}
 	return gs
 }
@@ -167,23 +178,34 @@ func (g guard) holds(state map[string]any, snap map[string]float64) bool {
 	case always:
 		return true
 	case set:
-		v, ok := lookup(state, t.key)
+		v, ok := lookupParts(state, g.parts, t.key)
 		return ok && truthy(v) != t.not
 	case among:
-		v, ok := lookup(state, t.key)
-		if f, isFloat := v.(float64); isFloat {
-			v = strconv.FormatFloat(f, 'f', -1, 64)
+		v, ok := lookupParts(state, g.parts, t.key)
+		if !ok {
+			return false
 		}
-		return ok && slices.Contains(t.values, fmt.Sprint(v)) != t.not
+		return slices.Contains(t.values, guardString(v)) != t.not
 	case compare:
-		have, ok := numberAt(state, t.key)
+		have, ok := numberAtParts(state, g.parts, t.key)
 		return ok && t.op(have, t.than)
 	case moved:
 		from, bet := snap[t.key]
-		have, ok := numberAt(state, t.key)
+		have, ok := numberAtParts(state, g.parts, t.key)
 		return bet && ok && t.op(have, from+t.by)
 	}
 	return false
+}
+
+func guardString(v any) string {
+	switch val := v.(type) {
+	case string:
+		return val
+	case float64:
+		return strconv.FormatFloat(val, 'f', -1, 64)
+	default:
+		return fmt.Sprint(val)
+	}
 }
 
 // field is the key a guard reads, if it reads one.
@@ -203,12 +225,74 @@ func (g guard) field() (string, bool) {
 }
 
 func holdsAll(gs []guard, state map[string]any, snap map[string]float64) bool {
-	return !slices.ContainsFunc(gs, func(g guard) bool { return !g.holds(state, snap) })
+	for i := range gs {
+		if !gs[i].holds(state, snap) {
+			return false
+		}
+	}
+	return true
+}
+
+func (g *guard) holdsFrame(f *frame, snap map[string]float64) bool {
+	if f.m != nil || f.doc == nil {
+		return g.holds(f.m, snap)
+	}
+	switch t := g.test.(type) {
+	case always:
+		return true
+	case set:
+		v, ok := f.lookupDoc(g.steps, t.key)
+		return ok && v.Truthy() != t.not
+	case among:
+		v, ok := f.lookupDoc(g.steps, t.key)
+		if !ok {
+			return false
+		}
+		var scratch [64]byte
+		s := v.FormatString(scratch[:0])
+		if s == nil {
+			return g.holds(f.asMap(), snap)
+		}
+		return bytesInStrings(s, t.values) != t.not
+	case compare:
+		have, ok := f.numberAt(g.steps, g.parts, t.key)
+		return ok && t.op(have, t.than)
+	case moved:
+		from, bet := snap[t.key]
+		have, ok := f.numberAt(g.steps, g.parts, t.key)
+		return bet && ok && t.op(have, from+t.by)
+	}
+	return false
+}
+
+func bytesInStrings(b []byte, vals []string) bool {
+	for _, want := range vals {
+		if len(b) == len(want) && string(b) == want {
+			return true
+		}
+	}
+	return false
+}
+
+func holdsAllFrame(gs []guard, f *frame, snap map[string]float64) bool {
+	for i := range gs {
+		if !gs[i].holdsFrame(f, snap) {
+			return false
+		}
+	}
+	return true
 }
 
 // root is the top-level key a guard reads: the slot it waits on, if that is a slot.
 func (g guard) root() string {
-	key := strings.TrimPrefix(g.text, "!")
+	if g.rootKey != "" {
+		return g.rootKey
+	}
+	return guardRoot(g.text)
+}
+
+func guardRoot(text string) string {
+	key := strings.TrimPrefix(text, "!")
 	if i := strings.IndexAny(key, "<>="); i > 0 {
 		key = strings.TrimSuffix(key[:i], "!")
 	}
@@ -220,7 +304,22 @@ func (g guard) root() string {
 
 // lookup follows a dotted key through objects and lists.
 func lookup(state map[string]any, key string) (any, bool) {
+	if !strings.ContainsRune(key, '.') {
+		v, ok := state[key]
+		return v, ok
+	}
 	return resident.Lookup(state, strings.Split(key, "."))
+}
+
+func lookupParts(state map[string]any, parts []string, key string) (any, bool) {
+	if len(parts) == 1 {
+		v, ok := state[parts[0]]
+		return v, ok
+	}
+	if len(parts) > 1 {
+		return resident.Lookup(state, parts)
+	}
+	return lookup(state, key)
 }
 
 func truthy(v any) bool {
@@ -247,5 +346,10 @@ func truthy(v any) bool {
 
 func numberAt(state map[string]any, key string) (float64, bool) {
 	v, _ := lookup(state, key)
+	return resident.Number(v)
+}
+
+func numberAtParts(state map[string]any, parts []string, key string) (float64, bool) {
+	v, _ := lookupParts(state, parts, key)
 	return resident.Number(v)
 }

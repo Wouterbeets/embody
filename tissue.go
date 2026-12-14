@@ -74,11 +74,15 @@ type fieldCredit struct {
 }
 type membrane struct{ weights []float64 }
 
-func (c *bioCell) perturb(channels map[string]*membrane, key string, value, limit float64, noise float64) float64 {
-	m := channels[key]
+func (c *bioCell) perturbAt(mems []*membrane, channels map[string]*membrane, idx int, key string, value, limit, noise float64) float64 {
+	m := mems[idx]
 	if m == nil {
-		m = &membrane{weights: make([]float64, len(c.features))}
-		channels[key] = m
+		m = channels[key]
+		if m == nil {
+			m = &membrane{weights: make([]float64, len(c.features))}
+			channels[key] = m
+		}
+		mems[idx] = m
 	}
 	c.changes = append(c.changes, perturbation{m, noise})
 	return value * (1 + limit*math.Tanh(dot(m.weights, c.features)+noise))
@@ -134,13 +138,17 @@ type bioCell struct {
 	seed     uint64
 	bWant    float64
 
-	inMem  map[string]*membrane
-	outMem map[string]*membrane
+	inMem   map[string]*membrane
+	outMem  map[string]*membrane
+	inMems  []*membrane
+	outMems []*membrane
+	ringBuf []cellTrace
 }
 
 type cellTrace struct {
 	sens, acute, target float64
 	prev, field         []float64
+	prevBuf, fieldBuf   [16]float64
 	active, connected   bool
 }
 
@@ -156,18 +164,47 @@ type tissueStats struct {
 	MeanCoupling float64
 }
 
+type inPathSpec struct {
+	key   string
+	root  string
+	parts []string
+	steps []resident.PathStep
+	scale float64
+	hash  uint64
+}
+
+type outPathSpec struct {
+	key     string
+	root    string
+	idx     int // >= 0 if dotted array path like "u.0"
+	amp     float64
+	hash    uint64
+}
+
+func fnv64aStr(s string) uint64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(s))
+	return h.Sum64()
+}
+
 // tissue is the Right Hemisphere: an anonymous bioelectric gap field with
 // membrane-only modulation and between-tick harmony evolution.
 type tissue struct {
 	inputPaths, outputPaths []string
+	inSpecs                 []inPathSpec
+	outSpecs                []outPathSpec
+	hasArrayOut             bool
+	wantHash                uint64
 	cfg                     fieldConfig
 	rng                     *rand.Rand
 	cells                   map[string]*bioCell
 	order                   []string
+	ordered                 []*bioCell
 	ring                    []traceFrame
 	ringCap                 int
 	evoCursor               int
 	stats                   tissueStats
+	actDoc                  resident.State
 }
 
 func newTissue(cfg fieldConfig, g map[string]*edge) *tissue {
@@ -180,16 +217,60 @@ func newTissue(cfg fieldConfig, g map[string]*edge) *tissue {
 	if cfg.EvoEvery == 0 {
 		cfg.EvoEvery = 1
 	}
+	inPaths := slices.Sorted(maps.Keys(cfg.Inputs))
+	outPaths := slices.Sorted(maps.Keys(cfg.Outputs))
+	inSpecs := make([]inPathSpec, len(inPaths))
+	for i, k := range inPaths {
+		parts := strings.Split(k, ".")
+		inSpecs[i] = inPathSpec{
+			key:   k,
+			root:  parts[0],
+			parts: parts,
+			steps: resident.CompilePath(k),
+			scale: cfg.Inputs[k],
+			hash:  fnv64aStr("in/" + k),
+		}
+	}
+	outSpecs := make([]outPathSpec, len(outPaths))
+	hasArrayOut := false
+	for i, k := range outPaths {
+		root, rest, hasDot := strings.Cut(k, ".")
+		idx := -1
+		if hasDot {
+			if j, err := strconv.Atoi(rest); err == nil && j >= 0 {
+				idx = j
+				hasArrayOut = true
+			}
+		}
+		outSpecs[i] = outPathSpec{
+			key:  k,
+			root: root,
+			idx:  idx,
+			amp:  cfg.Outputs[k],
+			hash: fnv64aStr("out/" + k),
+		}
+	}
 	t := &tissue{
 		cfg:         cfg,
-		inputPaths:  slices.Sorted(maps.Keys(cfg.Inputs)),
-		outputPaths: slices.Sorted(maps.Keys(cfg.Outputs)),
+		inputPaths:  inPaths,
+		outputPaths: outPaths,
+		inSpecs:     inSpecs,
+		outSpecs:    outSpecs,
+		hasArrayOut: hasArrayOut,
+		wantHash:    fnv64aStr("want"),
 		rng:         rand.New(rand.NewSource(cfg.Seed)), //nolint:gosec // deterministic simulation rng, not cryptographic
 		cells:       map[string]*bioCell{},
 		ringCap:     64,
 	}
 	t.syncGraph(g)
 	return t
+}
+
+func (t *tissue) clearRing() {
+	t.ring = nil
+	for _, c := range t.cells {
+		c.ringBuf = c.ringBuf[:0]
+	}
 }
 
 func (t *tissue) active() bool { return t != nil && t.cfg.Enabled }
@@ -222,6 +303,10 @@ func (t *tissue) syncGraph(g map[string]*edge) {
 		}
 	}
 	t.order = slices.Sorted(maps.Keys(t.cells))
+	t.ordered = make([]*bioCell, len(t.order))
+	for i, name := range t.order {
+		t.ordered[i] = t.cells[name]
+	}
 }
 
 func (t *tissue) newCell(name, slot string, pos []float64) *bioCell {
@@ -263,6 +348,8 @@ func (t *tissue) newCell(name, slot string, pos []float64) *bioCell {
 		features: make([]float64, fdim),
 		inMem:    map[string]*membrane{},
 		outMem:   map[string]*membrane{},
+		inMems:   make([]*membrane, len(t.inSpecs)),
+		outMems:  make([]*membrane, len(t.outSpecs)),
 	}
 }
 
@@ -272,12 +359,11 @@ func (t *tissue) beginTick(trustFn func(string) float64, withdrawnFn func(string
 	if !t.active() {
 		return
 	}
-	for _, name := range t.order {
-		c := t.cells[name]
-		c.withdrawn = withdrawnFn(name)
+	for _, c := range t.ordered {
+		c.withdrawn = withdrawnFn(c.name)
 		c.prevTrust = 0
 		if !c.withdrawn {
-			c.prevTrust = clampVal(trustFn(name), 0, 1)
+			c.prevTrust = clampVal(trustFn(c.name), 0, 1)
 		}
 		c.prevReach = t.cfg.Lambda * (1 + 1.5*c.acute)
 		c.lastSens, c.lastWant, c.sampled = 0, 0, false
@@ -285,55 +371,89 @@ func (t *tissue) beginTick(trustFn func(string) float64, withdrawnFn func(string
 		clear(c.field)
 		c.fieldW, c.fieldSurprise = 0, 0
 	}
+	if !t.cfg.Cut {
+		t.computeFields()
+	}
 	var sumW, sumAmp float64
-	for _, name := range t.order {
-		c := t.cells[name]
-		if !t.cfg.Cut {
-			t.computeFieldFor(c)
+	d := t.cfg.Dim
+	for _, c := range t.ordered {
+		if !t.cfg.Cut && c.fieldW > 0 {
+			inv := 1 / (1 + c.fieldW)
+			for k := range d {
+				c.field[k] *= inv
+			}
+			c.fieldSurprise *= inv
 		}
 		copy(c.features, c.field)
-		c.features[t.cfg.Dim] = math.Tanh(c.fieldSurprise)
-		c.features[t.cfg.Dim+1] = 1
+		c.features[d] = math.Tanh(c.fieldSurprise)
+		c.features[d+1] = 1
 		sumW += c.fieldW
 		sumAmp += c.prevAmp
 	}
-	if n := float64(len(t.order)); n > 0 {
+	if n := float64(len(t.ordered)); n > 0 {
 		t.stats.MeanCoupling = sumW / n
 		t.stats.MeanAmp = sumAmp / n
 	}
 }
 
-func (t *tissue) computeFieldFor(c *bioCell) {
-	if c.prevTrust <= 0 {
+func (t *tissue) computeFields() {
+	d := t.cfg.Dim
+	cells := t.ordered
+	n := len(cells)
+	for i := range n {
+		a := cells[i]
+		if a.prevTrust <= 0 {
+			continue
+		}
+		for j := i + 1; j < n; j++ {
+			b := cells[j]
+			if b.prevTrust <= 0 || (a.slot != "world" && b.slot == a.slot) {
+				continue
+			}
+			t.accumulatePair(a, b, d)
+		}
+	}
+}
+
+func (t *tissue) accumulatePair(a, b *bioCell, d int) {
+	if a.prevAmp <= 0 && b.prevAmp <= 0 {
 		return
 	}
-	d := t.cfg.Dim
-	var totalW, sumSurp float64
-	for _, otherName := range t.order {
-		if otherName == c.name {
-			continue
+	reach := max(a.prevReach, b.prevReach)
+	dist2 := sqDist(a.pos, b.pos)
+	kSpace := math.Exp(-dist2 / (2 * reach * reach))
+	sigA, sigB := max(a.send.Sigma, 0), max(b.send.Sigma, 0)
+	kResA, kResB := 1.0, 1.0
+	if sigA > 0 || sigB > 0 {
+		hDist2 := sqDist(a.prevHum, b.prevHum)
+		if sigA > 0 {
+			kResA = math.Exp(-hDist2 / (2 * sigA * sigA))
 		}
-		o := t.cells[otherName]
-		if c.slot != "world" && o.slot == c.slot {
-			continue
-		}
-		w := t.pairWeight(c, o)
-		if w <= 1e-9 {
-			continue
-		}
-
-		totalW += w
-		sumSurp += w * o.acute
-		for k := range d {
-			c.field[k] += w * o.prevHum[k]
+		if sigB == sigA {
+			kResB = kResA
+		} else if sigB > 0 {
+			kResB = math.Exp(-hDist2 / (2 * sigB * sigB))
 		}
 	}
-	denom := 1 + totalW
-	for k := range d {
-		c.field[k] /= denom
+	trustAB := a.prevTrust * b.prevTrust * kSpace
+	if b.prevAmp > 0 {
+		if w := trustAB * b.prevAmp * kResA; w > 1e-9 {
+			a.fieldW += w
+			a.fieldSurprise += w * b.acute
+			for k := range d {
+				a.field[k] += w * b.prevHum[k]
+			}
+		}
 	}
-	c.fieldW = totalW
-	c.fieldSurprise = sumSurp / denom
+	if a.prevAmp > 0 {
+		if w := trustAB * a.prevAmp * kResB; w > 1e-9 {
+			b.fieldW += w
+			b.fieldSurprise += w * a.acute
+			for k := range d {
+				b.field[k] += w * a.prevHum[k]
+			}
+		}
+	}
 }
 
 func (t *tissue) pairWeight(a, b *bioCell) float64 {
@@ -352,13 +472,11 @@ func (t *tissue) pairWeight(a, b *bioCell) float64 {
 
 // Counter-based noise keeps channels paired across cuts, missing observations,
 // changes in proposal order, and different numbers of evolution trials.
-func (t *tissue) noise(c *bioCell, channel string) float64 {
+func (t *tissue) noiseHash(c *bioCell, chHash uint64) float64 {
 	if t.cfg.Fuzz == 0 {
 		return 0
 	}
-	h := fnv.New64a()
-	_, _ = h.Write([]byte(channel))
-	x := c.seed ^ h.Sum64() ^ uint64(t.stats.Ticks)*0x9e3779b97f4a7c15
+	x := c.seed ^ chHash ^ uint64(t.stats.Ticks)*0x9e3779b97f4a7c15
 	x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9
 	x = (x ^ (x >> 27)) * 0x94d049bb133111eb
 	x ^= x >> 31
@@ -421,7 +539,7 @@ func (t *tissue) modulateWant(name string, want float64) float64 {
 	if t.cfg.MaxWant == 0 || want <= 0 {
 		return want
 	}
-	dw := t.cfg.MaxWant * math.Tanh(c.bWant+dot(c.wWant, c.features)+t.noise(c, "want"))
+	dw := t.cfg.MaxWant * math.Tanh(c.bWant+dot(c.wWant, c.features)+t.noiseHash(c, t.wantHash))
 	c.lastWant = clampVal(want+dw, 0.001, 1)
 	return c.lastWant
 }
@@ -524,14 +642,52 @@ func (t *tissue) endTick() {
 		return
 	}
 	t.stats.Ticks++
+	record := t.cfg.EvoSteps > 0 && len(t.ordered) > 1
 	var frame traceFrame
-	if t.cfg.EvoSteps > 0 && len(t.order) > 1 {
-		frame.cells = make(map[string]cellTrace, len(t.order))
+	recycled := false
+	if record {
+		if len(t.ring) == t.ringCap {
+			frame = t.ring[0]
+			copy(t.ring, t.ring[1:])
+			recycled = true
+		} else {
+			frame.cells = make(map[string]cellTrace, len(t.ordered))
+		}
 	}
-	for _, name := range t.order {
-		c := t.cells[name]
-		if frame.cells != nil {
-			frame.cells[name] = cellTrace{sens: c.lastSens, acute: c.acute, prev: slices.Clone(c.prevHum), field: slices.Clone(c.field), active: c.sampled && !c.withdrawn, connected: c.fieldW > 0, target: math.Tanh(c.fieldSurprise)}
+	d := t.cfg.Dim
+	for _, c := range t.ordered {
+		if record {
+			var prev, field []float64
+			if recycled {
+				old := frame.cells[c.name]
+				prev, field = old.prev, old.field
+			}
+			if len(prev) != d {
+				prev = make([]float64, d)
+			}
+			if len(field) != d {
+				field = make([]float64, d)
+			}
+			copy(prev, c.prevHum)
+			copy(field, c.field)
+			ct := cellTrace{
+				sens:      c.lastSens,
+				acute:     c.acute,
+				prev:      prev,
+				field:     field,
+				active:    c.sampled && !c.withdrawn,
+				connected: c.fieldW > 0,
+				target:    math.Tanh(c.fieldSurprise),
+			}
+			copy(ct.prevBuf[:d], c.prevHum)
+			copy(ct.fieldBuf[:d], c.field)
+			frame.cells[c.name] = ct
+			if len(c.ringBuf) < t.ringCap {
+				c.ringBuf = append(c.ringBuf, ct)
+			} else {
+				copy(c.ringBuf, c.ringBuf[1:])
+				c.ringBuf[len(c.ringBuf)-1] = ct
+			}
 		}
 		t.stepHum(c)
 		c.prevHum, c.nextHum = c.nextHum, c.prevHum
@@ -541,8 +697,12 @@ func (t *tissue) endTick() {
 		}
 		c.acute *= 0.55
 	}
-	if frame.cells != nil {
-		t.pushTrace(frame)
+	if record {
+		if len(t.ring) < t.ringCap {
+			t.ring = append(t.ring, frame)
+		} else {
+			t.ring[len(t.ring)-1] = frame
+		}
 		if len(t.ring) >= 8 && t.stats.Ticks%t.cfg.EvoEvery == 0 {
 			t.evolveHarmony()
 		}
@@ -569,28 +729,21 @@ func computeNextHum(dst, prev, field []float64, sens, acute float64, p senderPar
 	}
 }
 
-func (t *tissue) pushTrace(f traceFrame) {
-	if len(t.ring) < t.ringCap {
-		t.ring = append(t.ring, f)
-		return
-	}
-	copy(t.ring, t.ring[1:])
-	t.ring[len(t.ring)-1] = f
-}
-
 // One sender per scheduled tick. Trials are synchronous and bounded.
 func (t *tissue) evolveHarmony() {
-	name := t.order[t.evoCursor%len(t.order)]
+	c := t.ordered[t.evoCursor%len(t.ordered)]
 	t.evoCursor++
-	c := t.cells[name]
-	baseScore := t.harmonyScore(name, c.send)
+	baseScore := t.harmonyScoreCell(c, c.send)
 	best := c.send
 	bestScore := baseScore
+	d := len(c.send.Sense)
+	var senseBuf, surpBuf [16]float64
+	cand := senderParams{Sense: senseBuf[:d], Surprise: surpBuf[:d]}
 	for range t.cfg.EvoSteps {
 		t.stats.EvoTrials++
-		cand := t.mutateSender(c.send)
-		if sc := t.harmonyScore(name, cand); sc > bestScore+1e-6 {
-			best, bestScore = cand, sc
+		t.mutateSenderInto(&cand, c.send)
+		if sc := t.harmonyScoreCell(c, cand); sc > bestScore+1e-6 {
+			best, bestScore = cloneSender(cand), sc
 		}
 	}
 	if bestScore > baseScore+1e-6 {
@@ -599,29 +752,38 @@ func (t *tissue) evolveHarmony() {
 	}
 }
 
-func (t *tissue) mutateSender(p senderParams) senderParams {
-	m := cloneSender(p)
-	m.Recur = clampVal(m.Recur+0.08*t.rng.NormFloat64(), 0.2, 0.92)
-	m.Omega = clampVal(m.Omega+0.12*t.rng.NormFloat64(), -1.5, 1.5)
-	m.Couple = clampVal(m.Couple+0.08*t.rng.NormFloat64(), -0.8, 0.8)
-	for i := range m.Sense {
-		m.Sense[i] = clampVal(m.Sense[i]+0.15*t.rng.NormFloat64(), -2.0, 2.0)
-		m.Surprise[i] = clampVal(m.Surprise[i]+0.15*t.rng.NormFloat64(), -2.0, 2.0)
+func (t *tissue) mutateSenderInto(dst *senderParams, p senderParams) {
+	dst.Recur = clampVal(p.Recur+0.08*t.rng.NormFloat64(), 0.2, 0.92)
+	dst.Omega = clampVal(p.Omega+0.12*t.rng.NormFloat64(), -1.5, 1.5)
+	dst.Couple = clampVal(p.Couple+0.08*t.rng.NormFloat64(), -0.8, 0.8)
+	dst.Sigma = p.Sigma
+	for i := range p.Sense {
+		dst.Sense[i] = clampVal(p.Sense[i]+0.15*t.rng.NormFloat64(), -2.0, 2.0)
+		dst.Surprise[i] = clampVal(p.Surprise[i]+0.15*t.rng.NormFloat64(), -2.0, 2.0)
 	}
-	return m
 }
 
 // Score the first sender coordinate as a prediction of the next measured
 // neighborhood surprise. The target uses recorded physical neighbors and is
 // fixed across trials. This is a proxy, evaluated separately from task utility.
 func (t *tissue) harmonyScore(name string, p senderParams) float64 {
-	hum := slices.Clone(t.ring[0].cells[name].prev)
-	next := make([]float64, len(hum))
+	return t.harmonyScoreCell(t.cells[name], p)
+}
+
+func (t *tissue) harmonyScoreCell(c *bioCell, p senderParams) float64 {
+	ring := c.ringBuf
+	if len(ring) < 2 {
+		return 0
+	}
+	d := t.cfg.Dim
+	var humBuf, nextBuf [16]float64
+	hum, next := humBuf[:d], nextBuf[:d]
+	copy(hum, ring[0].prevBuf[:d])
 	var loss float64
 	var count int
-	for i := 0; i+1 < len(t.ring); i++ {
-		cur, following := t.ring[i].cells[name], t.ring[i+1].cells[name]
-		computeNextHum(next, hum, cur.field, cur.sens, cur.acute, p)
+	for i := 0; i+1 < len(ring); i++ {
+		cur, following := &ring[i], &ring[i+1]
+		computeNextHum(next, hum, cur.fieldBuf[:d], cur.sens, cur.acute, p)
 		hum, next = next, hum
 		if !cur.active || !following.connected {
 			continue
@@ -667,29 +829,52 @@ func (t *tissue) adjustInputs(c *bioCell, state map[string]any) (map[string]any,
 	var sum float64
 	count := 0
 	changed := false
-	for _, key := range t.inputPaths {
-		path := strings.Split(key, ".")
-		v, _ := resident.Lookup(state, path)
-		if _, ok := v.(bool); ok {
-			continue
-		}
-		n, ok := resident.Number(v)
+	var clonedArrRoot string
+	var clonedArr []any
+	for i := range t.inSpecs {
+		sp := &t.inSpecs[i]
+		v, ok := lookupInputSpec(state, sp)
 		if !ok {
 			continue
 		}
-		sum += math.Tanh(n / t.cfg.Inputs[key])
+		if _, isBool := v.(bool); isBool {
+			continue
+		}
+		n, nok := resident.Number(v)
+		if !nok {
+			continue
+		}
+		sum += math.Tanh(n / sp.scale)
 		count++
 		if n == 0 || t.cfg.MaxIn == 0 {
 			continue
 		}
-		adjusted := c.perturb(c.inMem, key, n, t.cfg.MaxIn, t.noise(c, "in/"+key))
-		if adjusted != n && !math.IsInf(adjusted, 0) {
-			if !changed {
-				mod = maps.Clone(state)
-			}
-			mod[path[0]] = replaceNumber(mod[path[0]], path[1:], adjusted)
+		adjusted := c.perturbAt(c.inMems, c.inMem, i, sp.key, n, t.cfg.MaxIn, t.noiseHash(c, sp.hash))
+		if adjusted == n || math.IsInf(adjusted, 0) {
+			continue
+		}
+		if !changed {
+			mod = maps.Clone(state)
 			changed = true
 		}
+		if len(sp.steps) == 1 {
+			mod[sp.root] = adjusted
+			continue
+		}
+		if len(sp.steps) == 2 && sp.steps[1].Idx >= 0 {
+			if sp.root == clonedArrRoot {
+				clonedArr[sp.steps[1].Idx] = adjusted
+				continue
+			}
+			if arr, isArr := mod[sp.root].([]any); isArr && sp.steps[1].Idx < len(arr) {
+				clonedArr = slices.Clone(arr)
+				clonedArr[sp.steps[1].Idx] = adjusted
+				mod[sp.root] = clonedArr
+				clonedArrRoot = sp.root
+				continue
+			}
+		}
+		mod[sp.root] = replaceNumber(mod[sp.root], sp.parts[1:], adjusted)
 	}
 	if count > 0 {
 		c.lastSens = sum / float64(count)
@@ -697,34 +882,63 @@ func (t *tissue) adjustInputs(c *bioCell, state map[string]any) (map[string]any,
 	return mod, changed
 }
 
+func lookupInputSpec(state map[string]any, sp *inPathSpec) (any, bool) {
+	if len(sp.steps) == 1 {
+		v, ok := state[sp.root]
+		return v, ok
+	}
+	if len(sp.steps) == 2 {
+		v, ok := state[sp.root]
+		if !ok {
+			return nil, false
+		}
+		if sp.steps[1].Idx >= 0 {
+			if arr, isArr := v.([]any); isArr && sp.steps[1].Idx < len(arr) {
+				return arr[sp.steps[1].Idx], true
+			}
+			return nil, false
+		}
+		if m, isMap := v.(map[string]any); isMap {
+			val, found := m[sp.steps[1].Key]
+			return val, found
+		}
+		return nil, false
+	}
+	return resident.Lookup(state, sp.parts)
+}
+
 func (t *tissue) adjustAct(c *bioCell, raw json.RawMessage) json.RawMessage {
+	if !t.hasArrayOut && len(t.outSpecs) == 1 {
+		if out, handled := t.adjustSingleFlatAct(c, raw, &t.outSpecs[0], 0); handled {
+			return out
+		}
+	}
 	var obj map[string]json.RawMessage
 	if json.Unmarshal(raw, &obj) != nil {
 		return raw
 	}
 	arrays := map[string][]json.RawMessage{}
 	changed := false
-	for _, key := range t.outputPaths {
-		if v, ok := obj[key]; ok {
-			if b := t.adjustValue(c, key, v); b != nil {
-				obj[key] = b
+	for i := range t.outSpecs {
+		sp := &t.outSpecs[i]
+		if v, ok := obj[sp.key]; ok {
+			if b := t.adjustValueSpec(c, i, sp, v); b != nil {
+				obj[sp.key] = b
 				changed = true
 			}
 			continue
 		}
-		root, idx, _ := strings.Cut(key, ".")
-		j, err := strconv.Atoi(idx)
-		if err != nil || j < 0 {
+		if sp.idx < 0 {
 			continue
 		}
-		items, ok := arrays[root]
+		items, ok := arrays[sp.root]
 		if !ok {
-			_ = json.Unmarshal(obj[root], &items)
-			arrays[root] = items
+			_ = json.Unmarshal(obj[sp.root], &items)
+			arrays[sp.root] = items
 		}
-		if j < len(items) {
-			if b := t.adjustValue(c, key, items[j]); b != nil {
-				items[j] = b
+		if sp.idx < len(items) {
+			if b := t.adjustValueSpec(c, i, sp, items[sp.idx]); b != nil {
+				items[sp.idx] = b
 				changed = true
 			}
 		}
@@ -737,13 +951,119 @@ func (t *tissue) adjustAct(c *bioCell, raw json.RawMessage) json.RawMessage {
 	return out
 }
 
-func (t *tissue) adjustValue(c *bioCell, key string, v json.RawMessage) json.RawMessage {
+// adjustSingleFlatAct patches a single top-level numeric output directly in raw JSON.
+func (t *tissue) adjustSingleFlatAct(c *bioCell, raw json.RawMessage, sp *outPathSpec, idx int) (json.RawMessage, bool) {
+	if t.actDoc.Parse(raw) != nil {
+		return raw, true
+	}
+	v, ok := t.actDoc.LookupKey(sp.key)
+	if !ok || v.Kind != resident.ValNum || v.Num == 0 {
+		return raw, true
+	}
+	val := clampVal(c.perturbAt(c.outMems, c.outMem, idx, sp.key, v.Num, t.cfg.MaxOut, t.noiseHash(c, sp.hash)), -sp.amp, sp.amp)
+	if val == v.Num {
+		return raw, true
+	}
+	// Find exact byte range of the value in simple flat JSON object {"u":1}.
+	start, end, found := findTopLevelFieldValue(raw, sp.key)
+	if !found {
+		return nil, false
+	}
+	var numBuf [32]byte
+	nb := strconv.AppendFloat(numBuf[:0], val, 'g', -1, 64)
+	out := make([]byte, 0, len(raw)-(end-start)+len(nb))
+	out = append(out, raw[:start]...)
+	out = append(out, nb...)
+	out = append(out, raw[end:]...)
+	return out, true
+}
+
+func findTopLevelFieldValue(raw []byte, key string) (int, int, bool) {
+	i := 0
+	for i < len(raw) && (raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\n' || raw[i] == '\r') {
+		i++
+	}
+	if i >= len(raw) || raw[i] != '{' {
+		return 0, 0, false
+	}
+	i++
+	depth := 0
+	for i < len(raw) {
+		for i < len(raw) && (raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\n' || raw[i] == '\r' || raw[i] == ',') {
+			i++
+		}
+		if i >= len(raw) || raw[i] == '}' {
+			return 0, 0, false
+		}
+		if raw[i] != '"' {
+			return 0, 0, false
+		}
+		ks := i + 1
+		i++
+		for i < len(raw) && raw[i] != '"' {
+			if raw[i] == '\\' {
+				return 0, 0, false
+			}
+			i++
+		}
+		if i >= len(raw) {
+			return 0, 0, false
+		}
+		k := raw[ks:i]
+		i++ // '"'
+		for i < len(raw) && (raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\n' || raw[i] == '\r') {
+			i++
+		}
+		if i >= len(raw) || raw[i] != ':' {
+			return 0, 0, false
+		}
+		i++
+		for i < len(raw) && (raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\n' || raw[i] == '\r') {
+			i++
+		}
+		vs := i
+		for i < len(raw) {
+			c := raw[i]
+			if c == '"' {
+				i++
+				for i < len(raw) && raw[i] != '"' {
+					if raw[i] == '\\' {
+						i++
+					}
+					i++
+				}
+				i++
+				continue
+			}
+			if c == '{' || c == '[' {
+				depth++
+			} else if c == '}' || c == ']' {
+				if depth == 0 {
+					break
+				}
+				depth--
+			} else if c == ',' && depth == 0 {
+				break
+			}
+			i++
+		}
+		ve := i
+		for ve > vs && (raw[ve-1] == ' ' || raw[ve-1] == '\t' || raw[ve-1] == '\n' || raw[ve-1] == '\r') {
+			ve--
+		}
+		if len(k) == len(key) && string(k) == key {
+			return vs, ve, true
+		}
+	}
+	return 0, 0, false
+}
+
+func (t *tissue) adjustValueSpec(c *bioCell, idx int, sp *outPathSpec, v json.RawMessage) json.RawMessage {
 	var n float64
 	if json.Unmarshal(v, &n) != nil || n == 0 {
 		return nil
 	}
-	amp := t.cfg.Outputs[key]
-	val := clampVal(c.perturb(c.outMem, key, n, t.cfg.MaxOut, t.noise(c, "out/"+key)), -amp, amp)
+	val := clampVal(c.perturbAt(c.outMems, c.outMem, idx, sp.key, n, t.cfg.MaxOut, t.noiseHash(c, sp.hash)), -sp.amp, sp.amp)
 	if val == n {
 		return nil
 	}

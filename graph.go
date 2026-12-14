@@ -14,6 +14,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -176,6 +177,7 @@ type edge struct {
 	pos          []float64
 	treeSlot     string // inherited output slot of an unqualified tree leaf
 	async        bool
+	runPath      string
 }
 
 func (e *edge) slot() string { return cmp.Or(e.owns, e.treeSlot, "world") }
@@ -338,10 +340,13 @@ func loadGraph(home string) (map[string]*edge, error) {
 		return nil, fmt.Errorf("load the graph: %w", err)
 	}
 	for name, e := range g {
-		script, err := os.ReadFile(filepath.Join(home, "cap", "command", name, "run"))
+		runPath := filepath.Join(home, "cap", "command", name, "run")
+		script, err := os.ReadFile(runPath)
 		if err != nil {
 			delete(g, name)
+			continue
 		}
+		e.runPath = runPath
 		e.rev = fmt.Sprintf("%x", sha256.Sum256(script))[:16]
 	}
 	return g, nil
@@ -399,22 +404,110 @@ func orderSlots(g map[string]*edge) ([]string, []string) {
 	return append(order, slices.Sorted(maps.Keys(worldSlots))...), cycle
 }
 
+// graphCache holds precomputed per-slot menus, senses, event handlers, and
+// fallback targets derived from agent.graph so the hot tick loop avoids
+// rescanning the graph or walking trees on every state.
+type graphCache struct {
+	ptr             uintptr
+	size            int
+	senses          []*edge
+	slotEdges       map[string][]*edge
+	fallbackTargets map[string]bool
+	eventHandlers   map[string][]*edge
+	hasTrees        bool
+}
+
+func (a *agent) cache() *graphCache {
+	ptr := reflect.ValueOf(a.graph).Pointer()
+	if a.gcache != nil && a.gcache.ptr == ptr && a.gcache.size == len(a.graph) {
+		return a.gcache
+	}
+	a.gcache = buildGraphCache(a.graph, ptr)
+	return a.gcache
+}
+
+func buildGraphCache(g map[string]*edge, ptr uintptr) *graphCache {
+	c := &graphCache{
+		ptr:             ptr,
+		size:            len(g),
+		slotEdges:       map[string][]*edge{},
+		fallbackTargets: map[string]bool{},
+		eventHandlers:   map[string][]*edge{},
+		hasTrees:        hasTree(g),
+	}
+	piped := map[string]bool{}
+	if c.hasTrees {
+		piped = treePipeSenses(g)
+	}
+	names := slices.Sorted(maps.Keys(g))
+	ownedBySlot := map[string]map[string]bool{}
+	for _, name := range names {
+		e := g[name]
+		if e.fallback != "" {
+			c.fallbackTargets[e.fallback] = true
+		}
+		if e.sense && !piped[name] {
+			c.senses = append(c.senses, e)
+		}
+		if e.on != "" {
+			c.eventHandlers[e.on] = append(c.eventHandlers[e.on], e)
+		}
+		if !e.onMenu() {
+			continue
+		}
+		slot := e.slot()
+		if c.hasTrees {
+			owned, ok := ownedBySlot[slot]
+			if !ok {
+				owned = treeOwned(g, slot)
+				ownedBySlot[slot] = owned
+			}
+			if owned[name] {
+				continue
+			}
+		}
+		c.slotEdges[slot] = append(c.slotEdges[slot], e)
+	}
+	if c.hasTrees {
+		for _, name := range names {
+			if treeIsFallbackTarget(g, name) {
+				c.fallbackTargets[name] = true
+			}
+		}
+	}
+	return c
+}
+
 // menuForSlot is the reflexes of a slot whose guards hold, each withdrawn one
 // replaced by its fallback, in name order.
 func (a *agent) menuForSlot(slot string, state map[string]any) []string {
-	owned := treeOwned(a.graph, slot)
-	seen := map[string]bool{}
-	for name, e := range a.graph {
-		if !e.onMenu() || e.slot() != slot || owned[name] || !holdsAll(e.when, state, nil) {
+	return a.menuForSlotFrame(slot, &frame{m: state})
+}
+
+func (a *agent) menuForSlotFrame(slot string, f *frame) []string {
+	edges := a.cache().slotEdges[slot]
+	if len(edges) == 0 {
+		return nil
+	}
+	admitted := a.admittedBuf[:0]
+	replaced := false
+	for _, e := range edges {
+		if !holdsAllFrame(e.when, f, nil) {
 			continue
 		}
-		if !a.off(name) {
-			seen[name] = true
-		} else if fb := a.standIn(name); fb != nil {
-			seen[fb.name] = true
+		if !a.off(e.name) {
+			admitted = append(admitted, e.name)
+		} else if fb := a.standIn(e.name); fb != nil {
+			admitted = append(admitted, fb.name)
+			replaced = true
 		}
 	}
-	return slices.Sorted(maps.Keys(seen))
+	if replaced {
+		slices.Sort(admitted)
+		admitted = slices.Compact(admitted)
+	}
+	a.admittedBuf = admitted
+	return admitted
 }
 
 // sentSince is when each counted act was sent since the given time, for the

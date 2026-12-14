@@ -96,6 +96,9 @@ func (x *expectation) fields() []string {
 			out = append(out, k)
 		}
 	}
+	if x.hasNear1 && !slices.Contains(out, x.near1.Key) {
+		out = append(out, x.near1.Key)
+	}
 	for _, k := range slices.Sorted(maps.Keys(x.Near)) {
 		if !slices.Contains(out, k) {
 			out = append(out, k)

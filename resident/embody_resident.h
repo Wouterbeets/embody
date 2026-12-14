@@ -43,15 +43,18 @@ static void embody_ws(void) {
 		embody_p++;
 }
 
-static void embody_put(const char *k, double v) {
+static void embody_put(const char *k, size_t klen, double v) {
 	if (embody_nkv >= (int)EMBODY_COUNT(embody_kvs))
 		return;
-	snprintf(embody_kvs[embody_nkv].key, sizeof embody_kvs[embody_nkv].key, "%s", k);
+	if (klen >= sizeof embody_kvs[embody_nkv].key)
+		klen = sizeof embody_kvs[embody_nkv].key - 1;
+	memcpy(embody_kvs[embody_nkv].key, k, klen);
+	embody_kvs[embody_nkv].key[klen] = 0;
 	embody_kvs[embody_nkv].v = v;
 	embody_nkv++;
 }
 
-static void embody_string(char *out, size_t cap) {
+static size_t embody_string(char *out, size_t cap) {
 	size_t n = 0;
 	embody_p++;
 	while (*embody_p && *embody_p != '"') {
@@ -65,6 +68,19 @@ static void embody_string(char *out, size_t cap) {
 		embody_p++;
 	if (out)
 		out[n] = 0;
+	return n;
+}
+
+static size_t embody_u32(char *dst, int v) {
+	char tmp[16];
+	size_t n = 0;
+	do {
+		tmp[n++] = (char)('0' + (v % 10));
+		v /= 10;
+	} while (v > 0);
+	for (size_t i = 0; i < n; i++)
+		dst[i] = tmp[n - 1 - i];
+	return n;
 }
 
 static void embody_value(char *key, size_t klen) {
@@ -85,12 +101,19 @@ static void embody_value(char *key, size_t klen) {
 				continue;
 			}
 			char k[128];
-			embody_string(k, sizeof k);
+			size_t kl = embody_string(k, sizeof k);
 			embody_ws();
 			if (*embody_p == ':')
 				embody_p++;
-			int n = snprintf(key + klen, 256 - klen, klen ? ".%s" : "%s", k);
-			embody_value(key, n > 0 && klen + n < 256 ? klen + n : klen);
+			size_t next = klen;
+			if (klen + (klen ? 1 : 0) + kl < 256) {
+				if (klen)
+					key[next++] = '.';
+				memcpy(key + next, k, kl);
+				next += kl;
+				key[next] = 0;
+			}
+			embody_value(key, next);
 			key[klen] = 0;
 			embody_ws();
 			if (*embody_p == ',')
@@ -106,8 +129,17 @@ static void embody_value(char *key, size_t klen) {
 			}
 			if (!*embody_p)
 				return;
-			int n = snprintf(key + klen, 256 - klen, klen ? ".%d" : "%d", i);
-			embody_value(key, n > 0 && klen + n < 256 ? klen + n : klen);
+			char idx[16];
+			size_t il = embody_u32(idx, i);
+			size_t next = klen;
+			if (klen + (klen ? 1 : 0) + il < 256) {
+				if (klen)
+					key[next++] = '.';
+				memcpy(key + next, idx, il);
+				next += il;
+				key[next] = 0;
+			}
+			embody_value(key, next);
 			key[klen] = 0;
 			embody_ws();
 			if (*embody_p == ',')
@@ -117,13 +149,13 @@ static void embody_value(char *key, size_t klen) {
 		embody_string(NULL, 0);
 	} else if (c == 't') {
 		embody_p += strncmp(embody_p, "true", 4) == 0 ? 4 : 1;
-		embody_put(key, 1);
+		embody_put(key, klen, 1);
 	} else if (c == 'f') {
 		embody_p += strncmp(embody_p, "false", 5) == 0 ? 5 : 1;
-		embody_put(key, 0);
+		embody_put(key, klen, 0);
 	} else if (c == 'n') {
 		embody_p += strncmp(embody_p, "null", 4) == 0 ? 4 : 1;
-		embody_put(key, NAN);
+		embody_put(key, klen, NAN);
 	} else if (c) {
 		char *end;
 		double v = strtod(embody_p, &end);
@@ -132,7 +164,7 @@ static void embody_value(char *key, size_t klen) {
 			return;
 		}
 		embody_p = end;
-		embody_put(key, v);
+		embody_put(key, klen, v);
 	}
 }
 

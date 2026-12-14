@@ -18,16 +18,22 @@ import (
 // An expectation is what a reflex bets the world will do: guards that will
 // hold, fields that will be near values, within a span or at a state.
 type expectation struct {
-	Guards  []string           `json:"guards,omitempty"`
-	Near    map[string]float64 `json:"near,omitempty"`
-	Tol     map[string]float64 `json:"tol,omitempty"`
-	Within  any                `json:"within,omitempty"`
-	At      int                `json:"at,omitempty"`
-	By      int                `json:"by,omitempty"`
-	Hold    bool               `json:"hold,omitempty"`
-	Subject *string            `json:"subject,omitempty"`
-	rules   []guard
-	within  span
+	Guards    []string           `json:"guards,omitempty"`
+	Near      map[string]float64 `json:"near,omitempty"`
+	Tol       map[string]float64 `json:"tol,omitempty"`
+	Within    any                `json:"within,omitempty"`
+	At        int                `json:"at,omitempty"`
+	By        int                `json:"by,omitempty"`
+	Hold      bool               `json:"hold,omitempty"`
+	Subject   *string            `json:"subject,omitempty"`
+	rules     []guard
+	within    span
+	str       string
+	nearKeys  []string
+	nearParts [][]string
+	nearSteps [][]resident.PathStep
+	hasNear1  bool
+	near1     resident.NearItem
 }
 
 func (x *expectation) setWithin(w string) error {
@@ -194,15 +200,41 @@ func (x *expectation) tolerance(k string) float64 {
 	return 0.25
 }
 
+func (x *expectation) ensureNear() {
+	if len(x.Near) == 0 || len(x.nearKeys) == len(x.Near) {
+		return
+	}
+	if len(x.Near) == 1 {
+		for k := range x.Near {
+			x.nearKeys = []string{k}
+			x.nearParts = [][]string{strings.Split(k, ".")}
+			x.nearSteps = [][]resident.PathStep{resident.CompilePath(k)}
+		}
+		return
+	}
+	x.nearKeys = slices.Sorted(maps.Keys(x.Near))
+	x.nearParts = make([][]string, len(x.nearKeys))
+	x.nearSteps = make([][]resident.PathStep, len(x.nearKeys))
+	for i, k := range x.nearKeys {
+		x.nearParts[i] = strings.Split(k, ".")
+		x.nearSteps[i] = resident.CompilePath(k)
+	}
+}
+
 // snapshot notes the numbers that the bet's @0 guards measure from.
 func (x *expectation) snapshot(state map[string]any) map[string]float64 {
+	return x.snapshotFrame(&frame{m: state})
+}
+
+func (x *expectation) snapshotFrame(f *frame) map[string]float64 {
 	var snap map[string]float64
-	for _, g := range x.rules {
+	for i := range x.rules {
+		g := &x.rules[i]
 		m, relative := g.test.(moved)
 		if !relative {
 			continue
 		}
-		if n, ok := numberAt(state, m.key); ok {
+		if n, ok := f.numberAt(g.steps, g.parts, m.key); ok {
 			if snap == nil {
 				snap = map[string]float64{}
 			}
@@ -215,12 +247,47 @@ func (x *expectation) snapshot(state map[string]any) map[string]float64 {
 // settle reports whether the expectation holds of state and, when it does
 // not, what was expected. A forecast passes over a field the state lacks.
 func (x *expectation) settle(state map[string]any, snap map[string]float64) (bool, string) {
-	if !holdsAll(x.rules, state, snap) {
+	return x.settleFrame(&frame{m: state}, snap)
+}
+
+func (x *expectation) settleFrame(f *frame, snap map[string]float64) (bool, string) {
+	if len(x.rules) > 0 && !holdsAllFrame(x.rules, f, snap) {
 		return false, x.String()
 	}
-	for _, k := range slices.Sorted(maps.Keys(x.Near)) {
+	if x.hasNear1 {
+		t := x.near1.Tol
+		if t <= 0 {
+			t = 0.25
+		}
+		got, ok := f.numberAt(x.near1.Steps, nil, x.near1.Key)
+		switch {
+		case !ok && x.At == 0 && x.By == 0:
+			return false, x.String()
+		case ok && math.Abs(got-x.near1.Want) > t:
+			return false, fmt.Sprintf("%s=%g±%g (got %g)", x.near1.Key, x.near1.Want, t, got)
+		}
+		return true, ""
+	}
+	if len(x.Near) == 0 {
+		return true, ""
+	}
+	if len(x.Near) == 1 && len(x.nearKeys) == 0 {
+		for k, want := range x.Near {
+			t := x.tolerance(k)
+			got, ok := f.numberAt(nil, nil, k)
+			switch {
+			case !ok && x.At == 0 && x.By == 0:
+				return false, x.String()
+			case ok && math.Abs(got-want) > t:
+				return false, fmt.Sprintf("%s=%g±%g (got %g)", k, want, t, got)
+			}
+		}
+		return true, ""
+	}
+	x.ensureNear()
+	for i, k := range x.nearKeys {
 		want, t := x.Near[k], x.tolerance(k)
-		got, ok := numberAt(state, k)
+		got, ok := f.numberAt(x.nearSteps[i], x.nearParts[i], k)
 		switch {
 		case !ok && x.At == 0 && x.By == 0:
 			return false, x.String()
@@ -232,11 +299,28 @@ func (x *expectation) settle(state map[string]any, snap map[string]float64) (boo
 }
 
 func (x *expectation) vacuous(state map[string]any) bool {
+	return x.vacuousFrame(&frame{m: state})
+}
+
+func (x *expectation) vacuousFrame(f *frame) bool {
 	if len(x.rules) > 0 {
 		return false
 	}
-	for k := range x.Near {
-		if _, ok := numberAt(state, k); ok {
+	if x.hasNear1 {
+		_, ok := f.numberAt(x.near1.Steps, nil, x.near1.Key)
+		return !ok
+	}
+	if len(x.Near) == 1 && len(x.nearKeys) == 0 {
+		for k := range x.Near {
+			if _, ok := f.numberAt(nil, nil, k); ok {
+				return false
+			}
+		}
+		return true
+	}
+	x.ensureNear()
+	for i, k := range x.nearKeys {
+		if _, ok := f.numberAt(x.nearSteps[i], x.nearParts[i], k); ok {
 			return false
 		}
 	}
@@ -260,30 +344,66 @@ func btoi(b bool) int {
 // evident reports whether the state carries every field the expectation
 // names, so that it can be judged now.
 func (x *expectation) evident(state map[string]any) bool {
-	for _, g := range x.rules {
+	return x.evidentFrame(&frame{m: state})
+}
+
+func (x *expectation) evidentFrame(f *frame) bool {
+	for i := range x.rules {
+		g := &x.rules[i]
 		if k, ok := g.field(); ok {
-			if _, has := lookup(state, k); !has {
+			if !f.existsAt(g.steps, g.parts, k) {
 				return false
 			}
 		}
 	}
-	for k := range x.Near {
-		if _, ok := numberAt(state, k); !ok {
-			return false
+	if x.hasNear1 {
+		_, ok := f.numberAt(x.near1.Steps, nil, x.near1.Key)
+		return ok
+	}
+	if len(x.Near) > 0 {
+		x.ensureNear()
+		for i, k := range x.nearKeys {
+			if _, ok := f.numberAt(x.nearSteps[i], x.nearParts[i], k); !ok {
+				return false
+			}
 		}
 	}
 	return true
 }
 
 func (x *expectation) String() string {
+	if x.str != "" {
+		return x.str
+	}
+	if x.hasNear1 && len(x.Guards) == 0 {
+		t := x.near1.Tol
+		if t <= 0 {
+			t = 0.25
+		}
+		s := fmt.Sprintf("%s=%g±%g", x.near1.Key, x.near1.Want, t)
+		if x.Hold {
+			s = "hold " + s
+		}
+		x.str = s
+		return s
+	}
+	if len(x.Near) == 0 && len(x.Guards) == 1 && !x.Hold {
+		x.str = x.Guards[0]
+		return x.str
+	}
 	parts := slices.Clone(x.Guards)
-	for _, k := range slices.Sorted(maps.Keys(x.Near)) {
-		parts = append(parts, fmt.Sprintf("%s=%g±%g", k, x.Near[k], x.tolerance(k)))
+	if len(x.Near) > 0 {
+		x.ensureNear()
+		for _, k := range x.nearKeys {
+			parts = append(parts, fmt.Sprintf("%s=%g±%g", k, x.Near[k], x.tolerance(k)))
+		}
 	}
+	s := strings.Join(parts, " ")
 	if x.Hold {
-		return "hold " + strings.Join(parts, " ")
+		s = "hold " + s
 	}
-	return strings.Join(parts, " ")
+	x.str = s
+	return s
 }
 
 func (x *expectation) subject(state map[string]any) string {
@@ -291,4 +411,11 @@ func (x *expectation) subject(state map[string]any) string {
 		return *x.Subject
 	}
 	return subjectOf(state)
+}
+
+func (x *expectation) subjectFrame(f *frame) string {
+	if x.Subject != nil {
+		return *x.Subject
+	}
+	return f.subject()
 }

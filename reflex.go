@@ -24,12 +24,51 @@ type proposal struct {
 	expects []*expectation
 	wake    string
 	trust   float64
+	shm     *resident.SHMBatchResp
+	actOne  [1]json.RawMessage
 }
 
 func (p *proposal) worth() float64 { return p.want * p.trust }
 
+func (p *proposal) hasExpects() bool {
+	return len(p.expects) > 0 || (p.shm != nil && p.shm.HasPredict)
+}
+
+func (p *proposal) hasActs() bool {
+	return len(p.acts) > 0 || p.shm != nil
+}
+
+func (p *proposal) materializeActs() []json.RawMessage {
+	if len(p.acts) == 0 && p.shm != nil {
+		p.actOne[0] = p.shm.FormatAct(nil)
+		p.acts = p.actOne[:]
+	}
+	return p.acts
+}
+
+func (p *proposal) takeSHMExpect() *expectation {
+	if p.shm == nil || !p.shm.HasPredict {
+		return nil
+	}
+	shm := p.shm
+	p.shm = nil
+	if shm.NearCount == 1 {
+		return &expectation{At: shm.Horizon, hasNear1: true, near1: shm.Near1}
+	}
+	xs := predictExpectation(shm.ExtractPredict())
+	if len(xs) > 0 {
+		return xs[0]
+	}
+	return nil
+}
+
 func (a *agent) target(e *edge) resident.Target {
-	return resident.Target{Path: a.path(e.name), Rev: e.rev, Protocol: e.resident}
+	p := e.runPath
+	if p == "" {
+		p = a.path(e.name)
+		e.runPath = p
+	}
+	return resident.Target{Path: p, Rev: e.rev, Protocol: e.resident}
 }
 
 // once runs a command for one line of input and returns what it printed.
@@ -40,7 +79,7 @@ func (a *agent) once(name string, state []byte) ([]byte, error) {
 	c.WaitDelay = time.Second
 	c.Dir = a.playground
 	c.Env = append(os.Environ(), "SELF_HOME="+a.home)
-	c.Stdin = bytes.NewReader(append(state, '\n'))
+	c.Stdin = bytes.NewReader(append(state[:len(state):len(state)], '\n'))
 	var errb bytes.Buffer
 	c.Stderr = &errb
 	out, err := c.Output()
@@ -97,10 +136,19 @@ func parseOut(name string, out []byte) (resident.Reply, error) {
 	return r, nil
 }
 
-// act asks a reflex what it would do in this state.
-func (a *agent) act(e *edge, state map[string]any, line []byte) (resident.Reply, error) {
+// actFrame asks a reflex what it would do in this state.
+func (a *agent) actFrame(e *edge, f *frame, line []byte) (resident.Reply, error) {
+	if e.resident == resident.SHM {
+		meta := a.embodyMeta(e.name)
+		r, us, err := a.pool.ActState(e.name, a.target(e), f.doc, f.m, &meta, line)
+		a.reflexUs += us
+		if err != nil {
+			return r, fmt.Errorf("resident reflex: %w", err)
+		}
+		return r, nil
+	}
 	if e.resident != resident.OneShot {
-		r, us, err := a.pool.Act(e.name, a.target(e), state, line)
+		r, us, err := a.pool.ActState(e.name, a.target(e), nil, nil, nil, a.inputJSONL(e, line))
 		a.reflexUs += us
 		if err != nil {
 			return r, fmt.Errorf("resident reflex: %w", err)
@@ -108,7 +156,7 @@ func (a *agent) act(e *edge, state map[string]any, line []byte) (resident.Reply,
 		return r, nil
 	}
 	t0 := time.Now()
-	out, err := a.once(e.name, line)
+	out, err := a.once(e.name, a.inputJSONL(e, line))
 	a.reflexUs += float64(time.Since(t0).Nanoseconds()) / 1000
 	if err != nil {
 		return resident.Reply{}, fmt.Errorf("reflex: %w", err)
@@ -123,29 +171,48 @@ func (a *agent) act(e *edge, state map[string]any, line []byte) (resident.Reply,
 // withField adds a field to a JSON object without parsing it.
 func withField(line []byte, key string, v any) []byte {
 	b, err := json.Marshal(v)
-	t := bytes.TrimSpace(line)
-	if err != nil || len(t) < 2 || t[0] != '{' || t[len(t)-1] != '}' {
+	if err != nil {
 		return line
 	}
-	out := make([]byte, 0, len(t)+len(key)+len(b)+4)
+	return withRawField(line, key, b)
+}
+
+func withRawField(line []byte, key string, raw []byte) []byte {
+	t := bytes.TrimSpace(line)
+	if len(t) < 2 || t[0] != '{' || t[len(t)-1] != '}' {
+		return line
+	}
+	out := make([]byte, 0, len(t)+len(key)+len(raw)+4)
 	out = append(out, t[:len(t)-1]...)
 	if len(bytes.TrimSpace(t[1:len(t)-1])) > 0 {
 		out = append(out, ',')
 	}
 	out = strconv.AppendQuote(out, key)
 	out = append(out, ':')
-	out = append(out, b...)
+	out = append(out, raw...)
 	return append(out, '}')
 }
 
 // propose turns a reflex's reply into a proposal: how much it wants the
 // state, by its reply or its header, and the bets it stakes on its acts.
 func (a *agent) propose(e *edge, state map[string]any, line []byte) (*proposal, error) {
-	modState, modLine := a.tissue.modulateInput(e.name, state, line, e.resident == resident.SHM)
-	r, err := a.act(e, modState, a.input(e, modState, modLine))
+	return a.proposeFrame(e, &frame{m: state}, line)
+}
+
+func (a *agent) proposeFrame(e *edge, f *frame, line []byte) (*proposal, error) {
+	actFrame, actLine := f, line
+	if a.tissue.active() {
+		modState, modLine := a.tissue.modulateInput(e.name, f.asMap(), line, e.resident == resident.SHM)
+		actFrame, actLine = &frame{m: modState}, modLine
+	}
+	r, err := a.actFrame(e, actFrame, actLine)
 	if err != nil {
 		return nil, fmt.Errorf("ask for a proposal: %w", err)
 	}
+	return a.buildProposal(e, r)
+}
+
+func (a *agent) buildProposal(e *edge, r resident.Reply) (*proposal, error) {
 	p := &proposal{e: e, acts: r.Acts, wake: r.Wake, expects: slices.Clip(e.expectations)}
 	switch {
 	case r.HasWant && !(r.Want >= 0 && r.Want <= 1):
@@ -157,12 +224,70 @@ func (a *agent) propose(e *edge, state map[string]any, line []byte) (*proposal, 
 	}
 	p.want = a.tissue.modulateWant(e.name, p.want)
 	if r.Expect != nil {
+		var err error
 		if p.expects, err = parseExpect(r.Expect); err != nil {
 			return nil, fmt.Errorf("reflex: %s: %w", e.name, err)
 		}
 	}
-	p.expects = append(p.expects, predictExpectation(r.Predict)...)
+	if r.Predict != nil {
+		p.expects = append(p.expects, predictExpectation(r.Predict)...)
+	}
 	return p, nil
+}
+
+func (a *agent) embodyMeta(name string) resident.EmbodyMeta {
+	meta := resident.EmbodyMeta{Signal: a.mindSignal}
+	for slot, s := range a.slotStates {
+		if s.fallback {
+			if meta.Fallbacks == nil {
+				meta.Fallbacks = map[string]bool{}
+			}
+			meta.Fallbacks[slot] = true
+		}
+	}
+	if rs := a.reflexes[name]; rs != nil && rs.told.step > 0 {
+		meta.HasTold = true
+		meta.Step = rs.told.step
+		meta.Mine = rs.told.mine
+	}
+	return meta
+}
+
+// inputJSONL attaches the "embody" object to a JSON line when needed, using a
+// zero-reflection fast path for the common case (no fallbacks, no last_bet).
+func (a *agent) inputJSONL(e *edge, line []byte) []byte {
+	hasFallback := false
+	for _, s := range a.slotStates {
+		if s.fallback {
+			hasFallback = true
+			break
+		}
+	}
+	rs := a.reflexes[e.name]
+	var t told
+	var lastBet *betOutcome
+	if rs != nil {
+		t, lastBet = rs.told, rs.lastBet
+	}
+	if t.step == 0 && lastBet == nil && !hasFallback && a.mindSignal == 0 {
+		return line
+	}
+	if !hasFallback && lastBet == nil {
+		var buf [160]byte
+		b := append(buf[:0], `{"signal":`...)
+		b = strconv.AppendFloat(b, a.mindSignal, 'g', -1, 64)
+		if t.step > 0 {
+			b = append(b, `,"step":`...)
+			b = strconv.AppendInt(b, int64(t.step), 10)
+			b = append(b, `,"chosen":`...)
+			b = strconv.AppendQuote(b, t.chosen)
+			b = append(b, `,"mine":`...)
+			b = strconv.AppendBool(b, t.mine)
+		}
+		b = append(b, '}')
+		return withRawField(line, "embody", b)
+	}
+	return a.input(e, nil, line)
 }
 
 // input is the state as one reflex gets it: with an "embody" field that says
@@ -188,7 +313,7 @@ func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 		em["last_bet"] = rs.lastBet
 	}
 	switch {
-	case e.resident == resident.SHM:
+	case e.resident == resident.SHM && state != nil:
 		state["embody"] = em
 	case t.step > 0 || rs.lastBet != nil || len(fallbacks) > 0 || a.mindSignal > 0:
 		return withField(line, "embody", em)
@@ -196,33 +321,207 @@ func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 	return line
 }
 
-// proposals asks each admitted reflex for its proposal. One that fails is
-// withdrawn, and its fallback asked in its place.
-func (a *agent) proposals(admitted []string, state map[string]any, line []byte) ([]*proposal, []byte, bool) {
-	if own, had := state["embody"]; had {
-		defer func() { state["embody"] = own }()
+func (a *agent) canBatchSHM(admitted []string) bool {
+	if len(admitted) == 0 || a.tissue.active() {
+		return false
+	}
+	for _, name := range admitted {
+		e := a.graph[name]
+		if e == nil || e.tree != nil || e.resident != resident.SHM {
+			return false
+		}
+	}
+	return true
+}
+
+func (a *agent) proposalsBatchSHM(admitted []string, f *frame, line []byte) ([]*proposal, []byte, bool) {
+	n := len(admitted)
+	a.shmReqs = a.shmReqs[:0]
+	for _, name := range admitted {
+		e := a.graph[name]
+		a.shmReqs = append(a.shmReqs, resident.SHMBatchReq{
+			Name:   e.name,
+			Target: a.target(e),
+			Meta:   a.embodyMeta(e.name),
+		})
+	}
+	respStart := len(a.shmResps)
+	if cap(a.shmResps) < respStart+n {
+		grown := make([]resident.SHMBatchResp, respStart+n)
+		copy(grown, a.shmResps)
+		a.shmResps = grown
 	} else {
-		defer delete(state, "embody")
+		a.shmResps = a.shmResps[:respStart+n]
+	}
+	resps := a.shmResps[respStart : respStart+n]
+	a.reflexUs += a.pool.ActBatchSHM(a.shmReqs, resps, f.doc, f.m)
+	ptrStart := len(a.propPtrsBuf)
+	failed := false
+	var asked map[string]bool
+	for i, name := range admitted {
+		e := a.graph[name]
+		resp := &resps[i]
+		err := resp.Err
+		var want float64
+		if err == nil {
+			switch {
+			case resp.HasWant && !(resp.Want >= 0 && resp.Want <= 1):
+				err = fmt.Errorf("reflex: %s: want %g is not from 0 to 1", e.name, resp.Want)
+			case resp.HasWant:
+				want = resp.Want
+			default:
+				want = e.want
+			}
+		} else {
+			err = fmt.Errorf("ask for a proposal: resident reflex: %w", err)
+		}
+		if err == nil {
+			if r := a.reflexes[e.name]; r != nil && r.held == causeFailed {
+				r.held = ""
+			}
+			a.propsBuf = append(a.propsBuf, proposal{e: e, want: want, expects: e.expectations, shm: resp})
+			a.propPtrsBuf = append(a.propPtrsBuf, &a.propsBuf[len(a.propsBuf)-1])
+			continue
+		}
+		failed = true
+		if asked == nil {
+			asked = make(map[string]bool, n)
+			for _, nm := range admitted {
+				asked[nm] = true
+			}
+		}
+		fallback := a.standIn(e.name)
+		a.withdraw(e.name, causeFailed, err.Error(), line, 0, "")
+		for fb := fallback; fb != nil && !asked[fb.name]; {
+			asked[fb.name] = true
+			fp, ferr := a.proposeFrame(fb, f, line)
+			if ferr == nil {
+				if r := a.reflexes[fb.name]; r != nil && r.held == causeFailed {
+					r.held = ""
+				}
+				a.propPtrsBuf = append(a.propPtrsBuf, fp)
+				break
+			}
+			next := a.standIn(fb.name)
+			a.withdraw(fb.name, causeFailed, ferr.Error(), line, 0, "")
+			fb = next
+		}
+	}
+	return a.propPtrsBuf[ptrStart:], line, failed
+}
+
+func (a *agent) canBatchJSONL(admitted []string) bool {
+	if len(admitted) < 2 || a.tissue.active() {
+		return false
+	}
+	for _, name := range admitted {
+		e := a.graph[name]
+		if e == nil || e.tree != nil || e.resident != resident.JSONL {
+			return false
+		}
+	}
+	return true
+}
+
+func (a *agent) proposalsBatchJSONL(admitted []string, f *frame, line []byte) ([]*proposal, []byte, bool) {
+	n := len(admitted)
+	reqs := make([]resident.JSONLBatchReq, n)
+	for i, name := range admitted {
+		e := a.graph[name]
+		reqs[i] = resident.JSONLBatchReq{
+			Name:   e.name,
+			Target: a.target(e),
+			Line:   a.inputJSONL(e, line),
+		}
+	}
+	resps := make([]resident.JSONLBatchResp, n)
+	a.reflexUs += a.pool.ActBatchJSONL(reqs, resps)
+	ptrStart := len(a.propPtrsBuf)
+	failed := false
+	var asked map[string]bool
+	for i, name := range admitted {
+		e := a.graph[name]
+		var p *proposal
+		err := resps[i].Err
+		if err == nil {
+			p, err = a.buildProposal(e, resps[i].Reply)
+		} else {
+			err = fmt.Errorf("ask for a proposal: resident reflex: %w", err)
+		}
+		if err == nil {
+			if r := a.reflexes[e.name]; r != nil && r.held == causeFailed {
+				r.held = ""
+			}
+			a.propPtrsBuf = append(a.propPtrsBuf, p)
+			continue
+		}
+		failed = true
+		if asked == nil {
+			asked = make(map[string]bool, n)
+			for _, nm := range admitted {
+				asked[nm] = true
+			}
+		}
+		fallback := a.standIn(e.name)
+		a.withdraw(e.name, causeFailed, err.Error(), line, 0, "")
+		for fb := fallback; fb != nil && !asked[fb.name]; {
+			asked[fb.name] = true
+			fp, ferr := a.proposeFrame(fb, f, line)
+			if ferr == nil {
+				if r := a.reflexes[fb.name]; r != nil && r.held == causeFailed {
+					r.held = ""
+				}
+				a.propPtrsBuf = append(a.propPtrsBuf, fp)
+				break
+			}
+			next := a.standIn(fb.name)
+			a.withdraw(fb.name, causeFailed, ferr.Error(), line, 0, "")
+			fb = next
+		}
+	}
+	return a.propPtrsBuf[ptrStart:], line, failed
+}
+
+// proposalsFrame asks each admitted reflex for its proposal. One that fails is
+// withdrawn, and its fallback asked in its place.
+func (a *agent) proposalsFrame(admitted []string, f *frame, line []byte) ([]*proposal, []byte, bool) {
+	if a.canBatchSHM(admitted) {
+		return a.proposalsBatchSHM(admitted, f, line)
+	}
+	if a.canBatchJSONL(admitted) {
+		return a.proposalsBatchJSONL(admitted, f, line)
 	}
 	var props []*proposal
-	failed, asked := false, map[string]bool{}
+	failed := false
+	var asked map[string]bool
+	if len(admitted) > 1 {
+		asked = make(map[string]bool, len(admitted))
+	}
 	for _, name := range admitted {
-		for e := a.graph[name]; e != nil && !asked[e.name]; {
-			asked[e.name] = true
+		for e := a.graph[name]; e != nil; {
+			if asked != nil && asked[e.name] {
+				break
+			}
+			if asked != nil {
+				asked[e.name] = true
+			}
 			if e.tree != nil {
-				tprops, nextLine, tfailed := a.evalTreeRoot(e, state, line)
+				tprops, nextLine, tfailed := a.evalTreeRoot(e, f.asMap(), line)
 				props, line, failed = append(props, tprops...), nextLine, failed || tfailed
 				break
 			}
-			p, err := a.propose(e, state, line)
+			p, err := a.proposeFrame(e, f, line)
 			if err == nil {
-				if r := a.reflex(e.name); r.held == causeFailed {
+				if r := a.reflexes[e.name]; r != nil && r.held == causeFailed {
 					r.held = ""
 				}
 				props = append(props, p)
 				break
 			}
 			failed = true
+			if asked == nil {
+				asked = map[string]bool{e.name: true}
+			}
 			fallback := a.standIn(e.name)
 			a.withdraw(e.name, causeFailed, err.Error(), line, 0, "")
 			e = fallback
@@ -289,42 +588,49 @@ type slotPlan struct {
 	failed, unsure bool
 }
 
-func (a *agent) plan(slot string, state map[string]any, line []byte) ([]byte, slotPlan) {
-	admitted := a.menuForSlot(slot, state)
+func (a *agent) planFrame(slot string, f *frame, line []byte) ([]byte, slotPlan) {
+	admitted := a.menuForSlotFrame(slot, f)
 	if !isWorldSlot(slot) && !a.slotDue(slot, admitted) {
 		return line, slotPlan{slot: slot}
 	}
-	props, line, failed := a.proposals(admitted, state, line)
+	props, line, failed := a.proposalsFrame(admitted, f, line)
 	return line, slotPlan{slot: slot, props: props, failed: failed}
 }
 
 func (a *agent) rank(p *slotPlan, state map[string]any, line []byte) {
+	a.rankFrame(p, &frame{m: state}, line)
+}
+
+func (a *agent) rankFrame(p *slotPlan, f *frame, line []byte) {
+	wStart := len(a.wantingBuf)
 	for _, q := range p.props {
 		if q.want > 0 && !a.off(q.e.name) {
-			p.wanting = append(p.wanting, q)
+			a.wantingBuf = append(a.wantingBuf, q)
 			a.score(q.e.name).Wanted++
 		}
 	}
+	p.wanting = a.wantingBuf[wStart:]
 	if len(p.wanting) > 0 {
-		p.chosen, p.unsure = a.choose(p.slot, p.wanting, state, line)
+		p.chosen, p.unsure = a.chooseFrame(p.slot, p.wanting, f, line)
 	}
 }
 
 func (a *agent) runInternal(slot string, state map[string]any, line []byte) []byte {
-	admitted := a.menuForSlot(slot, state)
+	f := frame{m: state}
+	admitted := a.menuForSlotFrame(slot, &f)
 	if a.hasAsync(admitted) {
 		if a.asyncSlotDue(slot, admitted) {
 			a.launchAsyncSlot(slot, admitted, state, line)
 		}
 		return a.latch(slot, state, line)
 	}
-	line, p := a.plan(slot, state, line)
-	a.rank(&p, state, line)
+	line, p := a.planFrame(slot, &f, line)
+	a.rankFrame(&p, &f, line)
 	if p.chosen == nil {
 		line = a.latch(slot, state, line)
 	} else {
 		line = a.publish(slot, p.chosen, state, line)
-		a.accept(&p, state, line)
+		a.acceptFrame(&p, &f, line)
 	}
 	a.tell(&p, line)
 	return line
@@ -350,33 +656,43 @@ func (a *agent) tell(plan *slotPlan, line []byte) {
 
 // accept records only choices that survived conflict resolution and limits.
 func (a *agent) accept(plan *slotPlan, state map[string]any, line []byte) {
+	a.acceptFrame(plan, &frame{m: state}, line)
+}
+
+func (a *agent) acceptFrame(plan *slotPlan, f *frame, line []byte) {
 	chosen, slot := plan.chosen, plan.slot
 	pick := chosen.e.name
+	subject := f.subject()
 	for _, p := range plan.wanting {
 		if p != chosen {
-			a.voidFor(p.e.name, subjectOf(state))
+			a.voidFor(p.e.name, subject)
 		}
 	}
 	a.score(pick).Chosen++
-	a.control[slotSubject{slot, subjectOf(state)}] = pick
-	if !fallsBackTo(a.graph, pick) {
+	a.control[slotSubject{slot, subject}] = pick
+	if !a.isFallbackTarget(pick) {
 		a.slot(slot).fallback = false
 	}
+	acts := chosen.materializeActs()
+	shmExp := chosen.takeSHMExpect()
 	for _, x := range chosen.expects {
-		a.owe(pick, x, state, line, chosen.acts)
+		a.oweFrame(pick, x, f, line, acts)
 	}
-	if len(chosen.expects) > 0 {
+	if shmExp != nil {
+		a.oweFrame(pick, shmExp, f, line, acts)
+	}
+	if len(chosen.expects) > 0 || shmExp != nil {
 		a.reflex(pick).unbet = 0
 	} else {
 		a.score(pick).Unbet++
-		if len(chosen.acts) > 0 {
+		if len(acts) > 0 {
 			a.noteUnbet(pick, line)
 		}
 	}
 }
 
 func (a *agent) noteUnbet(name string, line []byte) {
-	if !a.limits.RequireBets || fallsBackTo(a.graph, name) || a.limits.Stall <= 0 {
+	if !a.limits.RequireBets || a.isFallbackTarget(name) || a.limits.Stall <= 0 {
 		return
 	}
 	r := a.reflex(name)
@@ -404,8 +720,9 @@ func (a *agent) latch(slot string, state map[string]any, line []byte) []byte {
 func (a *agent) publish(slot string, chosen *proposal, state map[string]any, line []byte) []byte {
 	s := a.slot(slot)
 	s.step, s.at = a.step, time.Now()
+	acts := chosen.materializeActs()
 	var frame map[string]any
-	if len(chosen.acts) == 0 || json.Unmarshal(chosen.acts[0], &frame) != nil || frame == nil {
+	if len(acts) == 0 || json.Unmarshal(acts[0], &frame) != nil || frame == nil {
 		return line
 	}
 	s.frame = unflattenFrame(frame)
@@ -415,7 +732,7 @@ func (a *agent) publish(slot string, chosen *proposal, state map[string]any, lin
 // choose picks the proposal worth most, want times trust, keeping the last
 // pick while it is within the hold margin, and reports whether the body was
 // unsure: the decider had no answer, or the two best were within the margin.
-func (a *agent) choose(slot string, props []*proposal, state map[string]any, line []byte) (*proposal, bool) {
+func (a *agent) chooseFrame(slot string, props []*proposal, f *frame, line []byte) (*proposal, bool) {
 	for _, p := range props {
 		p.trust = a.trustOf(p)
 	}
@@ -423,17 +740,17 @@ func (a *agent) choose(slot string, props []*proposal, state map[string]any, lin
 	if asked {
 		answer = a.consult(props, line)
 	}
-	ranked := slices.Clone(props)
-	slices.SortFunc(ranked, func(x, y *proposal) int {
-		return cmp.Or(cmp.Compare(y.worth(), x.worth()), strings.Compare(x.e.name, y.e.name))
-	})
-	pick := ranked[0]
-	for _, p := range props {
-		if p.e.name == a.control[slotSubject{slot, subjectOf(state)}] && pick.worth() <= p.worth()+a.limits.HoldMargin {
-			pick = p
+	first, second := topTwo(props)
+	pick := first
+	held := a.control[slotSubject{slot, f.subject()}]
+	if held != "" {
+		for _, p := range props {
+			if p.e.name == held && pick.worth() <= p.worth()+a.limits.HoldMargin {
+				pick = p
+			}
 		}
 	}
-	tied := len(ranked) > 1 && ranked[1].worth() > 0 && ranked[0].worth()-ranked[1].worth() <= a.limits.HoldMargin
+	tied := second != nil && second.worth() > 0 && first.worth()-second.worth() <= a.limits.HoldMargin
 	switch {
 	case !asked && len(props) < 2:
 		return pick, false
@@ -441,8 +758,29 @@ func (a *agent) choose(slot string, props []*proposal, state map[string]any, lin
 		a.sure()
 		return pick, false
 	}
-	a.doubted(answer, ranked, line)
+	a.doubted(answer, []*proposal{first, second}, line)
 	return pick, true
+}
+
+func proposalBetter(x, y *proposal) bool {
+	wx, wy := x.worth(), y.worth()
+	if wx != wy {
+		return wx > wy
+	}
+	return x.e.name < y.e.name
+}
+
+func topTwo(props []*proposal) (*proposal, *proposal) {
+	first := props[0]
+	var second *proposal
+	for _, p := range props[1:] {
+		if proposalBetter(p, first) {
+			second, first = first, p
+		} else if second == nil || proposalBetter(p, second) {
+			second = p
+		}
+	}
+	return first, second
 }
 
 // unflattenFrame turns {"a.b": 1} into {"a": {"b": 1}}.
