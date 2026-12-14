@@ -50,11 +50,19 @@ embody apply                    # inside a warm mind: auto-pack body/, validate,
 embody reset                    # discard uncommitted edits in body/ and try/
 embody sleep [note…]            # inside a warm mind: consolidate playground/, record embody.slept, exit
 embody revert agent/ <name>     # reinstall the previous script of a command (stop the loop first)
-embody pack <name> <main.c> …   # emit a self-building script carrying C/C++ source and local #includes
+embody scaffold balance --in roll,rate --out torque  # create balance.c
+embody smoke balance.c --state '{"roll":1,"rate":0}' # compile and execute one offline SHM step
+embody pack <name> <main.c> [--output PATH] …        # print a script or create a new executable
 embody unpack <name> [dir]      # extract a packed command back into editable source files + HEADERS
 embody header                   # print embody_resident.h (supports top-include via EMBODY_NO_MAIN + EMBODY_MAIN)
 embody help [topic]             # print CLI or protocol topic reference (cli, workspace, headers, tree, shm, protocol)
 ```
+
+`scaffold` creates a C source file with fields in the specified order. The starter sets `want=0` on missing or non-finite inputs. With complete inputs it leaves the header weight in effect unless you explicitly request a `want` output. Replace the placeholder outputs before deploying.
+
+`smoke` builds and executes trusted local source in a temporary directory with the default compiler. It prints the raw SHM proposal as JSON. Guards, competition and world effects require a running loop. Use `embody replay` to check a staged edit against recorded states.
+
+`pack`, `smoke` and workspace builds automatically supply the built-in header for `#include "embody_resident.h"` if there is no local copy beside the including file. A local copy takes precedence. Both `scaffold` and `pack --output` refuse to overwrite existing files.
 
 A running loop reads `home/` at startup and after its own installs. `embody mind` forwards as a live nudge when the loop is running; stop the loop before `embody revert`.
 

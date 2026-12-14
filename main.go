@@ -260,6 +260,10 @@ var verbs = map[string]struct {
 	"replay": {0, true, replayVerb},
 	"reset":  {0, false, func([]string) error { return ctlCall(ctlRequest{Op: opReset}) }},
 	"probe":  {0, true, probeVerb},
+
+	"scaffold": {0, true, scaffold},
+	"smoke":    {0, true, smoke},
+
 	"pack":   {0, true, pack},
 	"unpack": {0, true, unpackCmd},
 	"help":   {0, true, helpCmd},
@@ -398,52 +402,66 @@ func exists(path string) bool {
 	return err == nil
 }
 
-const packUsage = "usage: embody pack <name> <main source> [--build LINE] [--file HEADER]… [--resident jsonl|shm] [--when GUARDS] [--want W] [--expect GUARDS] [--within N] [--hold GUARDS] [--for N] [--owns SLOT] [--after SLOT] [--every N] [--fallback NAME] [--sense GUARDS] [--on EVENT]\nprints a script that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm"
+const packUsage = "usage: embody pack <name> <main source> [--output PATH] [--build LINE] [--file HEADER]… [--resident jsonl|shm] [--when GUARDS] [--want W] [--expect GUARDS] [--within N] [--hold GUARDS] [--for N] [--owns SLOT] [--after SLOT] [--every N] [--fallback NAME] [--sense GUARDS] [--on EVENT]\nprints a script (or creates a new executable with --output) that carries the source and every local \"quoted\" include, and builds it on first start; pipe it into: self make command <name> <summary> --resident jsonl|shm"
 
-// pack prints a script that carries a resident's source, with the header its flags ask for.
+// pack prints a script (or creates a new executable with --output) that carries a resident's source, with the header its flags ask for.
 func pack(args []string) error {
 	if len(args) < 2 || strings.HasPrefix(args[0], "-") {
 		return errors.New(packUsage)
 	}
 	name, main := args[0], args[1]
-	build, proto, extra, head, err := packFlags(args[2:], resident.DefaultBuild(main))
+	opts, err := packFlags(args[2:], resident.DefaultBuild(main))
 	if err != nil {
 		return err
 	}
-	files, err := resident.Gather(main, extra...)
+	files, err := resident.Gather(main, opts.extra...)
 	if err != nil {
 		return fmt.Errorf("gather the source of %s: %w", name, err)
 	}
-	script, err := resident.SourceScript(name, files, build)
+	script, err := resident.SourceScript(name, files, opts.build)
 	if err != nil {
 		return fmt.Errorf("pack %s: %w", name, err)
 	}
 	first, rest, _ := strings.Cut(script, "\n")
-	fmt.Print(first + "\n" + strings.Join(append(head, "# resident: "+string(cmp.Or(proto, protocolOf(files)))), "\n") + "\n" + rest)
+	script = first + "\n" + strings.Join(append(opts.head, "# resident: "+string(cmp.Or(opts.proto, protocolOf(files)))), "\n") + "\n" + rest
+	if opts.output != "" {
+		return writeNewFile(opts.output, script, 0755)
+	}
+	fmt.Print(script)
 	return nil
 }
 
-func packFlags(args []string, build string) (string, resident.Protocol, []string, []string, error) {
+type packOptions struct {
+	build, output string
+	proto         resident.Protocol
+	extra, head   []string
+}
+
+func packFlags(args []string, build string) (packOptions, error) {
+	opts := packOptions{build: build}
 	if len(args)%2 != 0 {
-		return "", resident.OneShot, nil, nil, fmt.Errorf("pack: option %s needs a value", args[len(args)-1])
+		return packOptions{}, fmt.Errorf("pack: option %s needs a value", args[len(args)-1])
 	}
-	proto := resident.OneShot
-	var extra, head []string
 	for rest := args; len(rest) > 1; rest = rest[2:] {
 		switch field, flag := strings.CutPrefix(rest[0], "--"); {
+		case rest[0] == "--output":
+			if opts.output != "" || rest[1] == "" {
+				return packOptions{}, errors.New("pack: specify one nonempty output path")
+			}
+			opts.output = rest[1]
 		case rest[0] == "--build":
-			build = rest[1]
+			opts.build = rest[1]
 		case rest[0] == "--file":
-			extra = append(extra, rest[1])
+			opts.extra = append(opts.extra, rest[1])
 		case rest[0] == "--resident":
-			proto = resident.Protocol(rest[1])
+			opts.proto = resident.Protocol(rest[1])
 		case flag && headerFields[field] != nil:
-			head = append(head, "# "+field+": "+rest[1])
+			opts.head = append(opts.head, "# "+field+": "+rest[1])
 		default:
-			return "", resident.OneShot, nil, nil, fmt.Errorf("pack: unknown option %s", rest[0])
+			return packOptions{}, fmt.Errorf("pack: unknown option %s", rest[0])
 		}
 	}
-	return build, proto, extra, head, nil
+	return opts, nil
 }
 
 // protocolOf is how a packed resident talks when its flags do not say: over

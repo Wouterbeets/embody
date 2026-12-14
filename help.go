@@ -32,7 +32,9 @@ Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody sleep [note…]              consolidate playground/ and end this wake
 
 Authoring utilities:
-  embody pack <name> <main.c> …     bundle C/C++ sources into a self-building script
+  embody scaffold <name> --in roll,rate --out torque     create <name>.c (SHM)
+  embody smoke <main.c> --state '{"roll":1,"rate":0}'   compile and run one offline SHM step
+  embody pack <name> <main.c> [--output PATH] …  print script or create a new executable
   embody unpack <name> [dest-dir]   extract a packed command back into editable source files
   embody header                     print embody_resident.h (supports top-include via EMBODY_NO_MAIN + EMBODY_MAIN)
   embody help [topic]               protocol reference: cli, workspace, headers, tree, proposals, loop, slots, bets, limits, shm, protocol
@@ -90,8 +92,15 @@ func helpCmd(args []string) error {
 	case "workspace", "body":
 		fmt.Print(workspaceHelp)
 		return nil
+	case "pack":
+		fmt.Println(packUsage)
+		return nil
+	case "smoke", "scaffold":
+		fmt.Print(authorHelp)
+		return nil
 	case "shm", "c":
-		fmt.Println("C/SHM resident reflexes: include embody_resident.h (run `embody header`).")
+		fmt.Print(authorHelp)
+		fmt.Println("C/SHM resident reflexes: include embody_resident.h (bundled automatically).")
 		fmt.Println("Top-include style: #define EMBODY_NO_MAIN, #include \"embody_resident.h\", define arrays + step fn, end with EMBODY_MAIN(in, out, step).")
 		fmt.Println("Legacy bottom-include style: define static const char *const embody_in[], embody_out[], static void embody_step(const double*, double*), then #include \"embody_resident.h\".")
 		fmt.Println("Outputs: want, act fields, predict.expect.<f>, predict.tol.<f>, predict.horizon. Inputs include embody.mine, embody.step, embody.signal, embody.fallback.<slot>.")

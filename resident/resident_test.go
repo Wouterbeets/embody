@@ -429,3 +429,30 @@ EMBODY_MAIN(my_in, my_out, my_step)
 		}
 	}
 }
+
+func TestGatherResidentHeader(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "lib"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, src string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("main.c", "#include \"lib/ctrl.h\"\n")
+	write("lib/ctrl.h", strings.Repeat("#include \"embody_resident.h\"\n", 2))
+	for _, want := range []string{Header, "// local version\n"} {
+		if want != Header {
+			write("lib/"+HeaderName, want)
+		}
+		files, err := Gather(filepath.Join(dir, "main.c"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(files) != 3 || files[2].Rel != "lib/"+HeaderName || files[2].Text != want {
+			t.Fatal("expected exactly one matching header beside ctrl.h")
+		}
+	}
+}

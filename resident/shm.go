@@ -34,6 +34,23 @@ const (
 	shmSize    = offOut + maxVals*8
 )
 
+// ValidateSHMFields checks the C resident handshake limits before generating source.
+func ValidateSHMFields(inputs, outputs []string) error {
+	if len(inputs) > maxVals || len(outputs) > maxVals {
+		return fmt.Errorf("SHM supports at most %d inputs and %d outputs", maxVals, maxVals)
+	}
+	size := 0
+	for _, fields := range [][]string{inputs, outputs} {
+		for _, field := range fields {
+			size += len(field) + 1
+		}
+	}
+	if size > namesSize {
+		return fmt.Errorf("SHM field names exceed %d bytes", namesSize)
+	}
+	return nil
+}
+
 type embodyInKind uint8
 
 const (

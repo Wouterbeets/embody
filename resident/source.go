@@ -63,6 +63,13 @@ func (g *gatherer) walk(path string) error {
 	for _, m := range includeRe.FindAllSubmatch(b, -1) {
 		inc := filepath.Join(filepath.Dir(path), string(m[1]))
 		if _, err := os.Stat(inc); err != nil {
+			if string(m[1]) == HeaderName && os.IsNotExist(err) {
+				rel := filepath.Join(filepath.Dir(rel), HeaderName)
+				if !g.seen[rel] {
+					g.seen[rel] = true
+					g.files = append(g.files, File{Rel: filepath.ToSlash(rel), Text: Header})
+				}
+			}
 			continue
 		}
 		if err := g.walk(inc); err != nil {

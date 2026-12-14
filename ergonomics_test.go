@@ -157,6 +157,8 @@ out["probe"] = run(["probe", "--act", '{"a":"boost"}', "--for", "5", "--until", 
 # Edit packed C source in body/ + add a reflex with a bad spaced guard
 c_path = body / "commands" / "ctrl" / "ctrl.c"
 c_path.write_text(c_path.read_text().replace("out[0] = 1.0;", "out[0] = 2.0;"))
+# Rebuild with the bundled header, including during check/replay/apply.
+c_path.with_name("embody_resident.h").unlink()
 bad_path = body / "commands" / "bad_guard"
 bad_path.write_text("#!/bin/sh\n# when: x > 0\necho '{\"acts\":[{\"a\":\"noop\"}]}'\n")
 

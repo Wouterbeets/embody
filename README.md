@@ -55,7 +55,17 @@ echo '{"name":"embody.act","payload":{"a":"stand"}}'
 
 Every tick, the loop runs matching senses, checks pending bets, asks reflexes for proposals, and executes the winner (`want × precision`). When `walk` trips and `x` fails to advance within 2 ticks, its bet misses, surprise accumulates, `walk` comes off the menu, `stand` takes over automatically, and the mind is woken with the exact trace.
 
-When a reflex earns its keep, the mind compiles it down:
+Try a compiled reflex offline with a C compiler and an empty directory. The CLI supplies `embody_resident.h` automatically.
+
+```sh
+embody scaffold balance --in roll,rate --out torque
+# In balance.c replace the placeholder with e.g. out[0] = -2 * in[0] - 0.5 * in[1];
+embody smoke balance.c --state '{"roll":0.25,"rate":0.5}'
+# {"acts":[{"torque":-0.75}]}
+embody pack balance balance.c --when status=ok --want 0.8 --output balance.sh
+```
+
+To install a compiled reflex directly into a body:
 
 ```sh
 embody pack walk walk.c --owns gait --hold up --for 200ms --fallback stand \
