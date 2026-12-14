@@ -12,6 +12,7 @@ import (
 )
 
 func TestHydraLedger(t *testing.T) {
+	t.Run("swarm", testSwarmLedger)
 	const n = 128
 	a := betAgent(t)
 	p := arms.SPSA(make([]arms.Bank, n), 9173)
@@ -56,6 +57,70 @@ func TestHydraLedger(t *testing.T) {
 			}
 		}
 		p.Settle(out)
+	}
+}
+
+func testSwarmLedger(t *testing.T) {
+	const n = 4
+	agent := betAgent(t)
+	initial := make([]arms.Bank, n)
+	for i := range initial {
+		for k := range initial[i] {
+			initial[i][k] = float64((k+3*i)%arms.Modes-4) / 5
+		}
+	}
+	p := arms.Hidden(arms.Swarm(initial, 9173), n, true)
+	s, a, out := make([]arms.Sense, n), make([]arms.Action, n), make([]arms.Outcome, n)
+	bet := expects(t, `{"guards":["reward>=0.5"],"at":1}`)[0]
+	kept, frozen := 0, 0
+	for tick := range 400 {
+		var target [n]float64
+		for i := range s {
+			k := (tick*(2*i+1) + i) % arms.Modes
+			s[i] = arms.Sense{Mode: -1, Load: 1}
+			for j := range s[i].Cue {
+				s[i].Cue[j] = float64(2*((k>>j)&1) - 1)
+			}
+			target[i] = initial[i][k]
+			if tick >= 160 {
+				target[i] += .25 * math.Sin(float64(tick-160)/55)
+			}
+		}
+		p.Propose(s, a)
+		reward := 0.
+		for i, x := range a {
+			act, err := json.Marshal(x)
+			if err != nil {
+				t.Fatal(err)
+			}
+			agent.owe(fmt.Sprintf("slot%d", i), bet, map[string]any{}, []byte(`{}`), []json.RawMessage{act})
+			d := (x.Output - target[i]) / .17
+			reward += 1 / (1 + d*d) / n
+		}
+		state := map[string]any{"reward": reward}
+		line, err := json.Marshal(state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		agent.step++
+		agent.check(state, line)
+		for i := range out {
+			r := agent.reflex(fmt.Sprintf("slot%d", i))
+			if r.lastBet == nil || r.lastBet.Step != agent.step || r.lastBet.Kept != (reward >= .5) || r.forecasts != 0 || r.score.Void != 0 || r.score.Unbet != 0 {
+				t.Fatalf("slot %d tick %d: %+v", i, tick, r.score)
+			}
+			out[i] = arms.Outcome{Reward: reward, Kept: r.lastBet.Kept}
+		}
+		p.Settle(out)
+		if tick >= 160 && out[0].Kept {
+			kept++
+		}
+		if tick >= 160 && math.Abs(.25*math.Sin(float64(tick-160)/55)) <= .17 {
+			frozen++
+		}
+	}
+	if kept < frozen+20 {
+		t.Fatalf("regional bets kept after drift: swarm %d, frozen %d", kept, frozen)
 	}
 }
 

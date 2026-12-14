@@ -80,6 +80,8 @@ state across runs. The package boundary is an API, not a hostile-code sandbox.
 * `bandit_thompson`: five Gaussian reward posteriors per niche, discounted by
   local surprise. Population EWMA surprise increases sampling variance. Weak
   specialists are refreshed around the played gain on poor returns.
+* `swarm`: a replicator-mutator filter over competing gain and motion
+  hypotheses, with a learned sparse actuator correction. See below.
 * `embody_field`: real tissue per four-organ region (32 cells), one slot per
   organ. Regional partition bounds pair cost. A positive unit drive is modulated
   through the real output membrane and mapped to a signed gain correction
@@ -87,7 +89,7 @@ state across runs. The package boundary is an API, not a hostile-code sandbox.
   trust, only chosen cells earn bet credit and endTick runs harmony evolution
   (one trial every eight ticks per region). No separate GA or reward optimizer.
 
-Two dev settings per learner, same setting across tracks and sizes. Mean
+Two dev settings per original learner, same setting across tracks and sizes. Mean
 of both 1,024 scores on 31/47/59 selected the second in every case:
 
 | arm | parameters | first → frozen | joint dev score |
@@ -99,5 +101,41 @@ of both 1,024 scores on 31/47/59 selected the second in every case:
 
 The integration test stakes 1,024 distinct one-step forecasts through the
 real agent, checks misses and subsequent keeps after a synthetic offset,
-and feeds measured rewards and settled bet flags to SPSA. It tests the
-ledger boundary, not process scheduling or full-world throughput.
+and feeds measured rewards and settled bet flags to SPSA. A second fixture
+feeds four slots' shared numeric reward and real bet flags to `swarm` under
+synthetic sinusoidal drift. It checks improvement over frozen calibration
+across the entire drift interval. These test the ledger boundary, not process
+scheduling or full-world throughput.
+
+## Swarm: regional credit without supplied links
+
+1. Group channels by identical first returns. Dither calibrated commands for
+   96 ticks. For each output, search all other members of its group as possible
+   incoming links. Fit the sum of predicted payoffs to the observed sum,
+   first minimizing residual variance, then clipped squared error. Alternate
+   link selection with fitting one pooled signed coefficient on a symmetric
+   grid. Approximate the inverse by following learned edges for five terms.
+   A separate test uses interleaved groups with directed cycles and negative
+   mixing. Neither the world graph nor a coupling coefficient is supplied.
+2. A .115 drop from peak smoothed return starts a population at each calibrated
+   gain. Each niche holds 17 gain bins in each direction, laid out as a ring
+   so that transporting mass reflects at the ends. Advance by elapsed ticks
+   on activation; probe the interpolated dominant peak with a random sign.
+3. Score each candidate with the public payoff function. Subtract other
+   channels' predicted means from the observed group sum. Scale selection
+   by their uncertainty, discount ambiguous cues near running thresholds,
+   mix opposite directions, inject uniform mass and renormalize. Three
+   consecutive deep misses in population reward mirror the distributions
+   and reset direction confidence. No phase labels or timers drive shocks.
+
+The configuration is shared across tracks and sizes. Development used only
+31/47/59, including a 32-organ sweep over transport speed, selection strength,
+probe size and reversal rate, followed by grid resolution, interpolation and
+calibration comparisons. An early sampled-trajectory variant lost diversity;
+the grid retains both directions. The frozen values are in `arms/swarm.go`.
+This is model-based search: it assumes a familiar calibration window,
+equal rewards within stable regions, sparse linear cross-talk, a shared
+coefficient, bounded smooth drift and possible polarity reversals. It can
+misidentify links, mistake a reward slump for a reversal or confuse a cue
+error with drift. Calibration is a one-off compute burst included in mean
+time; the tournament does not establish a worst-case latency bound.

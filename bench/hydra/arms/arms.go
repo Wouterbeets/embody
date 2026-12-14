@@ -29,7 +29,7 @@ type Arm interface {
 
 type Factory func(initial []Bank, noise uint64) Arm
 
-var Contestants = map[string]Factory{"cut": Cut, "es_spsa": SPSA, "xcs_ga": XCS, "bandit_thompson": Thompson}
+var Contestants = map[string]Factory{"cut": Cut, "es_spsa": SPSA, "xcs_ga": XCS, "bandit_thompson": Thompson, "swarm": Swarm}
 
 type decoder struct {
 	Arm
