@@ -114,6 +114,11 @@ func (a *agent) sense(state map[string]any, line []byte) []byte {
 			continue
 		}
 		a.merge(state, seen)
+		for k := range seen {
+			if a.sensed[k] {
+				a.fieldSources[k] = "sense:" + e.name
+			}
+		}
 		changed = true
 	}
 	if changed {
@@ -253,6 +258,7 @@ func (a *agent) run() error {
 	}
 	defer trace.Close()
 	why := a.loop(drain(out), in, bufio.NewWriterSize(trace, 1<<16))
+	a.cancelProbe()
 	in.Close()
 	a.shutdown()
 	a.keepScores()
@@ -301,6 +307,11 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 		r := a.advance(state, line)
 		reply = answer(reply, r.acts)
 		us := float64(time.Since(t0).Nanoseconds()) / 1000
+		a.recordFrame(tickFrame{
+			Step: a.step, At: t0, RawState: line, State: a.lastPostState,
+			Pick: r.pick, Proposed: r.proposed, Unsure: r.unsure, Failed: r.failed,
+			Acts: r.acts, ReflexUs: a.reflexUs, StepUs: us, Slots: maps.Clone(a.tickSlots),
+		})
 		if _, err := world.Write(reply); err != nil {
 			return "writing to the world failed: " + err.Error()
 		}
@@ -348,20 +359,20 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 		a.flush()
 	}
 	a.clock(line)
+	a.markWorldFields(state)
 	line = a.sense(state, line)
+	a.lastPostState = line
+	a.tickSlots = map[string]string{}
 	a.check(state, line, beforePipes)
 	a.rearmCheck()
-	reason := ""
-	if why := state["wake_mind"]; truthy(why) {
-		reason = fmt.Sprint(why)
-	}
-	if a.worldAsked != reason && reason != "" {
-		a.callFrom(notice{"_sense", causeAsked, reason, line, ""}, false)
-	}
-	a.worldAsked = reason
+	a.checkWorldAsk(state, line)
 	if off {
 		a.check(state, line, afterPipes)
 		return slotRun{pick: "off: " + a.worldMenuSummary(state), acts: acts}
+	}
+	if r, probed := a.stepProbe(state, line); probed {
+		r.acts = append(acts, r.acts...)
+		return r
 	}
 	a.tissue.beginTick(
 		a.historyTrust,
@@ -378,6 +389,25 @@ func (a *agent) advance(state map[string]any, line []byte) slotRun {
 		rs.asking = false
 	}
 	return r
+}
+
+func (a *agent) markWorldFields(state map[string]any) {
+	for k := range state {
+		if k != "events" && k != "embody" {
+			a.fieldSources[k] = "world"
+		}
+	}
+}
+
+func (a *agent) checkWorldAsk(state map[string]any, line []byte) {
+	reason := ""
+	if why := state["wake_mind"]; truthy(why) {
+		reason = fmt.Sprint(why)
+	}
+	if a.worldAsked != reason && reason != "" {
+		a.callFrom(notice{"_sense", causeAsked, reason, line, ""}, false)
+	}
+	a.worldAsked = reason
 }
 
 func (a *agent) worldMenuSummary(state map[string]any) string {
@@ -401,6 +431,7 @@ func (a *agent) runSlots(state map[string]any, line []byte) slotRun {
 		line, plan = a.plan(slot, state, line)
 		worlds = append(worlds, plan)
 	}
+	a.lastPostState = line
 	// All world pipes have now run. Resolve pending withdrawals before ranking.
 	a.check(state, line, afterPipes)
 	return a.commitWorld(worlds, state, line)

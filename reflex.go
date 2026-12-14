@@ -404,6 +404,12 @@ func (a *agent) latch(slot string, state map[string]any, line []byte) []byte {
 func (a *agent) publish(slot string, chosen *proposal, state map[string]any, line []byte) []byte {
 	s := a.slot(slot)
 	s.step, s.at = a.step, time.Now()
+	if a.tickSlots != nil {
+		a.tickSlots[slot] = chosen.e.name
+	}
+	if a.fieldSources != nil {
+		a.fieldSources[slot] = "slot:" + slot
+	}
 	var frame map[string]any
 	if len(chosen.acts) == 0 || json.Unmarshal(chosen.acts[0], &frame) != nil || frame == nil {
 		return line

@@ -6,6 +6,6 @@ jq -rs '
     elif $e.payload.type == "command" then .[$e.payload.name].head = ($e.payload.script[0:4000])
     else . end)
   | to_entries[] | .key as $n | .value
-  | (select((.resident // "") != "") | [$n, "resident", .resident]),
-    ((.head // "") | split("\n") | .[:(map(test("^(#|$)") | not) | index(true)) // length][] | capture("^# (?<k>when|expect|within|hold|for|owns|after|every|fallback|sense|on|resident|want|tree|pos|async): *(?<v>.*)$") | [$n, .k, .v])
-  | @tsv'
+  | ((.head // "") | split("\n") | .[:(map(test("^(#|$)") | not) | index(true)) // length] | map(capture("^# (?<k>when|expect|within|hold|for|owns|after|every|fallback|sense|on|resident|want|tree|pos|async): *(?<v>.*)$") | [$n, .k, .v])) as $hs
+  | (if (.resident // "") != "" and ($hs | any(.[1] == "resident") | not) then [[$n, "resident", .resident]] else [] end) + $hs
+  | .[] | @tsv'

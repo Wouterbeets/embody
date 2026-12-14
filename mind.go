@@ -106,6 +106,8 @@ type session struct {
 	refused     string
 	attempt     int
 	try         string
+	body        string
+	staged      map[string]string
 	offset      int64
 	graphBefore string
 	env         []string
@@ -302,7 +304,7 @@ func (a *agent) startMind(n notice, refused string, attempt int) {
 		n.state = []byte("{}")
 	}
 	n.state = slices.Clone(n.state)
-	s := &session{notice: n, refused: refused, attempt: attempt, try: filepath.Join(a.dir, "try"), closed: !a.limits.WarmMind,
+	s := &session{notice: n, refused: refused, attempt: attempt, try: filepath.Join(a.dir, "try"), body: a.body, staged: map[string]string{}, closed: !a.limits.WarmMind,
 		said: map[string]said{n.source: {n.why, time.Now()}}}
 	if a.limits.WarmMind {
 		s.sendCh = make(chan []byte, 64)
@@ -331,6 +333,9 @@ func (a *agent) spawnMind(s *session) error {
 	if err != nil {
 		return fmt.Errorf("could not copy the body: %w", err)
 	}
+	if err := syncWorkspace(a.home, s.body, a.limits.Protected); err != nil {
+		return fmt.Errorf("materialize workspace: %w", err)
+	}
 	prompt := a.buildPrompt(s)
 	stamp := filepath.Join(a.runs, time.Now().UTC().Format("20060102T150405.000"))
 	_ = os.WriteFile(stamp+".prompt", []byte(prompt), 0o644) // a copy for people: the mind gets the prompt on stdin
@@ -339,7 +344,7 @@ func (a *agent) spawnMind(s *session) error {
 		return fmt.Errorf("open the mind's log: %w", err)
 	}
 	defer log.Close()
-	env := append(os.Environ(), "SELF_HOME="+s.try, "EMBODY_LIVE="+a.home, "EMBODY_DIR="+a.dir, "EMBODY_SOCK="+a.sock)
+	env := append(os.Environ(), "SELF_HOME="+s.try, "EMBODY_LIVE="+a.home, "EMBODY_BODY="+s.body, "EMBODY_DIR="+a.dir, "EMBODY_SOCK="+a.sock)
 	if exe, err := os.Executable(); err == nil {
 		env = append(env, "PATH="+filepath.Dir(exe)+":"+os.Getenv("PATH"))
 	}
@@ -517,8 +522,14 @@ func (a *agent) install(s *session) (*candidate, map[string]*edge) {
 	a.installMu.Lock()
 	defer a.installMu.Unlock()
 	s.mu.Lock()
-	try, off, before, env := s.try, s.offset, s.graphBefore, slices.Clone(s.env)
+	try, bodyDir, off, before, env := s.try, s.body, s.offset, s.graphBefore, slices.Clone(s.env)
+	stagedMap := s.staged
 	s.mu.Unlock()
+	if err := stageWorkspace(bodyDir, try, stagedMap); err != nil {
+		c := &candidate{bad: err.Error()}
+		a.hear(event("embody.refused", map[string]any{"why": c.bad}))
+		return c, nil
+	}
 	raw, _ := os.ReadFile(filepath.Join(try, "events.jsonl"))
 	c := parseCandidate(raw[min(int64(len(raw)), off):])
 	if len(c.lines) == 0 {
@@ -558,7 +569,7 @@ func isHexKey(s string) bool {
 	}
 	for i := range len(s) {
 		c := s[i]
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
 			return false
 		}
 	}
@@ -625,6 +636,9 @@ func (a *agent) vet(c *candidate, try string, env []string, before string) strin
 	if bad := validateAsync(staged); bad != "" {
 		return bad
 	}
+	if bad := validateFallbacks(staged, try); bad != "" {
+		return bad
+	}
 	if _, cycle := orderSlots(staged); len(cycle) > 0 {
 		return fmt.Sprintf("the slots %s wait on each other through # after: or # when:, so none of them can run first", strings.Join(cycle, ", "))
 	}
@@ -632,6 +646,22 @@ func (a *agent) vet(c *candidate, try string, env []string, before string) strin
 		return bad
 	}
 	return a.gates(try, c.commands, env)
+}
+
+func validateFallbacks(g map[string]*edge, try string) string {
+	for _, name := range slices.Sorted(maps.Keys(g)) {
+		fb := g[name].fallback
+		if fb == "" {
+			continue
+		}
+		if fb == name {
+			return fmt.Sprintf("%s: # fallback: cannot name itself", name)
+		}
+		if g[fb] == nil && !exists(filepath.Join(try, "cap", "command", fb, "run")) {
+			return fmt.Sprintf("%s: # fallback: references unknown command %q", name, fb)
+		}
+	}
+	return ""
 }
 
 func (a *agent) touchesProtected(c *candidate) string {
@@ -671,7 +701,11 @@ func (a *agent) unbuilt(commands []string, try string, env []string) string {
 		}
 		clearLegacyBuilds(try, try, []string{name})
 		if out, err := a.spawn([]string{path}, append(env, "EMBODY_BUILD_ONLY=1"), 15*time.Minute, nil); err != nil {
-			return fmt.Sprintf("%s does not build: %s", name, resident.Tail(out, 800))
+			tail := resident.Tail(out, 800)
+			if strings.Contains(tail, "embody_in") || strings.Contains(tail, "embody_out") || strings.Contains(tail, "embody_step") {
+				tail += "\nhint: put #include \"embody_resident.h\" after embody_in/embody_out/embody_step, or #define EMBODY_NO_MAIN before including it and end with EMBODY_MAIN(in, out, step)"
+			}
+			return fmt.Sprintf("%s does not build: %s", name, tail)
 		}
 	}
 	return ""
@@ -701,6 +735,31 @@ func (a *agent) syncTry(try string) (int64, string, error) {
 	return size, graphHash, nil
 }
 
+func (a *agent) writeSessionContext(prompt *strings.Builder, s *session) {
+	fmt.Fprintf(prompt, "## Workspace & live tools\n\n")
+	fmt.Fprintf(prompt, "- Editable body checkout (`$EMBODY_BODY`): `%s` (`commands/`, `views/`; C commands are unpacked with `HEADERS`)\n", s.body)
+	if len(a.limits.Protected) > 0 {
+		fmt.Fprintf(prompt, "- Protected (operator-owned, read-only): %s\n", strings.Join(a.limits.Protected, ", "))
+	}
+	var lims []string
+	if a.limits.PerStep > 0 {
+		lims = append(lims, fmt.Sprintf("per_step=%d", a.limits.PerStep))
+	}
+	if a.limits.PerDay > 0 {
+		lims = append(lims, fmt.Sprintf("per_day=%d", a.limits.PerDay))
+	}
+	if a.limits.RequireBets {
+		lims = append(lims, "require_bets=true")
+	}
+	if a.limits.BetPolicy != betsEnforce {
+		lims = append(lims, "bet_policy="+a.limits.BetPolicy)
+	}
+	if len(lims) > 0 {
+		fmt.Fprintf(prompt, "- Active limits: %s\n", strings.Join(lims, ", "))
+	}
+	prompt.WriteString("- Commands: `embody status` · `embody state [--schema|--diff]` · `embody bets` · `embody trace` · `embody diff` · `embody check` · `embody replay [--at wake|--last N]` · `embody probe --act '<json>' [--for N]` · `embody apply` · `embody reset` · `embody sleep` · `embody help [topic]`\n\n")
+}
+
 // buildPrompt is what a mind reads when it wakes: why, the state, what was
 // refused last time, and the body's own account of itself and its intents.
 func (a *agent) buildPrompt(s *session) string {
@@ -713,6 +772,7 @@ func (a *agent) buildPrompt(s *session) string {
 	if s.refused != "" {
 		fmt.Fprintf(&prompt, "## Your last change was refused\n\n%s\n\nNothing from it was installed. Your files in your workshop are still here.\n\n", s.refused)
 	}
+	a.writeSessionContext(&prompt, s)
 	says := func(args ...string) []byte {
 		out, err := self(s.try, nil, args...)
 		if err != nil {
@@ -823,26 +883,68 @@ func offScale(want string) bool {
 // embody could not read the way it was meant.
 func (c *candidate) script(p staged) {
 	for _, l := range headerLines(p.Script, 4000) {
-		want, isWant := strings.CutPrefix(l, "# want: ")
-		proto, isProto := strings.CutPrefix(l, "# resident: ")
-		want, proto, isProto = strings.TrimSpace(want), strings.TrimSpace(proto), isProto && p.Type == "command"
-		trimmed := strings.TrimSpace(l)
-		if headerish.MatchString(l) && !header.MatchString(l) && trimmed != "# tree:" && trimmed != "# async:" {
-			c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", p.Name, l)
-		}
-		if isWant && offScale(want) {
-			c.bad = fmt.Sprintf("%s: # want: %s is not a number from 0 to 1", p.Name, want)
-		}
-		if isProto && !slices.Contains([]string{"jsonl", "shm"}, proto) {
-			c.bad = fmt.Sprintf("%s: unknown resident protocol %q; expected jsonl or shm", p.Name, proto)
-		}
-		if isProto {
-			c.resProto[p.Name] = proto
-		}
+		c.checkHeaderLine(p, l)
 	}
 	c.names = append(c.names, p.Type+"/"+p.Name)
 	if p.Type == "command" {
 		c.commands = append(c.commands, p.Name)
+	}
+}
+
+func (c *candidate) checkHeaderLine(p staged, l string) {
+	trimmed := strings.TrimSpace(l)
+	if headerish.MatchString(l) && !header.MatchString(l) && trimmed != "# tree:" && trimmed != "# async:" {
+		c.bad = fmt.Sprintf("%s: cannot read the header line %q; write it as \"# when: <guards>\"", p.Name, l)
+		return
+	}
+	k, v, ok := parseHeaderKV(l)
+	if !ok {
+		return
+	}
+	c.validateHeaderKV(p, k, v)
+}
+
+func parseHeaderKV(l string) (string, string, bool) {
+	if !strings.HasPrefix(l, "# ") {
+		return "", "", false
+	}
+	k, v, ok := strings.Cut(l[2:], ": ")
+	if !ok || headerFields[k] == nil {
+		return "", "", false
+	}
+	return k, strings.TrimSpace(v), true
+}
+
+func (c *candidate) validateHeaderKV(p staged, k, v string) {
+	switch k {
+	case "want":
+		if offScale(v) {
+			c.bad = fmt.Sprintf("%s: # want: %s is not a number from 0 to 1", p.Name, v)
+		}
+	case "resident":
+		if p.Type == "command" {
+			if !slices.Contains([]string{"jsonl", "shm"}, v) {
+				c.bad = fmt.Sprintf("%s: unknown resident protocol %q; expected jsonl or shm", p.Name, v)
+			}
+			c.resProto[p.Name] = v
+		}
+	case "when", "sense":
+		c.checkGuards(p.Name, k, v, false)
+	case "expect", "hold":
+		c.checkGuards(p.Name, k, v, true)
+	case "within", "for", "every":
+		if _, ok := parseSpan(v); !ok {
+			c.bad = fmt.Sprintf("%s: # %s: %q is neither a positive step count nor a duration such as 2m", p.Name, k, v)
+		}
+	}
+}
+
+func (c *candidate) checkGuards(name, headerKey, val string, relative bool) {
+	for _, tok := range strings.Fields(val) {
+		if err := validateGuard(tok, relative); err != nil {
+			c.bad = fmt.Sprintf("%s: # %s: %s", name, headerKey, err)
+			return
+		}
 	}
 }
 

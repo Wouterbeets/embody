@@ -93,9 +93,15 @@ Nobody writes the world; it can only be bet on. Nobody owns the mind; it is whoe
 ```sh
 embody run agent/             # run the world and loop
 embody mind agent/ [why…]     # nudge a running loop, or wake the mind once if stopped
-embody apply                  # inside a warm mind: gate and hot-swap try/ live
+embody status                 # inspect live slots, reflexes, strikes, limits, protected
+embody state --schema         # inspect current live state and which sense/slot owns each field
+embody check                  # dry-run validate, compile, and gate body/ + try/
+embody replay --at wake       # counterfactually evaluate staged edits against recorded/wake states
+embody probe --act '{"a":1}'  # bounded safe live experiment with before/after diff
+embody apply                  # inside a warm mind: auto-pack body/, gate, and hot-swap live
 embody sleep [note…]          # inside a warm mind: consolidate playground/ and sleep
 embody revert agent/ <name>   # roll back a command to its previous script
+embody help [topic]           # protocol reference (cli, workspace, headers, tree, shm, protocol)
 ```
 
 The full specification—headers, proposals, Bayesian surprise, `decide`, `limits.json`, `worlds/subjects`, and events—is in [PROTOCOL.md](PROTOCOL.md).

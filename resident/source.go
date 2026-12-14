@@ -81,6 +81,121 @@ func DefaultBuild(main string) string { return builds[strings.ToLower(filepath.E
 
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
+func unshq(s string) string {
+	s = strings.TrimSpace(s)
+	if len(s) >= 2 && s[0] == '\'' && s[len(s)-1] == '\'' {
+		return strings.ReplaceAll(s[1:len(s)-1], `'\''`, "'")
+	}
+	return s
+}
+
+// Packed is the unpacked contents of a SourceScript bundle.
+type Packed struct {
+	Headers []string
+	Build   string
+	Main    string
+	Files   []File
+}
+
+var sourcesMarkRe = regexp.MustCompile(`^__EMBODY_SOURCES_([0-9a-f]+)__$`)
+
+// IsPacked reports whether script was produced by SourceScript / embody pack.
+func IsPacked(script string) bool {
+	return strings.Contains(script, "__EMBODY_SOURCES_")
+}
+
+// Unpack extracts the headers, build line, main file, and embedded source files
+// from a packed script created by SourceScript / embody pack.
+func Unpack(script string) (*Packed, error) {
+	lines := strings.Split(script, "\n")
+	p := &Packed{}
+	hash, startIdx := findPackedHeader(lines, p)
+	if startIdx < 0 {
+		return nil, fmt.Errorf("not a packed embody source script")
+	}
+	fileMark := "__EMBODY_FILE_" + hash + "__ "
+	p.Files = extractPackedFiles(lines[startIdx+1:], fileMark)
+	if len(p.Files) == 0 {
+		return nil, fmt.Errorf("packed script contains no files")
+	}
+	if p.Main == "" {
+		p.Main = p.Files[0].Rel
+	}
+	return p, nil
+}
+
+func findPackedHeader(lines []string, p *Packed) (string, int) {
+	inHead := true
+	for i, l := range lines {
+		if i == 0 && strings.HasPrefix(l, "#!") {
+			continue
+		}
+		if inHead {
+			inHead = collectHeaderLine(l, p)
+			if inHead {
+				continue
+			}
+		}
+		parseBuildMeta(l, p)
+		if m := sourcesMarkRe.FindStringSubmatch(strings.TrimSpace(l)); m != nil {
+			return m[1], i
+		}
+	}
+	return "", -1
+}
+
+func collectHeaderLine(l string, p *Packed) bool {
+	if strings.HasPrefix(l, "# ") {
+		p.Headers = append(p.Headers, l)
+		return true
+	}
+	return strings.TrimSpace(l) == ""
+}
+
+func parseBuildMeta(l string, p *Packed) {
+	if rest, ok := strings.CutPrefix(l, "build="); ok {
+		p.Build = unshq(rest)
+	}
+	if _, after, ok := strings.Cut(l, "SRC="); ok {
+		if src, _, hasOut := strings.Cut(after, " OUT="); hasOut {
+			p.Main = unshq(src)
+		}
+	}
+}
+
+func extractPackedFiles(lines []string, fileMark string) []File {
+	var files []File
+	var curRel string
+	var curLines []string
+	flush := func() {
+		if curRel == "" {
+			return
+		}
+		text := strings.Join(curLines, "\n")
+		if !strings.HasSuffix(text, "\n") {
+			text += "\n"
+		}
+		files = append(files, File{Rel: curRel, Text: text})
+	}
+	for i, l := range lines {
+		if rel, ok := strings.CutPrefix(l, fileMark); ok {
+			flush()
+			curRel = strings.TrimSpace(rel)
+			curLines = nil
+			continue
+		}
+		if curRel == "" {
+			continue
+		}
+		if i == len(lines)-1 && l == "" {
+			continue
+		}
+		curLines = append(curLines, l)
+	}
+	flush()
+	return files
+}
+
 // CacheName is the file-name prefix for a packed command's cached build in cap/build.
 func CacheName(name string) string { return strings.ReplaceAll(name, "/", "_") }
 

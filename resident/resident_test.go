@@ -347,3 +347,85 @@ static void embody_step(const double *in, double *out) { out[0] = 2 * in[0]; }
 		t.Fatalf("v2 after in-place C edit: got %v err %v, want y=30", got, err)
 	}
 }
+
+func TestUnpackRoundTrip(t *testing.T) {
+	needCC(t)
+	tmp := t.TempDir()
+	os.WriteFile(filepath.Join(tmp, HeaderName), []byte(Header), 0o644)
+	os.WriteFile(filepath.Join(tmp, "gains.h"), []byte("#define GAIN 2.0\n"), 0o644)
+	main := filepath.Join(tmp, "ctrl.c")
+	os.WriteFile(main, []byte(ctrlSource), 0o644)
+	files, err := Gather(main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := SourceScript("ctrl", files, DefaultBuild(main))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, rest, _ := strings.Cut(script, "\n")
+	wrapped := first + "\n# when: always\n# resident: shm\n" + rest
+	if !IsPacked(wrapped) {
+		t.Fatal("expected IsPacked to return true")
+	}
+	p, err := Unpack(wrapped)
+	if err != nil {
+		t.Fatalf("Unpack failed: %v", err)
+	}
+	if p.Main != "ctrl.c" || p.Build != DefaultBuild(main) {
+		t.Fatalf("unpacked main=%q build=%q", p.Main, p.Build)
+	}
+	if len(p.Headers) != 2 || p.Headers[0] != "# when: always" || p.Headers[1] != "# resident: shm" {
+		t.Fatalf("unexpected headers: %v", p.Headers)
+	}
+	if len(p.Files) != 3 || p.Files[0].Rel != "ctrl.c" || p.Files[1].Rel != "gains.h" {
+		t.Fatalf("unexpected files: %v", p.Files)
+	}
+	if strings.TrimSpace(p.Files[1].Text) != "#define GAIN 2.0" {
+		t.Fatalf("gains.h mismatch: %q", p.Files[1].Text)
+	}
+}
+
+func TestTopIncludeWithEmbodyMain(t *testing.T) {
+	needCC(t)
+	tmp := t.TempDir()
+	os.WriteFile(filepath.Join(tmp, HeaderName), []byte(Header), 0o644)
+	src := `#define EMBODY_NO_MAIN
+#include "embody_resident.h"
+
+static const char *const my_in[] = {"x"};
+static const char *const my_out[] = {"u"};
+
+static void my_step(const double *in, double *out) {
+	out[0] = in[0] * 3.0;
+}
+
+EMBODY_MAIN(my_in, my_out, my_step)
+`
+	main := filepath.Join(tmp, "top.c")
+	os.WriteFile(main, []byte(src), 0o644)
+	files, err := Gather(main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := SourceScript("top", files, DefaultBuild(main))
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := t.TempDir()
+	path := writeScript(t, t.TempDir(), script)
+	pool := NewPool("", []string{"SELF_HOME=" + home})
+	defer pool.Close()
+	state := map[string]any{"x": 4.0}
+	line, _ := json.Marshal(state)
+	for _, proto := range []Protocol{JSONL, SHM} {
+		r, _, err := pool.Act("top", Target{Path: path, Protocol: proto}, state, line)
+		if err != nil {
+			t.Fatalf("%s: %v", proto, err)
+		}
+		var act map[string]float64
+		if len(r.Acts) != 1 || json.Unmarshal(r.Acts[0], &act) != nil || act["u"] != 12.0 {
+			t.Fatalf("%s: got %s, want {u:12}", proto, r.Acts)
+		}
+	}
+}
