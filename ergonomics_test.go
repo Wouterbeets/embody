@@ -354,6 +354,18 @@ func TestNeverGuardKeyword(t *testing.T) {
 	}
 }
 
+func TestDoubleEqualsGuardWarning(t *testing.T) {
+	e := &edge{name: "rise.py", when: parseGuards(false, "task.sprint.state==running")}
+	warns := missingGuardFields(e, nil, map[string]any{"task": map[string]any{"sprint": map[string]any{"state": "idle"}}})
+	if len(warns) != 1 || !strings.Contains(warns[0], "uses '=='") {
+		t.Fatalf("expected double-equals warning, got %v", warns)
+	}
+	e2 := &edge{name: "rise.py", when: parseGuards(false, "task.sprint.state=running")}
+	if warns := missingGuardFields(e2, nil, map[string]any{"task": map[string]any{"sprint": map[string]any{"state": "idle"}}}); len(warns) != 0 {
+		t.Fatalf("unexpected warning for single '=' guard: %v", warns)
+	}
+}
+
 func TestResolveCtlSockFromSelfHomeAndCwd(t *testing.T) {
 	dir := t.TempDir()
 	runs := filepath.Join(dir, "runs")

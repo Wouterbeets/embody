@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 )
@@ -76,10 +77,48 @@ func (rec record) fields(string) (map[string]any, error) {
 	return out, nil
 }
 
+type stderrTail struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (s *stderrTail) Write(p []byte) (int, error) {
+	_, _ = os.Stderr.Write(p)
+	s.mu.Lock()
+	if len(p) >= 512 {
+		s.buf = append(s.buf[:0], p[len(p)-512:]...)
+	} else {
+		s.buf = append(s.buf, p...)
+		if len(s.buf) > 512 {
+			s.buf = append(s.buf[:0], s.buf[len(s.buf)-512:]...)
+		}
+	}
+	s.mu.Unlock()
+	return len(p), nil
+}
+
+func (s *stderrTail) tail() string {
+	if s == nil {
+		return ""
+	}
+	s.mu.Lock()
+	out := strings.TrimSpace(Tail(s.buf, 400))
+	s.mu.Unlock()
+	return out
+}
+
+func withStderr(err error, tail string) error {
+	if err == nil || tail == "" {
+		return err
+	}
+	return fmt.Errorf("%w: %s", err, tail)
+}
+
 type proc struct {
 	mu     sync.Mutex
 	target Target
 	conn   conn
+	stderr *stderrTail
 }
 
 // Pool holds one running process per resident name.
@@ -128,7 +167,7 @@ func (pr *proc) closeLocked() {
 	pr.mu.Unlock()
 }
 
-func (p *Pool) dropIfSame(name string, pr *proc) {
+func (p *Pool) dropIfSame(name string, pr *proc) string {
 	p.mu.Lock()
 	if p.procs[name] == pr {
 		delete(p.procs, name)
@@ -138,14 +177,16 @@ func (p *Pool) dropIfSame(name string, pr *proc) {
 		pr.conn.close()
 		pr.conn = nil
 	}
+	return pr.stderr.tail()
 }
 
-func (p *Pool) command(t Target) *exec.Cmd {
+func (p *Pool) command(t Target) (*exec.Cmd, *stderrTail) {
 	c := exec.Command(t.Path)
 	c.Dir = p.dir
 	c.Env = append(os.Environ(), p.env...)
-	c.Stderr = os.Stderr
-	return c
+	tail := &stderrTail{}
+	c.Stderr = tail
+	return c, tail
 }
 
 func (p *Pool) build(t Target) error {
@@ -182,18 +223,19 @@ func (p *Pool) connect(name string, t Target) (*proc, error) {
 	}
 	var c conn
 	var err error
+	cmd, tail := p.command(t)
 	switch t.Protocol {
 	case OneShot, JSONL:
-		c, err = startPipe(p.command(t))
+		c, err = startPipe(cmd)
 	case SHM:
-		c, err = startShm(p.command(t), name, p.Timeout)
+		c, err = startShm(cmd, name, p.Timeout)
 	default:
 		return nil, fmt.Errorf("protocol %q is not one embody speaks (jsonl, shm)", t.Protocol)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("start %s: %w", name, err)
+		return nil, withStderr(fmt.Errorf("start %s: %w", name, err), tail.tail())
 	}
-	pr := &proc{target: t, conn: c}
+	pr := &proc{target: t, conn: c, stderr: tail}
 	p.mu.Lock()
 	if prev := p.procs[name]; prev != nil {
 		delete(p.procs, name)
@@ -255,8 +297,8 @@ func (p *Pool) ActState(name string, t Target, doc *State, state map[string]any,
 	}
 	us := float64(time.Since(t0).Nanoseconds()) / 1000.0
 	if err != nil {
-		p.dropIfSame(name, pr)
-		return Reply{}, us, fmt.Errorf("act: resident %s: %w", name, err)
+		tail := p.dropIfSame(name, pr)
+		return Reply{}, us, withStderr(fmt.Errorf("act: resident %s: %w", name, err), tail)
 	}
 	rep, err := r.proposal(name)
 	if err != nil {
@@ -328,9 +370,9 @@ func (p *Pool) ActBatchSHM(reqs []SHMBatchReq, out []SHMBatchResp, doc *State, s
 		pr := procs[i]
 		_, err := sc.wait(p.Timeout)
 		if err != nil {
-			p.dropIfSame(reqs[i].Name, pr)
+			tail := p.dropIfSame(reqs[i].Name, pr)
 			pr.mu.Unlock()
-			out[i].Err = fmt.Errorf("act: resident %s: %w", reqs[i].Name, err)
+			out[i].Err = withStderr(fmt.Errorf("act: resident %s: %w", reqs[i].Name, err), tail)
 			continue
 		}
 		sc.layout.snapshot(reqs[i].Name, sc.out, &out[i])
@@ -383,9 +425,9 @@ func (p *Pool) ActBatchJSONL(reqs []JSONLBatchReq, out []JSONLBatchResp) float64
 			continue
 		}
 		if err := pc.writeLine(req.Line); err != nil {
-			p.dropIfSame(req.Name, pr)
+			tail := p.dropIfSame(req.Name, pr)
 			pr.mu.Unlock()
-			out[i].Err = fmt.Errorf("act: resident %s: %w", req.Name, err)
+			out[i].Err = withStderr(fmt.Errorf("act: resident %s: %w", req.Name, err), tail)
 			continue
 		}
 		procs[i] = pr
@@ -399,9 +441,9 @@ func (p *Pool) ActBatchJSONL(reqs []JSONLBatchReq, out []JSONLBatchResp) float64
 		pr := procs[i]
 		r, err := pc.readLine(p.Timeout)
 		if err != nil {
-			p.dropIfSame(reqs[i].Name, pr)
+			tail := p.dropIfSame(reqs[i].Name, pr)
 			pr.mu.Unlock()
-			out[i].Err = fmt.Errorf("act: resident %s: %w", reqs[i].Name, err)
+			out[i].Err = withStderr(fmt.Errorf("act: resident %s: %w", reqs[i].Name, err), tail)
 			continue
 		}
 		rep, err := r.proposal(reqs[i].Name)
@@ -424,8 +466,8 @@ func (p *Pool) Ask(name string, t Target, line []byte) ([]byte, error) {
 	defer pr.mu.Unlock()
 	r, err := pr.conn.exchange(nil, line, p.Timeout)
 	if err != nil {
-		p.dropIfSame(name, pr)
-		return nil, fmt.Errorf("ask: resident %s: %w", name, err)
+		tail := p.dropIfSame(name, pr)
+		return nil, withStderr(fmt.Errorf("ask: resident %s: %w", name, err), tail)
 	}
 	raw, _ := r.(lineReply)
 	return raw, nil
@@ -440,8 +482,8 @@ func (p *Pool) Sense(name string, t Target, state map[string]any, line []byte) (
 	defer pr.mu.Unlock()
 	r, err := pr.conn.exchange(state, line, p.Timeout)
 	if err != nil {
-		p.dropIfSame(name, pr)
-		return nil, fmt.Errorf("sense %s: resident %s: %w", name, name, err)
+		tail := p.dropIfSame(name, pr)
+		return nil, withStderr(fmt.Errorf("sense %s: resident %s: %w", name, name, err), tail)
 	}
 	return r.fields(name)
 }

@@ -456,3 +456,17 @@ func TestGatherResidentHeader(t *testing.T) {
 		}
 	}
 }
+
+func TestResidentCrashIncludesStderrTail(t *testing.T) {
+	dir := t.TempDir()
+	script := filepath.Join(dir, "crash.sh")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\necho \"KeyError: 'cam_p'\" >&2\nexit 1\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	pool := NewPool(dir, nil)
+	defer pool.Close()
+	_, _, err := pool.Act("crash", Target{Path: script, Protocol: JSONL}, map[string]any{"t": 1}, []byte(`{"t":1}`))
+	if err == nil || !strings.Contains(err.Error(), "KeyError: 'cam_p'") {
+		t.Fatalf("expected stderr tail in resident crash error, got: %v", err)
+	}
+}

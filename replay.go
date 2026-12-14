@@ -127,6 +127,14 @@ func missingGuardFields(e *edge, slots map[string]bool, st map[string]any) []str
 	}
 	var warns []string
 	for _, grd := range e.when {
+		if a, ok := grd.test.(among); ok && !a.not {
+			for _, v := range a.values {
+				if strings.HasPrefix(v, "=") {
+					warns = append(warns, fmt.Sprintf("%s: # when: %q uses '==' (embody guards use single '=', so this matches literal %q)", e.name, grd.text, v))
+					break
+				}
+			}
+		}
 		k, ok := grd.field()
 		if !ok || slots[grd.root()] {
 			continue
