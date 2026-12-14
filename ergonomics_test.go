@@ -329,3 +329,42 @@ func TestNeverGuardKeyword(t *testing.T) {
 		t.Fatalf("unexpected missingGuardFields warnings for # when: never: %v", warns)
 	}
 }
+
+func TestResolveCtlSockFromSelfHomeAndCwd(t *testing.T) {
+	dir := t.TempDir()
+	runs := filepath.Join(dir, "runs")
+	if err := os.MkdirAll(runs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	want := sockPath(runs)
+	if err := os.WriteFile(want, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(want) })
+
+	// 1. Inside `self view`, EMBODY_SOCK and EMBODY_DIR are stripped, leaving SELF_HOME.
+	t.Setenv("EMBODY_SOCK", "")
+	t.Setenv("EMBODY_DIR", "")
+	t.Setenv("SELF_HOME", filepath.Join(dir, "try"))
+	if got := resolveCtlSock(); got != want {
+		t.Fatalf("resolveCtlSock via SELF_HOME = %q, want %q", got, want)
+	}
+
+	// 2. From a subdirectory of the agent folder with no env vars set.
+	t.Setenv("SELF_HOME", "")
+	sub := filepath.Join(dir, "body", "commands")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(sub); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(wd) })
+	if got := resolveCtlSock(); got != want {
+		t.Fatalf("resolveCtlSock via cwd walk = %q, want %q", got, want)
+	}
+}
