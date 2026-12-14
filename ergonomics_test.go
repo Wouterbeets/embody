@@ -43,42 +43,6 @@ read _
 	}
 }
 
-func TestTreeLatchAlias(t *testing.T) {
-	body := `#!/bin/sh
-# tree:
-fallback {
-  latch 2 when alert=1 : dodge
-  idle
-}
-`
-	dodge := "#!/bin/sh\necho '{\"acts\":[{\"a\":\"dodge\"}]}'\n"
-	idle := "#!/bin/sh\necho '{\"acts\":[{\"a\":\"idle\"}]}'\n"
-	world := `#!/usr/bin/env python3
-import json, sys
-got = []
-for t, al in enumerate([1, 0, 0, 0]):
-    print(json.dumps({"t": t, "alert": al}), flush=True)
-    got.append(json.loads(sys.stdin.readline())["acts"])
-open("got", "w").write(json.dumps(got))
-`
-	dir := folder(t, map[string]string{"world": world, "limits.json": `{"stall":10}`})
-	a, err := open(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	installCmd(t, a.home, "dodge", dodge)
-	installCmd(t, a.home, "idle", idle)
-	installCmd(t, a.home, "body", body)
-	runAgent(t, dir)
-	got := acted(t, dir)
-	want := []string{"dodge", "dodge", "idle", "idle"}
-	for i, w := range want {
-		if names(got[i]) != w {
-			t.Fatalf("step %d: got %q, want %q (all=%v)", i, names(got[i]), w, got)
-		}
-	}
-}
-
 func TestGraphViewDeduplicatesResident(t *testing.T) {
 	dir := folder(t, map[string]string{})
 	a, err := open(dir)
@@ -149,7 +113,6 @@ out["status_json"] = json.loads(run(["status", "--json"]).stdout)
 out["state_schema"] = run(["state", "--schema"]).stdout
 out["bets"] = run(["bets"]).stdout
 out["trace"] = run(["trace", "--last", "3"]).stdout
-out["help_tree"] = run(["help", "tree"]).stdout
 
 # Bounded live probe
 out["probe"] = run(["probe", "--act", '{"a":"boost"}', "--for", "5", "--until", "x>@0+4"]).stdout
@@ -274,7 +237,6 @@ EMBODY_MAIN(my_in, my_out, my_step)
 	assertSub("state_schema", "seen_eye")
 	assertSub("bets", "ALREADY_HELD")
 	assertSub("trace", "pick=ctrl")
-	assertSub("help_tree", "Behavior trees")
 	assertSub("probe", "until=HIT")
 	assertSub("probe", "x:")
 	assertSub("diff_before", "modified command/ctrl")

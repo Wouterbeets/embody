@@ -444,11 +444,6 @@ func truthy(v any) bool {
 	return true
 }
 
-func numberAt(state map[string]any, key string) (float64, bool) {
-	v, _ := lookup(state, key)
-	return resident.Number(v)
-}
-
 func numberAtParts(state map[string]any, parts []string, key string) (float64, bool) {
 	v, _ := lookupParts(state, parts, key)
 	return resident.Number(v)

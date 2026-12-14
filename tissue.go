@@ -286,7 +286,7 @@ func (t *tissue) syncGraph(g map[string]*edge) {
 	keep := map[string]bool{}
 	for _, name := range slices.Sorted(maps.Keys(g)) {
 		e := g[name]
-		if e.sense || e.on != "" || e.isTree {
+		if e.sense || e.on != "" {
 			continue
 		}
 		keep[name] = true

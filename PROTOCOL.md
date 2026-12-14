@@ -55,7 +55,7 @@ embody smoke balance.c --state '{"roll":1,"rate":0}' # compile and execute one o
 embody pack <name> <main.c> [--output PATH] …        # print a script or create a new executable
 embody unpack <name> [dir]      # extract a packed command back into editable source files + HEADERS
 embody header                   # print embody_resident.h (supports top-include via EMBODY_NO_MAIN + EMBODY_MAIN)
-embody help [topic]             # print CLI or protocol topic reference (cli, workspace, headers, tree, shm, protocol)
+embody help [topic]             # print CLI or protocol topic reference (cli, workspace, headers, shm, protocol)
 ```
 
 `scaffold` creates a C source file with fields in the specified order. The starter sets `want=0` on missing or non-finite inputs. With complete inputs it leaves the header weight in effect unless you explicitly request a `want` output. Replace the placeholder outputs before deploying.
@@ -89,34 +89,6 @@ A `self` command becomes a reflex, sense, or event handler when its leading comm
 | `# sense:` | Marks a sense (not on the action menu): runs in name order before reflexes, printing one JSON object merged into the state. |
 | `# on:` | Event handler (not on the menu): runs when the world reports `world.<event>`, with the event on stdin; `# when:` guards the event payload. |
 | `# resident:` | `jsonl` or `shm`; keeps the process alive across ticks (also emitted automatically by `embody pack`). Reinstalling an existing resident command without `--resident` or `# resident:` is refused. |
-| `# tree:` | Marks a declarative behavior tree / DAG evaluated natively in Go (`fallback`, `sequence`, `choose`, `pipe`, and `when` / `hold` / `for` / `until` / `cooldown` modifiers). Subtrees are just `# tree:` commands referenced by name; leaves keep independent bets, precision, and ledger rows. |
-
-### Behavior trees (`# tree:`)
-
-A command with `# tree:` composes leaf reflexes, senses, and reusable subtrees in one inspectable, validated spec—without float-auction `hold_margin` collisions between layered skills:
-
-```text
-#!/bin/sh
-# tree:
-pipe {
-  cortex
-  tactic = fallback {
-    when r_ring>2.05                            : edge_recover
-    cooldown 2s hold 800ms when opp_closing>1.2 : dodge
-    sequence { for 300ms : sidestep; until opp_dist<0.8 for 1s : strike }
-    choose { push_a; push_b }
-    crouch
-  }
-  motor
-}
-```
-
-- **`fallback { ... }`**: priority selector—runs children in order, taking the first that proposes (`want > 0`). If a leaf's bets fail and withdraw it, control drops immediately to the next sibling without `hold_margin` ties.
-- **`sequence { ... }`**: runs steps in order, advancing when a step finishes (`for <span/dur>` or `until <guards>`), resetting to step 0 on failure or preemption.
-- **`choose { ... }`**: explicit Bayesian competition (`want × trust` + `decide` + `unsure`) among peer hypotheses.
-- **`pipe { ... }`**: sequential dataflow—bare `# sense:` stages merge into `state` (adding fields, never overwriting one the world sent; a bet on a field a pipe stage senses settles once the pipes have sensed it, before the choice that could void it), `slot = <expr>` stages commit and publish `state.<slot>`, and the final expression proposes for the enclosing slot.
-- **Modifiers (`when`, `latch` / `hold`, `for`, `until`, `cooldown`)**: `when <guards>` gates entry; `latch <span/dur>` (alias `hold`) latches active past its entry guard; `for <span/dur>` / `until <guards>` bound a step and return done; `cooldown <span/dur>` blocks re-entry after completion. Preemption by a higher branch resets active latch / `sequence` timers cleanly.
-- **Validation & ownership**: `embody apply` checks syntax, unknown command names, and subtree cycles before installing. Commands referenced inside a tree are owned by that tree on its slot and do not compete as duplicate top-level peers. Pure skill leaves need no `# when:` or `# want:` headers.
 
 ---
 
@@ -166,7 +138,7 @@ For each incoming state:
 1. Ingest any `events` array (`{"name": "error", "payload": {...}}` → `world.error`, triggering `# on: world.error` handlers).
 2. Run matching `# sense:` commands in alphabetical name order and merge their JSON into `state`; a field the world sent stays the world's, so a sense adds fields but never overwrites a measurement.
 3. Settle pending expectations (`kept` or `missed`).
-4. Evaluate internal slots in dependency order, then the world slots in name order. Pipe senses update the state seen by later stages and slots. Settle newly available bets before evaluating the next selector.
+4. Evaluate internal slots in dependency order, then the world slots in name order.
 
 ### Choice, inertia, and `unsure`
 
@@ -203,7 +175,7 @@ Each slot maintains its own fallbacks, misses, and strikes so fast low-level stu
 
 The default `world` slot keeps the winner's ordered list of acts. Use `# owns: world.left`, `# owns: world.right` and similar names for independently selected contributions to **one** additional object. For example, `{"u.0":0.2}` and `{"u.1":-0.1}` yield one frame with both fields. Choose distinct top-level keys. Two arrays called `u` collide even if they intend to drive different elements.
 
-A shard can abstain or submit one nonempty object. On a collision the earlier slot wins by name and the entire later fragment is rejected. Malformed fragments are rejected too. The loop records `embody.conflict`. The combined frame is subject to limits as one act and follows any ordinary acts. A rejected or budget-blocked fragment receives no choice credit and opens no bets. Only use these slots with worlds that support the resulting wire format. Pipe assignments cannot target world slots.
+A shard can abstain or submit one nonempty object. On a collision the earlier slot wins by name and the entire later fragment is rejected. Malformed fragments are rejected too. The loop records `embody.conflict`. The combined frame is subject to limits as one act and follows any ordinary acts. A rejected or budget-blocked fragment receives no choice credit and opens no bets. Only use these slots with worlds that support the resulting wire format.
 
 ### Experimental field
 
@@ -256,7 +228,7 @@ In **warm-mind mode** (`"warm_mind": true` in `limits.json`, or `# mode: stream`
 - `embody status`, `embody state [--schema|--diff|--raw]`, `embody bets`, and `embody trace` query live memory directly over `EMBODY_SOCK`.
 - `embody diff`, `embody check`, and `embody replay` inspect, dry-run validate/compile/gate, and counterfactually evaluate edits in `body/` + `try/` against the in-memory flight recorder or wake state without mutating live or wiping edits.
 - `embody probe --act '<json>' [--for N] [--until '<guards>']` runs a bounded live experiment obeying `limits.json` and returns the before/after state diff.
-- `embody apply` auto-packs edited C/C++ directories in `body/`, validates headers/guards/fallbacks/trees, compiles packed sources, runs every `gate/*` executable (`SELF_HOME=try`, `EMBODY_REFLEX`, `EMBODY_CANDIDATE`, `EMBODY_PREV`), and atomically swaps the new graph live while keeping the mind open. Any failure drops the candidate (`embody.refused`) and resets `try/`, while leaving `body/` and `playground/` untouched so the mind can fix and re-run `embody check` / `embody apply`.
+- `embody apply` auto-packs edited C/C++ directories in `body/`, validates headers/guards/fallbacks, compiles packed sources, runs every `gate/*` executable (`SELF_HOME=try`, `EMBODY_REFLEX`, `EMBODY_CANDIDATE`, `EMBODY_PREV`), and atomically swaps the new graph live while keeping the mind open. Any failure drops the candidate (`embody.refused`) and resets `try/`, while leaving `body/` and `playground/` untouched so the mind can fix and re-run `embody check` / `embody apply`.
 - `embody sleep [note]` ends the wake cleanly (`0` idle compute). If the mind created files inside `playground/` (excluding operator-seeded files present at startup), the first `embody sleep` holds sleep and injects a one-time `"kind": "sleep"` consolidation nudge listing those files so reusable helpers or orientation tools can be promoted into `self` (`self make command`). The next `embody sleep` records `embody.slept`, closes stdin, and archives mind-created files from `playground/` into `runs/<ts>-playground/` on exit.
 - Only impasse `empty` blocks the loop when `wait_on_empty` is true; all other wakes run asynchronously while the world continues.
 - `embody` always drains the world's stdout to work on the newest state, carrying skipped states' events forward and recording `skipped` in `runs/trace.jsonl`.

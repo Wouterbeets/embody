@@ -90,39 +90,6 @@ echo '{"acts":[{"id":13,"u":1}],"want":0.49}'`})
 	}
 }
 
-func TestPipeWithdrawsBeforeSelector(t *testing.T) {
-	a := fieldAgent(t, `{"surprise":1,"rearm_after":100}`, map[string]string{
-		"feel": `# sense: always
-echo '{"ok":false}'`,
-		"go":    `echo '{"acts":[{"a":"go"}],"expect":"ok"}'`,
-		"stop":  `echo '{"acts":[{"a":"stop"}]}'`,
-		"brain": "# tree:\npipe {\nfeel\nfallback {\ngo\nstop\n}\n}"})
-	for _, want := range []string{"go", "stop", "stop"} {
-		if r := worldTick(t, a, `{}`); r.pick != want {
-			t.Fatalf("got %q, want %q", r.pick, want)
-		}
-	}
-	if a.score("go").Missed != 1 {
-		t.Fatal(*a.score("go"))
-	}
-}
-
-func TestPipeShardHasOneOwnerAndConsistentInput(t *testing.T) {
-	a := fieldAgent(t, `{}`, map[string]string{
-		"feel": `# sense: always
-echo '{"ok":true}'`,
-		"go": `# when: always
-echo '{"acts":[{"go":1}]}'`,
-		"other": `# owns: world.b
-# when: ok
-jq -c '{acts:[{ok:.ok}]}'`,
-		"brain": "# owns: world.a\n# tree:\npipe {\nfeel\ngo\n}"})
-	r := worldTick(t, a, `{}`)
-	if a.slotOf("go") != "world.a" || r.pick != "go,other" || string(r.acts[0]) != `{"go":1,"ok":true}` || a.score("go").Chosen != 1 {
-		t.Fatalf("got %q %s", r.pick, r.acts)
-	}
-}
-
 func TestParkedForecastExpiresOrResumes(t *testing.T) {
 	a := betAgent(t)
 	a.limits.ForecastWait = 3
@@ -130,14 +97,14 @@ func TestParkedForecastExpiresOrResumes(t *testing.T) {
 	for step := 1; step <= 20; step++ {
 		a.step = step
 		st := map[string]any{"subject": string(rune('A' + step))}
-		a.check(st, nil, beforePipes)
+		a.check(st, nil)
 		a.owe("predict", x, st, nil, nil)
 	}
 	if len(a.parked) != 3 || len(a.due[21]) != 1 || a.score("predict").Void != 16 {
 		t.Fatal(*a.score("predict"))
 	}
 	a.step++
-	a.check(map[string]any{"subject": "R", "ok": true}, nil, beforePipes)
+	a.check(map[string]any{"subject": "R", "ok": true}, nil)
 	if a.score("predict").Kept != 1 || a.reflex("predict").forecasts != 3 {
 		t.Fatal(*a.score("predict"))
 	}
@@ -159,7 +126,7 @@ func TestSimultaneousBetsUseSamePrior(t *testing.T) {
 			a.owe("foo", x, map[string]any{"ok": true}, nil, nil)
 		}
 		a.step++
-		a.check(map[string]any{"won": false, "ok": true}, []byte(`{"won":false,"ok":true}`), beforePipes)
+		a.check(map[string]any{"won": false, "ok": true}, []byte(`{"won":false,"ok":true}`))
 		if a.reflex("foo").withdrawn || math.Abs(a.misses.of("foo")-math.Log2(10)) > 1e-10 {
 			t.Fatal("settlement changed prior")
 		}
@@ -211,7 +178,7 @@ func TestFieldCreditsOnlyOriginalFeatures(t *testing.T) {
 	c.features[0] = -1
 	c.changes = nil
 	a.step = 2
-	a.check(map[string]any{"ok": true}, nil, beforePipes)
+	a.check(map[string]any{"ok": true}, nil)
 	if c.wWant[0] <= 0 || c.outMem["u.1"].weights[0] == 0 {
 		t.Fatal("lost original choice context")
 	}

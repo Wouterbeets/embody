@@ -26,7 +26,7 @@ func play(t *testing.T, a *agent, reflex string, xs []*expectation, states ...st
 			t.Fatal(err)
 		}
 		a.step++
-		a.check(st, []byte(raw), beforePipes)
+		a.check(st, []byte(raw))
 		for _, x := range xs {
 			a.owe(reflex, x, st, []byte(raw), nil)
 		}
@@ -151,23 +151,6 @@ func TestSurpriseSinceTheLastKeptBetOutweighsALongRecord(t *testing.T) {
 	}
 }
 
-func TestABetOnAPipeSensedFieldSettlesAfterThePipes(t *testing.T) {
-	a := betAgent(t)
-	a.pipeFed["score"] = true
-	x := expects(t, `{"guards":["score>@0"],"within":1}`)[0]
-	for i := 1; i <= 5; i++ {
-		st := map[string]any{"wins": float64(i)}
-		a.step++
-		a.check(st, []byte(`{}`), beforePipes)
-		st["score"] = float64(i)
-		a.check(st, []byte(`{}`), afterPipes)
-		a.owe("pull", x, st, []byte(`{}`), nil)
-	}
-	if s := a.score("pull"); s.Kept != 4 || s.Missed != 0 {
-		t.Fatalf("a bet on a field a pipe senses should settle on the state the pipe sensed, got %+v", s)
-	}
-}
-
 func state(t *testing.T, raw string) map[string]any {
 	t.Helper()
 	var st map[string]any
@@ -184,14 +167,13 @@ func TestAForecastOnOneSubjectDoesNotSettleOnAnother(t *testing.T) {
 	a.owe("aim", x, state(t, `{"subject":"A","x":0}`), nil, nil)
 	for _, raw := range []string{`{"subject":"B","x":1}`, `{"subject":"B","x":1}`} {
 		a.step++
-		a.check(state(t, raw), []byte(raw), beforePipes)
-		a.check(state(t, raw), []byte(raw), afterPipes)
+		a.check(state(t, raw), []byte(raw))
 	}
 	if s := a.score("aim"); s.Kept != 0 || s.Missed != 0 {
 		t.Fatalf("a forecast about A settled on B, got %+v", s)
 	}
 	a.step++
-	a.check(state(t, `{"subject":"A","x":0}`), nil, beforePipes)
+	a.check(state(t, `{"subject":"A","x":0}`), nil)
 	if s := a.score("aim"); s.Kept != 0 || s.Missed != 1 || a.reflex("aim").forecasts != 0 {
 		t.Fatalf("a forecast about A should settle on the next state about A, got %+v", s)
 	}
@@ -210,7 +192,7 @@ func TestAForecastNamingAMissingFieldIsJudgedAlikeWhenMadeAndWhenSettled(t *test
 		a.step++
 		a.owe("aim", x, state(t, c.states[0]), nil, nil)
 		a.step++
-		a.check(state(t, c.states[1]), nil, beforePipes)
+		a.check(state(t, c.states[1]), nil)
 		if s := a.score("aim"); s.Kept != c.kept || s.Unbet != c.unbet || s.Missed != 0 {
 			t.Fatalf("%v: want kept %d unbet %d, got %+v", c.states, c.kept, c.unbet, s)
 		}
@@ -261,7 +243,7 @@ func TestAForecastOfAReplacedRevisionDoesNotScoreItsSuccessor(t *testing.T) {
 	a.owe("aim", expects(t, `{"near":{"x":1},"tol":0.5,"at":1}`)[0], state(t, `{"x":0}`), nil, nil)
 	a.swap([]string{"aim"}, map[string]*edge{"aim": {name: "aim", rev: "B"}})
 	a.step++
-	a.check(state(t, `{"x":0}`), nil, beforePipes)
+	a.check(state(t, `{"x":0}`), nil)
 	if s, r := a.score("aim"), a.reflex("aim"); s.Kept != 0 || s.Missed != 0 || r.forecasts != 0 {
 		t.Fatalf("revision B was scored on revision A's forecast: %+v, %d forecasts open", s, r.forecasts)
 	}
@@ -420,12 +402,12 @@ func TestABetBySettlesOnTheStateItsFieldsArriveOn(t *testing.T) {
 		a.step++
 		a.owe("fast", x, state(t, `{}`), nil, nil)
 		a.step++
-		a.check(state(t, `{"rc":{}}`), nil, beforePipes)
+		a.check(state(t, `{"rc":{}}`), nil)
 		if s := a.score("fast"); s.Kept+s.Missed != 0 {
 			t.Fatalf("settled before its field arrived: %+v", s)
 		}
 		a.step++
-		a.check(state(t, c.arrives), nil, beforePipes)
+		a.check(state(t, c.arrives), nil)
 		s := a.score("fast")
 		if s.Kept != c.kept || s.Missed != c.missed || a.step != c.settledAt || len(a.owed) != 0 {
 			t.Fatalf("%s: want kept %d missed %d on step %d, got %+v on %d, %d owed", c.arrives, c.kept, c.missed, c.settledAt, s, a.step, len(a.owed))
@@ -468,7 +450,7 @@ func TestAReflexOwesDifferentClaimsOnOneSubjectAtOnce(t *testing.T) {
 		t.Fatalf("want one owed bet per claim, got %d", len(a.owed))
 	}
 	a.step++
-	a.check(state(t, `{"rc":{"a":0,"b":1}}`), nil, beforePipes)
+	a.check(state(t, `{"rc":{"a":0,"b":1}}`), nil)
 	if s := a.score("fast"); s.Kept != 1 || s.Missed != 1 {
 		t.Fatalf("each claim should settle on its own, got %+v", s)
 	}
@@ -498,7 +480,7 @@ func TestARearmedReflexProbesOnceBeforeComingBack(t *testing.T) {
 			t.Fatalf("with its probe open fast should be off the menu, its fallback standing in")
 		}
 		a.step++
-		a.check(state(t, c.receipt), nil, beforePipes)
+		a.check(state(t, c.receipt), nil)
 		if r.withdrawn != c.withdrawn || r.probing || r.strikes != c.strikes || a.off("fast") != c.withdrawn {
 			t.Fatalf("%s: want withdrawn %v strikes %d, got %+v", c.receipt, c.withdrawn, c.strikes, r)
 		}
@@ -514,7 +496,7 @@ func TestABetFromAnEarlierTrialDoesNotEndThisOne(t *testing.T) {
 	a.withdraw("fast", causeSurprised, "test", nil, 0, "")
 	a.step++
 	a.rearmCheck()
-	a.check(state(t, `{"rc":{"old":1}}`), nil, beforePipes)
+	a.check(state(t, `{"rc":{"old":1}}`), nil)
 	if r := a.reflex("fast"); !r.probing {
 		t.Fatalf("a bet staked before the trial should not end it: %+v", r)
 	}

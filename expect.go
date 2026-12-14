@@ -298,10 +298,6 @@ func (x *expectation) settleFrame(f *frame, snap map[string]float64) (bool, stri
 	return true, ""
 }
 
-func (x *expectation) vacuous(state map[string]any) bool {
-	return x.vacuousFrame(&frame{m: state})
-}
-
 func (x *expectation) vacuousFrame(f *frame) bool {
 	if len(x.rules) > 0 {
 		return false
@@ -404,13 +400,6 @@ func (x *expectation) String() string {
 	}
 	x.str = s
 	return s
-}
-
-func (x *expectation) subject(state map[string]any) string {
-	if x.Subject != nil {
-		return *x.Subject
-	}
-	return subjectOf(state)
 }
 
 func (x *expectation) subjectFrame(f *frame) string {

@@ -37,12 +37,11 @@ Authoring utilities:
   embody pack <name> <main.c> [--output PATH] …  print script or create a new executable
   embody unpack <name> [dest-dir]   extract a packed command back into editable source files
   embody header                     print embody_resident.h (supports top-include via EMBODY_NO_MAIN + EMBODY_MAIN)
-  embody help [topic]               protocol reference: cli, workspace, headers, tree, proposals, loop, slots, bets, limits, shm, protocol
+  embody help [topic]               protocol reference: cli, workspace, headers, proposals, loop, slots, bets, limits, shm, protocol
 `
 
 var helpSections = map[string]string{
 	"headers":   "## Reflex headers",
-	"tree":      "### Behavior trees (`# tree:`)",
 	"proposals": "## Proposals and expectations",
 	"loop":      "## Loop mechanics",
 	"slots":     "## Slots",
@@ -108,7 +107,7 @@ func helpCmd(args []string) error {
 	}
 	heading, ok := helpSections[topic]
 	if !ok {
-		return fmt.Errorf("unknown help topic %q; try: cli, workspace, headers, tree, proposals, loop, slots, bets, decide, warm, limits, shm, protocol", topic)
+		return fmt.Errorf("unknown help topic %q; try: cli, workspace, headers, proposals, loop, slots, bets, decide, warm, limits, shm, protocol", topic)
 	}
 	fmt.Print(extractMarkdownSection(protocolDoc, heading))
 	return nil

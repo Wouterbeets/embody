@@ -413,12 +413,6 @@ func (a *agent) stepLine(line []byte) (slotRun, bool) {
 	return a.advanceFrame(frame{doc: &a.doc}, line), true
 }
 
-// advance takes the body through one state and returns the world slot's turn,
-// with every act for the world.
-func (a *agent) advance(state map[string]any, line []byte) slotRun {
-	return a.advanceFrame(frame{m: state}, line)
-}
-
 func (a *agent) isOff() bool {
 	if a.offPath == "" && a.dir != "" {
 		a.offPath = filepath.Join(a.dir, "off")
@@ -460,11 +454,10 @@ func (a *agent) advanceFrame(f frame, line []byte) slotRun {
 	if len(a.tickSlots) > 0 {
 		clear(a.tickSlots)
 	}
-	a.checkFrame(&f, line, beforePipes)
+	a.checkFrame(&f, line)
 	a.rearmCheck()
 	a.checkWorldAskFrame(&f, line)
 	if off {
-		a.checkFrame(&f, line, afterPipes)
 		return slotRun{pick: "off: " + a.worldMenuSummaryFrame(&f), acts: acts}
 	}
 	if a.probe != nil {
@@ -558,8 +551,6 @@ func (a *agent) runSlotsFrame(f *frame, line []byte) slotRun {
 		a.worldsBuf = append(a.worldsBuf, plan)
 	}
 	a.lastPostState = line
-	// All world pipes have now run. Resolve pending withdrawals before ranking.
-	a.checkFrame(f, line, afterPipes)
 	return a.commitWorldFrame(a.worldsBuf, f, line)
 }
 

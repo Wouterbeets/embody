@@ -121,29 +121,27 @@ type agent struct {
 
 	reflexes   map[string]*reflexState
 	slotStates map[string]*slotState
-	treeMem    map[treeKey]*nodeMem
 	control    map[slotSubject]string // the reflex last chosen for a slot on a subject
 	misses     surprise               // bits of surprise since a bet was last kept
 	owed       map[owedKey]*bet
 	due        map[int][]bet // forecasts, by the step that settles them
 
-	parked                       map[string][]bet
-	expire                       map[int][]string
-	step, stepSent               int
-	sent                         []time.Time // the counted acts of the last day
-	reflexUs, mindSignal, dt     float64
-	stalled, patience            int
-	worldAsked                   string // the reason the world last gave for waking the mind
-	sensed                       map[string]bool
-	pipeFed                      map[string]bool
-	lastState, lastPostState     []byte
-	pending                      []byte
-	fieldSources                 map[string]string
-	history                      []tickFrame
-	histHead, histLen            int
-	tickSlots                    map[string]string
-	startedAt                    time.Time
-	probe                        *liveProbe
+	parked                   map[string][]bet
+	expire                   map[int][]string
+	step, stepSent           int
+	sent                     []time.Time // the counted acts of the last day
+	reflexUs, mindSignal, dt float64
+	stalled, patience        int
+	worldAsked               string // the reason the world last gave for waking the mind
+	sensed                   map[string]bool
+	lastState, lastPostState []byte
+	pending                  []byte
+	fieldSources             map[string]string
+	history                  []tickFrame
+	histHead, histLen        int
+	tickSlots                map[string]string
+	startedAt                time.Time
+	probe                    *liveProbe
 
 	mind       *session
 	later      []notice
@@ -181,8 +179,8 @@ func open(dir string) (*agent, error) {
 	a := &agent{
 		dir: dir, home: filepath.Join(dir, "home"), body: filepath.Join(dir, "body"), playground: playgroundDir(dir), runs: filepath.Join(dir, "runs"),
 		offPath: filepath.Join(dir, "off"), dailyMin: -1,
-		reflexes: map[string]*reflexState{}, slotStates: map[string]*slotState{}, treeMem: map[treeKey]*nodeMem{}, control: map[slotSubject]string{},
-		misses: newSurprise(), owed: map[owedKey]*bet{}, due: map[int][]bet{}, pipeFed: map[string]bool{},
+		reflexes: map[string]*reflexState{}, slotStates: map[string]*slotState{}, control: map[slotSubject]string{},
+		misses: newSurprise(), owed: map[owedKey]*bet{}, due: map[int][]bet{},
 		fieldSources: map[string]string{}, tickSlots: map[string]string{}, startedAt: time.Now(),
 		lastWakeAt: time.Now(), inbox: make(chan func()), done: make(chan struct{}), decide: openDecider(dir),
 	}
