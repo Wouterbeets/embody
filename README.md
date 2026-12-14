@@ -8,15 +8,25 @@ The mind is replaceable. Swap Gemini for Claude or a local 3B model mid-run, and
 
 ## Quick start
 
+**Give your coding agent (Claude Code, OpenCode, Antigravity, Codex) the full `self` + `embody` skill** — installs both binaries, pulls live lessons from [embody.beets.cloud/lessons](https://embody.beets.cloud/lessons), and runs a 5-second dual-stack reference embodied agent:
+
+```sh
+mkdir -p ~/.claude/skills/embody
+curl -fsSL https://embody.beets.cloud/SKILL.md -o ~/.claude/skills/embody/SKILL.md
+```
+
+Or install manually and run the offline examples:
+
 ```sh
 go install github.com/wouterbeets/self@latest
 go install github.com/wouterbeets/embody@latest   # needs jq, and self on PATH
 ```
 
-Run the offline example—no model, no network, about ten seconds:
+Run the 5-second dual-stack reference agent (`# owns: tune` + live schema hot-swap) or the classic desk example:
 
 ```sh
 git clone https://github.com/wouterbeets/embody && cd embody
+python3 skills/embody/scripts/quickstart_demo.py
 examples/desk/run
 ```
 
