@@ -255,7 +255,7 @@ var verbs = map[string]struct {
 		return onDir(args[0], func(a *agent) error { return a.revert(args[1]) })
 	}},
 	"apply":      {0, true, func([]string) error { return ctlCall(ctlRequest{Op: opApply}) }},
-	"sleep":      {0, true, func(args []string) error { return ctlCall(ctlRequest{Op: opSleep, Note: strings.Join(args, " ")}) }},
+	"sleep":      {0, true, sleepVerb},
 	"status":     {0, true, statusVerb},
 	"state":      {0, true, stateVerb},
 	"bets":       {0, true, betsVerb},

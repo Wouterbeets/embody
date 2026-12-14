@@ -195,6 +195,36 @@ for i in range(500):
 	}
 }
 
+func TestBoundedSleep(t *testing.T) {
+	for _, tc := range []struct {
+		until     string
+		interrupt bool
+		steps     int
+	}{{"", false, 3}, {"x>@0+1 ready", false, 2}, {"ready", true, 1}} {
+		a := betAgent(t)
+		a.mind = &session{}
+		a.lastPostState = []byte(`{"x":5}`)
+		a.step = 10
+		if got := a.startExperiment(ctlRequest{Op: opSleep, For: 3, Until: tc.until}); !got.OK {
+			t.Fatal(got)
+		}
+		for i := 1; i <= tc.steps; i++ {
+			if a.experiment == nil {
+				t.Fatalf("early wake: %+v", tc)
+			}
+			a.step++
+			if tc.interrupt {
+				a.callFrom(notice{cause: causeNudge}, false)
+			} else {
+				a.checkExperiment(&frame{m: map[string]any{"x": float64(5 + i), "ready": true}}, nil)
+			}
+		}
+		if a.experiment != nil || a.probe != nil || !a.mind.slept {
+			t.Fatalf("wait failed: %+v", tc)
+		}
+	}
+}
+
 func TestExperimentDeadlineAndInterrupts(t *testing.T) {
 	a := betAgent(t)
 	a.experiment = &experiment{name: "drive", until: 10, target: 3}
@@ -204,7 +234,7 @@ func TestExperimentDeadlineAndInterrupts(t *testing.T) {
 		t.Fatal("progress chatter interrupted experiment")
 	}
 	a.step = 10
-	a.checkExperiment(nil)
+	a.checkExperiment(nil, nil)
 	a.flush()
 	if a.experiment != nil || len(events(t, a.dir, "embody.experiment")) != 1 {
 		t.Fatal("timeout lost")

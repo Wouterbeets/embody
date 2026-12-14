@@ -33,6 +33,8 @@ Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
   embody apply                      validate, gate, and hot-swap body/ + try/ live (keeps body/ on refusal)
   embody reset                      discard edits in body/ and try/, resetting both to live home/
   embody sleep [note…]              consolidate playground/ and end this wake
+  embody sleep --for STEPS [--until '<guards>' | --reflex NAME [--attempts N] [--skill LABEL]]
+                                    wake on condition, deadline or interruption
 
 Authoring utilities:
   embody scaffold <name> --skills   create JSONL planner, motor and fallback here
@@ -47,6 +49,7 @@ Authoring utilities:
 var helpSections = map[string]string{
 	"skills":     "## Named attempts and skills",
 	"experiment": "## Named attempts and skills",
+	"sleep":      "## Named attempts and skills",
 	"headers":    "## Reflex headers",
 	"proposals":  "## Proposals and expectations",
 	"loop":       "## Loop mechanics",

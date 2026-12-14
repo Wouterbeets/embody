@@ -47,7 +47,7 @@ func (a *agent) runProbe(req ctlRequest) ctlResponse {
 	if ticks > maxProbeTicks {
 		ticks = maxProbeTicks
 	}
-	until, err := parseProbeUntil(req.Until)
+	until, err := parseUntil(req.Until)
 	if err != nil {
 		return ctlResponse{Message: "probe: " + err.Error()}
 	}
@@ -95,7 +95,7 @@ func parseProbeActs(raw string) ([]json.RawMessage, error) {
 	return []json.RawMessage{json.RawMessage(raw)}, nil
 }
 
-func parseProbeUntil(raw string) ([]guard, error) {
+func parseUntil(raw string) ([]guard, error) {
 	fields := strings.Fields(raw)
 	for _, tok := range fields {
 		if err := validateGuard(tok, true); err != nil {

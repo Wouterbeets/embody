@@ -152,7 +152,11 @@ func (a *agent) answerInLoop(req ctlRequest) ctlResponse {
 		case opExperiment:
 			resp = a.startExperiment(req)
 		case opSleep:
-			resp = a.sleep(req.Note, "embody sleep")
+			if req.For != 0 || req.Until != "" || req.Reflex != "" || req.Attempts != 0 || req.Skill != "" {
+				resp = a.startExperiment(req)
+			} else {
+				resp = a.sleep(req.Note, "embody sleep")
+			}
 		case opNudge:
 			a.callFrom(notice{cmp.Or(req.Source, "_nudge"), causeNudge, req.Note, []byte(cmp.Or(string(a.lastState), "{}")), ""}, false)
 			resp = ctlResponse{OK: true, Message: "nudged"}

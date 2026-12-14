@@ -135,6 +135,8 @@ Over `shm`, declare `embody.mine`, `embody.step`, `embody.signal`, or `embody.fa
 
 ## Named attempts and skills
 
+`embody sleep --for 200` wakes after 200 incoming states. Add `--until 'ready x>@0+1'` to wake earlier when all guards hold on a new state, relative to the last sensed state at sleep. Or use `embody sleep --for 200 --reflex plan --attempts 3` (equivalent to `embody experiment plan --attempts 3 --for 200`). Other wakes and revisions interrupt the wait. Only `probe` sends test acts.
+
 For a multi-step activity use **one named expectation**. In JSONL, send this on entry, then continue proposing acts (or repeat the same expectation):
 
 ```json

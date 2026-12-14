@@ -461,7 +461,7 @@ func (a *agent) advanceFrame(f frame, line []byte) slotRun {
 		clear(a.tickSlots)
 	}
 	a.checkFrame(&f, line)
-	a.checkExperiment(line)
+	a.checkExperiment(&f, line)
 	a.rearmCheck()
 	a.checkWorldAskFrame(&f, line)
 	if off {
