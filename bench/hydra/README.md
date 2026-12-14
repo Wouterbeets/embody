@@ -3,9 +3,13 @@
 From the repository root, run `bench/hydra/run_tournament.py --dev --out /tmp/dev.json`
 for development seeds 31, 47, 59. Freeze parameters before dropping `--dev`
 for the paired evaluation on seeds 101–105. No services or training files are
-needed. `go test ./bench/hydra/...` includes the held-out baseline regression.
+needed. Omit `--out` to print the tables only. `go test ./bench/hydra/...`
+includes the held-out baseline regression. `bench/hydra/run_tournament.py
+--bridge-only` runs the tissue and ledger integration tests under the race
+detector. The runner overlays `testdata/bridge_test.go` into the root command
+at build time under `-tags embody_field`; it never edits the kernel.
 
-## Trial
+## Tier 1 (primary, top-level JSON)
 
 Each of 16, 64 or 128 organs owns eight cue-guarded specialists. Each tick
 activates one uniformly sampled cue per organ. Every arm gets the same copy
@@ -24,10 +28,26 @@ coupling, then a sign reversal and rewiring, then high coupling without wakes.
 Recovery is the end of the first 32-tick post-shock window averaging at least
 80% of the final 100 pre-shock ticks, or -1 if absent before deprivation.
 The summary is -1 if any seed fails. A low pre-shock score makes recovery
-easy; compare absolute phase scores too. Times include world and controller
+easy; compare absolute phase scores too. T50 uses the same window but targets
+the midpoint between the first eight shock ticks and the pre-shock mean. If
+there was no drop it need not measure recovery. Times include world and controller
 steps, excluding construction, compilation and reporting. Timings vary.
 
-## Controls and extension
+## Tier 2 (stress test, `tier2` in JSON)
+
+The world and schedule are paired to Tier 1. A separate random stream encodes
+each of three cue bits as ±1 with an unknown per-organ, per-channel offset
+uniform on [-1.2,1.2] and independent Gaussian noise (SD 0.55). Mode is -1.
+Bit order and polarity are public; thresholds must be inferred. Adaptive
+arms use the same online running means, classifying before updating. Static
+controls threshold at zero. Each paired actuator receives 22% of its partner's
+simultaneous command in addition to its own. Stress stays local, but the only
+feedback is the four-organ mean reward and whether that mean reached 0.5.
+This preserves the global score. Privileged periodic and oracle controls also
+get clean cues and invert the actuator mixing before clipping. Neither is an
+eligible arm. The Tier 2 gate is computed independently.
+
+## Controls and search
 
 `cut` freezes calibration. Each slot uses a one-step ledger model with the
 kernel's 9/10 precision prior, bit surprise discount, 10-bit withdrawal,
@@ -41,12 +61,43 @@ monolithic and oracle; `wall_proven` additionally requires an eligible arm
 to beat cut by 0.25. This experiment can falsify these specific baselines,
 not rule out every small adaptive program.
 
-Register a fresh `arms.Factory` in `arms.Contestants`. Use only its calibration
-copy and fixed exploration seed. `Propose` fills one action per slot, with
+Scale counts organ × cue niches, not total parameters or internal candidates.
+At 1,024 niches there are 128 simultaneous actions. Use only the calibration
+copy and fixed exploration seed (9173). `Propose` fills one action per slot, with
 output in [-2.4, 2.4] and local reflex ID for attribution. `Settle` gets
 outcomes in slot order. Slices are reused; copy retained data. Do not share
 state across runs. The package boundary is an API, not a hostile-code sandbox.
-For tissue, treat each organ as a slot, save chosen modulation credit at
-proposal and reinforce on settlement. The root package is a command; see
-`../field/compare.py` for the tagged binary protocol. Use a real runtime
-bridge before drawing conclusions about kernel behavior.
+
+* `xcs_ga`: four competing load-interval rules per niche. Discounted precision
+  times estimated return selects parents by tournament. Recombine interval
+  endpoints and gains, mutate and replace the weakest rule.
+* `es_spsa`: simultaneous random signed probes on active gains. Pair opposite
+  probes at successive visits, not counterfactual world queries. The loss
+  (1/reward−1) × 0.17²/load² uses the public scoring law. On Tier 1 it is
+  squared normalized error, so a half-gradient step can locate a stationary
+  quadratic optimum in one pair. This advantage disappears with regional
+  credit. The step is bounded and probe radius adapts to movement.
+* `bandit_thompson`: five Gaussian reward posteriors per niche, discounted by
+  local surprise. Population EWMA surprise increases sampling variance. Weak
+  specialists are refreshed around the played gain on poor returns.
+* `embody_field`: real tissue per four-organ region (32 cells), one slot per
+  organ. Regional partition bounds pair cost. A positive unit drive is modulated
+  through the real output membrane and mapped to a signed gain correction
+  2 × (drive−1), allowing sign changes. Load drives sensation. Precision weights
+  trust, only chosen cells earn bet credit and endTick runs harmony evolution
+  (one trial every eight ticks per region). No separate GA or reward optimizer.
+
+Two dev settings per learner, same setting across tracks and sizes. Mean
+of both 1,024 scores on 31/47/59 selected the second in every case:
+
+| arm | parameters | first → frozen | joint dev score |
+|---|---|---|---|
+| XCS | gain mutation SD, child value, update | .10/.65/.55 → .15/.45/.30 | .309 → .331 |
+| SPSA | base radius | .012 → .035 | .564 → .566 |
+| Thompson | base sampling SD | .16 → .10 | .378 → .397 |
+| field | fuzz, learning rate | .055/.55 → .018/.18 | .228 → .296 |
+
+The integration test stakes 1,024 distinct one-step forecasts through the
+real agent, checks misses and subsequent keeps after a synthetic offset,
+and feeds measured rewards and settled bet flags to SPSA. It tests the
+ledger boundary, not process scheduling or full-world throughput.

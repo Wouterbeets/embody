@@ -9,6 +9,7 @@ type Bank [Modes]float64
 type Sense struct {
 	Mode int
 	Load float64
+	Cue  [3]float64
 }
 
 type Action struct {
@@ -28,7 +29,35 @@ type Arm interface {
 
 type Factory func(initial []Bank, noise uint64) Arm
 
-var Contestants = map[string]Factory{"cut": Cut}
+var Contestants = map[string]Factory{"cut": Cut, "es_spsa": SPSA, "xcs_ga": XCS, "bandit_thompson": Thompson}
+
+type decoder struct {
+	Arm
+	centers [][3]float64
+	seen    int
+	learn   bool
+}
+
+func Hidden(p Arm, n int, learn bool) Arm {
+	return &decoder{Arm: p, centers: make([][3]float64, n), learn: learn}
+}
+
+func (d *decoder) Propose(s []Sense, a []Action) {
+	d.seen++
+	for i, x := range s {
+		k := 0
+		for j, v := range x.Cue {
+			if v > d.centers[i][j] {
+				k |= 1 << j
+			}
+			if d.learn {
+				d.centers[i][j] += (v - d.centers[i][j]) / float64(d.seen)
+			}
+		}
+		s[i].Mode = k
+	}
+	d.Arm.Propose(s, a)
+}
 
 type ledger struct {
 	kept, missed, strikes, until int

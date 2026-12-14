@@ -1,11 +1,65 @@
-package main
+package hydra
 
 import (
+	"math"
 	"slices"
 	"testing"
 
 	"github.com/wouterbeets/embody/bench/hydra/arms"
 )
+
+func TestHiddenTrack(t *testing.T) {
+	plain, hidden := newWorld(16, 31), newWorld(16, 31)
+	hidden.hide(31)
+	for tick := range ticks {
+		plain.observe(tick)
+		hidden.observe(tick)
+		for i, s := range hidden.sense {
+			if s.Mode != -1 || s.Cue == [3]float64{} || hidden.mode[i] != plain.sense[i].Mode || hidden.target[i] != plain.target[i] {
+				t.Fatalf("unpaired or exposed cue: tick %d organ %d", tick, i)
+			}
+		}
+	}
+	clear(hidden.target)
+	a, out := make([]arms.Action, 16), make([]arms.Outcome, 16)
+	a[1].Output = 1
+	score := hidden.step(a, out)
+	if hidden.organs[0].stress == 0 || hidden.organs[2].stress != 0 {
+		t.Fatal("incorrect cross-actuation")
+	}
+	for i, o := range out {
+		if i < 4 && (o != out[0] || o.Reward >= 1) || i >= 4 && o.Reward != 1 {
+			t.Fatal("regional credit leaked", i, o)
+		}
+	}
+	if math.Abs(score-(out[0].Reward+3)/4) > 1e-12 {
+		t.Fatal("reward not conserved")
+	}
+}
+
+func TestAdaptiveReplay(t *testing.T) {
+	for name := range arms.Contestants {
+		a, b := newWorld(16, 47), newWorld(16, 47)
+		a.hide(47)
+		b.hide(47)
+		x, y := simulate(a, player(a, name, 9173)), simulate(b, player(b, name, 9173))
+		x.Cost, y.Cost = 0, 0
+		if x != y || !(x.Score > 0 && x.Score <= 1) {
+			t.Fatal(name, x, y)
+		}
+	}
+}
+
+func BenchmarkAdaptive(b *testing.B) {
+	for name := range arms.Contestants {
+		b.Run(name, func(b *testing.B) {
+			for b.Loop() {
+				w := newWorld(128, 31)
+				simulate(w, player(w, name, 9173))
+			}
+		})
+	}
+}
 
 func TestReplayAndPairedDisturbances(t *testing.T) {
 	a, b := newWorld(16, 31), newWorld(16, 31)

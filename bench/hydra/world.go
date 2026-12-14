@@ -1,4 +1,4 @@
-package main
+package hydra
 
 import (
 	"math"
@@ -21,6 +21,20 @@ type world struct {
 	boundaries [3]int
 	sense      []arms.Sense
 	target     []float64
+	mode       []int
+	bias       [][3]float64
+	noise      *rand.Rand
+}
+
+func (w *world) hide(seed uint64) {
+	w.noise = rand.New(rand.NewPCG(seed, 919))
+	w.mode = make([]int, len(w.organs))
+	w.bias = make([][3]float64, len(w.organs))
+	for i := range w.bias {
+		for j := range w.bias[i] {
+			w.bias[i][j] = 2.4*w.noise.Float64() - 1.2
+		}
+	}
 }
 
 func (w *world) wire(i int) {
@@ -98,9 +112,17 @@ func (w *world) observe(t int) {
 		load := .9 + .2*w.rng.Float64() + coupling*(a*b+c*c)/2
 		k := w.rng.IntN(arms.Modes)
 		w.sense[i] = arms.Sense{Mode: k, Load: load}
+		if w.noise != nil {
+			w.mode[i], w.sense[i].Mode = k, -1
+			for j, v := range w.bias[i] {
+				w.sense[i].Cue[j] = v + float64(2*((k>>j)&1)-1) + .55*w.noise.NormFloat64()
+			}
+		}
 		w.target[i] = load*o.gain[k] + .18*coupling*(a*b-c*c)
 	}
 }
+
+const interference = .22
 
 func (w *world) step(a []arms.Action, out []arms.Outcome) float64 {
 	total := 0.
@@ -108,12 +130,24 @@ func (w *world) step(a []arms.Action, out []arms.Outcome) float64 {
 		if !(math.Abs(x.Output) <= 2.4) {
 			panic("invalid actuator")
 		}
-		d := (x.Output - w.target[i]) / .17
+		y := x.Output
+		if w.noise != nil {
+			y += interference * a[i^1].Output
+		}
+		d := (y - w.target[i]) / .17
 		reward := 1 / (1 + d*d)
 		out[i] = arms.Outcome{Reward: reward, Kept: reward >= .5}
 		o := &w.organs[i]
 		o.stress = .7*o.stress + .3*(1-reward)
 		total += reward
+	}
+	if w.noise != nil {
+		for i := 0; i < len(a); i += 4 {
+			r := (out[i].Reward + out[i+1].Reward + out[i+2].Reward + out[i+3].Reward) / 4
+			for j := range 4 {
+				out[i+j] = arms.Outcome{Reward: r, Kept: r >= .5}
+			}
+		}
 	}
 	return total / float64(len(a))
 }
