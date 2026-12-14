@@ -112,7 +112,7 @@ func (a *agent) closeExperiment(reason string) string {
 	e := a.experiment
 	a.experiment = nil
 	msg := fmt.Sprintf("experiment %s after %d steps: %s; inspect with embody skills", reason, a.step-e.start, e.score.summary())
-	a.keepSkills()
+	a.keepScores()
 	a.note("embody.experiment", map[string]any{"reason": reason, "start": e.start, "step": a.step, "result": e.score})
 	return msg
 }

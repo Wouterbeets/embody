@@ -124,12 +124,21 @@ func TestNamedAttemptVoidAndRevisionHistory(t *testing.T) {
 	a.check(map[string]any{"x": 0.0}, nil)
 	a.keepScores()
 	a.flush()
+	if got := events(t, a.dir, "embody.skill"); len(got) != 0 {
+		t.Fatalf("separate checkpoints: %v", got)
+	}
+	if _, err := self(a.home, []byte(`{"name":"embody.skill","payload":{"skill_score":{"reflex":"move","skill":"reach","rev":"b","kept":100}}}`), "hear"); err != nil {
+		t.Fatal(err)
+	}
 	b, err := open(a.dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := b.inspectSkills("move", false); !strings.Contains(got.Message, "-100.0 pp") {
 		t.Fatal(got.Message)
+	}
+	if err := b.readSkills(); err != nil {
+		t.Fatal(err)
 	}
 	got := b.inspectSkills("move", true)
 	var history []skillScore

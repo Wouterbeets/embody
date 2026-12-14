@@ -483,7 +483,7 @@ func (a *agent) swap(names []string, g map[string]*edge) {
 	for _, name := range names {
 		a.cancelAttempts(name)
 	}
-	a.keepSkills()
+	a.keepScores()
 	a.graph, a.slots = g, slotOrder(g)
 	a.tissue.swap(names, g)
 	a.installs++

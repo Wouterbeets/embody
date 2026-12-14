@@ -12,7 +12,7 @@ func TestLocalHistoryExcludesLearnedRecords(t *testing.T) {
 	wire := `{"name":"peer","intent":"inspect","record":[
 {"name":"embody.sent","payload":{"counted":true}},
 {"name":"embody.skill","payload":{"skill_score":{"reflex":"foo","skill":"jump","rev":"other","kept":100}}},
-{"name":"embody.scored","payload":{"reflex":"foo","kept":100,"rev":"other"}}]}`
+{"name":"embody.scored","payload":{"reflex":"foo","kept":100,"rev":"other","attempts":[{"skill":"jump","result":"kept","steps":2}]}}]}`
 	if _, err := self(home, []byte(wire), "learn", "-"); err != nil {
 		t.Fatal(err)
 	}

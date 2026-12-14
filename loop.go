@@ -363,6 +363,9 @@ func (a *agent) loop(frames *latest, world io.Writer, trace *bufio.Writer) strin
 			flushed = time.Now()
 			_ = trace.Flush()
 		}
+		if a.pendingAttempts >= 256 {
+			a.keepScores()
+		}
 		if time.Since(scored) > time.Minute {
 			scored = time.Now()
 			a.keepScores()

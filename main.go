@@ -144,6 +144,7 @@ type agent struct {
 	startedAt                time.Time
 	probe                    *liveProbe
 	skills                   map[skillKey][]*skillScore
+	pendingAttempts          int
 	experiment               *experiment
 
 	mind       *session

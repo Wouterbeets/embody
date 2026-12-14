@@ -39,11 +39,14 @@ type logEvent struct {
 	Name    string    `json:"name"`
 	At      time.Time `json:"occurred_at"`
 	Payload struct {
-		Type       string      `json:"type"`
-		Name       string      `json:"name"`
-		Script     string      `json:"script"`
-		Counted    bool        `json:"counted"`
-		SkillScore *skillScore `json:"skill_score,omitempty"`
+		Type       string           `json:"type"`
+		Name       string           `json:"name"`
+		Script     string           `json:"script"`
+		Counted    bool             `json:"counted"`
+		SkillScore *skillScore      `json:"skill_score,omitempty"`
+		Reflex     string           `json:"reflex,omitempty"`
+		Rev        string           `json:"rev,omitempty"`
+		Attempts   []attemptOutcome `json:"attempts,omitempty"`
 	} `json:"payload"`
 }
 

@@ -17,6 +17,7 @@ type reflexState struct {
 	precisionStep int
 	prior         float64
 	score         score
+	attempts      []attemptOutcome
 	scored        bool      // the score changed since it was last written to the log
 	withdrawn     bool      // off the menu, its fallback standing in
 	rearmStep     int       // when withdrawn: back on at this step, if not 0,
@@ -573,12 +574,16 @@ func (a *agent) charge(b *bet, key missKey, run, w float64, expected string, lin
 
 // keepScores writes the scores that changed to the log, where the ledger view reads them.
 func (a *agent) keepScores() {
-	a.keepSkills()
+	a.pendingAttempts = 0
 	for name, r := range a.reflexes {
 		if e, s := a.graph[name], r.score; e != nil && r.scored {
 			p := map[string]any{"reflex": name, "rev": e.rev, "kept": s.Kept, "missed": s.Missed, "unbet": s.Unbet, "wanted": s.Wanted, "chosen": s.Chosen, "void": s.Void}
 			if runs := a.misses.runs(name); len(runs) > 0 {
 				p["surprise"], p["runs"] = a.misses.of(name), runs
+			}
+			if len(r.attempts) > 0 {
+				p["attempts"] = r.attempts
+				r.attempts = nil
 			}
 			a.note("embody.scored", p)
 		}

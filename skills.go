@@ -73,6 +73,12 @@ func (a *agent) checkOwnership(f *frame) {
 
 type skillKey struct{ name, skill string }
 
+type attemptOutcome struct {
+	Skill  string `json:"skill"`
+	Result string `json:"result"`
+	Steps  int    `json:"steps"`
+}
+
 type skillScore struct {
 	Reflex  string `json:"reflex"`
 	Skill   string `json:"skill"`
@@ -83,11 +89,10 @@ type skillScore struct {
 	Void    int    `json:"void"`
 	Last    string `json:"last"`
 	Steps   int    `json:"steps"`
-	dirty   bool
 }
 
 func (s *skillScore) add(result string, steps int) {
-	s.Last, s.Steps, s.dirty = result, steps, true
+	s.Last, s.Steps = result, steps
 	switch result {
 	case "void":
 		s.Void++
@@ -152,15 +157,19 @@ func (a *agent) finishAttempt(b *bet, out *betOutcome) {
 	if e := a.graph[b.reflex]; e != nil {
 		rev = e.rev
 	}
-	s := a.skillRow(skillScore{Reflex: b.reflex, Skill: out.Skill, Rev: rev})
-	s.add(result, a.step-b.made)
+	o := attemptOutcome{out.Skill, result, a.step - b.made}
+	r.attempts = append(r.attempts, o)
+	a.pendingAttempts++
+	a.projectAttempt(b.reflex, rev, o)
 	if e := a.experiment; e != nil && b.made > e.start && e.name == b.reflex && (e.skill == "" || e.skill == out.Skill) {
 		e.score.add(result, a.step-b.made)
 	}
 }
 
-// Keep the last eight revisions of each skill in memory. Checkpoints are
-// cumulative, not per-tick events; restarts replace rather than sum them.
+func (a *agent) projectAttempt(name, rev string, o attemptOutcome) {
+	a.skillRow(skillScore{Reflex: name, Skill: o.Skill, Rev: rev}).add(o.Result, o.Steps)
+}
+
 func (a *agent) skillRow(row skillScore) *skillScore {
 	if a.skills == nil {
 		a.skills = make(map[skillKey][]*skillScore)
@@ -178,22 +187,22 @@ func (a *agent) skillRow(row skillScore) *skillScore {
 }
 
 func (a *agent) readSkills() error {
-	return eachLocalEvent(a.home, `"embody.skill"`, func(e logEvent) {
-		if s := e.Payload.SkillScore; e.Name == "embody.skill" && s != nil {
-			*a.skillRow(*s) = *s
-		}
-	})
-}
-
-func (a *agent) keepSkills() {
-	for _, rows := range a.skills {
-		for _, row := range rows {
-			if row.dirty {
-				a.note("embody.skill", map[string]any{"skill_score": row})
-				row.dirty = false
+	a.skills = nil
+	scored := map[skillKey]bool{}
+	return eachLocalEvent(a.home, `"embody.s`, func(e logEvent) {
+		p := e.Payload
+		switch e.Name {
+		case "embody.scored":
+			for _, o := range p.Attempts {
+				scored[skillKey{p.Reflex, o.Skill}] = true
+				a.projectAttempt(p.Reflex, p.Rev, o)
+			}
+		case "embody.skill":
+			if s := p.SkillScore; s != nil && !scored[skillKey{s.Reflex, s.Skill}] {
+				*a.skillRow(*s) = *s
 			}
 		}
-	}
+	})
 }
 
 func (a *agent) inspectSkills(name string, asJSON bool) ctlResponse {
