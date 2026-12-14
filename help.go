@@ -37,7 +37,7 @@ Mind / live-session commands (use EMBODY_SOCK / EMBODY_DIR):
                                     wake on condition, deadline or interruption
 
 Authoring utilities:
-  embody scaffold <name> --skills   create JSONL planner, motor and fallback here
+  embody scaffold <name> --skills [--dir DIR|--output DIR]  write to body/commands/ if available, else here
   embody scaffold <name> --in roll,rate --out torque     create <name>.c (SHM)
   embody smoke <main.c> --state '{"roll":1,"rate":0}'   compile and run one offline SHM step
   embody pack <name> <main.c> [--output PATH] …  print script or create a new executable

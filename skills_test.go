@@ -171,6 +171,31 @@ func TestAttemptValidation(t *testing.T) {
 	}
 }
 
+func TestSkillsScaffoldDestination(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("EMBODY_BODY", "")
+	check := func(dir string, args ...string) {
+		t.Helper()
+		if err := scaffold(append([]string{"demo", "--skills"}, args...)); err != nil {
+			t.Fatal(err)
+		}
+		for _, suffix := range []string{"plan", "motor", "rest"} {
+			if _, err := os.Stat(filepath.Join(dir, "demo_"+suffix+".py")); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	check(".")
+	if err := os.MkdirAll("body/commands", 0755); err != nil {
+		t.Fatal(err)
+	}
+	check("body/commands")
+	t.Setenv("EMBODY_BODY", "live")
+	check("live/commands")
+	check("custom", "--dir", "custom")
+	check("other", "--output", "other")
+}
+
 func TestSkillsScaffoldAndExperiment(t *testing.T) {
 	binDir := t.TempDir()
 	bin := filepath.Join(binDir, "embody")

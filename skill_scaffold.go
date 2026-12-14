@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -59,13 +60,29 @@ for line in sys.stdin:
     print('{"acts":[{"dx":0}]}', flush=True)
 `
 
-func scaffoldSkills(name string) error {
+func skillsDir() string {
+	if body := os.Getenv("EMBODY_BODY"); body != "" {
+		return filepath.Join(body, "commands")
+	}
+	if info, err := os.Stat("body/commands"); err == nil && info.IsDir() {
+		return "body/commands"
+	}
+	return "."
+}
+
+func scaffoldSkills(name, dir string) error {
 	if !validLabel(name) || strings.ContainsAny(name, ".:-") || name == "world" {
 		return fmt.Errorf("skill scaffold name must be a simple identifier")
 	}
+	if dir == "" {
+		dir = skillsDir()
+	}
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
 	var made []string
 	for _, file := range []struct{ suffix, source string }{{"_plan.py", planTemplate}, {"_motor.py", motorTemplate}, {"_rest.py", restTemplate}} {
-		path := name + file.suffix
+		path := filepath.Join(dir, name+file.suffix)
 		if err := writeNewFile(path, strings.ReplaceAll(file.source, "PLAN", name), 0o755); err != nil {
 			for _, created := range made {
 				_ = os.Remove(created)
@@ -74,6 +91,6 @@ func scaffoldSkills(name string) error {
 		}
 		made = append(made, path)
 	}
-	fmt.Printf("Created %s here. Adapt x/dx to your world in body/commands/, then embody check && embody apply. Inspect: embody skills --reflex %s_plan.py\n", strings.Join(made, ", "), name)
+	fmt.Printf("Created %s. Adapt x/dx to your world. Inspect: embody skills --reflex %s_plan.py\n", strings.Join(made, ", "), name)
 	return nil
 }

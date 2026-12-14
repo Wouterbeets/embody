@@ -15,7 +15,7 @@ import (
 	"github.com/wouterbeets/embody/resident"
 )
 
-const authorHelp = `Multi-step JSONL skills: embody scaffold demo --skills (see embody help skills)
+const authorHelp = `Multi-step JSONL skills: embody scaffold demo --skills [--dir DIR|--output DIR] (see embody help skills)
 
 Offline C reflex authoring:
   embody scaffold balance --in roll,rate --out torque
@@ -54,17 +54,20 @@ func scaffold(args []string) error {
 	if len(args) == 0 || !fieldName.MatchString(args[0]) {
 		return errors.New("usage: embody scaffold <name> --in roll,rate --out torque")
 	}
-	if len(args) == 2 && args[1] == "--skills" {
-		return scaffoldSkills(args[0])
-	}
 	fs := flag.NewFlagSet("scaffold", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	skills := fs.Bool("skills", false, "")
+	dir := fs.String("dir", "", "")
+	fs.StringVar(dir, "output", "", "")
 	inputs := fs.String("in", "", "")
 	outputs := fs.String("out", "", "")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
-	if fs.NArg() != 0 || *inputs == "" || *outputs == "" {
+	if *skills && fs.NArg() == 0 && *inputs == "" && *outputs == "" {
+		return scaffoldSkills(args[0], *dir)
+	}
+	if *skills || *dir != "" || fs.NArg() != 0 || *inputs == "" || *outputs == "" {
 		return errors.New("usage: embody scaffold <name> --in roll,rate --out torque")
 	}
 	in, err := fieldList(*inputs)
