@@ -151,9 +151,7 @@ func (a *agent) finishAsyncSlot(slot string, outcomes []asyncOutcome, snapLine [
 			a.withdraw(e.name, causeFailed, err.Error(), snapLine, 0, "")
 			continue
 		}
-		if r := a.reflex(e.name); r.held == causeFailed {
-			r.held = ""
-		}
+		a.recovered(e.name)
 		p.props = append(p.props, prop)
 	}
 	a.rank(&p, snapState, snapLine)

@@ -110,6 +110,7 @@ type reflexReport struct {
 	Slot      string  `json:"slot"`
 	Kind      string  `json:"kind"`
 	Status    string  `json:"status"`
+	Failure   string  `json:"failure,omitempty"`
 	Strikes   int     `json:"strikes,omitempty"`
 	OpenBets  int     `json:"open_bets,omitempty"`
 	Kept      int     `json:"kept"`
@@ -186,7 +187,7 @@ func (a *agent) buildReflexReport(name string, openBets int, now time.Time) refl
 	kind := edgeKind(e)
 	return reflexReport{
 		Name: name, Slot: e.slot(), Kind: kind, Status: a.reflexStatus(name, r, now),
-		Strikes: r.strikes, OpenBets: openBets,
+		Strikes: r.strikes, OpenBets: openBets, Failure: r.failure,
 		Kept: s.Kept, Missed: s.Missed, Unbet: s.Unbet,
 		Precision: math.Round(s.precision()*1000) / 1000,
 		Wanted:    s.Wanted, Chosen: s.Chosen, Void: s.Void, Recent: r.recent,
@@ -302,6 +303,9 @@ func formatStatus(rep statusReport) string {
 	for _, r := range rep.Reflexes {
 		fmt.Fprintf(&b, "  %-18s %-10s %-8s %-24s %6d %6d %6d %5.3f %7d %7d %4d\n",
 			r.Name, r.Slot, r.Kind, r.Status, r.Kept, r.Missed, r.Unbet, r.Precision, r.Wanted, r.Chosen, r.OpenBets)
+		if r.Failure != "" {
+			fmt.Fprintf(&b, "    %q\n", r.Failure)
+		}
 	}
 	return strings.TrimRight(b.String(), "\n")
 }

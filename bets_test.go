@@ -18,6 +18,33 @@ func betAgent(t *testing.T) *agent {
 	return a
 }
 
+func TestHeldFailureShowsLatestStderrUntilRecovery(t *testing.T) {
+	a := betAgent(t)
+	installCmd(t, a.home, "bad", "#!/bin/sh\n# when: always\nprintf 'trace\\nmissing module\\n' >&2\nexit 1\n")
+	var err error
+	a.graph, err = loadGraph(a.home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := []byte(`{}`)
+	_, err = a.once("bad", line)
+	if err == nil {
+		t.Fatal("expected failure")
+	}
+	a.withdraw("bad", causeFailed, "older", line, 0, "")
+	a.withdraw("bad", causeFailed, err.Error(), line, 0, "")
+	for _, asJSON := range []bool{false, true} {
+		got := a.inspectStatus(asJSON).Message
+		if !strings.Contains(got, "held:failed") || !strings.Contains(got, "missing module") || strings.Contains(got, "trace") {
+			t.Fatal(got)
+		}
+	}
+	a.recovered("bad")
+	if got := a.inspectStatus(true).Message; strings.Contains(got, "missing module") {
+		t.Fatal(got)
+	}
+}
+
 func play(t *testing.T, a *agent, reflex string, xs []*expectation, states ...string) {
 	t.Helper()
 	for _, raw := range states {

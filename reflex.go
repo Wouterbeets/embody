@@ -325,7 +325,7 @@ func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 
 func (a *agent) recovered(name string) {
 	if r := a.reflexes[name]; r != nil && r.held == causeFailed {
-		r.held = ""
+		r.held, r.failure = "", ""
 	}
 }
 
@@ -502,9 +502,7 @@ func (a *agent) proposalsFrame(admitted []string, f *frame, line []byte) ([]*pro
 			}
 			p, err := a.proposeFrame(e, f, line)
 			if err == nil {
-				if r := a.reflexes[e.name]; r != nil && r.held == causeFailed {
-					r.held = ""
-				}
+				a.recovered(e.name)
 				props = append(props, p)
 				break
 			}

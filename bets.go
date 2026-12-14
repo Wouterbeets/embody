@@ -27,6 +27,7 @@ type reflexState struct {
 	held          cause  // why it would have been withdrawn, had it a fallback
 	asked         string // the reason it last gave for waking the mind
 	asking        bool   // it gave one on this state
+	failure       string
 	told          told
 	lastBet       *betOutcome
 	lastBetVal    betOutcome
@@ -413,6 +414,10 @@ func (a *agent) rearmCheck() {
 func (a *agent) withdraw(name string, why cause, detail string, line []byte, signal float64, evidence string) {
 	r := a.reflex(name)
 	if a.standIn(name) == nil {
+		if why == causeFailed && (r.held == "" || r.held == causeFailed) {
+			detail = strings.TrimSpace(detail)
+			r.failure = strings.Clone(detail[max(strings.LastIndexByte(detail, '\n')+1, len(detail)-512):])
+		}
 		if r.held == "" {
 			r.held = why
 			a.record("embody.held", map[string]any{"reflex": name, "impasse": why, "why": detail, "step": a.step})
