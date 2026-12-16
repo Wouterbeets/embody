@@ -246,16 +246,23 @@ class G1DirectPDController(CompositeController):
         tau: np.ndarray | None = None,
     ) -> None:
         if q is not None:
-            self.q_des = np.asarray(q, dtype=float)
+            q_arr = np.nan_to_num(np.asarray(q, dtype=float), nan=0.0, posinf=0.0, neginf=0.0)
+            q_lo = np.where(self.mmap["q_min"] < self.mmap["q_max"], self.mmap["q_min"] - 0.25, -math.pi)
+            q_hi = np.where(self.mmap["q_min"] < self.mmap["q_max"], self.mmap["q_max"] + 0.25, math.pi)
+            self.q_des = np.clip(q_arr, q_lo, q_hi)
         if dq is not None:
-            self.dq_des = np.asarray(dq, dtype=float)
+            self.dq_des = np.clip(np.nan_to_num(np.asarray(dq, dtype=float), nan=0.0), -20.0, 20.0)
         if kp is not None:
-            self.kp = np.clip(np.asarray(kp, dtype=float), 0.0, 250.0)
+            kp_cap = np.full(N_MOTORS, 250.0, dtype=float)
+            kp_cap[NUM_BODY_MOTORS:] = 25.0  # low-inertia Dex3 finger joints stable at 250 Hz
+            self.kp = np.clip(np.nan_to_num(np.asarray(kp, dtype=float), nan=0.0), 0.0, kp_cap)
         if kd is not None:
-            self.kd = np.clip(np.asarray(kd, dtype=float), 0.0, 40.0)
+            kd_cap = np.full(N_MOTORS, 40.0, dtype=float)
+            kd_cap[NUM_BODY_MOTORS:] = 5.0
+            self.kd = np.clip(np.nan_to_num(np.asarray(kd, dtype=float), nan=0.0), 0.0, kd_cap)
         if tau is not None:
             lim = self.mmap["effort_limit"]
-            self.tau_ff = np.clip(np.asarray(tau, dtype=float), -lim, lim)
+            self.tau_ff = np.clip(np.nan_to_num(np.asarray(tau, dtype=float), nan=0.0), -lim, lim)
         self.active = True
 
     def release_settle_band(self) -> None:
@@ -774,12 +781,24 @@ class RoboCasaG1World:
             # pelvis_pos back to standing qpos0!). Detect non-finite qpos/qacc or sudden XY teleport.
             cur_xy = data.qpos[bq_chk : bq_chk + 2]
             xy_jump = float(np.linalg.norm(cur_xy - prev_xy))
-            if (not np.all(np.isfinite(data.qpos))) or (not np.all(np.isfinite(data.qacc))) or xy_jump > 0.45:
-                raise mujoco.FatalError(f"guarded unstable step (xy_jump={xy_jump:.3f}m)")
+            jpos = data.qpos[self.mmap["qpos_adr"]]
+            if (
+                (not np.all(np.isfinite(data.qpos)))
+                or (not np.all(np.isfinite(data.qacc)))
+                or xy_jump > 0.45
+                or float(np.max(np.abs(jpos))) > 2.0 * math.pi
+            ):
+                raise mujoco.FatalError(f"guarded unstable step (xy_jump={xy_jump:.3f}m, max_q={float(np.max(np.abs(jpos))):.1f})")
             self._nan_streak = 0
         except mujoco.FatalError:
             self._nan_streak = getattr(self, "_nan_streak", 0) + 1
             data.qpos[:] = prev_qpos
+            # Clamp all 43 motor joints back inside physical range so diverged finger joints can never lock the sim
+            q_lo = np.where(self.mmap["q_min"] < self.mmap["q_max"], self.mmap["q_min"], -math.pi)
+            q_hi = np.where(self.mmap["q_min"] < self.mmap["q_max"], self.mmap["q_max"], math.pi)
+            data.qpos[self.mmap["qpos_adr"]] = np.clip(
+                np.nan_to_num(data.qpos[self.mmap["qpos_adr"]], nan=0.0), q_lo, q_hi
+            )
             if self._nan_streak >= 3:
                 # Clear deep triangle-mesh seam interpenetration in-place (+3cm Z, orientation unchanged)
                 data.qpos[bq_chk + 2] = min(float(data.qpos[bq_chk + 2]) + 0.03, 0.55)
