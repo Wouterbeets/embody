@@ -72,6 +72,8 @@ TOKEN_PRICING = [
     ("claude-haiku",      (0.80, 0.08,   4.00)),
     ("claude-sonnet",     (3.00, 0.30,   15.00)),
     ("claude-opus",       (15.00, 1.50,  75.00)),
+    ("gpt-6.3-astra",     (8.00,  0.40,  40.00)),
+    ("deepseek-v4.1-flash", (0.15, 0.003, 0.60)),
     ("qwen",              (0.00, 0.00,   0.00)),
 ]
 
@@ -137,8 +139,52 @@ if HARNESS == "claude" and ("-p" in argv or "--print" in argv) and "--output-for
 
 t0 = time.perf_counter()
 streaming = not (unwrap_agy_json or unwrap_claude_json)
+child_env = dict(os.environ)
+if HARNESS == "opencode" and os.path.exists("/run/robot/bedrock.sock"):
+    import socket, threading
+    def _pipe(a, b):
+        try:
+            while True:
+                d = a.recv(65536)
+                if not d:
+                    break
+                b.sendall(d)
+        except OSError:
+            pass
+        finally:
+            for _fn in (lambda: a.shutdown(socket.SHUT_RD), lambda: b.shutdown(socket.SHUT_WR)):
+                try:
+                    _fn()
+                except OSError:
+                    pass
+    def _fwd(c):
+        try:
+            u = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            u.connect("/run/robot/bedrock.sock")
+        except OSError:
+            c.close()
+            return
+        t1 = threading.Thread(target=_pipe, args=(c, u), daemon=True)
+        t2 = threading.Thread(target=_pipe, args=(u, c), daemon=True)
+        t1.start(); t2.start(); t1.join(); t2.join()
+        c.close(); u.close()
+    _ps = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    _ps.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    _ps.bind(("127.0.0.1", 0))
+    _pport = _ps.getsockname()[1]
+    _ps.listen(32)
+    def _ploop():
+        while True:
+            try:
+                _c, _ = _ps.accept()
+                threading.Thread(target=_fwd, args=(_c,), daemon=True).start()
+            except OSError:
+                break
+    threading.Thread(target=_ploop, daemon=True).start()
+    child_env["HTTPS_PROXY"] = f"http://127.0.0.1:{{_pport}}"
+    child_env["https_proxy"] = f"http://127.0.0.1:{{_pport}}"
 proc = subprocess.Popen([REAL] + argv, stdin=sys.stdin, stdout=subprocess.PIPE,
-                        stderr=None if streaming else subprocess.PIPE)
+                        stderr=None if streaming else subprocess.PIPE, env=child_env)
 if streaming:
     import signal
     msg_usage = {{}}
@@ -161,6 +207,7 @@ if streaming:
             i += int(u.get("input") or 0)
             o += int(u.get("output") or 0)
             cr += int((u.get("cache") or {{}}).get("read") or 0)
+            cc += int((u.get("cache") or {{}}).get("write") or 0)
         c = 0.0
         for prefix, (p_in, p_cache, p_out) in PRICING:
             if prefix in DEFAULT_MODEL.lower():
@@ -299,6 +346,7 @@ for line in (out + b"\\n" + err).decode("utf-8", "replace").splitlines():
             in_tok += int(tok.get("input") or 0)
             out_tok += int(tok.get("output") or 0)
             cache_tok += int((tok.get("cache") or {{}}).get("read") or 0)
+            cc_tok += int((tok.get("cache") or {{}}).get("write") or 0)
             if isinstance(p.get("cost"), (int, float)) and p["cost"] > 0:
                 cost += float(p["cost"])
 

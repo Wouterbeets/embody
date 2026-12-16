@@ -26,8 +26,11 @@ import os
 import shlex
 import shutil
 import signal
+import socket
+import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -438,8 +441,217 @@ def sync_creds(cred_dir: Path, stop: threading.Event, every_s: float = 20.0) -> 
             write_creds(cred_dir)
 
 
-def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 0, output_tokens: int = 8192) -> Path:
-    provider, model_id = model.split("/", 1) if "/" in model else ("llamacpp", model)
+def write_aws_creds(cred_dir: Path, profile: str = "services") -> Path:
+    raw = subprocess.check_output(
+        ["aws", "configure", "export-credentials", "--profile", profile],
+        text=True,
+    )
+    c = json.loads(raw)
+    cred_dir.mkdir(mode=0o700, exist_ok=True)
+    tmp = cred_dir / "credentials.tmp"
+    dst = cred_dir / "credentials"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(
+            "[default]\n"
+            f"aws_access_key_id = {c['AccessKeyId']}\n"
+            f"aws_secret_access_key = {c['SecretAccessKey']}\n"
+            f"aws_session_token = {c['SessionToken']}\n"
+        )
+    os.replace(tmp, dst)
+    return cred_dir
+
+
+def sync_aws_creds(cred_dir: Path, stop: threading.Event, profile: str = "services", every_s: float = 300.0) -> None:
+    while not stop.wait(every_s):
+        try:
+            write_aws_creds(cred_dir, profile=profile)
+        except Exception:
+            pass
+
+
+def start_bedrock_proxy(sock_path: Path, region: str = "eu-west-3", log_path: Path | None = None) -> socket.socket:
+    """Host-side Unix-socket HTTP CONNECT proxy allowing ONLY Bedrock runtime."""
+    allowed = {(f"bedrock-runtime.{region}.amazonaws.com", 443)}
+    log_lock = threading.Lock()
+
+    def _log(decision: str, target: str) -> None:
+        if log_path is None:
+            return
+        try:
+            with log_lock, open(log_path, "a") as fh:
+                fh.write(json.dumps({"ts": round(time.time(), 3), "decision": decision, "target": target}) + "\n")
+        except OSError:
+            pass
+
+    def _pipe(a: socket.socket, b: socket.socket) -> None:
+        try:
+            while True:
+                d = a.recv(65536)
+                if not d:
+                    break
+                b.sendall(d)
+        except OSError:
+            pass
+        finally:
+            for fn in (lambda: a.shutdown(socket.SHUT_RD), lambda: b.shutdown(socket.SHUT_WR)):
+                try:
+                    fn()
+                except OSError:
+                    pass
+
+    def _handle(conn: socket.socket) -> None:
+        try:
+            req = b""
+            while b"\r\n\r\n" not in req and len(req) < 8192:
+                chunk = conn.recv(4096)
+                if not chunk:
+                    return
+                req += chunk
+            first = req.split(b"\r\n", 1)[0].decode("latin1")
+            parts = first.split()
+            if len(parts) < 2 or parts[0].upper() != "CONNECT":
+                _log("deny", first)
+                conn.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+                return
+            host, _, port_s = parts[1].rpartition(":")
+            port = int(port_s) if port_s.isdigit() else 443
+            if (host.lower(), port) not in allowed:
+                _log("deny", f"{host}:{port}")
+                conn.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+                return
+            _log("allow", f"{host}:{port}")
+            up = socket.create_connection((host, port), timeout=30)
+            conn.sendall(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+            t1 = threading.Thread(target=_pipe, args=(conn, up), daemon=True)
+            t2 = threading.Thread(target=_pipe, args=(up, conn), daemon=True)
+            t1.start(); t2.start(); t1.join(); t2.join()
+            up.close()
+        except OSError:
+            pass
+        finally:
+            conn.close()
+
+    if sock_path.exists():
+        sock_path.unlink()
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(str(sock_path))
+    os.chmod(sock_path, 0o600)
+    srv.listen(64)
+
+    def _accept() -> None:
+        while True:
+            try:
+                c, _ = srv.accept()
+                threading.Thread(target=_handle, args=(c,), daemon=True).start()
+            except OSError:
+                break
+
+    threading.Thread(target=_accept, daemon=True).start()
+    return srv
+
+
+def _prepare_opencode_auth(data_dir: Path) -> Path:
+    db = data_dir / "opencode.db"
+    home_db = Path.home() / ".local/share/opencode/opencode.db"
+    if db.exists() or not home_db.exists():
+        return data_dir
+    data_dir.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="oc-auth-"))
+    try:
+        oc_bin = _resolve_opencode_bin()
+        env = dict(
+            os.environ,
+            HOME=str(tmp),
+            XDG_DATA_HOME=str(tmp / ".local/share"),
+            XDG_CONFIG_HOME=str(tmp / ".config"),
+            XDG_CACHE_HOME=str(tmp / ".cache"),
+            XDG_STATE_HOME=str(tmp / ".local/state"),
+        )
+        subprocess.run(
+            [oc_bin, "--standalone", "auth", "list"],
+            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30,
+        )
+        fresh = tmp / ".local/share/opencode/opencode.db"
+        if not fresh.exists():
+            return data_dir
+        shutil.copy2(fresh, db)
+        src = sqlite3.connect(f"file:{home_db}?mode=ro", uri=True)
+        dst = sqlite3.connect(db)
+        cols = [r[1] for r in src.execute("pragma table_info(credential)")]
+        rows = list(src.execute("select * from credential"))
+        dst.execute("delete from credential")
+        dst.executemany(
+            f"insert into credential ({','.join(cols)}) values ({','.join('?' * len(cols))})",
+            rows,
+        )
+        dst.commit()
+        dst.close()
+        src.close()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return data_dir
+
+
+def write_opencode_cfg(
+    path: Path,
+    model: str,
+    base_url: str,
+    ctx_len: int = 0,
+    output_tokens: int = 8192,
+    bedrock: bool = False,
+    bedrock_region: str = "eu-west-3",
+    no_internet: bool = False,
+) -> Path:
+    provider, model_id_full = model.split("/", 1) if "/" in model else ("llamacpp", model)
+    model_id = model_id_full.split("#", 1)[0]
+    perms = [
+        {"action": "external_directory", "resource": "/home/agent/**", "effect": "allow"},
+        {"action": "external_directory", "resource": "/tmp/**", "effect": "allow"},
+    ]
+    if no_internet:
+        perms = [
+            {"action": "webfetch", "resource": "*", "effect": "deny"},
+            {"action": "websearch", "resource": "*", "effect": "deny"},
+        ] + perms
+    if bedrock or provider == "amazon-bedrock":
+        ab_models: dict = {}
+        if "gpt-6.3-astra" in model_id:
+            ab_models[model_id] = {
+                "name": "GPT-6.3 Astra (Global)",
+                "capabilities": {"tools": True, "input": ["text", "image"], "output": ["text"]},
+                "limit": {"context": 1050000, "output": 128000},
+                "variants": [
+                    {"id": lvl, "body": {"additionalModelRequestFields": {"reasoning": {"effort": lvl}}}}
+                    for lvl in ("low", "medium", "high", "xhigh", "max")
+                ],
+            }
+        ab_entry: dict = {"settings": {"region": bedrock_region}}
+        if ab_models:
+            ab_entry["models"] = ab_models
+        cfg = {
+            "$schema": "https://opencode.ai/config.json",
+            "update": "disable",
+            "instructions": [],
+            "model": model,
+            "agents": {"title": {"model": "amazon-bedrock/eu.anthropic.claude-sonnet-5"}},
+            "permissions": perms,
+            "providers": {"amazon-bedrock": ab_entry},
+        }
+        path.write_text(json.dumps(cfg, indent=2) + "\n")
+        return path
+    if provider in ("opencode", "opencode-go"):
+        cfg = {
+            "$schema": "https://opencode.ai/config.json",
+            "update": "disable",
+            "instructions": [],
+            "model": model,
+            "agents": {"title": {"model": model}},
+            "permissions": perms,
+        }
+        path.write_text(json.dumps(cfg, indent=2) + "\n")
+        _prepare_opencode_auth(path.parent / ".opencode-data")
+        return path
     input_mods: list[str] = ["text"]
     if ctx_len <= 0:
         ctx_len = 131072
@@ -473,10 +685,7 @@ def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 0, 
         "update": "disable",
         "model": full,
         "agents": {"title": {"model": full}},
-        "permissions": [
-            {"action": "external_directory", "resource": "/home/agent/**", "effect": "allow"},
-            {"action": "external_directory", "resource": "/tmp/**", "effect": "allow"},
-        ],
+        "permissions": perms,
         "providers": {
             provider: {
                 "name": "llama.cpp (local)",
@@ -494,15 +703,22 @@ def write_opencode_cfg(path: Path, model: str, base_url: str, ctx_len: int = 0, 
 
 def bwrap_cmd(arm: str, harness: str, work: Path, sock_dir: Path, shim_dir: Path, llm_dir: Path,
               creds: Path | None, opencode_cfg: Path | None = None,
-              exchange_dir: Path | None = None, peer_id: str = "", bedrock: bool = False) -> list[str]:
+              exchange_dir: Path | None = None, peer_id: str = "", bedrock: bool = False,
+              no_internet: bool = False, aws_creds_dir: Path | None = None,
+              bedrock_region: str = "eu-west-3") -> list[str]:
     home = Path.home()
+    net_flag = "--unshare-net" if no_internet else "--share-net"
     cmd = [
         "bwrap", "--die-with-parent", "--unshare-user", "--unshare-pid", "--unshare-ipc", "--unshare-uts",
-        "--unshare-cgroup-try", "--share-net", "--hostname", "robo-ops",
+        "--unshare-cgroup-try", net_flag, "--hostname", "robo-ops",
         "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/bin", "/sbin",
         "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib", "/lib64",
         "--ro-bind", "/etc", "/etc", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/dev/shm", "--tmpfs", "/tmp",
-        "--tmpfs", "/run", "--ro-bind", "/run/systemd/resolve", "/run/systemd/resolve",
+        "--tmpfs", "/run",
+    ]
+    if not no_internet:
+        cmd += ["--ro-bind", "/run/systemd/resolve", "/run/systemd/resolve"]
+    cmd += [
         "--bind", str(sock_dir), "/run/robot",
         "--tmpfs", "/home", "--dir", "/home/agent", "--bind", str(work), "/home/agent/work",
         "--ro-bind", str(shim_dir), "/opt/bench/shim",
@@ -519,7 +735,7 @@ def bwrap_cmd(arm: str, harness: str, work: Path, sock_dir: Path, shim_dir: Path
                 "--ro-bind", str(home / ".aws"), "/home/agent/.aws",
                 "--setenv", "CLAUDE_CODE_USE_BEDROCK", "1",
                 "--setenv", "AWS_PROFILE", os.environ.get("ROBO_BEDROCK_PROFILE", "default"),
-                "--setenv", "AWS_REGION", os.environ.get("ROBO_BEDROCK_REGION", "eu-west-3"),
+                "--setenv", "AWS_REGION", os.environ.get("ROBO_BEDROCK_REGION", bedrock_region),
             ]
         elif creds is not None:
             cmd += ["--bind", str(creds), "/home/agent/.claude/.credentials.json"]
@@ -546,6 +762,24 @@ def bwrap_cmd(arm: str, harness: str, work: Path, sock_dir: Path, shim_dir: Path
         ]
         if opencode_cfg is not None:
             cmd += ["--ro-bind", str(opencode_cfg), "/home/agent/.config/opencode/opencode.json"]
+            oc_data = opencode_cfg.parent / ".opencode-data"
+            if (oc_data / "opencode.db").exists():
+                cmd += [
+                    "--dir", "/home/agent/.local", "--dir", "/home/agent/.local/share",
+                    "--bind", str(oc_data), "/home/agent/.local/share/opencode",
+                ]
+        if bedrock:
+            if aws_creds_dir is not None:
+                cmd += [
+                    "--ro-bind", str(aws_creds_dir), "/home/agent/.aws",
+                    "--setenv", "AWS_SHARED_CREDENTIALS_FILE", "/home/agent/.aws/credentials",
+                ]
+            else:
+                cmd += [
+                    "--ro-bind", str(home / ".aws"), "/home/agent/.aws",
+                    "--setenv", "AWS_PROFILE", os.environ.get("ROBO_BEDROCK_PROFILE", "services"),
+                ]
+            cmd += ["--setenv", "AWS_REGION", os.environ.get("ROBO_BEDROCK_REGION", bedrock_region)]
     path = "/opt/bench/shim:/usr/local/bin:/usr/bin"
     if arm == "embody":
         cmd += [

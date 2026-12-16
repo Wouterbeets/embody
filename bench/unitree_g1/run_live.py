@@ -253,7 +253,7 @@ def run_live(a) -> dict:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dur_s = a.duration_min * 60.0
     extra_tag = f"-{os.environ['G1_TAG']}" if os.environ.get("G1_TAG") else ""
-    tag = f"{stamp}-g1-{a.duration_min:.0f}m-{a.arm}{extra_tag}-{a.harness}-{a.model.replace('/', '_')}"
+    tag = f"{stamp}-g1-{a.duration_min:.0f}m-{a.arm}{extra_tag}-{a.harness}-{a.model.replace('/', '_').replace('#', '_')}"
     out = HERE / "results" / tag
     work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
     for d in (work, llm_dir):
@@ -264,16 +264,37 @@ def run_live(a) -> dict:
     stub_mode = bool(os.environ.get("ROBO_MIND_CMD") or os.environ.get("ROBO_AGENT_CMD"))
     cred_dir = Path(f"/tmp/g1-{a.arm}-{stamp}-{os.getpid()}-cred")
     creds: Path | None = None
+    aws_creds_dir: Path | None = None
+    bedrock_proxy = None
     stop_sync = threading.Event()
     if not stub_mode and a.harness == "claude" and not a.bedrock:
         robo_live.oauth_token(600)
         creds = robo_live.write_creds(cred_dir)
         threading.Thread(target=robo_live.sync_creds, args=(cred_dir, stop_sync), daemon=True).start()
+    elif not stub_mode and a.harness == "opencode" and a.bedrock:
+        aws_creds_dir = robo_live.write_aws_creds(cred_dir, profile=a.bedrock_profile)
+        threading.Thread(
+            target=robo_live.sync_aws_creds,
+            args=(cred_dir, stop_sync, a.bedrock_profile, 300.0),
+            daemon=True,
+        ).start()
+        if a.no_internet:
+            bedrock_proxy = robo_live.start_bedrock_proxy(
+                sock_dir / "bedrock.sock",
+                region=a.bedrock_region,
+                log_path=out / "bedrock_proxy.jsonl",
+            )
 
     opencode_cfg: Path | None = None
     if a.harness == "opencode":
         opencode_cfg = robo_live.write_opencode_cfg(
-            out / ".opencode.json", a.model, a.llamacpp_url, output_tokens=a.opencode_output_tokens
+            out / ".opencode.json",
+            a.model,
+            a.llamacpp_url,
+            output_tokens=a.opencode_output_tokens,
+            bedrock=a.bedrock,
+            bedrock_region=a.bedrock_region,
+            no_internet=a.no_internet,
         )
 
     real_in_box = {"claude": "/opt/bench/claude-real", "agy": "/opt/bench/agy-real", "opencode": "/opt/bench/opencode-real"}[a.harness]
@@ -344,7 +365,8 @@ def run_live(a) -> dict:
         robo_live.EMBODY_BIN = EMBODY_TREE_BIN
     try:
         agent_cmd = robo_live.bwrap_cmd(
-            "embody", a.harness, work, sock_dir, shim_dir, llm_dir, creds, opencode_cfg, None, "", a.bedrock
+            "embody", a.harness, work, sock_dir, shim_dir, llm_dir, creds, opencode_cfg, None, "", a.bedrock,
+            no_internet=a.no_internet, aws_creds_dir=aws_creds_dir, bedrock_region=a.bedrock_region,
         ) + inner
     finally:
         robo_live.EMBODY_BIN = prev_bin
@@ -363,6 +385,11 @@ def run_live(a) -> dict:
                 break
             time.sleep(1.0)
         agent_log.close()
+        if bedrock_proxy is not None:
+            try:
+                bedrock_proxy.close()
+            except OSError:
+                pass
         shutil.rmtree(sock_dir, ignore_errors=True)
         stop_sync.set()
         shutil.rmtree(cred_dir, ignore_errors=True)
@@ -437,6 +464,9 @@ def main() -> int:
     p.add_argument("--harness", choices=["agy", "claude", "opencode"], default="agy")
     p.add_argument("--model", default="gemini-4-neon-medium")
     p.add_argument("--bedrock", action="store_true")
+    p.add_argument("--bedrock-profile", default="services")
+    p.add_argument("--bedrock-region", default="eu-west-3")
+    p.add_argument("--no-internet", action="store_true", help="Isolate sandbox with bwrap --unshare-net; only Bedrock API via host proxy")
     p.add_argument("--llamacpp-url", default="http://127.0.0.1:8080/v1")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--start-pose", choices=["supine", "prone"], default="supine")
