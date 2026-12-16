@@ -709,6 +709,33 @@ def parse_json_obj(text: str) -> dict | None:
             return obj
     except Exception:
         pass
+    # Recover cleanly when a local model omits 1-2 trailing closing braces on a valid JSON object
+    if s.startswith("{"):
+        depth = 0
+        in_str = False
+        esc = False
+        for ch in s:
+            if esc:
+                esc = False
+                continue
+            if ch == "\\":
+                esc = True
+                continue
+            if ch == '"':
+                in_str = not in_str
+                continue
+            if not in_str:
+                if ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+        if 0 < depth <= 3 and not in_str:
+            try:
+                obj = json.loads(s + ("}" * depth))
+                if isinstance(obj, dict):
+                    return obj
+            except Exception:
+                pass
     starts = [i for i, ch in enumerate(s) if ch == "{"]
     for st in reversed(starts):
         for en in range(len(s), st, -1):

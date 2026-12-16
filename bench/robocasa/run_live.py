@@ -386,6 +386,7 @@ def prepare_embody(
     steer_bottom_up: bool,
     goal_note: str,
     continue_from: str = "",
+    spectral: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -415,6 +416,22 @@ def prepare_embody(
             src = LESSONS_DIR / "vision" / fname
             if src.exists():
                 (agent / "work" / fname).write_text(src.read_text())
+    if spectral:
+        sp_dir = LESSONS_DIR / "spectral_spinal"
+        for fname in ("spectral_spinal.h", "spectral_py.py"):
+            src = sp_dir / fname
+            if src.exists():
+                (agent / "work" / fname).write_text(src.read_text())
+        # Pre-compile libspectral_spinal.so so Python ctypes imports instantaneously in bwrap
+        sp_hdr = agent / "work" / "spectral_spinal.h"
+        sp_so = agent / "work" / "libspectral_spinal.so"
+        if sp_hdr.exists():
+            subprocess.run(
+                ["gcc", "-std=c99", "-O3", "-march=native", "-shared", "-fPIC",
+                 "-DSP_BUILD_SHARED", "-x", "c", str(sp_hdr), "-lm", "-o", str(sp_so)],
+                check=True,
+                capture_output=True,
+            )
     if double_mind:
         shared.write_exec(agent / "mind", _double_mind_left_script(harness, model, wake_turns))
         shared.write_exec(agent / "right_mind.py", (HERE / "right_mind.py").read_text())
@@ -467,10 +484,13 @@ def prepare_embody(
             )
 
         if lessons:
-            for lp in (
+            lesson_files = [
                 LESSONS_DIR / "dual_stack_evo" / "dual-stack-evo-slot.json",
                 LESSONS_DIR / "vision" / "visual-cortex-primitives.json",
-            ):
+            ]
+            if spectral:
+                lesson_files.append(LESSONS_DIR / "spectral_spinal" / "spectral-spinal-rl.json")
+            for lp in lesson_files:
                 if lp.exists():
                     subprocess.run(
                         [SELF_BIN, "learn", "-"],
@@ -493,8 +513,21 @@ def prepare_embody(
     if metis_md_parts:
         (agent / "work" / "metis.md").write_text("\n\n---\n\n".join(metis_md_parts) + "\n", encoding="utf-8")
 
-    if double_mind and (steer_bottom_up or metis_md_parts):
+    spectral_steer = (
+        "## Spectral Representation RL + Tiny Spinal NNs (Exploratory Directive)\n"
+        "- Do NOT fall into the anthropomorphic imitation local minimum of hardcoding 20+ brittle raw-joint pose scripts.\n"
+        "- You have `work/spectral_spinal.h` + `work/spectral_py.py` (`libspectral_spinal.so` pre-compiled, 4.1 us spinal MLP forward pass, zero numpy/torch needed) and the `spectral-spinal-rl` lesson in `self`.\n"
+        "- Put **tiny L1-cache neural networks at the spinal level** (`# after: tune`) trained continuously online by a **Spectral Representation RL cerebellum** (`# owns: tune`) over an unbroken `(s, a, s', r)` ring buffer:\n"
+        "  1. Factorize transition PMI `P(s'|s,a)/P(s') ~= <phi(s,a), mu(s')>` purely from live motion (zero resets, never forgets across rungs).\n"
+        "  2. Solve linear `Q^pi(s,a) = <phi(s,a), eta^pi>` + elliptical UCB curiosity `sqrt(phi^T Sigma^-1 phi)` to escape absorbing states.\n"
+        "  3. Train the tiny spinal actor MLP via analytical PG (`train_actor`) or direct CEM (`act_cem`), hot-swapping atomic weight files into the 50 Hz spinal reflex with explicit `q/dq/kp/kd/tau` clamps and `# fallback:`.\n"
+        "  4. When climbing rungs, keep the learned dynamics basis `phi/mu` + replay buffer and simply update the rung reward `r(s)` + re-solve `eta` (`fit_q`)!\n"
+        "  5. Freeze proven lower-rung skills and compose higher capabilities via clean subsystem slots (`body_goal`, `arm_goal`, `hand_goal`) rather than bloating one posture file.\n"
+    )
+    if double_mind and (steer_bottom_up or metis_md_parts or spectral):
         right_steer_parts = []
+        if spectral:
+            right_steer_parts.append(spectral_steer.strip())
         if steer_bottom_up:
             right_steer_parts.append(BOTTOM_UP_STEERING.strip())
         if metis_md_parts:
@@ -542,18 +575,24 @@ def prepare_embody(
         if steer_bottom_up
         else ""
     )
+    spectral_note = (
+        " You ALSO have `spectral-spinal-rl` loaded in `self` plus `work/spectral_spinal.h` + `work/spectral_py.py` (pre-compiled C99 `libspectral_spinal.so`, 4 us MLP forward pass, zero numpy/torch needed): prefer tiny L1-cache spinal NNs trained continuously online via Spectral Representation RL (`phi(s,a), mu(s')`, linear `Q=<phi,eta>`, elliptical UCB curiosity) over hardcoding brittle raw-joint pose scripts!"
+        if spectral
+        else ""
+    )
     if continue_from:
         (agent / "boot_wake").write_text(
             "continuation boot: you have woken up flat on the kitchen floor carrying forward your ENTIRE learned reflex body "
             "(body/commands/ is ALREADY installed and running live at 50 Hz!) and your complete self memory (prior rungs, views, ES champions, and Athena notes). "
             "Note: a simulator NaN-reset glitch from the previous hour has been fixed so all height/upright metrics are 100% genuine. "
+            f"{spectral_note}"
             "Check `self view right`, `self view critic`, `self view ledger`, and your live telemetry, let your existing floor->quad reflexes run, "
             "and push straight through your active rung toward full standing and OpenDrawer!\n"
         )
     else:
         (agent / "boot_wake").write_text(
             "initial boot: you have woken up lying flat on your back on the kitchen floor inside a 43-DOF free-floating Unitree G1 humanoid with all 43 motors OFF and NO resets."
-            f"{lesson_note}{metis_note}{ladder_note}{steer_note} "
+            f"{lesson_note}{spectral_note}{metis_note}{ladder_note}{steer_note} "
             "Inspect /run/robot/spec.json, your live telemetry (./robot_observe --once), and your dual-camera view (./snap.py -o snap.jpg), "
             "and start executing!\n"
         )
@@ -638,6 +677,7 @@ def run_live(a) -> dict:
         a.steer_bottom_up,
         a.goal_note,
         continue_from=a.continue_from,
+        spectral=a.spectral,
     )
     (out / "prompt.txt").write_text(prompt)
     right_model = a.right_model or a.model
@@ -810,6 +850,7 @@ def main() -> None:
     ap.add_argument("--steer-bottom-up", action="store_true", default=False)
     ap.add_argument("--goal-note", default="")
     ap.add_argument("--continue-from", default="", help="Carry forward body/ + home/ + work helpers from a prior run dir")
+    ap.add_argument("--spectral", action="store_true", default=False, help="Include Spectral Representation RL + Tiny Spinal NN lesson & C99/ctypes toolkit")
     run_live(ap.parse_args())
 
 

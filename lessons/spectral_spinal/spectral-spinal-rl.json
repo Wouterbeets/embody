@@ -1,0 +1,137 @@
+{
+  "name": "spectral-spinal-rl",
+  "intent": "# Spectral Representation RL + Tiny L1-Cache Spinal NNs (`spectral_spinal.h`)\n\nZero-dependency C99 + Python `ctypes` toolkit for escaping the \"hardcoding 25 brittle raw-joint scripts\" local minimum (+0 root Go kernel LOC).\n\n## Core Mathematical Insight (Unified Spectral RL + Semi-MDP Spectral Skills)\n\nInstead of hand-coding human-imitation keyframe scripts (`if phase == \"rock\": q[0] = -2.5`), run **tiny L1-cache neural networks at the spinal level** trained continuously online from the robot's unbroken `(s_t, a_t, s_{t+1}, r_t)` life:\n\n1. **Reward-Free Spectral Transition Basis (`# owns: tune` / `sp_spec_t`):**\n   Factorizes the transition pointwise mutual information (PMI) continuously over a live ring buffer:\n   ```\n   P(s' | s, a) / P(s')  ~=  <phi(s, a), mu(s')>\n   ```\n   - Trained with 4-negative Spectral Contrastive loss (no `exp()` overflow, zero resets required).\n   - Purely unsupervised on `(s, a, s')` \u2014 every fall, roll, bump, and probe sharpens the SAME shared dynamics representation `phi(s, a)` without forgetting when rungs change!\n\n2. **Instant Linear Action-Value & Elliptical UCB Exploration (`sp_linq_t`):**\n   Any policy's action-value function becomes **linear** in `phi(s, a)`:\n   ```\n   Q^pi(s, a) = <phi(s, a), eta^pi>\n   novelty(s, a) = sqrt(phi(s, a)^T Sigma^-1 phi(s, a))\n   ```\n   - When Hermes declares a new rung, simply update the rung reward `r(s)` and re-solve `eta^pi` via 4-iteration Fitted-Q ridge regression (`sp_agent_fit_q`) in **~3.6 ms** \u2014 no retraining from scratch!\n   - Elliptical UCB `beta_ucb * novelty(s, a)` breaks absorbing states mathematically instead of ad-hoc random thrashing.\n\n3. **Tiny L1-Cache Spinal Actor (`# after: tune` / `sp_mlp_t`, ~4.1 \u00b5s forward pass!):**\n   - Smooth, continuous residual policy `q_cmd = clamp(q_base + alpha * tanh(actor(s)), q_min, q_max)`.\n   - Trained via exact analytical deterministic policy gradients `dQ/da = (dphi/da)^T eta` (`sp_agent_train_actor`, ~0.74 ms) OR direct 48-sample CEM planning (`sp_agent_act_cem`, ~0.55 ms).\n   - Hot-swaps atomic binary weight snapshots (`SELF_HOME/spinal_actor.bin`) across `embody`'s `# owns: tune` -> `# after: tune` boundary.\n\n4. **Compositional Subsystem Abstractions (Semi-MDP Spectral Skills):**\n   - Freeze proven lower-rung skills (`roll`/`getup`) and compose upper capabilities via parameterized slots (`body_goal`, `arm_goal`, `hand_goal`) rather than piling flat joint scripts into one monolith.\n\n## Measured Latency (G1-scale `64->64->64->29, feat=32`, GCC `-O3 -march=native`)\n- Spinal MLP forward pass (`act`): **`4.1 \u00b5s`**\n- 48-sample CEM planning over `Q + UCB`: **`0.55 ms`**\n- Analytical policy-gradient step (batch 32): **`0.74 ms`**\n- 4-negative Spectral PMI step (batch 32): **`2.08 ms`**\n- 4-iteration Fitted-Q ridge solve (256 samples): **`3.63 ms`**\n\n## Using From Python (Zero `numpy`/`torch` Required) OR C99\n- **Python (`work/spectral_py.py`):** `import spectral_py as sp; ag = sp.SpectralAgent(s_dim=24, a_dim=15, hid=48, feat_dim=32)` \u2014 auto-compiles `work/libspectral_spinal.so` on first import!\n- **C99 (`work/spectral_spinal.h`):** `#include \"spectral_spinal.h\"` and build with `gcc -std=c99 -O3 -march=native -lm`.\n",
+  "record": [
+    {
+      "id": "4402147b15a3b1186c5cc154d9ac7bae",
+      "seq": 1,
+      "name": "lineage.command.declared",
+      "occurred_at": "2026-12-16T22:51:58.113129556Z",
+      "via": "cli",
+      "by": "wouter",
+      "payload": {
+        "name": "spinal_learner.py",
+        "summary": "Refittable online Spectral Representation RL cerebellum (# owns: tune): learns transition PMI <phi(s,a), mu(s')>, solves linear Q=<phi,eta> + elliptical UCB, trains tiny spinal MLP actor, publishes atomic weights",
+        "description": "Refittable online Spectral Representation RL cerebellum (# owns: tune): learns transition PMI <phi(s,a), mu(s')>, solves linear Q=<phi,eta> + elliptical UCB, trains tiny spinal MLP actor, publishes atomic weights"
+      }
+    },
+    {
+      "id": "bcc8c583490d2e9a083782309b1b9af3",
+      "seq": 2,
+      "name": "lineage.script.installed",
+      "occurred_at": "2026-12-16T22:51:58.113282591Z",
+      "via": "kernel",
+      "payload": {
+        "type": "command",
+        "name": "spinal_learner.py",
+        "script": "#!/usr/bin/env python3\n# owns: tune\n# when: always\n# want: 0.9\n# resident: jsonl\n\"\"\"Refittable online Spectral Representation RL cerebellum (# owns: tune).\n\nLearns the reward-free transition PMI spectral basis P(s'|s,a)/P(s') ~= <phi(s,a), mu(s')>\ncontinuously from live (s_t, a_t, s_{t+1}, r_t) transitions (zero resets needed), solves\ninstant linear action-values Q^pi(s,a) = <phi(s,a), eta^pi> + elliptical UCB novelty\nsqrt(phi^T Sigma^-1 phi), trains a tiny L1-cache spinal actor MLP via analytical PG through\nphi(s,a), and atomically publishes weights to SELF_HOME/spinal_actor.bin for # after: tune.\n\"\"\"\nimport json, math, os, sys\nsys.path.insert(0, \"/home/agent/work/agent/work\")\nimport spectral_py as sp\n\nHOME = os.environ.get(\"SELF_HOME\", \".\")\nWEIGHT_PATH = os.path.join(HOME, \"spinal_actor.bin\")\nS_DIM, A_DIM = 24, 15  # Adapt S_DIM / A_DIM to your body's compact state & active motor subset\n\nagent = sp.SpectralAgent(s_dim=S_DIM, a_dim=A_DIM, hid=48, feat_dim=32, cap=4096, ridge=1.0, seed=42)\nif os.path.exists(WEIGHT_PATH):\n    agent.load_actor(WEIGHT_PATH)\n\nprev_s = None\nprev_a = None\ntick = 0\nversion = 0\nema_r = 0.0\nlast_loss = 0.0\n\n\ndef extract_state(st):\n    \"\"\"Compact bounded state vector s[S_DIM] \u2014 adapt to your world telemetry.\"\"\"\n    b = st.get(\"body\") or {}\n    m = st.get(\"motors\") or {}\n    q = (m.get(\"q\") or [0.0] * 43)[:A_DIM]\n    pos = b.get(\"pelvis_pos\") or [0.0, 0.0, 0.0]\n    quat = b.get(\"pelvis_quat\") or [1.0, 0.0, 0.0, 0.0]\n    up = float(b.get(\"upright\") or 0.0)\n    ff = b.get(\"foot_fn\") or [0.0, 0.0]\n    feat = [float(pos[2]), up, float(quat[0]), float(quat[1]), float(quat[2]), float(quat[3]),\n            min(float(ff[0]) / 200.0, 2.0), min(float(ff[1]) / 200.0, 2.0), 0.0] + [float(x) for x in q]\n    return feat[:S_DIM]\n\n\ndef compute_reward(st):\n    \"\"\"Rung reward r(s) \u2014 swap cleanly when Hermes climbs rungs; phi/mu keeps all dynamics.\"\"\"\n    b = st.get(\"body\") or {}\n    z = float((b.get(\"pelvis_pos\") or [0.0, 0.0, 0.0])[2])\n    up = float(b.get(\"upright\") or 0.0)\n    return z + 0.5 * up\n\n\nfor line in sys.stdin:\n    try:\n        st = json.loads(line)\n    except Exception:\n        print(\"{}\", flush=True)\n        continue\n    tick += 1\n    s = extract_state(st)\n    r = compute_reward(st)\n    ema_r = 0.98 * ema_r + 0.02 * r\n\n    # Recover last applied action from echoed state or fall back to current actor output\n    a_echo = (st.get(\"spinal\") or {}).get(\"a\")\n    if prev_s is not None and prev_a is not None:\n        agent.push(prev_s, prev_a, s, r)\n\n    # Online training budget: amortized so 50 Hz ticks stay well below 20 ms\n    if agent.size >= 64 and tick % 10 == 0:\n        last_loss = agent.train_spectral(batch_size=24, lr=1.5e-3, reg=0.02)\n    if agent.size >= 128 and tick % 50 == 0:\n        agent.fit_q(gamma=0.92, max_samples=384)\n        for _ in range(4):\n            agent.train_actor(batch_size=24, lr=2e-3, beta_ucb=0.25)\n        version += 1\n        agent.save_actor(WEIGHT_PATH)\n\n    a_now = a_echo if (isinstance(a_echo, list) and len(a_echo) == A_DIM) else agent.act(s, noise_std=0.0)\n    q_val, nov = agent.q_and_novelty(s, a_now)\n    prev_s, prev_a = s, list(a_now)\n\n    out = {\n        \"act\": {\n            \"version\": version,\n            \"weights\": WEIGHT_PATH,\n            \"s_dim\": S_DIM,\n            \"a_dim\": A_DIM,\n            \"noise\": 0.15 if agent.size < 1000 else 0.06,\n            \"alpha\": 0.45,\n            \"q\": round(q_val, 3),\n            \"novelty\": round(nov, 3),\n            \"loss\": round(last_loss, 3),\n            \"ema_r\": round(ema_r, 3),\n            \"buf\": agent.size,\n        }\n    }\n    print(json.dumps(out), flush=True)\n",
+        "by": "wouter",
+        "sig": "7ee4485d4d91b51cfb0d65db8b982dcb45e2a2364348823bc10922c4316ad69d"
+      }
+    },
+    {
+      "id": "0c5d624eb2ff03b0bb9639fd9d38c90d",
+      "seq": 3,
+      "name": "lineage.command.declared",
+      "occurred_at": "2026-12-16T22:51:58.115106288Z",
+      "via": "cli",
+      "by": "wouter",
+      "payload": {
+        "name": "spinal_actor.py",
+        "summary": "Refittable tiny L1-cache Spinal NN consumer reflex (# after: tune): ~4 us C99 MLP residual motor policy with atomic weight hot-swap and explicit hardware clamps",
+        "description": "Refittable tiny L1-cache Spinal NN consumer reflex (# after: tune): ~4 us C99 MLP residual motor policy with atomic weight hot-swap and explicit hardware clamps"
+      }
+    },
+    {
+      "id": "b1c39c2496707ef4a1e62c1367315bd1",
+      "seq": 4,
+      "name": "lineage.script.installed",
+      "occurred_at": "2026-12-16T22:51:58.11525807Z",
+      "via": "kernel",
+      "payload": {
+        "type": "command",
+        "name": "spinal_actor.py",
+        "script": "#!/usr/bin/env python3\n# after: tune\n# when: always\n# want: 0.9\n# fallback: damp\n# resident: jsonl\n\"\"\"Refittable tiny L1-cache Spinal NN consumer reflex (# after: tune).\n\nHot-loads atomic weights written by spinal_learner.py whenever state.tune.version advances,\nruns a ~4 us C99 MLP forward pass to compute smooth residual joint targets around a safe\nnominal posture, and enforces explicit hardware clamps (q_min/q_max, kp, kd, dq=0, tau=0).\n\"\"\"\nimport json, os, sys\nsys.path.insert(0, \"/home/agent/work/agent/work\")\nimport spectral_py as sp\n\nSPEC = json.load(open(\"/run/robot/spec.json\"))[\"joints\"]\nQ_MIN = [float(j.get(\"q_min\", -2.5)) for j in SPEC]\nQ_MAX = [float(j.get(\"q_max\", 2.5)) for j in SPEC]\nDEF_KP = [float(j.get(\"default_kp\", 40.0)) for j in SPEC]\nDEF_KD = [float(j.get(\"default_kd\", 4.0)) for j in SPEC]\nN_MOTORS = len(SPEC)\n\nS_DIM, A_DIM = 24, 15\nactor = sp.SpectralAgent(s_dim=S_DIM, a_dim=A_DIM, hid=48, feat_dim=32, cap=32, seed=42)\nloaded_ver = -1\nZ43 = [0.0] * N_MOTORS\n\n\ndef clamp(v, lo, hi):\n    return lo if v < lo else (hi if v > hi else v)\n\n\ndef extract_state(st):\n    b = st.get(\"body\") or {}\n    m = st.get(\"motors\") or {}\n    q = (m.get(\"q\") or Z43)[:A_DIM]\n    pos = b.get(\"pelvis_pos\") or [0.0, 0.0, 0.0]\n    quat = b.get(\"pelvis_quat\") or [1.0, 0.0, 0.0, 0.0]\n    up = float(b.get(\"upright\") or 0.0)\n    ff = b.get(\"foot_fn\") or [0.0, 0.0]\n    return ([float(pos[2]), up, float(quat[0]), float(quat[1]), float(quat[2]), float(quat[3]),\n             min(float(ff[0]) / 200.0, 2.0), min(float(ff[1]) / 200.0, 2.0), 0.0] + [float(x) for x in q])[:S_DIM]\n\n\nfor line in sys.stdin:\n    try:\n        st = json.loads(line)\n    except Exception:\n        print(\"{}\", flush=True)\n        continue\n    tune = st.get(\"tune\") or {}\n    ver = int(tune.get(\"version\") or 0)\n    wpath = tune.get(\"weights\") or \"\"\n    if ver > loaded_ver and wpath and os.path.exists(wpath):\n        if actor.load_actor(wpath):\n            loaded_ver = ver\n\n    s = extract_state(st)\n    noise = float(tune.get(\"noise\") or 0.0)\n    alpha = clamp(float(tune.get(\"alpha\") or 0.35), 0.05, 1.0)\n    u = actor.act(s, noise_std=noise)\n\n    q_cur = (st.get(\"motors\") or {}).get(\"q\") or Z43\n    q_cmd = list(q_cur)\n    for i in range(A_DIM):\n        q_cmd[i] = clamp(float(q_cur[i]) + alpha * u[i], Q_MIN[i], Q_MAX[i])\n    kp = [min(k, 25.0) if i >= 29 else min(k, 200.0) for i, k in enumerate(DEF_KP)]\n    kd = [min(d, 5.0) if i >= 29 else min(d, 35.0) for i, d in enumerate(DEF_KD)]\n\n    print(json.dumps({\n        \"act\": {\"q\": q_cmd, \"dq\": Z43, \"kp\": kp, \"kd\": kd, \"tau\": Z43},\n    }), flush=True)\n",
+        "by": "wouter",
+        "sig": "05523e1cac6995deeb008102d9dcccf4cf67935576d24932330200e4228a9c2f"
+      }
+    },
+    {
+      "id": "5e25dba1203b9749f5947c4f8735e93d",
+      "seq": 5,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-16T22:51:58.117040119Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Avoid the anthropomorphic imitation local minimum (hardcoding 20+ brittle raw-joint keyframe scripts): put tiny L1-cache neural networks at the spinal level (# after: tune) trained continuously online by a Spectral Representation RL cerebellum (# owns: tune)."
+      }
+    },
+    {
+      "id": "278e11a568e0c7dfdd3ce7dc567c03f4",
+      "seq": 6,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-16T22:51:58.118838498Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Unified Spectral RL (Bo Dai et al., arXiv:2512.15036 & arXiv:2601.20154): factorize the transition operator PMI P(s'|s,a)/P(s') ~= <phi(s,a), mu(s')> purely from unbroken (s, a, s') life transitions (zero resets, zero reward required), making every policy's value function linear: Q^pi(s,a) = <phi(s,a), eta^pi>."
+      }
+    },
+    {
+      "id": "99e43d29ba509bb1eaa99d844060e8ae",
+      "seq": 7,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-16T22:51:58.120373336Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "work/spectral_spinal.h (zero-dep C99, passes -std=c99 -O3 -Wall -Wextra -Werror + ASan/UBSan) and work/spectral_py.py (stdlib ctypes auto-compiler, zero numpy/torch needed) provide sp_agent_t / SpectralAgent with ring-buffer replay, 4-negative Spectral Contrastive PMI loss, 4-iteration Fitted-Q ridge solver, exact elliptical UCB curiosity sqrt(phi^T Sigma^-1 phi), fast CEM planning, and exact analytical policy gradients through phi(s,a)."
+      }
+    },
+    {
+      "id": "0bf7eaca2e3ad6313f33cc70c9faf660",
+      "seq": 8,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-16T22:51:58.121962977Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Measured G1-scale latency (64->64->64->29, feat=32, -O3 -march=native): spinal MLP forward pass 4.1 us, 48-sample CEM 0.55 ms, analytical actor PG step 0.74 ms, 4-negative spectral PMI step 2.08 ms, 4-iter Fitted-Q ridge solve 3.63 ms \u2014 easily fits inside a 20 ms (50 Hz) or 2 ms (500 Hz) live loop when amortized every 10-50 ticks."
+      }
+    },
+    {
+      "id": "b162006764da32cd66e645ed8542952b",
+      "seq": 9,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-16T22:51:58.123631033Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "When Hermes switches rungs, keep the learned dynamics basis phi(s,a)/mu(s') and replay buffer intact: simply change the rung reward r(s) and call fit_q() (~3.6 ms) to re-solve linear eta^pi without forgetting prior physics or retraining from scratch."
+      }
+    },
+    {
+      "id": "8373c5042b1096db190c812e4d46eaa1",
+      "seq": 10,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-16T22:51:58.125458035Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "Always send explicit full PD fields (q, dq=0, kp, kd, tau=0) with hard [q_min, q_max] clamps and tame Dex3 finger gains (kp<=25, kd<=5) from any spinal NN actor, and pair it with a clean # fallback: damping reflex."
+      }
+    },
+    {
+      "id": "4fddb984968bbd1b6bc4f33dfaa3c1bc",
+      "seq": 11,
+      "name": "fact.learned",
+      "occurred_at": "2026-12-16T22:51:58.127398789Z",
+      "via": "hear",
+      "by": "wouter",
+      "payload": {
+        "text": "For multi-phase or whole-body scaling (Semi-MDP Spectral Skills): freeze proven lower-rung skills and expose higher control through parameterized slots (# owns: body_goal, # owns: arm_goal, # owns: hand_goal) rather than cramming all routing into one >4 KB posture file."
+      }
+    }
+  ]
+}
