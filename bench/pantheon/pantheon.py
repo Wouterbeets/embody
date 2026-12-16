@@ -192,10 +192,9 @@ def _get_num(d: dict, *keys: str) -> float | None:
 def extract_sample(obs: dict, wall_t: float, prev_sig: tuple | None = None) -> tuple[dict, tuple]:
     """Domain-agnostic macro sample extractor working across all 6 embody benchmarks."""
     tick = int(obs.get("tick") or obs.get("step") or 0)
-    t_val = _get_num(obs, "t")
-    if t_val is None:
-        t_val = _get_num(obs, "time_s")
-    t = float(t_val) if t_val is not None else wall_t
+    # Always use monotonic elapsed wall seconds for macro window cadence & PR age
+    # (some worlds report obs["t"] in ms or step counts rather than wall seconds).
+    t = float(wall_t)
 
     # 1. Detect primary progress metric (PR) in priority order
     pr_label = "progress"

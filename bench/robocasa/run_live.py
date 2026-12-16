@@ -341,10 +341,13 @@ def main() -> int:
             child = subprocess.Popen(cmd)
             rc = int(child.wait() or 0)
         elif HARNESS == "claude":
-            cmd = ["claude", "-p", "--model", MODEL, "--dangerously-skip-permissions", "--output-format", "stream-json", "--verbose"]
+            m_args = ["--model", MODEL.split("#", 1)[0], "--effort", MODEL.split("#", 1)[1]] if "#" in MODEL else ["--model", MODEL]
+            cmd = ["claude", "-p", *m_args, "--dangerously-skip-permissions", "--output-format", "stream-json", "--verbose"]
             if WAKE_TURNS > 0:
                 cmd.extend(["--max-turns", str(WAKE_TURNS)])
-            child = subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True)
+            cenv = dict(os.environ)
+            cenv.pop("CLAUDE_CODE_USE_BEDROCK", None)
+            child = subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True, env=cenv)
             child.communicate(full_prompt)
             rc = int(child.returncode or 0)
         elif HARNESS == "agy":

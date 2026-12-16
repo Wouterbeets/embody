@@ -723,7 +723,16 @@ def parse_json_obj(text: str) -> dict | None:
     return None
 
 
-def _with_gpu_lock(log_dir: Path, fn):
+def _needs_gpu_lock(harness: str, model: str) -> bool:
+    if harness == "claude":
+        return False
+    m = (model or "").lower()
+    return m.startswith("polystrata/") or m.startswith("llamacpp/") or m.startswith("local/")
+
+
+def _with_gpu_lock(log_dir: Path, fn, enabled: bool = True):
+    if not enabled:
+        return fn()
     lock_p = log_dir.parent.parent / ".llm_lock"
     with open(lock_p, "a+") as fd:
         fcntl.flock(fd, fcntl.LOCK_EX)
@@ -734,7 +743,7 @@ def _with_gpu_lock(log_dir: Path, fn):
 
 
 def call_right_llm(prompt: str, img_path: Path | None, harness: str, model: str, cwd: Path, log_dir: Path, stub: str = "") -> dict | None:
-    return _with_gpu_lock(log_dir, lambda: _call_right_llm_unlocked(prompt, img_path, harness, model, cwd, log_dir, stub=stub))
+    return _with_gpu_lock(log_dir, lambda: _call_right_llm_unlocked(prompt, img_path, harness, model, cwd, log_dir, stub=stub), enabled=_needs_gpu_lock(harness, model))
 
 
 def _call_right_llm_unlocked(prompt: str, img_path: Path | None, harness: str, model: str, cwd: Path, log_dir: Path, stub: str = "") -> dict | None:
@@ -769,9 +778,44 @@ def _call_right_llm_unlocked(prompt: str, img_path: Path | None, harness: str, m
                     texts.append(t)
         return parse_json_obj("\n".join(texts) if texts else r.stdout)
 
+    if harness == "claude":
+        cmd = ["claude", "-p", *_split_claude_model(model), "--output-format", "json", "--dangerously-skip-permissions", "--tools", "Read"]
+        r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), env=_claude_env(), timeout=300)
+        (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+        try:
+            outer = json.loads(r.stdout)
+            return parse_json_obj(str(outer.get("result") or ""))
+        except Exception:
+            return parse_json_obj(r.stdout)
+
+    if harness == "agy":
+        cmd = ["agy", "--model", model, "--output-format", "json", "--disable-slash-commands", "--dangerously-skip-permissions", "-p", prompt]
+        r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=240)
+        (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+        try:
+            outer = json.loads(r.stdout)
+            return parse_json_obj(str(outer.get("response") or ""))
+        except Exception:
+            return parse_json_obj(r.stdout)
+
+    raise ValueError(f"unsupported harness: {harness}")
+
 
 def call_text_llm(prompt: str, harness: str, model: str, cwd: Path, log_dir: Path, tag: str, stub: str = "") -> str:
-    return _with_gpu_lock(log_dir, lambda: _call_text_llm_unlocked(prompt, harness, model, cwd, log_dir, tag, stub=stub))
+    return _with_gpu_lock(log_dir, lambda: _call_text_llm_unlocked(prompt, harness, model, cwd, log_dir, tag, stub=stub), enabled=_needs_gpu_lock(harness, model))
+
+
+def _split_claude_model(model: str) -> list[str]:
+    if "#" in model:
+        base, effort = model.split("#", 1)
+        return ["--model", base, "--effort", effort]
+    return ["--model", model]
+
+
+def _claude_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env.pop("CLAUDE_CODE_USE_BEDROCK", None)
+    return env
 
 
 def _call_text_llm_unlocked(prompt: str, harness: str, model: str, cwd: Path, log_dir: Path, tag: str, stub: str = "") -> str:
@@ -801,8 +845,8 @@ def _call_text_llm_unlocked(prompt: str, harness: str, model: str, cwd: Path, lo
                     texts.append(t)
         return "\n".join(texts).strip()
     if harness == "claude":
-        cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--dangerously-skip-permissions", "--tools", ""]
-        r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=180)
+        cmd = ["claude", "-p", *_split_claude_model(model), "--output-format", "json", "--dangerously-skip-permissions", "--tools", ""]
+        r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), env=_claude_env(), timeout=240)
         (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
         try:
             return str(json.loads(r.stdout).get("result") or "").strip()
@@ -968,28 +1012,6 @@ def run_athena_critic(
     log(f"ATHENA committed critic.diagnosis on {clean_files} ({len(diag)} chars)")
     return True
 
-    if harness == "claude":
-        cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--dangerously-skip-permissions", "--tools", "Read"]
-        r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=240)
-        (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        try:
-            outer = json.loads(r.stdout)
-            return parse_json_obj(str(outer.get("result") or ""))
-        except Exception:
-            return parse_json_obj(r.stdout)
-
-    if harness == "agy":
-        cmd = ["agy", "--model", model, "--output-format", "json", "--disable-slash-commands", "--dangerously-skip-permissions", "-p", prompt]
-        r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=240)
-        (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        try:
-            outer = json.loads(r.stdout)
-            return parse_json_obj(str(outer.get("response") or ""))
-        except Exception:
-            return parse_json_obj(r.stdout)
-
-    raise ValueError(f"unsupported harness: {harness}")
-
 
 def slugify_rung(raw: str) -> str:
     s = raw.strip().lower()
@@ -1060,11 +1082,16 @@ def run_right_audit(
 
     steer_block = f"\n\n## Lineage Metis & Bottom-Up Steering\n{steer_text.strip()}\n" if steer_text.strip() else ""
 
+    footer = (
+        f"\nFirst call the `Read` tool once on `{filmstrip_jpg}` to visually inspect the filmstrip, then reply immediately with the single JSON object. Do NOT run shell commands or edit any files.\n"
+        if (harness == "claude" and has_img)
+        else "\nDo NOT run shell commands or edit any files — everything you need (including the attached filmstrip.jpg) is already provided above. Reply immediately with the single JSON object.\n"
+    )
     prompt = (
         RIGHT_HEMISPHERE_PROMPT.strip()
         + steer_block
         + f"\n\n---\n## Why You Were Woken\n{trigger_reason}\n"
-        + f"\n## Visual Time-Lapse Filmstrip\n{img_caption}\n"
+        + f"\n## Visual Time-Lapse Filmstrip\n{img_caption} (path: `{filmstrip_jpg}`)\n"
         + f"\n## Right's Independent Macro Timeline & Stagnation Sensor\n```json\n{json.dumps(macro, indent=2)}\n```\n"
         + f"\n## Currently Active Rung (`intent/rung/*`)\n```json\n{json.dumps(rungs, indent=2)}\n```\n"
         + f"\n## Structural Diff Since Your Last Audit\n```json\n{json.dumps(adiff, indent=2)}\n```\n"
@@ -1074,7 +1101,7 @@ def run_right_audit(
         + f"\n## Recent Body Events\n```json\n{json.dumps(recent, indent=2)}\n```\n"
         + views_block
         + f"\n\n## Your Prior Audits (`self view right`)\n{right_hist or '(first audit)'}\n"
-        + "\nDo NOT run shell commands or edit any files — everything you need (including the attached filmstrip.jpg) is already provided above. Reply immediately with the single JSON object.\n"
+        + footer
     )
 
     log(f"waking ({trigger_reason[:110]}) | cmds={len(curr_arch)} open_rungs={[r['name'] for r in rungs]}")
