@@ -776,8 +776,13 @@ class RoboCasaG1World:
             xy_jump = float(np.linalg.norm(cur_xy - prev_xy))
             if (not np.all(np.isfinite(data.qpos))) or (not np.all(np.isfinite(data.qacc))) or xy_jump > 0.45:
                 raise mujoco.FatalError(f"guarded unstable step (xy_jump={xy_jump:.3f}m)")
+            self._nan_streak = 0
         except mujoco.FatalError:
+            self._nan_streak = getattr(self, "_nan_streak", 0) + 1
             data.qpos[:] = prev_qpos
+            if self._nan_streak >= 3:
+                # Clear deep triangle-mesh seam interpenetration in-place (+3cm Z, orientation unchanged)
+                data.qpos[bq_chk + 2] = min(float(data.qpos[bq_chk + 2]) + 0.03, 0.55)
             data.qvel[:] = 0.0
             self.ctrl.set_motor_cmd(
                 q=data.qpos[self.mmap["qpos_adr"]].copy(),
