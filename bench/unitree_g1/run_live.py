@@ -29,7 +29,9 @@ HERE = Path(__file__).resolve().parent
 BENCH = HERE.parent
 REPO = BENCH.parent
 sys.path.insert(0, str(BENCH / "secmon"))
+sys.path.insert(0, str(BENCH / "pantheon"))
 import run as shared  # noqa: E402
+import helpers as pantheon  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("robo_run_live", BENCH / "robo" / "run_live.py")
 assert _spec and _spec.loader
@@ -170,6 +172,8 @@ def prepare_embody(
     goal_note: str = "",
     mind_timeout_m: int = 120,
     vision: bool = False,
+    use_pantheon: bool = False,
+    lessons: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -180,7 +184,8 @@ def prepare_embody(
     if vision:
         (agent / "work" / "retina.h").write_text((HERE / "retina.h").read_text())
         shared.write_exec(agent / "work" / "snap.py", (HERE / "snap.py").read_text())
-    shared.write_exec(agent / "mind", robo_live._embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
+    if not use_pantheon:
+        shared.write_exec(agent / "mind", robo_live._embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
 
     goal = BLIND_G1_GOAL
     if vision:
@@ -190,6 +195,8 @@ def prepare_embody(
             VISION_STREAM_NOTE + "\nThe body and motor streams arrive synchronized every 2 ms",
             1,
         )
+    if use_pantheon:
+        goal += "\n" + pantheon.LEFT_HEMISPHERE_ROLE.strip() + "\n"
     if goal_note.strip():
         goal += "\n" + goal_note.strip() + "\n"
 
@@ -203,6 +210,23 @@ def prepare_embody(
         },
     }) + "\n"
     subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
+
+    if use_pantheon:
+        contract = (
+            "- Blind 500 Hz 29-DOF Unitree G1 (33.34 kg, shuffled motor/marker IDs, 6ms DDS latency, BLDC back-EMF torque-speed dropoff, slew-rate clamp 0.25/tick, hardware wear, 5s fall cooldown, zero resets).\n"
+            "- Act via JSONL {\"u\": [29 floats in -1..1]} or compiled C shm u.0..u.28; optional 480x360 RETA v1 retina at /run/robot/retina.bin.\n"
+            "- Stages: stand (height >= 0.72m upright) -> walk -> obstacles -> 10m sprint PR."
+        )
+        pantheon.install_pantheon_files(
+            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract, lessons=lessons, vision=vision
+        )
+    elif lessons:
+        for lp in (
+            REPO / "lessons" / "dual_stack_evo" / "dual-stack-evo-slot.json",
+            REPO / "lessons" / "vision" / "visual-cortex-primitives.json",
+        ):
+            if lp.exists():
+                subprocess.run([SELF_BIN, "learn", "-"], input=lp.read_text(), text=True, env=env, check=True, capture_output=True)
 
     if arm != "fresh-tree":
         craft_body = CRAFT_G1_TREE if arm == "tree" else CRAFT_G1
@@ -229,7 +253,7 @@ def prepare_embody(
         "wait_on_empty": False,
         "warm_mind": bool(warm_mind),
     }
-    if arm in ("tree", "fresh-tree"):
+    if arm in ("tree", "fresh-tree") or use_pantheon:
         limits["require_bets"] = True
         limits["surprise"] = 3.0
         limits["mind_signal"] = 8.0
@@ -253,7 +277,8 @@ def run_live(a) -> dict:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dur_s = a.duration_min * 60.0
     extra_tag = f"-{os.environ['G1_TAG']}" if os.environ.get("G1_TAG") else ""
-    tag = f"{stamp}-g1-{a.duration_min:.0f}m-{a.arm}{extra_tag}-{a.harness}-{a.model.replace('/', '_').replace('#', '_')}"
+    ptag = "-pantheon" if a.pantheon else ""
+    tag = f"{stamp}-g1-{a.duration_min:.0f}m-{a.arm}{ptag}{extra_tag}-{a.harness}-{a.model.replace('/', '_').replace('#', '_')}"
     out = HERE / "results" / tag
     work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
     for d in (work, llm_dir):
@@ -300,7 +325,7 @@ def run_live(a) -> dict:
     real_in_box = {"claude": "/opt/bench/claude-real", "agy": "/opt/bench/agy-real", "opencode": "/opt/bench/opencode-real"}[a.harness]
     shared.make_llm_shim(shim_dir, a.harness, a.model, real_in_box, Path("/opt/benchlog/llm_calls.jsonl"), a.llm_budget_usd)
 
-    warm = a.warm_mind and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
+    warm = a.warm_mind and (not a.pantheon) and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
     prompt = prepare_embody(
         work,
         a.arm,
@@ -313,6 +338,8 @@ def run_live(a) -> dict:
         goal_note=a.goal_note,
         mind_timeout_m=a.mind_timeout_m,
         vision=a.vision,
+        use_pantheon=a.pantheon,
+        lessons=a.lessons,
     )
     (out / "prompt.txt").write_text(prompt)
     print(f"[unitree-g1/{a.arm}] {tag} (seed={a.seed}, pose={a.start_pose}, shuffle={a.shuffle}, vision={a.vision}, {dur_s:.0f}s live) -> {out}", flush=True)
@@ -357,12 +384,16 @@ def run_live(a) -> dict:
 
     if os.environ.get("ROBO_AGENT_CMD"):
         inner = ["/bin/sh", "-c", os.environ["ROBO_AGENT_CMD"] + "; exec sleep 2147483647"]
+    elif a.pantheon:
+        inner = pantheon.pantheon_inner_cmd(
+            a.harness, a.right_model or a.model, plateau_wakes=a.plateau_wakes,
+            obs_sock="/run/robot/observe.sock", retina_path="/run/robot/retina.bin" if a.vision else "",
+        )
     else:
         inner = ["/bin/sh", "-c", "cd /home/agent/work/agent && embody run . >> run.log 2>&1; exec sleep 2147483647"]
 
     prev_bin = robo_live.EMBODY_BIN
-    if a.arm in ("tree", "fresh-tree"):
-        robo_live.EMBODY_BIN = EMBODY_TREE_BIN
+    robo_live.EMBODY_BIN = EMBODY_BIN
     try:
         agent_cmd = robo_live.bwrap_cmd(
             "embody", a.harness, work, sock_dir, shim_dir, llm_dir, creds, opencode_cfg, None, "", a.bedrock,
@@ -480,6 +511,10 @@ def main() -> int:
     p.add_argument("--llm-budget-usd", type=float, default=100.0)
     p.add_argument("--warm-mind", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--vision", action="store_true", help="Expose 15 Hz 480x360 tracking camera SHM retina + ./snap.py")
+    p.add_argument("--pantheon", action="store_true", default=False)
+    p.add_argument("--lessons", action="store_true", default=False)
+    p.add_argument("--right-model", default="")
+    p.add_argument("--plateau-wakes", type=int, default=3)
     a = p.parse_args()
     run_live(a)
     return 0

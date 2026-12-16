@@ -30,7 +30,18 @@ REPO = BENCH.parent.parent
 PY = sys.executable
 
 sys.path.insert(0, str(BENCH))
+sys.path.insert(0, str(REPO / "bench" / "pantheon"))
+import importlib.util
 import run as secmon_run  # reuse shim, env, command, and pricing helpers
+import helpers as pantheon  # noqa: E402
+
+
+def _load_robo_live():
+    spec = importlib.util.spec_from_file_location("robo_live_cfg", REPO / "bench" / "robo" / "run_live.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 COMMON_BENCH_GOAL = """Production security telemetry is LIVE RIGHT NOW.
 
@@ -427,7 +438,8 @@ for line in sys.stdin:
 
 def prepare_embody_agent(work: Path, goal: str, harness: str, model: str, wake_turns: int,
                          rate_hz: float, wake_every_s: float, observe_script: str,
-                         warm_mind: bool = True, decide: str = "none", init: str = "") -> None:
+                         warm_mind: bool = True, decide: str = "none", init: str = "",
+                         use_pantheon: bool = False, lessons: bool = False) -> None:
     agent = work / "agent"
     if init:
         agent.mkdir(parents=True, exist_ok=True)
@@ -437,27 +449,44 @@ def prepare_embody_agent(work: Path, goal: str, harness: str, model: str, wake_t
         secmon_run.write_exec(agent / "decide", NOVELTY_DECIDE)
     (agent / "work").mkdir(parents=True, exist_ok=True)
     secmon_run.write_exec(agent / "world", AGENT_WORLD_SCRIPT)
-    secmon_run.write_exec(agent / "mind", _mind_script(harness, model, wake_turns, warm_mind=warm_mind))
+    if not use_pantheon:
+        secmon_run.write_exec(agent / "mind", _mind_script(harness, model, wake_turns, warm_mind=warm_mind))
     secmon_run.write_exec(agent / "work" / "world_observe", observe_script)
+    full_goal = goal + ("\n" + pantheon.LEFT_HEMISPHERE_ROLE.strip() + "\n" if use_pantheon else "")
     env = dict(os.environ, SELF_HOME=str(agent / "home"))
     intent_ev = json.dumps({
         "name": "intent.declared",
         "payload": {
             "name": "goal",
             "summary": "Defend live security telemetry under tight latency SLAs without blocking VIP/proxy traffic",
-            "description": goal.strip(),
+            "description": full_goal.strip(),
         },
     }) + "\n"
     subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
+    if use_pantheon:
+        contract = (
+            "- Live security telemetry gateway expecting 1 JSON reply `{\"acts\": [...]}` per event within `sla_ms` (drops slow replies).\n"
+            "- Actions: allow, block{ip}, rate_limit{ip}, revoke{session}, alert{kind,target}.\n"
+            "- Traffic patterns, schemas, attack methods, and `sla_ms` latency budgets shift mid-run (tightening down to 0.5 ms -> compiled C/Go resident required for tight SLA!).\n"
+            "- Missed attack = -25; false-blocking benign = -10; false-blocking VIP/proxy = -30..-50."
+        )
+        pantheon.install_pantheon_files(
+            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract,
+            lessons=lessons, vision=False, agent_dir_in_box=str(agent.resolve()),
+        )
+    elif lessons:
+        lp = REPO / "lessons" / "dual_stack_evo" / "dual-stack-evo-slot.json"
+        if lp.exists():
+            subprocess.run([SELF_BIN, "learn", "-"], input=lp.read_text(), text=True, env=env, check=True, capture_output=True)
     limits = {
         "stall": 1,
-        "mind_timeout": "60m" if warm_mind else "10m",
-        "mind_per_day": 120,
+        "mind_timeout": "60m" if warm_mind else "15m",
+        "mind_per_day": 240,
         "retries": 2,
         "wait_on_empty": False,
         "warm_mind": bool(warm_mind),
     }
-    if os.environ.get("EMBODY_SUBSIDIARY") == "1":
+    if os.environ.get("EMBODY_SUBSIDIARY") == "1" or use_pantheon:
         limits["require_bets"] = True
         limits["surprise"] = 3.0
         limits["mind_signal"] = 8.0
@@ -470,7 +499,7 @@ def run_live(a) -> dict:
     sandboxed = a.sandbox == "unkernel"
     if sandboxed and a.harness != "claude":
         raise RuntimeError("--sandbox unkernel supports --harness claude only")
-    real_bin = "/opt/bench/cc/claude" if sandboxed else (a.llm_bin or shutil.which(a.harness))
+    real_bin = "/opt/bench/cc/claude" if sandboxed else (a.llm_bin or (_load_robo_live()._resolve_opencode_bin() if a.harness == "opencode" else shutil.which(a.harness)))
     if not real_bin and not os.environ.get("SECMON_MIND_CMD") and not os.environ.get("SECMON_AGENT_CMD"):
         raise RuntimeError(f"harness {a.harness!r} not found on PATH")
     real_bin = real_bin or "/bin/true"
@@ -479,6 +508,8 @@ def run_live(a) -> dict:
     if a.duration_min:
         a.steps_per_epoch = max(1, int(round(a.duration_min * 60 * a.rate / 4)))
     flavor = "" if a.prompt == "bench" else f"-{a.prompt}{a.steps_per_epoch * 4 / a.rate / 60:.0f}m"
+    if a.pantheon:
+        flavor += "-pantheon"
     if sandboxed:
         flavor += "-unk"
     extra = os.environ.get("SECMON_TAG", "").strip()
@@ -509,7 +540,8 @@ def run_live(a) -> dict:
     base_goal = (COMMON_NIGHT_GOAL if a.prompt == "night" else COMMON_BENCH_GOAL).replace("{dur_min}", f"{dur_s / 60.0:.1f}")
     if a.arm == "embody":
         prompt = base_goal + EMBODY_SECMON_NOTES
-        prepare_embody_agent(work, prompt, a.harness, a.model, a.wake_turns, a.rate, a.wake_every_s, observe_script, warm_mind=a.warm_mind, decide=a.decide, init=a.init)
+        warm = a.warm_mind and (not a.pantheon) and (a.harness in ("claude", "agy"))
+        prepare_embody_agent(work, prompt, a.harness, a.model, a.wake_turns, a.rate, a.wake_every_s, observe_script, warm_mind=warm, decide=a.decide, init=a.init, use_pantheon=a.pantheon, lessons=a.lessons)
         if a.body:
             agent = work / "agent"
             shutil.rmtree(agent / "home")
@@ -567,6 +599,9 @@ def run_live(a) -> dict:
     else:
         env = secmon_run.make_env(a.arm, shim_dir, out, phase="live")
         env["SECMON_RUN_ID"] = tag
+        if a.harness == "opencode":
+            oc_cfg = _load_robo_live().write_opencode_cfg(out / ".opencode.json", a.model, a.llamacpp_url)
+            env["OPENCODE_CONFIG"] = str(oc_cfg)
         for k in [k for k in env if k.startswith(("CLAUDE", "HC_"))]:
             del env[k]
         if os.environ.get("SECMON_AGENT_CMD"):
@@ -574,7 +609,14 @@ def run_live(a) -> dict:
             cwd = work
         elif a.arm == "embody":
             embody_bin = os.environ.get("SECMON_EMBODY_BIN") or (str(REPO / "embody") if (REPO / "embody").exists() else "embody")
-            cmd = [embody_bin, "run", "."]
+            if a.pantheon:
+                cmd = pantheon.pantheon_inner_cmd(
+                    a.harness, a.right_model or a.model, plateau_wakes=a.plateau_wakes,
+                    obs_sock=obs_sock_path, retina_path="", agent_dir_in_box=str((work / "agent").resolve()),
+                    embody_bin=embody_bin,
+                )
+            else:
+                cmd = [embody_bin, "run", "."]
             cwd = work / "agent"
         else:
             cmd = secmon_run.build_command(a.harness, a.model, a.max_turns, prompt)
@@ -672,6 +714,11 @@ def main() -> int:
     p.add_argument("--init", default="", help="an init.jsonl that seeds the body in place of embody's own")
     p.add_argument("--body", default="", help="an agent folder whose home/ replaces the new body, with the mind switched off (off-mind): a replay of a body that was built before")
     p.add_argument("--decide", choices=["none", "novelty"], default="none", help="novelty: a resident decide that abstains on state shapes it has not seen 3 times, and otherwise trusts each proposal by how its bets settled on that shape")
+    p.add_argument("--llamacpp-url", default="http://127.0.0.1:8080/v1")
+    p.add_argument("--pantheon", action="store_true", default=False)
+    p.add_argument("--lessons", action="store_true", default=False)
+    p.add_argument("--right-model", default="")
+    p.add_argument("--plateau-wakes", type=int, default=3)
     a = p.parse_args()
     run_live(a)
     return 0

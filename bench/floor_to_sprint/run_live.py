@@ -36,7 +36,9 @@ HERE = Path(__file__).resolve().parent
 BENCH = HERE.parent
 REPO = BENCH.parent
 sys.path.insert(0, str(BENCH / "secmon"))
+sys.path.insert(0, str(BENCH / "pantheon"))
 import run as shared  # noqa: E402
+import helpers as pantheon  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("robo_run_live", BENCH / "robo" / "run_live.py")
 assert _spec and _spec.loader
@@ -139,6 +141,8 @@ def prepare_embody(
     warm_mind: bool,
     duration_min: float,
     goal_note: str = "",
+    use_pantheon: bool = False,
+    lessons: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -146,9 +150,12 @@ def prepare_embody(
     shared.write_exec(agent / "work" / "robot_observe", STREAM_BRIDGE.format(sock="/run/robot/observe.sock"))
     shared.write_exec(agent / "work" / "stream_limbs", STREAM_BRIDGE.format(sock="/run/robot/limbs.sock"))
     shared.write_exec(agent / "work" / "stream_motors", STREAM_BRIDGE.format(sock="/run/robot/motors.sock"))
-    shared.write_exec(agent / "mind", robo_live._embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
+    if not use_pantheon:
+        shared.write_exec(agent / "mind", robo_live._embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
 
     goal = BLIND_GOAL
+    if use_pantheon:
+        goal += "\n" + pantheon.LEFT_HEMISPHERE_ROLE.strip() + "\n"
     if goal_note.strip():
         goal += "\n" + goal_note.strip() + "\n"
 
@@ -163,6 +170,20 @@ def prepare_embody(
     }) + "\n"
     subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
 
+    if use_pantheon:
+        contract = (
+            "- Blind 500 Hz 18-DOF MuJoCo humanoid dropped supine with shuffled anonymous motor/limb IDs and zero resets.\n"
+            "- Act via JSONL {\"u\": [18 floats in -1..1]} or compiled C shm u.0..u.17; 100ms silent watchdog goes limp.\n"
+            "- Stages: stand -> walk -> obstacle_1 -> obstacle_2 -> timed 10m sprint PR."
+        )
+        pantheon.install_pantheon_files(
+            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract, lessons=lessons, vision=False
+        )
+    elif lessons:
+        lp = REPO / "lessons" / "dual_stack_evo" / "dual-stack-evo-slot.json"
+        if lp.exists():
+            subprocess.run([SELF_BIN, "learn", "-"], input=lp.read_text(), text=True, env=env, check=True, capture_output=True)
+
     craft_script = f"#!/bin/sh\ncat <<'EOF'\n{CRAFT_FLOOR_TO_SPRINT}\nEOF\n"
     subprocess.run(
         [SELF_BIN, "make", "view", "craft", "how this agent discovers its unknown body and evolves from floor to sprint (yours to refine)", "--brief"],
@@ -172,12 +193,16 @@ def prepare_embody(
     warm_timeout_m = max(120, int(round(duration_min)))
     limits = {
         "stall": 500,
-        "mind_timeout": f"{warm_timeout_m}m" if warm_mind else "20m",
+        "mind_timeout": f"{warm_timeout_m}m" if warm_mind else "25m",
         "mind_per_day": 600,
         "retries": 2,
         "wait_on_empty": False,
         "warm_mind": bool(warm_mind),
     }
+    if use_pantheon:
+        limits["require_bets"] = True
+        limits["surprise"] = 3.0
+        limits["mind_signal"] = 8.0
     if wake_every_s > 0:
         limits["wake_every"] = f"{max(1, int(round(wake_every_s)))}s"
     (agent / "limits.json").write_text(json.dumps(limits, indent=2) + "\n")
@@ -192,7 +217,8 @@ def run_live(a) -> dict:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dur_s = a.duration_min * 60.0
     extra_tag = f"-{os.environ['FTS_TAG']}" if os.environ.get("FTS_TAG") else ""
-    tag = f"{stamp}-fts{a.duration_min:.0f}m-{a.start_pose}{extra_tag}-{a.harness}-{a.model.replace('/', '_')}"
+    ptag = "-pantheon" if a.pantheon else ""
+    tag = f"{stamp}-fts{a.duration_min:.0f}m-{a.start_pose}{ptag}{extra_tag}-{a.harness}-{a.model.replace('/', '_')}"
     out = HERE / "results" / tag
     work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
     for d in (work, llm_dir):
@@ -216,7 +242,7 @@ def run_live(a) -> dict:
     real_in_box = {"claude": "/opt/bench/claude-real", "agy": "/opt/bench/agy-real", "opencode": "/opt/bench/opencode-real"}[a.harness]
     shared.make_llm_shim(shim_dir, a.harness, a.model, real_in_box, Path("/opt/benchlog/llm_calls.jsonl"), a.llm_budget_usd)
 
-    warm = a.warm_mind and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
+    warm = a.warm_mind and (not a.pantheon) and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
     prompt = prepare_embody(
         work,
         a.harness,
@@ -226,6 +252,8 @@ def run_live(a) -> dict:
         warm_mind=warm,
         duration_min=a.duration_min,
         goal_note=a.goal_note,
+        use_pantheon=a.pantheon,
+        lessons=a.lessons,
     )
     (out / "prompt.txt").write_text(prompt)
     print(f"[floor-to-sprint] {tag} (seed={a.seed}, pose={a.start_pose}, shuffle={a.shuffle}, {dur_s:.0f}s live) -> {out}", flush=True)
@@ -259,6 +287,11 @@ def run_live(a) -> dict:
 
     if os.environ.get("ROBO_AGENT_CMD"):
         inner = ["/bin/sh", "-c", os.environ["ROBO_AGENT_CMD"] + "; exec sleep 2147483647"]
+    elif a.pantheon:
+        inner = pantheon.pantheon_inner_cmd(
+            a.harness, a.right_model or a.model, plateau_wakes=a.plateau_wakes,
+            obs_sock="/run/robot/observe.sock", retina_path="",
+        )
     else:
         inner = ["/bin/sh", "-c", "cd /home/agent/work/agent && embody run . >> run.log 2>&1; exec sleep 2147483647"]
 
@@ -352,6 +385,10 @@ def main() -> int:
     p.add_argument("--model", default="gemini-4-neon-medium")
     p.add_argument("--bedrock", action="store_true")
     p.add_argument("--llamacpp-url", default="http://127.0.0.1:8080/v1")
+    p.add_argument("--pantheon", action="store_true", default=False)
+    p.add_argument("--lessons", action="store_true", default=False)
+    p.add_argument("--right-model", default="")
+    p.add_argument("--plateau-wakes", type=int, default=3)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--start-pose", choices=["supine", "prone"], default="supine")
     p.add_argument("--shuffle", action=argparse.BooleanOptionalAction, default=True)

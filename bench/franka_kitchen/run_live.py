@@ -24,7 +24,9 @@ HERE = Path(__file__).resolve().parent
 BENCH = HERE.parent
 REPO = BENCH.parent
 sys.path.insert(0, str(BENCH / "secmon"))
+sys.path.insert(0, str(BENCH / "pantheon"))
 import run as shared  # noqa: E402
+import helpers as pantheon  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("robo_run_live", BENCH / "robo" / "run_live.py")
 assert _spec and _spec.loader
@@ -79,6 +81,7 @@ def prepare_embody(
     mind_timeout_m: int,
     lessons: bool,
     goal_note: str,
+    use_pantheon: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -91,9 +94,10 @@ def prepare_embody(
         if src.exists():
             (agent / "work" / fname).write_text(src.read_text())
 
-    shared.write_exec(agent / "mind", robo_live._embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
+    if not use_pantheon:
+        shared.write_exec(agent / "mind", robo_live._embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
 
-    goal = KITCHEN_GOAL + ("\n" + goal_note.strip() + "\n" if goal_note.strip() else "")
+    goal = KITCHEN_GOAL + ("\n" + pantheon.LEFT_HEMISPHERE_ROLE.strip() + "\n" if use_pantheon else "") + ("\n" + goal_note.strip() + "\n" if goal_note.strip() else "")
     env = dict(os.environ, SELF_HOME=str(agent / "home"), SELF_CALLER="operator")
 
     intent_ev = json.dumps({
@@ -106,8 +110,16 @@ def prepare_embody(
     }) + "\n"
     subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
 
-    # Pre-load our verified published lessons via real `self learn -`!
-    if lessons:
+    if use_pantheon:
+        contract = (
+            "- 9-DOF Franka Emika Panda arm in FrankaKitchen-v1 (7 tasks: kettle, bottom burner, top burner, light switch, slide cabinet, hinge cabinet, microwave) under real motor noise.\n"
+            "- Act via JSONL {\"u\": [9 joint velocities in -1..1]}; 480x360 RETA v1 RGB24 camera at /run/robot/retina.bin (`work/embody_vision.h`).\n"
+            "- Episodes auto-reset at horizon; preserve verified task skills and bottom-up `# owns: tune` calibration across episodes."
+        )
+        pantheon.install_pantheon_files(
+            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract, lessons=lessons, vision=True
+        )
+    elif lessons:
         for lp in (
             LESSONS_DIR / "dual_stack_evo" / "dual-stack-evo-slot.json",
             LESSONS_DIR / "vision" / "visual-cortex-primitives.json",
@@ -154,7 +166,8 @@ def run_live(a) -> dict:
     extra = f"-{os.environ['KITCHEN_TAG']}" if os.environ.get("KITCHEN_TAG") else ""
     ltag = "lessons" if a.lessons else "fresh"
     ntag = "noisy" if a.motor_noise else "clean"
-    tag = f"{stamp}-kitchen-{a.duration_min:.0f}m-{ltag}-{ntag}{extra}-{a.harness}-{a.model.replace('/', '_')}"
+    ptag = "-pantheon" if a.pantheon else ""
+    tag = f"{stamp}-kitchen-{a.duration_min:.0f}m-{ltag}-{ntag}{ptag}{extra}-{a.harness}-{a.model.replace('/', '_')}"
     out = HERE / "results" / tag
     work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
     for d in (work, llm_dir):
@@ -171,7 +184,7 @@ def run_live(a) -> dict:
     real_in_box = {"claude": "/opt/bench/claude-real", "agy": "/opt/bench/agy-real", "opencode": "/opt/bench/opencode-real"}[a.harness]
     shared.make_llm_shim(shim_dir, a.harness, a.model, real_in_box, Path("/opt/benchlog/llm_calls.jsonl"), a.llm_budget_usd)
 
-    warm = a.warm_mind and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
+    warm = a.warm_mind and (not a.pantheon) and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
     prompt = prepare_embody(
         work,
         a.harness,
@@ -183,6 +196,7 @@ def run_live(a) -> dict:
         a.mind_timeout_m,
         a.lessons,
         a.goal_note,
+        use_pantheon=a.pantheon,
     )
     (out / "prompt.txt").write_text(prompt)
     print(f"[franka-kitchen] {tag} (seed={a.seed}, noise={a.motor_noise}, lessons={a.lessons}, {dur_s:.0f}s) -> {out}", flush=True)
@@ -221,6 +235,11 @@ def run_live(a) -> dict:
 
     if os.environ.get("ROBO_AGENT_CMD"):
         inner = ["/bin/sh", "-c", os.environ["ROBO_AGENT_CMD"] + "; exec sleep 2147483647"]
+    elif a.pantheon:
+        inner = pantheon.pantheon_inner_cmd(
+            a.harness, a.right_model or a.model, plateau_wakes=a.plateau_wakes,
+            obs_sock="/run/robot/observe.sock", retina_path="/run/robot/retina.bin",
+        )
     else:
         inner = ["/bin/sh", "-c", "cd /home/agent/work/agent && embody run . >> run.log 2>&1; exec sleep 2147483647"]
 
@@ -289,6 +308,9 @@ def main() -> None:
     ap.add_argument("--lessons", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--motor-noise", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--blind-vision", action="store_true")
+    ap.add_argument("--pantheon", action="store_true", default=False)
+    ap.add_argument("--right-model", default="")
+    ap.add_argument("--plateau-wakes", type=int, default=3)
     ap.add_argument("--goal-note", default="")
     run_live(ap.parse_args())
 

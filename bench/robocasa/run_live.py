@@ -215,7 +215,7 @@ else:
 def _double_mind_left_script(harness: str, model: str, wake_turns: int) -> str:
     mind_cmd = os.environ.get("ROBO_MIND_CMD") or ""
     return f"""#!/usr/bin/env python3
-import json, os, shlex, signal, subprocess, sys
+import fcntl, json, os, shlex, signal, subprocess, sys
 from pathlib import Path
 
 HARNESS = {harness!r}
@@ -227,6 +227,7 @@ LEFT_ROLE = {LEFT_HEMISPHERE_ROLE!r}
 agent_dir = Path(os.environ.get("EMBODY_DIR", "/home/agent/work/agent"))
 live_home = Path(os.environ.get("EMBODY_LIVE") or os.environ.get("SELF_HOME") or str(agent_dir / "home"))
 lock_path = agent_dir / ".left_awake"
+gpu_lock_path = agent_dir / ".llm_lock"
 
 
 def active_rung_text() -> str:
@@ -295,6 +296,7 @@ def emit_done(rc: int) -> None:
 def main() -> int:
     embody_prompt = sys.stdin.read()
     lock_path.write_text(str(os.getpid()), encoding="utf-8")
+    gpu_fd = open(gpu_lock_path, "a+")
     child = None
     rc = 0
 
@@ -306,25 +308,30 @@ def main() -> int:
                 child.terminate()
             except Exception:
                 pass
+        try:
+            fcntl.flock(gpu_fd, fcntl.LOCK_UN)
+            gpu_fd.close()
+        except Exception:
+            pass
         emit_done(rc)
         sys.exit(rc)
 
     signal.signal(signal.SIGTERM, handle_sig)
     signal.signal(signal.SIGINT, handle_sig)
 
-    rview = right_view_text()
-    cview = critic_view_text()
-    full_prompt = (
-        LEFT_ROLE.strip()
-        + "\\n\\n## Active Rung Assigned by Right Hemisphere\\n"
-        + active_rung_text()
-        + (f"\\n\\n## Fresh-Eyes Code Critic Diagnosis (Athena — `self view critic`)\\n{{cview}}" if cview else "")
-        + (f"\\n\\n## Right Hemisphere Audit History (`self view right`)\\n{{rview}}" if rview else "")
-        + "\\n\\n---\\n"
-        + embody_prompt
-    )
-
     try:
+        fcntl.flock(gpu_fd, fcntl.LOCK_EX)
+        rview = right_view_text()
+        cview = critic_view_text()
+        full_prompt = (
+            LEFT_ROLE.strip()
+            + "\\n\\n## Active Rung Assigned by Right Hemisphere\\n"
+            + active_rung_text()
+            + (f"\\n\\n## Fresh-Eyes Code Critic Diagnosis (Athena — `self view critic`)\\n{{cview}}" if cview else "")
+            + (f"\\n\\n## Right Hemisphere Audit History (`self view right`)\\n{{rview}}" if rview else "")
+            + "\\n\\n---\\n"
+            + embody_prompt
+        )
         if MIND_CMD:
             child = subprocess.Popen(["/bin/sh", "-c", MIND_CMD], stdin=subprocess.PIPE, text=True)
             child.communicate(full_prompt)
@@ -347,6 +354,11 @@ def main() -> int:
         else:
             raise ValueError(f"unsupported harness: {{HARNESS}}")
     finally:
+        try:
+            fcntl.flock(gpu_fd, fcntl.LOCK_UN)
+            gpu_fd.close()
+        except Exception:
+            pass
         emit_done(rc)
     return rc
 
@@ -759,7 +771,7 @@ def main() -> None:
     ap.add_argument("--no-lessons", dest="lessons", action="store_false")
     ap.add_argument("--ladder", action="store_true", default=False)
     ap.add_argument("--no-ladder", dest="ladder", action="store_false")
-    ap.add_argument("--double-mind", action="store_true", default=False)
+    ap.add_argument("--double-mind", "--pantheon", dest="double_mind", action="store_true", default=False)
     ap.add_argument("--right-model", default="")
     ap.add_argument("--plateau-wakes", type=int, default=3)
     ap.add_argument("--metis", action="append", default=[])

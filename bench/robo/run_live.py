@@ -41,7 +41,9 @@ ROBO = Path(__file__).resolve().parent
 BENCH = ROBO.parent
 REPO = BENCH.parent
 sys.path.insert(0, str(BENCH / "secmon"))
+sys.path.insert(0, str(BENCH / "pantheon"))
 import run as shared  # noqa: E402
+import helpers as pantheon  # noqa: E402
 from run_live import WORLD_STREAM_BRIDGE  # noqa: E402
 
 VENV_PY = os.environ.get("ROBO_PY", str(Path.home() / "self-autonomous-agent/examples/mujoco-bench/.venv/bin/python"))
@@ -330,13 +332,14 @@ There are {others} other robots learning this exact humanoid platform simultaneo
 """
 
 
-def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "default", peer_id: str = "", swarm_size: int = 0, duration_min: float = 60.0, goal_note: str = "") -> str:
+def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns: int, wake_every_s: float, warm_mind: bool = False, craft: str = "default", peer_id: str = "", swarm_size: int = 0, duration_min: float = 60.0, goal_note: str = "", use_pantheon: bool = False, lessons: bool = False) -> str:
     src = ROBO / "start"
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
     shared.write_exec(agent / "world", (src / "agent_world.py").read_text())
     shared.write_exec(agent / "work" / "robot_observe", ROBOT_OBSERVE_BRIDGE.format(sock="/run/robot/observe.sock"))
-    shared.write_exec(agent / "mind", _embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
+    if not use_pantheon:
+        shared.write_exec(agent / "mind", _embody_mind_script(harness, model, wake_turns, warm_mind=warm_mind))
 
     if craft == "firstperson":
         goal = FIRSTPERSON_GOAL
@@ -344,6 +347,8 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
         goal = COMMON_GOAL + EMBODY_GOAL_NOTES
         if start == "stand":
             goal += EMBODY_STAND_NOTE
+    if use_pantheon:
+        goal += "\n" + pantheon.LEFT_HEMISPHERE_ROLE.strip() + "\n"
     if goal_note.strip():
         goal += "\n" + goal_note.strip() + "\n"
     if peer_id and swarm_size > 1:
@@ -361,6 +366,20 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
     }) + "\n"
     subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
 
+    if use_pantheon:
+        contract = (
+            "- 500 Hz 12-DOF MuJoCo warehouse humanoid (zero-order-hold torques {\"u\": [12 floats in -1..1]} or shm u.0..u.11; 100ms silent watchdog goes limp; 20s fall downtime; 5m stationary shutdown).\n"
+            "- Poisson hardware faults (derated/flipped actuators, payload, slippery floor, IMU bias, frozen encoders, shoves) and unannounced firmware schema updates (v1/v2/v3) occur live.\n"
+            "- Keep # sense: schema-tolerant, # owns: tune bottom-up adaptation, # after: tune walking/balance reflexes, and # fallback: stand."
+        )
+        pantheon.install_pantheon_files(
+            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract, lessons=lessons, vision=False
+        )
+    elif lessons:
+        lp = REPO / "lessons" / "dual_stack_evo" / "dual-stack-evo-slot.json"
+        if lp.exists():
+            subprocess.run([SELF_BIN, "learn", "-"], input=lp.read_text(), text=True, env=env, check=True, capture_output=True)
+
     if craft in CRAFT_VIEWS:
         craft_script = f"#!/bin/sh\ncat <<'EOF'\n{CRAFT_VIEWS[craft]}\nEOF\n"
         subprocess.run(
@@ -372,13 +391,13 @@ def prepare_embody(work: Path, start: str, harness: str, model: str, wake_turns:
     limits = {
         "stall": 250,
         "dt": 0.002,
-        "mind_timeout": f"{warm_timeout_m}m" if warm_mind else "90m",
-        "mind_per_day": 120,
+        "mind_timeout": f"{warm_timeout_m}m" if warm_mind else "25m",
+        "mind_per_day": 600,
         "retries": 2,
         "wait_on_empty": False,
         "warm_mind": bool(warm_mind),
     }
-    if os.environ.get("EMBODY_SUBSIDIARY") == "1":
+    if os.environ.get("EMBODY_SUBSIDIARY") == "1" or use_pantheon:
         limits["require_bets"] = True
         limits["surprise"] = 3.0
         limits["mind_signal"] = 8.0
@@ -835,7 +854,8 @@ def run_live(a) -> dict:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dur_s = a.duration_min * 60.0
     extra_tag = f"-{os.environ['ROBO_TAG']}" if os.environ.get("ROBO_TAG") else ""
-    tag = f"{stamp}-robo{a.duration_min:.0f}m{'-stand' if a.start == 'stand' else ''}{extra_tag}-{a.arm}-{a.harness}-{a.model.replace('/', '_')}"
+    ptag = "-pantheon" if a.pantheon else ""
+    tag = f"{stamp}-robo{a.duration_min:.0f}m{'-stand' if a.start == 'stand' else ''}{ptag}{extra_tag}-{a.arm}-{a.harness}-{a.model.replace('/', '_')}"
     out = ROBO / "results" / tag
     work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
     for d in (work, llm_dir):
@@ -860,11 +880,11 @@ def run_live(a) -> dict:
     shared.make_llm_shim(shim_dir, a.harness, a.model, real_in_box, Path("/opt/benchlog/llm_calls.jsonl"), a.llm_budget_usd)
 
     if a.arm == "embody":
-        warm = a.warm_mind and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
+        warm = a.warm_mind and (not a.pantheon) and (a.harness in ("claude", "agy") or bool(os.environ.get("ROBO_MIND_CMD")))
         prompt = prepare_embody(
             work, a.start, a.harness, a.model, a.wake_turns, a.wake_every_s,
             warm_mind=warm, craft=a.craft, peer_id=a.peer_id, swarm_size=a.swarm_size,
-            duration_min=a.duration_min, goal_note=a.goal_note,
+            duration_min=a.duration_min, goal_note=a.goal_note, use_pantheon=a.pantheon, lessons=a.lessons,
         )
     else:
         prompt = prepare_naked(work, a.start, a.harness, a.model)
@@ -899,7 +919,13 @@ def run_live(a) -> dict:
         pre = "setsid ./run.sh >/dev/null 2>&1 < /dev/null & " if (a.arm == "naked" and a.start == "stand") else ""
         inner = ["/bin/sh", "-c", pre + os.environ["ROBO_AGENT_CMD"] + "; exec sleep 2147483647"]
     elif a.arm == "embody":
-        inner = ["/bin/sh", "-c", "cd /home/agent/work/agent && embody run . >> run.log 2>&1; exec sleep 2147483647"]
+        if a.pantheon:
+            inner = pantheon.pantheon_inner_cmd(
+                a.harness, a.right_model or a.model, plateau_wakes=a.plateau_wakes,
+                obs_sock="/run/robot/observe.sock", retina_path="",
+            )
+        else:
+            inner = ["/bin/sh", "-c", "cd /home/agent/work/agent && embody run . >> run.log 2>&1; exec sleep 2147483647"]
     else:
         pre = "setsid ./run.sh >/dev/null 2>&1 < /dev/null & " if a.start == "stand" else ""
         if a.harness == "claude":
@@ -981,6 +1007,7 @@ def run_live(a) -> dict:
             "ended": bool(counts.get("embody.ended")),
             "mind_sessions": len(list((work / "agent" / "runs").glob("*.mind"))),
             "events": counts,
+            "pantheon": pantheon.count_pantheon_events(ev_path) if a.pantheon else None,
         }
     report = {
         "mode": "robo_live", "sandbox": "bwrap", "start": a.start, "arm": a.arm, "harness": a.harness, "model": a.model,
@@ -1025,6 +1052,10 @@ def main() -> int:
     p.add_argument("--exchange-dir", default="", help="shared host dir bind-mounted at /exchange for self give/learn swarm")
     p.add_argument("--peer-id", default="", help="peer identity (e.g. robo-01) for swarm exchange & SELF_CALLER")
     p.add_argument("--swarm-size", type=int, default=0, help="total peers in swarm (adds swarm give/learn guidance to intent/goal)")
+    p.add_argument("--pantheon", action="store_true", default=False, help="enable 3-mind Pantheon (Hephaestus + Hermes + Athena)")
+    p.add_argument("--lessons", action="store_true", default=False, help="pre-load verified dual-stack-evo lesson via self learn")
+    p.add_argument("--right-model", default="")
+    p.add_argument("--plateau-wakes", type=int, default=3)
     a = p.parse_args()
     run_live(a)
     return 0

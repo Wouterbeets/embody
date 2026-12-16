@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import fcntl
 import io
 import json
 import math
@@ -722,7 +723,21 @@ def parse_json_obj(text: str) -> dict | None:
     return None
 
 
+def _with_gpu_lock(log_dir: Path, fn):
+    lock_p = log_dir.parent.parent / ".llm_lock"
+    with open(lock_p, "a+") as fd:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            return fn()
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 def call_right_llm(prompt: str, img_path: Path | None, harness: str, model: str, cwd: Path, log_dir: Path, stub: str = "") -> dict | None:
+    return _with_gpu_lock(log_dir, lambda: _call_right_llm_unlocked(prompt, img_path, harness, model, cwd, log_dir, stub=stub))
+
+
+def _call_right_llm_unlocked(prompt: str, img_path: Path | None, harness: str, model: str, cwd: Path, log_dir: Path, stub: str = "") -> dict | None:
     stub = stub or os.environ.get("ROBO_RIGHT_CMD", "")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     (log_dir / f"{stamp}.right.prompt").write_text(prompt, encoding="utf-8")
@@ -756,6 +771,10 @@ def call_right_llm(prompt: str, img_path: Path | None, harness: str, model: str,
 
 
 def call_text_llm(prompt: str, harness: str, model: str, cwd: Path, log_dir: Path, tag: str, stub: str = "") -> str:
+    return _with_gpu_lock(log_dir, lambda: _call_text_llm_unlocked(prompt, harness, model, cwd, log_dir, tag, stub=stub))
+
+
+def _call_text_llm_unlocked(prompt: str, harness: str, model: str, cwd: Path, log_dir: Path, tag: str, stub: str = "") -> str:
     """Single-turn text-only LLM call (used by stateless fresh-eyes Athena critic)."""
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     (log_dir / f"{stamp}.{tag}.prompt").write_text(prompt, encoding="utf-8")
