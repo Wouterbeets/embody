@@ -766,8 +766,16 @@ class RoboCasaG1World:
         # roll back 1 tick in-place, zero velocity, and trip motors limp for 1 tick (zero teleport/reset).
         model, data = self.env.sim.model._model, self.env.sim.data._data
         prev_qpos = data.qpos.copy()
+        bq_chk = self.mmap["base_qpos_adr"]
+        prev_xy = prev_qpos[bq_chk : bq_chk + 2].copy()
         try:
             self.env.step(self._zero_act)
+            # Guard against silent internal MuJoCo mj_resetData() on NaN QACC (which would teleport
+            # pelvis_pos back to standing qpos0!). Detect non-finite qpos/qacc or sudden XY teleport.
+            cur_xy = data.qpos[bq_chk : bq_chk + 2]
+            xy_jump = float(np.linalg.norm(cur_xy - prev_xy))
+            if (not np.all(np.isfinite(data.qpos))) or (not np.all(np.isfinite(data.qacc))) or xy_jump > 0.45:
+                raise mujoco.FatalError(f"guarded unstable step (xy_jump={xy_jump:.3f}m)")
         except mujoco.FatalError:
             data.qpos[:] = prev_qpos
             data.qvel[:] = 0.0

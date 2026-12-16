@@ -385,9 +385,27 @@ def prepare_embody(
     metis_paths: list[str],
     steer_bottom_up: bool,
     goal_note: str,
+    continue_from: str = "",
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
+    if continue_from:
+        src_root = Path(continue_from).expanduser().resolve()
+        src_agent = src_root / "work" / "agent" if (src_root / "work" / "agent").is_dir() else src_root
+        for sub in ("home", "body"):
+            sp = src_agent / sub
+            if sp.is_dir():
+                shutil.copytree(sp, agent / sub, dirs_exist_ok=True)
+        src_work = src_agent / "work"
+        if src_work.is_dir():
+            for item in src_work.iterdir():
+                if item.name in ("robot_observe", "snap.py", "retina.h", "embody_vision.h", "sense.h"):
+                    continue
+                dst = agent / "work" / item.name
+                if item.is_dir():
+                    shutil.copytree(item, dst, dirs_exist_ok=True)
+                elif item.is_file():
+                    shutil.copy2(item, dst)
     shared.write_exec(agent / "world", (HERE / "agent_world.py").read_text())
     shared.write_exec(agent / "work" / "robot_observe", STREAM_BRIDGE.format(sock="/run/robot/observe.sock"))
     (agent / "work" / "retina.h").write_text((HERE / "retina.h").read_text())
@@ -419,48 +437,49 @@ def prepare_embody(
         goal += "\n" + goal_note.strip() + "\n"
     env = dict(os.environ, SELF_HOME=str(agent / "home"), SELF_CALLER="operator")
 
-    intent_ev = json.dumps({
-        "name": "intent.declared",
-        "payload": {
-            "name": "robocasa-g1-kitchen",
-            "summary": "Balance and manipulate inside the RoboCasa365 kitchen using a 43-DOF free-floating Unitree G1 humanoid",
-            "description": goal.strip(),
-        },
-    }) + "\n"
-    subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
+    if not continue_from:
+        intent_ev = json.dumps({
+            "name": "intent.declared",
+            "payload": {
+                "name": "robocasa-g1-kitchen",
+                "summary": "Balance and manipulate inside the RoboCasa365 kitchen using a 43-DOF free-floating Unitree G1 humanoid",
+                "description": goal.strip(),
+            },
+        }) + "\n"
+        subprocess.run([SELF_BIN, "hear"], input=intent_ev, text=True, env=env, check=True, capture_output=True)
 
-    if double_mind:
-        subprocess.run(
-            [SELF_BIN, "make", "view", "right", "Right Hemisphere active rung and strategic audit log"],
-            input=VIEW_RIGHT_SCRIPT,
-            text=True,
-            env=env,
-            check=True,
-            capture_output=True,
-        )
-        subprocess.run(
-            [SELF_BIN, "make", "view", "critic", "Athena fresh-eyes code critic diagnoses on stuck reflexes"],
-            input=VIEW_CRITIC_SCRIPT,
-            text=True,
-            env=env,
-            check=True,
-            capture_output=True,
-        )
+        if double_mind:
+            subprocess.run(
+                [SELF_BIN, "make", "view", "right", "Right Hemisphere active rung and strategic audit log"],
+                input=VIEW_RIGHT_SCRIPT,
+                text=True,
+                env=env,
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                [SELF_BIN, "make", "view", "critic", "Athena fresh-eyes code critic diagnoses on stuck reflexes"],
+                input=VIEW_CRITIC_SCRIPT,
+                text=True,
+                env=env,
+                check=True,
+                capture_output=True,
+            )
 
-    if lessons:
-        for lp in (
-            LESSONS_DIR / "dual_stack_evo" / "dual-stack-evo-slot.json",
-            LESSONS_DIR / "vision" / "visual-cortex-primitives.json",
-        ):
-            if lp.exists():
-                subprocess.run(
-                    [SELF_BIN, "learn", "-"],
-                    input=lp.read_text(),
-                    text=True,
-                    env=env,
-                    check=True,
-                    capture_output=True,
-                )
+        if lessons:
+            for lp in (
+                LESSONS_DIR / "dual_stack_evo" / "dual-stack-evo-slot.json",
+                LESSONS_DIR / "vision" / "visual-cortex-primitives.json",
+            ):
+                if lp.exists():
+                    subprocess.run(
+                        [SELF_BIN, "learn", "-"],
+                        input=lp.read_text(),
+                        text=True,
+                        env=env,
+                        check=True,
+                        capture_output=True,
+                    )
 
     metis_md_parts: list[str] = []
     for mp_raw in metis_paths:
@@ -523,12 +542,21 @@ def prepare_embody(
         if steer_bottom_up
         else ""
     )
-    (agent / "boot_wake").write_text(
-        "initial boot: you have woken up lying flat on your back on the kitchen floor inside a 43-DOF free-floating Unitree G1 humanoid with all 43 motors OFF and NO resets."
-        f"{lesson_note}{metis_note}{ladder_note}{steer_note} "
-        "Inspect /run/robot/spec.json, your live telemetry (./robot_observe --once), and your dual-camera view (./snap.py -o snap.jpg), "
-        "and start executing!\n"
-    )
+    if continue_from:
+        (agent / "boot_wake").write_text(
+            "continuation boot: you have woken up flat on the kitchen floor carrying forward your ENTIRE learned reflex body "
+            "(body/commands/ is ALREADY installed and running live at 50 Hz!) and your complete self memory (prior rungs, views, ES champions, and Athena notes). "
+            "Note: a simulator NaN-reset glitch from the previous hour has been fixed so all height/upright metrics are 100% genuine. "
+            "Check `self view right`, `self view critic`, `self view ledger`, and your live telemetry, let your existing floor->quad reflexes run, "
+            "and push straight through your active rung toward full standing and OpenDrawer!\n"
+        )
+    else:
+        (agent / "boot_wake").write_text(
+            "initial boot: you have woken up lying flat on your back on the kitchen floor inside a 43-DOF free-floating Unitree G1 humanoid with all 43 motors OFF and NO resets."
+            f"{lesson_note}{metis_note}{ladder_note}{steer_note} "
+            "Inspect /run/robot/spec.json, your live telemetry (./robot_observe --once), and your dual-camera view (./snap.py -o snap.jpg), "
+            "and start executing!\n"
+        )
     return goal
 
 
@@ -536,7 +564,7 @@ def run_live(a) -> dict:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dur_s = a.duration_min * 60.0
     extra = f"-{os.environ['ROBOCASA_TAG']}" if os.environ.get("ROBOCASA_TAG") else ""
-    ltag = "lessons" if a.lessons else "fresh"
+    ltag = "cont" if a.continue_from else ("lessons" if a.lessons else "fresh")
     mtag = "-metis" if a.metis else ""
     stag = "-bottomup" if a.steer_bottom_up else ""
     jtag = "-doublemind" if a.double_mind else ("-ladder" if a.ladder else "")
@@ -609,6 +637,7 @@ def run_live(a) -> dict:
         a.metis,
         a.steer_bottom_up,
         a.goal_note,
+        continue_from=a.continue_from,
     )
     (out / "prompt.txt").write_text(prompt)
     right_model = a.right_model or a.model
@@ -780,6 +809,7 @@ def main() -> None:
     ap.add_argument("--metis", action="append", default=[])
     ap.add_argument("--steer-bottom-up", action="store_true", default=False)
     ap.add_argument("--goal-note", default="")
+    ap.add_argument("--continue-from", default="", help="Carry forward body/ + home/ + work helpers from a prior run dir")
     run_live(ap.parse_args())
 
 
