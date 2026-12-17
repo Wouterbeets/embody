@@ -521,6 +521,11 @@ class RoboCasaG1World:
         self.max_upright_s = 0.0
         self.max_pelvis_z = 0.0
         self._upright_streak_ticks = 0
+        self.invalid_ticks = 0
+        self.rollback_ticks = 0
+        self.vel_clamp_ticks = 0
+        self._recovery_cooldown = 0
+        self._cmd_seq = 0
         self.t0 = time.monotonic()
 
         macros.SIMULATION_TIMESTEP = 1.0 / SIM_HZ
@@ -864,6 +869,7 @@ class RoboCasaG1World:
         if "u" in cmd and isinstance(cmd["u"], list) and len(cmd["u"]) == N_MOTORS:
             u = np.nan_to_num(np.asarray(cmd["u"], dtype=float), nan=0.0, posinf=1.0, neginf=-1.0)
             u = np.clip(u, -1.0, 1.0)
+            self._cmd_seq += 1
             self.ctrl.set_motor_cmd(
                 q=self.ctrl.q_des,
                 dq=np.zeros(N_MOTORS, dtype=float),
@@ -896,6 +902,7 @@ class RoboCasaG1World:
                 kwargs["kp"] = np.array(MOTOR_KP, dtype=float)
                 kwargs["kd"] = np.array(MOTOR_KD, dtype=float)
                 kwargs["tau"] = np.zeros(N_MOTORS, dtype=float)
+            self._cmd_seq += 1
             self.ctrl.set_motor_cmd(**kwargs)
 
     def step(self) -> dict:
@@ -906,22 +913,45 @@ class RoboCasaG1World:
         prev_qpos = data.qpos.copy()
         bq_chk = self.mmap["base_qpos_adr"]
         prev_xy = prev_qpos[bq_chk : bq_chk + 2].copy()
+        prev_z = float(prev_qpos[bq_chk + 2])
+        # Snapshot the exact post-clamp motor command that will drive this physics step
+        applied_seq = int(self._cmd_seq)
+        applied_q = [round(float(x), 4) for x in self.ctrl.q_des] if hasattr(self.ctrl, "q_des") else []
+        applied_kp = [round(float(x), 2) for x in self.ctrl.kp] if hasattr(self.ctrl, "kp") else []
+        applied_kd = [round(float(x), 2) for x in self.ctrl.kd] if hasattr(self.ctrl, "kd") else []
+        applied_tau = [round(float(x), 2) for x in self.ctrl.tau_ff] if hasattr(self.ctrl, "tau_ff") else []
+        applied_active = bool(
+            (hasattr(self.ctrl, "kp") and np.any(self.ctrl.kp > 0.0))
+            or (hasattr(self.ctrl, "tau_ff") and np.any(np.abs(self.ctrl.tau_ff) > 0.0))
+        )
+        physics_valid = True
+        invalid_reason = ""
         try:
             self.env.step(self._zero_act)
             # Guard against silent internal MuJoCo mj_resetData() on NaN QACC (which would teleport
-            # pelvis_pos back to standing qpos0!). Detect non-finite qpos/qacc or sudden XY teleport.
+            # pelvis_pos back to standing qpos0!). Detect non-finite qpos/qvel/qacc or sudden XY/Z teleport.
             cur_xy = data.qpos[bq_chk : bq_chk + 2]
+            cur_z = float(data.qpos[bq_chk + 2])
             xy_jump = float(np.linalg.norm(cur_xy - prev_xy))
+            z_jump = abs(cur_z - prev_z)
             jpos = data.qpos[self.mmap["qpos_adr"]]
             if (
                 (not np.all(np.isfinite(data.qpos)))
+                or (not np.all(np.isfinite(data.qvel)))
                 or (not np.all(np.isfinite(data.qacc)))
                 or xy_jump > 0.45
+                or z_jump > 0.35
+                or cur_z < -0.2
+                or cur_z > 2.2
                 or float(np.max(np.abs(jpos))) > 2.0 * math.pi
             ):
-                raise mujoco.FatalError(f"guarded unstable step (xy_jump={xy_jump:.3f}m, max_q={float(np.max(np.abs(jpos))):.1f})")
+                raise mujoco.FatalError(f"guarded unstable step (xy_jump={xy_jump:.3f}m, z_jump={z_jump:.3f}m, z={cur_z:.3f}m, max_q={float(np.max(np.abs(jpos))):.1f})")
             self._nan_streak = 0
         except mujoco.FatalError:
+            physics_valid = False
+            invalid_reason = "rollback"
+            self.rollback_ticks += 1
+            self._recovery_cooldown = 5
             self._nan_streak = getattr(self, "_nan_streak", 0) + 1
             data.qpos[:] = prev_qpos
             # Clamp all 43 motor joints back inside physical range so diverged finger joints can never lock the sim
@@ -954,6 +984,10 @@ class RoboCasaG1World:
         bv = self.mmap["base_qvel_adr"]
         # Guard against rare MuJoCo triangle-mesh contact-seam velocity explosions
         if float(np.max(np.abs(data.qvel[bv : bv + 3]))) > 12.0 or float(np.max(np.abs(data.qvel[bv + 3 : bv + 6]))) > 35.0:
+            physics_valid = False
+            invalid_reason = invalid_reason or "vel_clamp"
+            self.vel_clamp_ticks += 1
+            self._recovery_cooldown = max(self._recovery_cooldown, 3)
             data.qvel[bv : bv + 3] = np.clip(data.qvel[bv : bv + 3], -3.0, 3.0)
             data.qvel[bv + 3 : bv + 6] = np.clip(data.qvel[bv + 3 : bv + 6], -10.0, 10.0)
             mujoco.mj_forward(self.env.sim.model._model, data)
@@ -963,21 +997,36 @@ class RoboCasaG1World:
         pelvis_angvel = data.qvel[bv + 3 : bv + 6]
         upright = _upright_from_quat(pelvis_quat)
         pz = float(pelvis_pos[2])
-        if pz > self.max_pelvis_z:
-            self.max_pelvis_z = pz
+        if (not np.all(np.isfinite(pelvis_pos))) or (not np.all(np.isfinite(pelvis_vel))) or (not np.all(np.isfinite(pelvis_angvel))) or pz < -0.2 or pz > 2.2:
+            physics_valid = False
+            invalid_reason = invalid_reason or "pelvis_oob"
+        if not physics_valid:
+            self.invalid_ticks += 1
+        elif self._recovery_cooldown > 0:
+            self._recovery_cooldown -= 1
+            physics_valid = False
+            invalid_reason = "post_rollback"
+            self.invalid_ticks += 1
+
         fallen = (pz < 0.45) or (upright < 0.45)
 
-        if fallen:
-            if not self._was_fallen:
-                self.fall_count += 1
-            self._was_fallen = True
+        # NEVER credit unstable, exploded, or rollback-recovery ticks toward benchmark metrics
+        if not physics_valid:
             self._upright_streak_ticks = 0
         else:
-            self._was_fallen = False
-            self._upright_streak_ticks += 1
-            streak_s = self._upright_streak_ticks * DT
-            if streak_s > self.max_upright_s:
-                self.max_upright_s = streak_s
+            if pz > self.max_pelvis_z:
+                self.max_pelvis_z = pz
+            if fallen:
+                if not self._was_fallen:
+                    self.fall_count += 1
+                self._was_fallen = True
+                self._upright_streak_ticks = 0
+            else:
+                self._was_fallen = False
+                self._upright_streak_ticks += 1
+                streak_s = self._upright_streak_ticks * DT
+                if streak_s > self.max_upright_s:
+                    self.max_upright_s = streak_s
 
         q = data.qpos[self.mmap["qpos_adr"]]
         dq = data.qvel[self.mmap["qvel_adr"]]
@@ -990,12 +1039,12 @@ class RoboCasaG1World:
 
         wall_t = time.monotonic() - self.t0
         try:
-            success = bool(self.env._check_success())
+            success = bool(self.env._check_success()) if physics_valid else False
         except Exception:
             success = False
 
         task_name = self.tasks[self.task_idx]
-        if success:
+        if success and physics_valid:
             if task_name not in self.tasks_done:
                 self.tasks_done[task_name] = round(wall_t, 2)
             self._success_hold_ticks += 1
@@ -1033,12 +1082,22 @@ class RoboCasaG1World:
                 "l_foot": [round(float(x), 4) for x in l_foot],
                 "r_foot": [round(float(x), 4) for x in r_foot],
                 "foot_fn": [l_fn, r_fn],
+                "valid": physics_valid,
+                "invalid_reason": invalid_reason,
             },
             "spatial": self._spatial_cache,
             "motors": {
                 "q": [round(float(x), 4) for x in q],
                 "dq": [round(float(x), 3) for x in dq],
                 "tau": [round(float(x), 2) for x in tau],
+            },
+            "applied": {
+                "cmd_seq": applied_seq,
+                "active": applied_active,
+                "q": applied_q,
+                "kp": applied_kp,
+                "kd": applied_kd,
+                "tau": applied_tau,
             },
             "retina": {
                 "path": self.retina_state_path,
@@ -1077,6 +1136,10 @@ class RoboCasaG1World:
             "fall_count": self.fall_count,
             "max_upright_s": round(self.max_upright_s, 2),
             "max_pelvis_z": round(self.max_pelvis_z, 3),
+            "invalid_ticks": self.invalid_ticks,
+            "rollback_ticks": self.rollback_ticks,
+            "vel_clamp_ticks": self.vel_clamp_ticks,
+            "valid_pct": round(100.0 * (self.total_ticks - self.invalid_ticks) / max(self.total_ticks, 1), 2),
             "actual_hz": round(self.total_ticks / max(wall_t, 1e-6), 1),
             "retina_seq": self.retina.seq,
         }
@@ -1159,6 +1222,7 @@ def main() -> None:
                     "upright": state["body"]["upright"],
                     "fallen": state["body"]["fallen"],
                     "foot_fn": state["body"]["foot_fn"],
+                    "valid": state["body"]["valid"],
                 }
                 tmp = args.live_out + ".tmp"
                 Path(tmp).write_text(json.dumps(snap, indent=2) + "\n")

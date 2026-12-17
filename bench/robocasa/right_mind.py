@@ -173,6 +173,8 @@ def classify_sample(obs: dict) -> dict | None:
     body = obs.get("body")
     if not isinstance(body, dict):
         return None
+    valid = bool(body.get("valid", True))
+    invalid_reason = str(body.get("invalid_reason") or "")
     pos = body.get("pelvis_pos") or [0.0, 0.0, 0.0]
     quat = body.get("pelvis_quat") or [1.0, 0.0, 0.0, 0.0]
     vel = body.get("pelvis_vel") or [0.0, 0.0, 0.0]
@@ -185,7 +187,9 @@ def classify_sample(obs: dict) -> dict | None:
     speed = math.sqrt(sum(float(v) ** 2 for v in vel[:3]))
     spin = math.sqrt(sum(float(v) ** 2 for v in ang[:3]))
     fn_l, fn_r = float(fn[0]), float(fn[1])
-    if pz >= 0.45 and up >= 0.55:
+    if not valid:
+        regime = "invalid"
+    elif pz >= 0.45 and up >= 0.55:
         regime = "upright"
     elif face <= -0.5:
         regime = "prone"
@@ -205,6 +209,8 @@ def classify_sample(obs: dict) -> dict | None:
         "fn_l": round(fn_l, 1),
         "fn_r": round(fn_r, 1),
         "regime": regime,
+        "valid": valid,
+        "invalid_reason": invalid_reason,
         "still": still,
         "task_score": int((obs.get("task") or {}).get("score") or 0),
         "task_name": str((obs.get("task") or {}).get("name") or ""),
@@ -248,6 +254,7 @@ class MacroObserver:
         self.max_upright_s: float = 0.0
         self._upright_streak_samples: int = 0
         self.total_transitions: int = 0
+        self.invalid_samples: int = 0
         self._last_regime: str = ""
         self._last_kf_t: float = -999.0
         self._last_trans_kf_t: float = -999.0
@@ -314,27 +321,31 @@ class MacroObserver:
         with self._lock:
             self.latest = smp
             self.samples.append(smp)
-            if smp["regime"] == "upright":
-                self._upright_streak_samples += 1
-                self.max_upright_s = max(self.max_upright_s, self._upright_streak_samples * 0.2)
-            else:
+            if not smp.get("valid", True):
                 self._upright_streak_samples = 0
+                self.invalid_samples += 1
+            else:
+                if smp["regime"] == "upright":
+                    self._upright_streak_samples += 1
+                    self.max_upright_s = max(self.max_upright_s, self._upright_streak_samples * 0.2)
+                else:
+                    self._upright_streak_samples = 0
 
-            if self._last_regime and smp["regime"] != self._last_regime:
-                self.total_transitions += 1
-                if now_t - self._last_trans_kf_t >= 6.0:
-                    capture_trans = True
-                    self._last_trans_kf_t = now_t
-            self._last_regime = smp["regime"]
+                if self._last_regime and smp["regime"] != self._last_regime:
+                    self.total_transitions += 1
+                    if now_t - self._last_trans_kf_t >= 6.0:
+                        capture_trans = True
+                        self._last_trans_kf_t = now_t
+                self._last_regime = smp["regime"]
 
-            if smp["z"] > self.peak_z_ever + 0.03 or self.peak_frame is None:
-                if smp["z"] > self.peak_z_ever:
+                if smp["z"] > self.peak_z_ever + 0.03 or self.peak_frame is None:
+                    if smp["z"] > self.peak_z_ever:
+                        self.peak_z_ever = smp["z"]
+                        self.peak_z_time = now_t
+                    capture_peak = True
+                elif smp["z"] > self.peak_z_ever:
                     self.peak_z_ever = smp["z"]
                     self.peak_z_time = now_t
-                capture_peak = True
-            elif smp["z"] > self.peak_z_ever:
-                self.peak_z_ever = smp["z"]
-                self.peak_z_time = now_t
 
             if now_t - self._last_kf_t >= 20.0:
                 capture_periodic = True
@@ -367,13 +378,38 @@ class MacroObserver:
         win = [x for x in self.samples if x["t"] >= cut]
         if not win:
             win = [self.samples[-1]]
-        n = len(win)
-        reg = collections.Counter(x["regime"] for x in win)
-        zs = [x["z"] for x in win]
-        ups = [x["up"] for x in win]
-        stills = sum(1 for x in win if x["still"])
-        foots = [x["fn_l"] + x["fn_r"] for x in win]
-        trans = sum(1 for i in range(1, n) if win[i]["regime"] != win[i - 1]["regime"])
+        valid_win = [x for x in win if x.get("valid", True)]
+        invalid_n = len(win) - len(valid_win)
+        if not valid_win:
+            return {
+                "span_s": int(span_s),
+                "wall_s": round(now_t, 1),
+                "tick": win[-1]["tick"],
+                "min_z": 0.0,
+                "mean_z": 0.0,
+                "max_z": 0.0,
+                "max_up": 0.0,
+                "pct_supine": 0.0,
+                "pct_side": 0.0,
+                "pct_prone": 0.0,
+                "pct_upright": 0.0,
+                "pct_still": 0.0,
+                "dominant_regime": "invalid",
+                "dominant_pct": 100.0,
+                "mean_foot_n": 0.0,
+                "transitions": 0,
+                "invalid_samples": invalid_n,
+                "peak_z_ever": round(self.peak_z_ever, 3),
+                "peak_z_age_s": round(max(0.0, now_t - self.peak_z_time), 1),
+                "max_upright_s": round(self.max_upright_s, 2),
+            }
+        n = len(valid_win)
+        reg = collections.Counter(x["regime"] for x in valid_win)
+        zs = [x["z"] for x in valid_win]
+        ups = [x["up"] for x in valid_win]
+        stills = sum(1 for x in valid_win if x["still"])
+        foots = [x["fn_l"] + x["fn_r"] for x in valid_win]
+        trans = sum(1 for i in range(1, n) if valid_win[i]["regime"] != valid_win[i - 1]["regime"])
         top_reg, top_cnt = reg.most_common(1)[0]
         return {
             "span_s": int(span_s),
@@ -392,6 +428,7 @@ class MacroObserver:
             "dominant_pct": round(100.0 * top_cnt / n, 1),
             "mean_foot_n": round(sum(foots) / n, 1),
             "transitions": trans,
+            "invalid_samples": invalid_n,
             "peak_z_ever": round(self.peak_z_ever, 3),
             "peak_z_age_s": round(max(0.0, now_t - self.peak_z_time), 1),
             "max_upright_s": round(self.max_upright_s, 2),
