@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -27,7 +28,7 @@ Return null to rest. Only positive want (0..1 default 1) x learned trust winner 
 and must NOT already hold. No new choice until matched or within observations expire. For timed trajectories use
 $s.tick minus a chosen start tick (50Hz), NOT
 memory incremented on replay; installs replay the history and can take seconds. Use tail -n 3 home/events.jsonl for evidence.
-No legacy embody CLI. Do not edit home/ directly. Leave concise notes in NOTES.md for your next visit. Keep working on
+No legacy embody CLI. Do not edit home/ directly. Your working directory is a temporary scratchpad wiped when this visit ends; anything you want to survive across visits — control views (./install), helper views (self make view), or notes (self hear) — put it in self (check self brief). Keep working on
 physical improvement within this visit; finish with measured best progress and next move. Do not just wait or plan.'''
 
 
@@ -58,7 +59,8 @@ make_view "$1"
 
 
 def mind():
-    mission = Path('MISSION').read_text()
+    agent = Path.cwd()
+    mission = (agent / 'MISSION').read_text()
     log = Path('/opt/benchlog/llm_calls.jsonl')
     for visit in range(1, 25):
         calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
@@ -66,9 +68,18 @@ def mind():
         if remaining < 0.25:
             break
         print('Opus visit', visit, 'remaining', remaining, flush=True)
-        rc = subprocess.call(['claude', '-p', '--model', 'opus', '--effort', 'high',
-                              '--max-budget-usd', f'{remaining:.2f}', '--max-turns', '60',
-                              '--dangerously-skip-permissions', mission], stdin=subprocess.DEVNULL)
+        with tempfile.TemporaryDirectory(prefix='visit-') as scratch:
+            sdir = Path(scratch)
+            for name in ('latest.json', 'control.log', 'install', 'snap.py', 'home'):
+                src = agent / name
+                if src.exists():
+                    (sdir / name).symlink_to(src)
+            rc = subprocess.call(
+                ['claude', '-p', '--model', 'opus', '--effort', 'high',
+                 '--max-budget-usd', f'{remaining:.2f}', '--max-turns', '60',
+                 '--dangerously-skip-permissions', mission],
+                cwd=sdir, stdin=subprocess.DEVNULL,
+            )
         print('visit ended', rc, flush=True)
         # A turn limit also exits nonzero. A metered visit can hand off normally.
         if not log.exists() or len(log.read_text().splitlines()) <= len(calls):
@@ -93,6 +104,12 @@ def control():
             if state['tick'] % 50 == 0:
                 print(state['tick'], 'rx', state['rx'], 'z', body['pelvis_pos'][2], 'up', body['upright'],
                       'valid', state['valid'], 'streak', streak, 'score', state['task']['score'], flush=True)
+            # Keep events.jsonl compact over multi-hour runs (rx already records applied.cmd_seq;
+            # full applied/retina stay in latest.json)
+            state.pop('applied', None)
+            state.pop('retina', None)
+            if isinstance(state.get('motors'), dict):
+                state['motors'].pop('tau', None)
             yield state
     with bridge:
         for act in run(states()):
