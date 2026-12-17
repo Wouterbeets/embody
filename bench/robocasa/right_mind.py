@@ -266,7 +266,14 @@ class MacroObserver:
         if img is None:
             return None
         w, h = img.size
-        crop = img.crop((w // 2, 0, w, h)) if panel == "view" else img.crop((0, 0, w // 2, h))
+        n_panels = 3 if w >= 900 else 2
+        pw = w // n_panels
+        if panel == "head":
+            crop = img.crop((0, 0, pw, h))
+        elif panel == "birdeye" and n_panels >= 3:
+            crop = img.crop((pw * 2, 0, w, h))
+        else:
+            crop = img.crop((pw, 0, pw * 2, h))
         buf = io.BytesIO()
         crop.save(buf, format="JPEG", quality=80)
         return buf.getvalue()
@@ -446,22 +453,32 @@ class MacroObserver:
             return False, "(retina unavailable)"
 
         w, h = live_dual.size
-        now_head = live_dual.crop((0, 0, w // 2, h))
-        now_view = live_dual.crop((w // 2, 0, w, h))
+        n_panels = 3 if w >= 900 else 2
+        pw = w // n_panels
+        now_head = live_dual.crop((0, 0, pw, h))
+        now_view = live_dual.crop((pw, 0, pw * 2, h))
+        now_bird = live_dual.crop((pw * 2, 0, w, h)) if n_panels >= 3 else None
         smp_now = live_smp or {"t": 0.0, "z": 0.0, "up": 0.0, "face": 0.0, "fn_l": 0.0, "fn_r": 0.0, "regime": "?"}
 
-        # On boot (or <2 historical keyframes), save annotated dual-panel snapshot
+        # On boot (or <2 historical keyframes), save annotated boot snapshot (3-panel if bird's-eye available)
         if len(kfs) < 2:
+            if now_bird is not None:
+                sheet = Image.new("RGB", (960, 240), (10, 10, 12))
+                sheet.paste(self._stamp_panel(now_head, "HEAD POV", smp_now), (0, 0))
+                sheet.paste(self._stamp_panel(now_view, "3RD-PERSON NOW", smp_now), (320, 0))
+                sheet.paste(self._stamp_panel(now_bird, "BIRD'S-EYE NOW", smp_now), (640, 0))
+                sheet.save(out_jpg, quality=86)
+                return True, "Attached 3-panel boot snapshot (left=head POV, mid=3rd-person, right=top-down bird's-eye)"
             sheet = Image.new("RGB", (640, 240), (10, 10, 12))
             sheet.paste(self._stamp_panel(now_head, "HEAD POV", smp_now), (0, 0))
             sheet.paste(self._stamp_panel(now_view, "3RD-PERSON NOW", smp_now), (320, 0))
             sheet.save(out_jpg, quality=86)
             return True, "Attached 2-panel boot snapshot (left=egocentric head POV, right=3rd-person overview)"
 
-        # Pick 3 evenly spaced past keyframes + PEAK + NOW HEAD + NOW 3RD-PERSON = 6 panels (3x2)
-        idxs = [0, len(kfs) // 2, max(0, len(kfs) - 2)]
+        # Pick past keyframes + PEAK + live views = 6 panels (3x2)
+        idxs = [0, len(kfs) // 2] if now_bird is not None else [0, len(kfs) // 2, max(0, len(kfs) - 2)]
         panels: list[tuple[str, dict, Image.Image]] = []
-        labels = ["EARLIER", "MID-WINDOW", "RECENT"]
+        labels = ["EARLIER", "RECENT"] if now_bird is not None else ["EARLIER", "MID-WINDOW", "RECENT"]
         for lbl, idx in zip(labels, idxs):
             smp_k, raw_k = kfs[idx]
             try:
@@ -479,12 +496,20 @@ class MacroObserver:
             panels.append(("RECENT-2", kfs[-1][0], now_view))
         panels.append(("HEAD POV NOW", smp_now, now_head))
         panels.append(("3RD-PERSON NOW", smp_now, now_view))
+        if now_bird is not None:
+            panels.append(("BIRD'S-EYE NOW", smp_now, now_bird))
 
         sheet = Image.new("RGB", (960, 480), (10, 10, 12))
         for i, (lbl, smp_i, im_i) in enumerate(panels[:6]):
             r, c = divmod(i, 3)
             sheet.paste(self._stamp_panel(im_i, lbl, smp_i), (c * 320, r * 240))
         sheet.save(out_jpg, quality=84)
+        if now_bird is not None:
+            return (
+                True,
+                f"Attached 6-panel (3x2) time-lapse filmstrip.jpg: top=[EARLIER, RECENT, PEAK HEIGHT z={self.peak_z_ever:.2f}m], "
+                f"bottom=[HEAD POV NOW, 3RD-PERSON NOW, BIRD'S-EYE NOW]",
+            )
         return (
             True,
             f"Attached 6-panel (3x2) time-lapse filmstrip.jpg: top=[EARLIER, MID-WINDOW, RECENT], "
@@ -778,52 +803,57 @@ def _call_right_llm_unlocked(prompt: str, img_path: Path | None, harness: str, m
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     (log_dir / f"{stamp}.right.prompt").write_text(prompt, encoding="utf-8")
 
-    if stub:
-        r = subprocess.run(["/bin/sh", "-c", stub], input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=120)
-        (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        return parse_json_obj(r.stdout)
+    try:
+        if stub:
+            r = subprocess.run(["/bin/sh", "-c", stub], input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=120)
+            (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+            return parse_json_obj(r.stdout)
 
-    if harness == "opencode":
-        cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "--model", model]
-        if img_path and img_path.exists():
-            cmd.extend(["-f", str(img_path)])
-        cmd.append(prompt)
-        r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=300)
-        (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        texts: list[str] = []
-        for line in r.stdout.splitlines():
-            line = line.strip()
-            if not line.startswith("{"):
-                continue
+        if harness == "opencode":
+            cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "--model", model]
+            if img_path and img_path.exists():
+                cmd.extend(["-f", str(img_path)])
+            cmd.append(prompt)
+            r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=600)
+            (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+            texts: list[str] = []
+            for line in r.stdout.splitlines():
+                line = line.strip()
+                if not line.startswith("{"):
+                    continue
+                try:
+                    ev = json.loads(line)
+                except Exception:
+                    continue
+                if ev.get("type") == "text":
+                    t = ((ev.get("part") or {}).get("text") or "").strip()
+                    if t:
+                        texts.append(t)
+            return parse_json_obj("\n".join(texts) if texts else r.stdout)
+
+        if harness == "claude":
+            cmd = ["claude", "-p", *_split_claude_model(model), "--output-format", "json", "--dangerously-skip-permissions", "--tools", "Read"]
+            r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), env=_claude_env(), timeout=600)
+            (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
             try:
-                ev = json.loads(line)
+                outer = json.loads(r.stdout)
+                return parse_json_obj(str(outer.get("result") or ""))
             except Exception:
-                continue
-            if ev.get("type") == "text":
-                t = ((ev.get("part") or {}).get("text") or "").strip()
-                if t:
-                    texts.append(t)
-        return parse_json_obj("\n".join(texts) if texts else r.stdout)
+                return parse_json_obj(r.stdout)
 
-    if harness == "claude":
-        cmd = ["claude", "-p", *_split_claude_model(model), "--output-format", "json", "--dangerously-skip-permissions", "--tools", "Read"]
-        r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), env=_claude_env(), timeout=300)
-        (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        try:
-            outer = json.loads(r.stdout)
-            return parse_json_obj(str(outer.get("result") or ""))
-        except Exception:
-            return parse_json_obj(r.stdout)
-
-    if harness == "agy":
-        cmd = ["agy", "--model", model, "--output-format", "json", "--disable-slash-commands", "--dangerously-skip-permissions", "-p", prompt]
-        r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=240)
-        (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        try:
-            outer = json.loads(r.stdout)
-            return parse_json_obj(str(outer.get("response") or ""))
-        except Exception:
-            return parse_json_obj(r.stdout)
+        if harness == "agy":
+            cmd = ["agy", "--model", model, "--output-format", "json", "--disable-slash-commands", "--dangerously-skip-permissions", "-p", prompt]
+            r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=600)
+            (log_dir / f"{stamp}.right.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+            try:
+                outer = json.loads(r.stdout)
+                return parse_json_obj(str(outer.get("response") or ""))
+            except Exception:
+                return parse_json_obj(r.stdout)
+    except subprocess.TimeoutExpired as exc:
+        (log_dir / f"{stamp}.right.out").write_text(f"TIMEOUT after {exc.timeout}s\n", encoding="utf-8")
+        print(f"[right] LLM call timed out after {exc.timeout}s ({harness}/{model})", flush=True)
+        return None
 
     raise ValueError(f"unsupported harness: {harness}")
 
@@ -849,44 +879,49 @@ def _call_text_llm_unlocked(prompt: str, harness: str, model: str, cwd: Path, lo
     """Single-turn text-only LLM call (used by stateless fresh-eyes Athena critic)."""
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     (log_dir / f"{stamp}.{tag}.prompt").write_text(prompt, encoding="utf-8")
-    if stub:
-        r = subprocess.run(["/bin/sh", "-c", stub], input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=120)
-        (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        return r.stdout.strip()
-    if harness == "opencode":
-        cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "--model", model, prompt]
-        r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=180)
-        (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        texts: list[str] = []
-        for line in r.stdout.splitlines():
-            line = line.strip()
-            if not line.startswith("{"):
-                continue
+    try:
+        if stub:
+            r = subprocess.run(["/bin/sh", "-c", stub], input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=120)
+            (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+            return r.stdout.strip()
+        if harness == "opencode":
+            cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "--model", model, prompt]
+            r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=600)
+            (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+            texts: list[str] = []
+            for line in r.stdout.splitlines():
+                line = line.strip()
+                if not line.startswith("{"):
+                    continue
+                try:
+                    ev = json.loads(line)
+                except Exception:
+                    continue
+                if ev.get("type") == "text":
+                    t = ((ev.get("part") or {}).get("text") or "").strip()
+                    if t:
+                        texts.append(t)
+            return "\n".join(texts).strip()
+        if harness == "claude":
+            cmd = ["claude", "-p", *_split_claude_model(model), "--output-format", "json", "--dangerously-skip-permissions", "--tools", ""]
+            r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), env=_claude_env(), timeout=600)
+            (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
             try:
-                ev = json.loads(line)
+                return str(json.loads(r.stdout).get("result") or "").strip()
             except Exception:
-                continue
-            if ev.get("type") == "text":
-                t = ((ev.get("part") or {}).get("text") or "").strip()
-                if t:
-                    texts.append(t)
-        return "\n".join(texts).strip()
-    if harness == "claude":
-        cmd = ["claude", "-p", *_split_claude_model(model), "--output-format", "json", "--dangerously-skip-permissions", "--tools", ""]
-        r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), env=_claude_env(), timeout=240)
-        (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        try:
-            return str(json.loads(r.stdout).get("result") or "").strip()
-        except Exception:
-            return r.stdout.strip()
-    if harness == "agy":
-        cmd = ["agy", "--model", model, "--output-format", "json", "--disable-slash-commands", "--dangerously-skip-permissions", "-p", prompt]
-        r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=180)
-        (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-        try:
-            return str(json.loads(r.stdout).get("response") or "").strip()
-        except Exception:
-            return r.stdout.strip()
+                return r.stdout.strip()
+        if harness == "agy":
+            cmd = ["agy", "--model", model, "--output-format", "json", "--disable-slash-commands", "--dangerously-skip-permissions", "-p", prompt]
+            r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=600)
+            (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+            try:
+                return str(json.loads(r.stdout).get("response") or "").strip()
+            except Exception:
+                return r.stdout.strip()
+    except subprocess.TimeoutExpired as exc:
+        (log_dir / f"{stamp}.{tag}.out").write_text(f"TIMEOUT after {exc.timeout}s\n", encoding="utf-8")
+        print(f"[right] {tag} LLM call timed out after {exc.timeout}s ({harness}/{model})", flush=True)
+        return ""
     raise ValueError(f"unsupported harness: {harness}")
 
 

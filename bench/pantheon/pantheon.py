@@ -868,47 +868,52 @@ def call_llm_raw(prompt: str, img_path: Path | None, harness: str, model: str, c
     (log_dir / f"{stamp}.{tag}.prompt").write_text(prompt, encoding="utf-8")
 
     def _run() -> str:
-        if stub:
-            r = subprocess.run(["/bin/sh", "-c", stub], input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=120)
-            (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-            return r.stdout.strip()
-        if harness == "opencode":
-            cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "--model", model]
-            if img_path and img_path.exists():
-                cmd.extend(["-f", str(img_path)])
-            cmd.append(prompt)
-            r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=360)
-            (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-            texts: list[str] = []
-            for line in r.stdout.splitlines():
-                line = line.strip()
-                if not line.startswith("{"):
-                    continue
+        try:
+            if stub:
+                r = subprocess.run(["/bin/sh", "-c", stub], input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=120)
+                (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+                return r.stdout.strip()
+            if harness == "opencode":
+                cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "--model", model]
+                if img_path and img_path.exists():
+                    cmd.extend(["-f", str(img_path)])
+                cmd.append(prompt)
+                r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=600)
+                (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+                texts: list[str] = []
+                for line in r.stdout.splitlines():
+                    line = line.strip()
+                    if not line.startswith("{"):
+                        continue
+                    try:
+                        ev = json.loads(line)
+                    except Exception:
+                        continue
+                    if ev.get("type") == "text":
+                        t = ((ev.get("part") or {}).get("text") or "").strip()
+                        if t:
+                            texts.append(t)
+                return "\n".join(texts).strip() or r.stdout.strip()
+            if harness == "claude":
+                cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--dangerously-skip-permissions", "--tools", "Read" if img_path else ""]
+                r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=600)
+                (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
                 try:
-                    ev = json.loads(line)
+                    return str(json.loads(r.stdout).get("result") or "").strip()
                 except Exception:
-                    continue
-                if ev.get("type") == "text":
-                    t = ((ev.get("part") or {}).get("text") or "").strip()
-                    if t:
-                        texts.append(t)
-            return "\n".join(texts).strip() or r.stdout.strip()
-        if harness == "claude":
-            cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--dangerously-skip-permissions", "--tools", "Read" if img_path else ""]
-            r = subprocess.run(cmd, input=prompt, text=True, capture_output=True, cwd=str(cwd), timeout=240)
-            (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-            try:
-                return str(json.loads(r.stdout).get("result") or "").strip()
-            except Exception:
-                return r.stdout.strip()
-        if harness == "agy":
-            cmd = ["agy", "--model", model, "--output-format", "json", "--disable-slash-commands", "--dangerously-skip-permissions", "-p", prompt]
-            r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=240)
-            (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
-            try:
-                return str(json.loads(r.stdout).get("response") or "").strip()
-            except Exception:
-                return r.stdout.strip()
+                    return r.stdout.strip()
+            if harness == "agy":
+                cmd = ["agy", "--model", model, "--output-format", "json", "--disable-slash-commands", "--dangerously-skip-permissions", "-p", prompt]
+                r = subprocess.run(cmd, text=True, capture_output=True, cwd=str(cwd), timeout=600)
+                (log_dir / f"{stamp}.{tag}.out").write_text(r.stdout + "\n---STDERR---\n" + r.stderr, encoding="utf-8")
+                try:
+                    return str(json.loads(r.stdout).get("response") or "").strip()
+                except Exception:
+                    return r.stdout.strip()
+        except subprocess.TimeoutExpired as exc:
+            (log_dir / f"{stamp}.{tag}.out").write_text(f"TIMEOUT after {exc.timeout}s\n", encoding="utf-8")
+            print(f"[pantheon] {tag} LLM call timed out after {exc.timeout}s ({harness}/{model})", flush=True)
+            return ""
         raise ValueError(f"unsupported harness: {harness}")
 
     return _locked_call(gpu_lock, _run)

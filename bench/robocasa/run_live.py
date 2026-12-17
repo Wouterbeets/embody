@@ -68,11 +68,13 @@ You inhabit a real-time, free-floating **Unitree G1 humanoid robot** (`SonicG1`)
 - **Observe (50 Hz JSONL via `embody state --raw` or `./robot_observe --once`):**
   - `task`: `name`, `idx`, `lang` (natural-language instruction), `success` (official RoboCasa verifier), `done`, `score`, `total`.
   - `body`: `pelvis_pos`, `pelvis_quat` (`[w,x,y,z]`), `pelvis_vel`, `pelvis_angvel`, `upright`, `fallen`, `l_hand`, `r_hand`, `l_foot`, `r_foot`, `foot_fn` (`[left_N, right_N]`).
+  - `spatial`: 8-ray 360° horizontal clearance ring around the pelvis (`clearance_8` in meters at `0°, 45°, ..., 315°` world XY, `min_m`, and `open_dir: [dx, dy]` pointing toward the most open floor space — feed into `# sense:` / LeWM so you never roll blind into walls or cabinets!).
   - `motors`: `q[43]`, `dq[43]`, `tau[43]`.
-- **Dual-Camera RGB24 SHM Retina (`/run/robot/retina.bin`, `640x240`, RETA v1 header in `./retina.h`):**
+- **Tri-Camera RGB24 SHM Retina (`/run/robot/retina.bin`, `960x240`, RETA v1 header in `./retina.h`):**
   - Left `320x240`: `robot0_head_camera` (your own egocentric head/torso camera looking at the counter and hands).
-  - Right `320x240`: 3rd-person kitchen overview showing your full humanoid body and the target fixture.
-  - Run `./snap.py -o snap.jpg` (or `--panel head` / `--panel view`) to inspect the scene visually, or mmap `/run/robot/retina.bin` directly in compiled C.
+  - Middle `320x240`: 3rd-person wall-avoiding spring-arm overview showing your full humanoid body and the target fixture.
+  - Right `320x240`: top-down **bird's-eye** kitchen map centered on your pelvis showing walls, cabinets, and open floor space.
+  - Run `./snap.py -o snap.jpg` (or `--panel head` / `--panel view` / `--panel birdeye`) to inspect the scene visually, or mmap `/run/robot/retina.bin` directly in compiled C.
 
 ## Goal
 Solve as many official RoboCasa kitchen tasks as possible in the 8-task gauntlet (`OpenDrawer`, `CloseDrawer`, `TurnOnSinkFaucet`, `StartCoffeeMachine`, `OpenMicrowave`, `TurnOnMicrowave`, `OpenCabinet`, `PickPlaceCounterToSink`). When `task.success` becomes `true` for 1 second, the world automatically records your solve and advances to the next task.
@@ -387,6 +389,8 @@ def prepare_embody(
     goal_note: str,
     continue_from: str = "",
     spectral: bool = False,
+    lejepa: bool = False,
+    tissue: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -429,6 +433,37 @@ def prepare_embody(
             subprocess.run(
                 ["gcc", "-std=c99", "-O3", "-march=native", "-shared", "-fPIC",
                  "-DSP_BUILD_SHARED", "-x", "c", str(sp_hdr), "-lm", "-o", str(sp_so)],
+                check=True,
+                capture_output=True,
+            )
+    if lejepa:
+        lw_dir = LESSONS_DIR / "lejepa_world"
+        for fname in ("lejepa_world.h", "lejepa_py.py"):
+            src = lw_dir / fname
+            if src.exists():
+                (agent / "work" / fname).write_text(src.read_text())
+        # Pre-compile liblejepa_world.so so Python ctypes imports instantaneously in bwrap
+        lw_hdr = agent / "work" / "lejepa_world.h"
+        lw_so = agent / "work" / "liblejepa_world.so"
+        if lw_hdr.exists():
+            subprocess.run(
+                ["gcc", "-std=c99", "-O3", "-march=native", "-shared", "-fPIC",
+                 "-DLEWM_BUILD_SHARED", "-x", "c", str(lw_hdr), "-lm", "-o", str(lw_so)],
+                check=True,
+                capture_output=True,
+            )
+    if tissue:
+        gt_dir = LESSONS_DIR / "gap_tissue"
+        for fname in ("gap_tissue.h", "gap_tissue_py.py"):
+            src = gt_dir / fname
+            if src.exists():
+                (agent / "work" / fname).write_text(src.read_text())
+        gt_hdr = agent / "work" / "gap_tissue.h"
+        gt_so = agent / "work" / "libgap_tissue.so"
+        if gt_hdr.exists():
+            subprocess.run(
+                ["gcc", "-std=c99", "-O3", "-march=native", "-pthread", "-shared", "-fPIC",
+                 "-DGT_BUILD_SHARED", "-x", "c", str(gt_hdr), "-lm", "-o", str(gt_so)],
                 check=True,
                 capture_output=True,
             )
@@ -483,23 +518,28 @@ def prepare_embody(
                 capture_output=True,
             )
 
+        lesson_files: list[Path] = []
         if lessons:
-            lesson_files = [
+            lesson_files.extend([
                 LESSONS_DIR / "dual_stack_evo" / "dual-stack-evo-slot.json",
                 LESSONS_DIR / "vision" / "visual-cortex-primitives.json",
-            ]
+            ])
             if spectral:
                 lesson_files.append(LESSONS_DIR / "spectral_spinal" / "spectral-spinal-rl.json")
-            for lp in lesson_files:
-                if lp.exists():
-                    subprocess.run(
-                        [SELF_BIN, "learn", "-"],
-                        input=lp.read_text(),
-                        text=True,
-                        env=env,
-                        check=True,
-                        capture_output=True,
-                    )
+        if lejepa:
+            lesson_files.append(LESSONS_DIR / "lejepa_world" / "lejepa-world-model.json")
+        if tissue:
+            lesson_files.append(LESSONS_DIR / "gap_tissue" / "gap-junction-tissue.json")
+        for lp in lesson_files:
+            if lp.exists():
+                subprocess.run(
+                    [SELF_BIN, "learn", "-"],
+                    input=lp.read_text(),
+                    text=True,
+                    env=env,
+                    check=True,
+                    capture_output=True,
+                )
 
     metis_md_parts: list[str] = []
     for mp_raw in metis_paths:
@@ -524,8 +564,32 @@ def prepare_embody(
         "  4. When climbing rungs, keep the learned dynamics basis `phi/mu` + replay buffer and simply update the rung reward `r(s)` + re-solve `eta` (`fit_q`)!\n"
         "  5. Freeze proven lower-rung skills and compose higher capabilities via clean subsystem slots (`body_goal`, `arm_goal`, `hand_goal`) rather than bloating one posture file.\n"
     )
-    if double_mind and (steer_bottom_up or metis_md_parts or spectral):
+    lejepa_steer = (
+        "## LeJEPA (SIGReg) + LeWorldModel + Tiny Spinal Actor (Exploratory Directive)\n"
+        "- Do NOT fall into the anthropomorphic imitation local minimum of hardcoding 20+ brittle raw-joint pose scripts.\n"
+        "- You have `work/lejepa_world.h` + `work/lejepa_py.py` (`liblejepa_world.so` pre-compiled: 4.3 us spinal MLP, 12.6 us surprise, 0.94 ms end-to-end world step, zero numpy/torch needed) and the `lejepa-world-model` lesson in `self`.\n"
+        "- Run an online **LeWorldModel cerebellum** (`# owns: tune`) feeding a **tiny L1-cache spinal actor** (`# after: tune`) over an unbroken `(s, a, s', r)` ring buffer:\n"
+        "  1. Train `z = enc(s)` and `z_hat' = z + pred(z, a)` end-to-end with ONLY two loss terms: `L_pred + lambda * SIGReg([z_t; z_{t+1}])` (zero stop-grad, zero EMA, zero negatives, single knob `lambda=0.05`).\n"
+        "  2. Plan in latent space via multi-step CEM — either reward-free goal matching `plan_goal_cem(s, s_goal)` OR instant Cholesky reward+Fitted-V `fit_value()` + `plan_reward_cem(s)`.\n"
+        "  3. Distill latent imagination (`train_actor`) + multi-step CEM plans (`imitate_step`) into the ~4.3 us spinal actor, hot-swapping atomic weights (`lewm_actor.bin`) into the 50 Hz reflex with explicit `q/dq/kp/kd/tau` clamps and `# fallback:`.\n"
+        "  4. When climbing rungs, keep `enc`/`pred` and the replay buffer intact — just update the rung reward `r(s)` and call `fit_value()` (~2.6 ms)!\n"
+        "  5. Surface `agent.surprise(s, a, sn)` (`surprise_z`) in `state.tune` to detect unmodeled contacts, jams, or anomalies in 12.6 us.\n"
+    )
+    tissue_steer = (
+        "## SIGReg Gap-Junction Bioelectric Tissue (Single-Primitive Directive)\n"
+        "- Do NOT build bloated multi-stage keyframe scripts or smuggle hardcoded `SymmetricPrior` pose tables into helper files!\n"
+        "- You have `work/gap_tissue.h` + `work/gap_tissue_py.py` (`libgap_tissue.so` pre-compiled: 11.6 us 4-cell step, ~125 async background pthread plasticity cycles/sec, zero numpy/torch) and `gap-junction-tissue` in `self`.\n"
+        "- ONE uniform cellular primitive runs across all timescales simultaneously (alpha=0.85 -> 0.06), coupled by Platonic orthogonal gap junctions `(g_ij, R_ij)` whose conductance opens automatically under surprise:\n"
+        "  1. Call `tissue.start_plasticity()` once so a dedicated background C thread runs SIGReg + Platonic R_ij + bounded Bochner RFF Fitted-V + H=4 BPTT imagination at ~125 Hz with ZERO 50 Hz motor jitter.\n"
+        "  2. Feed full Markov state (`body` + `motors.q/dq` + `spatial.clearance_8`) into `tissue.step(obs, valence)` and enforce full PD clamps (`q/dq/kp/kd/tau`, tame Dex3 gains `kp<=25, kd<=5`, slew limits) + `# fallback: damp.py`.\n"
+        "  3. Keep every reflex `< 4 KB`, persist `gap_tissue.bin`, and use the new 3-panel retina (Head POV | Wall-avoiding 3rd-person | Bird's-Eye) + `spatial.open_dir` to avoid walls and climb floor -> stand -> OpenDrawer.\n"
+    )
+    if double_mind and (steer_bottom_up or metis_md_parts or spectral or lejepa or tissue):
         right_steer_parts = []
+        if tissue:
+            right_steer_parts.append(tissue_steer.strip())
+        if lejepa:
+            right_steer_parts.append(lejepa_steer.strip())
         if spectral:
             right_steer_parts.append(spectral_steer.strip())
         if steer_bottom_up:
@@ -580,20 +644,32 @@ def prepare_embody(
         if spectral
         else ""
     )
+    lejepa_note = (
+        " You ALSO have `lejepa-world-model` loaded in `self` plus `work/lejepa_world.h` + `work/lejepa_py.py` (pre-compiled C99 `liblejepa_world.so`: 4.3 us spinal MLP, 12.6 us surprise, 0.94 ms end-to-end `L_pred + lambda*SIGReg` world step, zero numpy/torch needed): prefer a tiny online LeWorldModel (`# owns: tune`) + spinal actor (`# after: tune`) with latent CEM planning and calibrated Violation-of-Expectation `surprise_z` over hardcoding brittle raw-joint pose scripts!"
+        if lejepa
+        else ""
+    )
+    tissue_note = (
+        " You ALSO have `gap-junction-tissue` loaded in `self` plus `work/gap_tissue.h` + `work/gap_tissue_py.py` "
+        "(pre-compiled C99+pthread `libgap_tissue.so`: 11.6 us 4-cell step, ~125 async background plasticity cycles/sec with SIGReg + Platonic gap junctions R_ij + Bochner RFF Fitted-V + H=4 BPTT, zero numpy/torch): "
+        "use this single bioelectric tissue primitive cleanly with `spatial.clearance_8` and full PD clamps — DO NOT smuggle hardcoded keyframe pose tables into helper scripts!"
+        if tissue
+        else ""
+    )
     if continue_from:
         (agent / "boot_wake").write_text(
             "continuation boot: you have woken up flat on the kitchen floor carrying forward your ENTIRE learned reflex body "
             "(body/commands/ is ALREADY installed and running live at 50 Hz!) and your complete self memory (prior rungs, views, ES champions, and Athena notes). "
             "Note: a simulator NaN-reset glitch from the previous hour has been fixed so all height/upright metrics are 100% genuine. "
-            f"{spectral_note}"
+            f"{spectral_note}{lejepa_note}{tissue_note}"
             "Check `self view right`, `self view critic`, `self view ledger`, and your live telemetry, let your existing floor->quad reflexes run, "
             "and push straight through your active rung toward full standing and OpenDrawer!\n"
         )
     else:
         (agent / "boot_wake").write_text(
             "initial boot: you have woken up lying flat on your back on the kitchen floor inside a 43-DOF free-floating Unitree G1 humanoid with all 43 motors OFF and NO resets."
-            f"{lesson_note}{spectral_note}{metis_note}{ladder_note}{steer_note} "
-            "Inspect /run/robot/spec.json, your live telemetry (./robot_observe --once), and your dual-camera view (./snap.py -o snap.jpg), "
+            f"{lesson_note}{spectral_note}{lejepa_note}{tissue_note}{metis_note}{ladder_note}{steer_note} "
+            "Inspect /run/robot/spec.json, your live telemetry (./robot_observe --once), and your tri-camera view (./snap.py -o snap.jpg), "
             "and start executing!\n"
         )
     return goal
@@ -607,9 +683,10 @@ def run_live(a) -> dict:
     mtag = "-metis" if a.metis else ""
     stag = "-bottomup" if a.steer_bottom_up else ""
     jtag = "-doublemind" if a.double_mind else ("-ladder" if a.ladder else "")
+    wtag = ("-spectral" if a.spectral else "") + ("-lejepa" if a.lejepa else "") + ("-tissue" if a.tissue else "")
     net_tag = "offline" if a.no_internet else "online"
     model_slug = a.model.replace("/", "_").replace("#", "_")
-    tag = f"{stamp}-robocasa-g1-floor-{a.duration_min:.0f}m-{ltag}{mtag}{stag}{jtag}-{net_tag}{extra}-{a.harness}-{model_slug}"
+    tag = f"{stamp}-robocasa-g1-floor-{a.duration_min:.0f}m-{ltag}{mtag}{stag}{jtag}{wtag}-{net_tag}{extra}-{a.harness}-{model_slug}"
     out = HERE / "results" / tag
     work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
     for d in (work, llm_dir):
@@ -678,6 +755,8 @@ def run_live(a) -> dict:
         a.goal_note,
         continue_from=a.continue_from,
         spectral=a.spectral,
+        lejepa=a.lejepa,
+        tissue=a.tissue,
     )
     (out / "prompt.txt").write_text(prompt)
     right_model = a.right_model or a.model
@@ -851,6 +930,8 @@ def main() -> None:
     ap.add_argument("--goal-note", default="")
     ap.add_argument("--continue-from", default="", help="Carry forward body/ + home/ + work helpers from a prior run dir")
     ap.add_argument("--spectral", action="store_true", default=False, help="Include Spectral Representation RL + Tiny Spinal NN lesson & C99/ctypes toolkit")
+    ap.add_argument("--lejepa", action="store_true", default=False, help="Include LeJEPA (SIGReg) + LeWorldModel + Tiny Spinal Actor lesson & C99/ctypes toolkit")
+    ap.add_argument("--tissue", action="store_true", default=False, help="Include SIGReg Gap-Junction Bioelectric Tissue lesson & C99+pthread/ctypes toolkit")
     run_live(ap.parse_args())
 
 

@@ -8,9 +8,10 @@ band during live episodes) inside photorealistic RoboCasa365 kitchens.
 Exposes:
   - /run/robot/robot.sock   : JSONL telemetry out (50 Hz) / MotorCmd JSONL in
   - /run/robot/observe.sock : read-only JSONL telemetry stream
-  - /run/robot/retina.bin   : tear-free 640x240 RGB24 SHM framebuffer (RETA v1 + bit-63 busy bit)
-                              Left 320x240 = robot0_head_camera (egocentric POV)
-                              Right 320x240 = 3rd-person kitchen overview
+  - /run/robot/retina.bin   : tear-free 960x240 RGB24 SHM framebuffer (RETA v1 + bit-63 busy bit)
+                              Left   320x240 = robot0_head_camera (egocentric POV)
+                              Middle 320x240 = 3rd-person wall-avoiding spring-arm overview
+                              Right  320x240 = top-down bird's-eye kitchen map
   - /run/robot/spec.json    : static hardware joint map, limits, factory gains, camera & task spec
 """
 from __future__ import annotations
@@ -504,7 +505,8 @@ class RoboCasaG1World:
 
         self.panel_w = 320
         self.panel_h = 240
-        self.retina = DualRetinaWriter(retina_path, width=self.panel_w * 2, height=self.panel_h)
+        self.n_panels = 3
+        self.retina = DualRetinaWriter(retina_path, width=self.panel_w * self.n_panels, height=self.panel_h)
 
         self.task_idx = 0
         self.tasks_done: dict[str, float] = {}  # task_name -> first solve wall_t
@@ -529,13 +531,20 @@ class RoboCasaG1World:
         self.lang = ""
         self.head_cam = "robot0_head_camera"
         self.view_cam = "world_track"
+        self.bird_cam = "world_birdeye"
         self._renderer: mujoco.Renderer | None = None
         self._vopt = mujoco.MjvOption()
         self._vopt.geomgroup[0] = 0  # hide collision hulls, show photorealistic visual meshes
         self._track_cam = mujoco.MjvCamera()
         self._track_cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+        self._bird_cam = mujoco.MjvCamera()
+        self._bird_cam.type = mujoco.mjtCamera.mjCAMERA_FREE
         self._spawn_fwd = np.array([1.0, 0.0, 0.0], dtype=float)
         self._spawn_az = 25.0
+        self._cam_az = 25.0
+        self._cam_dist = 1.85
+        self._robot_body_ids: set[int] = set()
+        self._spatial_cache: dict = {"clearance_8": [3.0] * 8, "min_m": 3.0, "open_dir": [1.0, 0.0]}
         self._zero_act = np.zeros(N_MOTORS, dtype=float)
 
         self._load_task(0)
@@ -632,6 +641,12 @@ class RoboCasaG1World:
         r_spawn = Rotation.from_quat([q0[1], q0[2], q0[3], q0[0]])
         self._spawn_fwd = r_spawn.apply(np.array([1.0, 0.0, 0.0]))
         self._spawn_az = math.degrees(math.atan2(self._spawn_fwd[1], self._spawn_fwd[0])) + 25.0
+        self._cam_az = self._spawn_az
+        self._cam_dist = 1.85
+        self._robot_body_ids = {
+            i for i in range(model.nbody)
+            if (mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i) or "").startswith("robot0_")
+        }
         back_world = r_spawn.apply(np.array([-0.45, 0.0, 0.0]))
         r_supine = r_spawn * Rotation.from_euler("y", -math.pi / 2.0)
         qs = r_supine.as_quat()
@@ -683,10 +698,11 @@ class RoboCasaG1World:
             "tasks": self.tasks,
             "cameras": {
                 "retina_path": self.retina_state_path,
-                "width": self.panel_w * 2,
+                "width": self.panel_w * self.n_panels,
                 "height": self.panel_h,
                 "left_panel": self.head_cam,
-                "right_panel": self.view_cam,
+                "middle_panel": self.view_cam,
+                "right_panel": self.bird_cam,
             },
             "commands": {
                 "pd_mode": '{"q": [43 rad], "dq": [43 optional], "kp": [43 optional], "kd": [43 optional], "tau": [43 Nm optional]}',
@@ -701,24 +717,139 @@ class RoboCasaG1World:
         os.chmod(tmp, 0o644)
         os.replace(tmp, self.spec_path)
 
+    def _ray_clear_dist(
+        self, model, data, lookat: np.ndarray, az_deg: float, el_deg: float, max_dist: float
+    ) -> float:
+        """Raycast from lookat toward camera (skipping robot geoms) to find nearest wall/cabinet."""
+        az = math.radians(az_deg)
+        el = math.radians(el_deg)
+        # In MuJoCo MjvCamera, camera looks along (+cos(el)cos(az), +cos(el)sin(az), +sin(el)),
+        # so vector from lookat -> camera is its negative.
+        to_cam = np.array(
+            [-math.cos(el) * math.cos(az), -math.cos(el) * math.sin(az), -math.sin(el)],
+            dtype=np.float64,
+        )
+        pnt = lookat.astype(np.float64).copy()
+        traveled = 0.0
+        gid = np.array([-1], dtype=np.int32)
+        for _ in range(6):
+            rem = max_dist - traveled
+            if rem <= 0.02:
+                return max_dist
+            hit = float(mujoco.mj_ray(model, data, pnt, to_cam, None, 1, -1, gid))
+            if hit < 0.0 or (traveled + hit) >= max_dist:
+                return max_dist
+            g = int(gid[0])
+            body_id = int(model.geom_bodyid[g]) if g >= 0 else -1
+            if body_id in self._robot_body_ids:
+                step = hit + 0.03
+                pnt += step * to_cam
+                traveled += step
+                continue
+            return traveled + hit
+        return max_dist
+
+    @staticmethod
+    def _angle_diff(a: float, b: float) -> float:
+        return (a - b + 180.0) % 360.0 - 180.0
+
+    def _update_track_cam(self, model, data, p_cur: np.ndarray) -> None:
+        lookat = np.array(
+            [
+                float(p_cur[0]) + 0.25 * float(self._spawn_fwd[0]),
+                float(p_cur[1]) + 0.25 * float(self._spawn_fwd[1]),
+                max(0.35, float(p_cur[2]) + 0.25),
+            ],
+            dtype=np.float64,
+        )
+        el_deg = -32.0
+        want_dist = 1.85
+        margin = 0.22
+
+        # Check preferred azimuth first; if occluded by wall/cabinet, orbit to clearest sightline
+        cur_clear = self._ray_clear_dist(model, data, lookat, self._cam_az, el_deg, want_dist + margin)
+        if cur_clear >= want_dist + margin * 0.5:
+            # Gently drift back toward _spawn_az if it is also completely clear
+            spawn_clear = self._ray_clear_dist(model, data, lookat, self._spawn_az, el_deg, want_dist + margin)
+            target_az = self._spawn_az if spawn_clear >= want_dist + margin * 0.5 else self._cam_az
+            target_dist = want_dist
+        else:
+            best_score = -1e9
+            target_az = self._cam_az
+            target_dist = max(0.75, min(want_dist, cur_clear - margin))
+            for off in (0.0, 35.0, -35.0, 75.0, -75.0, 115.0, -115.0, 155.0, -155.0, 180.0):
+                cand_az = (self._spawn_az + off) % 360.0
+                clr = self._ray_clear_dist(model, data, lookat, cand_az, el_deg, want_dist + margin)
+                usable = min(want_dist, max(0.0, clr - margin))
+                # Favor clear sightlines; tie-break by proximity to current angle and _spawn_az
+                score = usable * 4.0 - 0.004 * abs(self._angle_diff(cand_az, self._cam_az)) - 0.002 * abs(off)
+                if score > best_score:
+                    best_score = score
+                    target_az = cand_az
+                    target_dist = max(0.75, usable)
+
+        # Smooth spring-arm glide; snap closer immediately if a wall is right behind camera
+        self._cam_az = (self._cam_az + 0.25 * self._angle_diff(target_az, self._cam_az)) % 360.0
+        final_clear = self._ray_clear_dist(model, data, lookat, self._cam_az, el_deg, want_dist + margin)
+        safe_dist = max(0.65, min(target_dist, final_clear - margin))
+        if safe_dist < self._cam_dist:
+            self._cam_dist = safe_dist
+        else:
+            self._cam_dist = 0.8 * self._cam_dist + 0.2 * safe_dist
+
+        self._track_cam.lookat[:] = lookat
+        self._track_cam.distance = self._cam_dist
+        self._track_cam.azimuth = self._cam_az
+        self._track_cam.elevation = el_deg
+
+    def _update_birdeye_cam(self, model, data, p_cur: np.ndarray) -> None:
+        lookat = np.array([float(p_cur[0]), float(p_cur[1]), max(0.25, float(p_cur[2]))], dtype=np.float64)
+        el_deg = -85.0
+        az_deg = self._spawn_az
+        want_dist = 2.75
+        clr = self._ray_clear_dist(model, data, lookat, az_deg, el_deg, want_dist + 0.25)
+        self._bird_cam.lookat[:] = lookat
+        self._bird_cam.distance = max(1.10, min(want_dist, clr - 0.22))
+        self._bird_cam.azimuth = az_deg
+        self._bird_cam.elevation = el_deg
+
+    def _compute_spatial_ring(self, model, data, p_cur: np.ndarray) -> dict:
+        """8-ray 360 deg horizontal wall/cabinet clearance ring around pelvis (meters)."""
+        origin = np.array([float(p_cur[0]), float(p_cur[1]), max(0.30, float(p_cur[2]) + 0.15)], dtype=np.float64)
+        max_d = 3.0
+        dists: list[float] = []
+        ox = oy = 0.0
+        for k in range(8):
+            ang = k * (math.pi / 4.0)
+            # Reuse _ray_clear_dist: to_cam = [-cos(0)*cos(az), -cos(0)*sin(az), 0],
+            # so az_deg = deg(ang) + 180 casts along (+cos(ang), +sin(ang), 0).
+            d = self._ray_clear_dist(model, data, origin, math.degrees(ang) + 180.0, 0.0, max_d)
+            dists.append(round(float(d), 2))
+            ox += d * math.cos(ang)
+            oy += d * math.sin(ang)
+        nrm = math.hypot(ox, oy)
+        open_dir = [round(ox / nrm, 3), round(oy / nrm, 3)] if nrm > 1e-4 else [0.0, 0.0]
+        return {
+            "clearance_8": dists,
+            "min_m": round(min(dists), 2),
+            "open_dir": open_dir,
+        }
+
     def _render_retina(self) -> None:
+        model = self.env.sim.model._model
         data = self.env.sim.data._data
         bq = self.mmap["base_qpos_adr"]
         p_cur = data.qpos[bq : bq + 3]
-        self._track_cam.lookat[:] = [
-            float(p_cur[0]) + 0.25 * float(self._spawn_fwd[0]),
-            float(p_cur[1]) + 0.25 * float(self._spawn_fwd[1]),
-            max(0.35, float(p_cur[2]) + 0.25),
-        ]
-        self._track_cam.distance = 1.85
-        self._track_cam.azimuth = self._spawn_az
-        self._track_cam.elevation = -32.0
+        self._update_track_cam(model, data, p_cur)
+        self._update_birdeye_cam(model, data, p_cur)
 
         self._renderer.update_scene(data, camera=self.head_cam, scene_option=self._vopt)
         left = self._renderer.render()
         self._renderer.update_scene(data, camera=self._track_cam, scene_option=self._vopt)
+        mid = self._renderer.render()
+        self._renderer.update_scene(data, camera=self._bird_cam, scene_option=self._vopt)
         right = self._renderer.render()
-        frame = np.concatenate([left, right], axis=1)
+        frame = np.concatenate([left, mid, right], axis=1)
         self.retina.publish(frame)
 
     def apply_command(self, cmd: dict) -> None:
@@ -873,6 +1004,9 @@ class RoboCasaG1World:
         else:
             self._success_hold_ticks = 0
 
+        if self.total_ticks % self.render_every == 0:
+            self._spatial_cache = self._compute_spatial_ring(model, data, pelvis_pos)
+
         state = {
             "t": round(wall_t, 3),
             "tick": self.total_ticks,
@@ -900,6 +1034,7 @@ class RoboCasaG1World:
                 "r_foot": [round(float(x), 4) for x in r_foot],
                 "foot_fn": [l_fn, r_fn],
             },
+            "spatial": self._spatial_cache,
             "motors": {
                 "q": [round(float(x), 4) for x in q],
                 "dq": [round(float(x), 3) for x in dq],
@@ -907,7 +1042,7 @@ class RoboCasaG1World:
             },
             "retina": {
                 "path": self.retina_state_path,
-                "w": self.panel_w * 2,
+                "w": self.panel_w * self.n_panels,
                 "h": self.panel_h,
                 "seq": self.retina.seq,
             },

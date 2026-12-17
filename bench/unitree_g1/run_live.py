@@ -174,6 +174,7 @@ def prepare_embody(
     vision: bool = False,
     use_pantheon: bool = False,
     lessons: bool = False,
+    lejepa: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -218,15 +219,19 @@ def prepare_embody(
             "- Stages: stand (height >= 0.72m upright) -> walk -> obstacles -> 10m sprint PR."
         )
         pantheon.install_pantheon_files(
-            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract, lessons=lessons, vision=vision
+            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract,
+            lessons=lessons, vision=vision, lejepa=lejepa,
         )
-    elif lessons:
-        for lp in (
-            REPO / "lessons" / "dual_stack_evo" / "dual-stack-evo-slot.json",
-            REPO / "lessons" / "vision" / "visual-cortex-primitives.json",
-        ):
-            if lp.exists():
-                subprocess.run([SELF_BIN, "learn", "-"], input=lp.read_text(), text=True, env=env, check=True, capture_output=True)
+    else:
+        if lessons:
+            for lp in (
+                REPO / "lessons" / "dual_stack_evo" / "dual-stack-evo-slot.json",
+                REPO / "lessons" / "vision" / "visual-cortex-primitives.json",
+            ):
+                if lp.exists():
+                    subprocess.run([SELF_BIN, "learn", "-"], input=lp.read_text(), text=True, env=env, check=True, capture_output=True)
+        if lejepa:
+            pantheon.install_lejepa_toolkit(agent, SELF_BIN, learn_lesson=True)
 
     if arm != "fresh-tree":
         craft_body = CRAFT_G1_TREE if arm == "tree" else CRAFT_G1
@@ -266,6 +271,8 @@ def prepare_embody(
         boot_extra = " Read your inherited `view/metis` before designing your probe and reflexes."
     elif arm == "tree":
         boot_extra = " Read `view/embody`, `view/craft`, and `view/metis` carefully: build a 3-layer Subsidiary Predictive Tree (`# owns: tactic` -> `# owns: gait` -> `# owns: world`) with required falsifiable bets and local fallbacks."
+    if lejepa:
+        boot_extra += pantheon.LEJEPA_BOOT_NOTE
     streams_phrase = "sensory streams" if vision else "two sensory streams"
     (agent / "boot_wake").write_text(
         f"initial boot: you have woken up blind inside a dead 29-motor, 14-marker robot lying flat on the floor with all motors off and no reflexes installed; inspect your {streams_phrase}, probe safely to discover your body, and begin Stage 0 (stand).{boot_extra}\n"
@@ -278,7 +285,8 @@ def run_live(a) -> dict:
     dur_s = a.duration_min * 60.0
     extra_tag = f"-{os.environ['G1_TAG']}" if os.environ.get("G1_TAG") else ""
     ptag = "-pantheon" if a.pantheon else ""
-    tag = f"{stamp}-g1-{a.duration_min:.0f}m-{a.arm}{ptag}{extra_tag}-{a.harness}-{a.model.replace('/', '_').replace('#', '_')}"
+    wtag = "-lejepa" if a.lejepa else ""
+    tag = f"{stamp}-g1-{a.duration_min:.0f}m-{a.arm}{ptag}{wtag}{extra_tag}-{a.harness}-{a.model.replace('/', '_').replace('#', '_')}"
     out = HERE / "results" / tag
     work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
     for d in (work, llm_dir):
@@ -340,6 +348,7 @@ def run_live(a) -> dict:
         vision=a.vision,
         use_pantheon=a.pantheon,
         lessons=a.lessons,
+        lejepa=a.lejepa,
     )
     (out / "prompt.txt").write_text(prompt)
     print(f"[unitree-g1/{a.arm}] {tag} (seed={a.seed}, pose={a.start_pose}, shuffle={a.shuffle}, vision={a.vision}, {dur_s:.0f}s live) -> {out}", flush=True)
@@ -513,6 +522,7 @@ def main() -> int:
     p.add_argument("--vision", action="store_true", help="Expose 15 Hz 480x360 tracking camera SHM retina + ./snap.py")
     p.add_argument("--pantheon", action="store_true", default=False)
     p.add_argument("--lessons", action="store_true", default=False)
+    p.add_argument("--lejepa", action="store_true", default=False, help="Include LeJEPA (SIGReg) + LeWorldModel + Tiny Spinal Actor lesson & C99/ctypes toolkit")
     p.add_argument("--right-model", default="")
     p.add_argument("--plateau-wakes", type=int, default=3)
     a = p.parse_args()

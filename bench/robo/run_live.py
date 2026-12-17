@@ -56,8 +56,16 @@ EMBODY_BIN = os.environ.get("ROBO_EMBODY_BIN", str(REPO / "embody"))
 def _resolve_opencode_bin() -> str:
     if os.environ.get("ROBO_OPENCODE_BIN"):
         return os.environ["ROBO_OPENCODE_BIN"]
-    hits = sorted((Path.home() / ".local/share/mise/installs/opencode").glob("*/node_modules/.mise/@opencode+cli@*/node_modules/@opencode/cli/bin/opencode.exe"))
-    return str(hits[-1]) if hits else (shutil.which("opencode") or "")
+    installs = Path.home() / ".local/share/mise/installs"
+    for pat in (
+        "npm-opencode-cli/*/node_modules/.mise/@opencode+cli-linux-x64@*/node_modules/@opencode/cli-linux-x64/bin/opencode",
+        "npm-opencode-cli/*/node_modules/.mise/@opencode+cli@*/node_modules/@opencode/cli/bin/opencode.exe",
+        "opencode/*/node_modules/.mise/@opencode+cli@*/node_modules/@opencode/cli/bin/opencode.exe",
+    ):
+        hits = sorted(installs.glob(pat))
+        if hits:
+            return str(hits[-1])
+    return shutil.which("opencode") or ""
 
 ROBOT_OBSERVE_BRIDGE = """#!/usr/bin/env python3
 import os, socket, sys
@@ -588,9 +596,12 @@ def _prepare_opencode_auth(data_dir: Path) -> Path:
             XDG_STATE_HOME=str(tmp / ".local/state"),
         )
         subprocess.run(
-            [oc_bin, "--standalone", "auth", "list"],
+            [oc_bin, "auth", "list", "--standalone"],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30,
         )
+        home_auth = Path.home() / ".local/share/opencode/auth.json"
+        if home_auth.exists():
+            shutil.copy2(home_auth, data_dir / "auth.json")
         fresh = tmp / ".local/share/opencode/opencode.db"
         if not fresh.exists():
             return data_dir

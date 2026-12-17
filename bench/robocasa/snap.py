@@ -35,16 +35,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--retina", default="/run/robot/retina.bin")
     ap.add_argument("-o", "--out", default="snap.jpg")
-    ap.add_argument("--panel", choices=["both", "head", "view"], default="both")
+    ap.add_argument("--panel", choices=["all", "both", "head", "view", "birdeye"], default="all")
     args = ap.parse_args()
     from PIL import Image
 
     seq, w, h, c, t_ms, raw = grab_frame(args.retina)
     img = Image.frombytes("RGB", (w, h), raw)
+    n_panels = 3 if w >= 900 else 2
+    pw = w // n_panels
     if args.panel == "head":
-        img = img.crop((0, 0, w // 2, h))
+        img = img.crop((0, 0, pw, h))
     elif args.panel == "view":
-        img = img.crop((w // 2, 0, w, h))
+        img = img.crop((pw, 0, pw * 2, h))
+    elif args.panel == "birdeye" and n_panels >= 3:
+        img = img.crop((pw * 2, 0, w, h))
     img.save(args.out, quality=88)
     print(f"saved {args.out} ({img.width}x{img.height} seq={seq} t_ms={t_ms})")
 

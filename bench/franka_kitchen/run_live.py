@@ -82,6 +82,7 @@ def prepare_embody(
     lessons: bool,
     goal_note: str,
     use_pantheon: bool = False,
+    lejepa: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -117,22 +118,26 @@ def prepare_embody(
             "- Episodes auto-reset at horizon; preserve verified task skills and bottom-up `# owns: tune` calibration across episodes."
         )
         pantheon.install_pantheon_files(
-            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract, lessons=lessons, vision=True
+            agent, SELF_BIN, harness, model, wake_turns, hardware_contract=contract,
+            lessons=lessons, vision=True, lejepa=lejepa,
         )
-    elif lessons:
-        for lp in (
-            LESSONS_DIR / "dual_stack_evo" / "dual-stack-evo-slot.json",
-            LESSONS_DIR / "vision" / "visual-cortex-primitives.json",
-        ):
-            if lp.exists():
-                subprocess.run(
-                    [SELF_BIN, "learn", "-"],
-                    input=lp.read_text(),
-                    text=True,
-                    env=env,
-                    check=True,
-                    capture_output=True,
-                )
+    else:
+        if lessons:
+            for lp in (
+                LESSONS_DIR / "dual_stack_evo" / "dual-stack-evo-slot.json",
+                LESSONS_DIR / "vision" / "visual-cortex-primitives.json",
+            ):
+                if lp.exists():
+                    subprocess.run(
+                        [SELF_BIN, "learn", "-"],
+                        input=lp.read_text(),
+                        text=True,
+                        env=env,
+                        check=True,
+                        capture_output=True,
+                    )
+        if lejepa:
+            pantheon.install_lejepa_toolkit(agent, SELF_BIN, learn_lesson=True)
 
     limits = {
         "stall": 500,
@@ -154,8 +159,9 @@ def prepare_embody(
         if lessons
         else ""
     )
+    lejepa_note = pantheon.LEJEPA_BOOT_NOTE if lejepa else ""
     (agent / "boot_wake").write_text(
-        f"initial boot: you have woken up inside a 9-DOF Franka Emika Panda arm in FrankaKitchen-v1 (7 tasks, real motor noise, live 480x360 camera).{lesson_note} Inspect your state & camera snapshot, build your control + bottom-up tuning reflexes, and complete all 7 kitchen tasks!\n"
+        f"initial boot: you have woken up inside a 9-DOF Franka Emika Panda arm in FrankaKitchen-v1 (7 tasks, real motor noise, live 480x360 camera).{lesson_note}{lejepa_note} Inspect your state & camera snapshot, build your control + bottom-up tuning reflexes, and complete all 7 kitchen tasks!\n"
     )
     return goal
 
@@ -167,7 +173,8 @@ def run_live(a) -> dict:
     ltag = "lessons" if a.lessons else "fresh"
     ntag = "noisy" if a.motor_noise else "clean"
     ptag = "-pantheon" if a.pantheon else ""
-    tag = f"{stamp}-kitchen-{a.duration_min:.0f}m-{ltag}-{ntag}{ptag}{extra}-{a.harness}-{a.model.replace('/', '_')}"
+    wtag = "-lejepa" if a.lejepa else ""
+    tag = f"{stamp}-kitchen-{a.duration_min:.0f}m-{ltag}-{ntag}{ptag}{wtag}{extra}-{a.harness}-{a.model.replace('/', '_')}"
     out = HERE / "results" / tag
     work, shim_dir, llm_dir = out / "work", out / ".shim", out / "llm"
     for d in (work, llm_dir):
@@ -197,6 +204,7 @@ def run_live(a) -> dict:
         a.lessons,
         a.goal_note,
         use_pantheon=a.pantheon,
+        lejepa=a.lejepa,
     )
     (out / "prompt.txt").write_text(prompt)
     print(f"[franka-kitchen] {tag} (seed={a.seed}, noise={a.motor_noise}, lessons={a.lessons}, {dur_s:.0f}s) -> {out}", flush=True)
@@ -278,6 +286,7 @@ def run_live(a) -> dict:
         "seed": a.seed,
         "motor_noise": a.motor_noise,
         "lessons": a.lessons,
+        "lejepa": a.lejepa,
         "wall_s": round(time.perf_counter() - t0, 2),
         "world": summ,
         "usage": usage,
@@ -309,6 +318,7 @@ def main() -> None:
     ap.add_argument("--motor-noise", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--blind-vision", action="store_true")
     ap.add_argument("--pantheon", action="store_true", default=False)
+    ap.add_argument("--lejepa", action="store_true", default=False, help="Include LeJEPA (SIGReg) + LeWorldModel + Tiny Spinal Actor lesson & C99/ctypes toolkit")
     ap.add_argument("--right-model", default="")
     ap.add_argument("--plateau-wakes", type=int, default=3)
     ap.add_argument("--goal-note", default="")

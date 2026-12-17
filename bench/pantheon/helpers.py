@@ -264,6 +264,57 @@ if __name__ == "__main__":
 """
 
 
+LEJEPA_STEER = """\
+## LeJEPA (SIGReg) + LeWorldModel + Tiny Spinal Actor (Exploratory Directive)
+- Do NOT fall into the local minimum of hardcoding 20+ brittle raw-joint pose scripts.
+- You have `work/lejepa_world.h` + `work/lejepa_py.py` (`liblejepa_world.so` pre-compiled: 4.3 us spinal MLP, 12.6 us surprise, 0.94 ms end-to-end world step, zero numpy/torch needed) and the `lejepa-world-model` lesson in `self`.
+- Run an online **LeWorldModel cerebellum** (`# owns: tune`) feeding a **tiny L1-cache spinal actor** (`# after: tune`) over an unbroken `(s, a, s', r)` ring buffer:
+  1. Train `z = enc(s)` and `z_hat' = z + pred(z, a)` end-to-end with ONLY two loss terms: `L_pred + lambda * SIGReg([z_t; z_{t+1}])` (zero stop-grad, zero EMA, zero negatives, single knob `lambda=0.05`).
+  2. Plan in latent space via multi-step CEM — either reward-free goal matching `plan_goal_cem(s, s_goal)` OR instant Cholesky reward+Fitted-V `fit_value()` + `plan_reward_cem(s)`.
+  3. Distill latent imagination (`train_actor`) + multi-step CEM plans (`imitate_step`) into the ~4.3 us spinal actor, hot-swapping atomic weights (`lewm_actor.bin`) into the live reflex with explicit hardware clamps and `# fallback:`.
+  4. When climbing rungs, keep `enc`/`pred` and the replay buffer intact — just update rung reward `r(s)` and call `fit_value()` (~2.6 ms)!
+  5. Surface `agent.surprise(s, a, sn)` (`surprise_z`) in `state.tune` to catch unmodeled contacts, jams, or anomalies in 12.6 us.
+"""
+
+LEJEPA_BOOT_NOTE = (
+    " You ALSO have `lejepa-world-model` loaded in `self` plus `work/lejepa_world.h` + `work/lejepa_py.py` "
+    "(pre-compiled C99 `liblejepa_world.so`: 4.3 us spinal MLP, 12.6 us surprise, 0.94 ms end-to-end `L_pred + lambda*SIGReg` world step, zero numpy/torch needed): "
+    "prefer a tiny online LeWorldModel (`# owns: tune`) + spinal actor (`# after: tune`) with latent CEM planning and calibrated Violation-of-Expectation `surprise_z` over hardcoding brittle raw-joint pose scripts!"
+)
+
+
+def install_lejepa_toolkit(agent_dir: Path, self_bin: str, *, learn_lesson: bool = True) -> None:
+    """Copy lejepa_world.h + lejepa_py.py into agent/work, pre-compile liblejepa_world.so, and learn the lesson."""
+    work_dir = agent_dir / "work"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    lw_dir = LESSONS_DIR / "lejepa_world"
+    for fname in ("lejepa_world.h", "lejepa_py.py"):
+        src = lw_dir / fname
+        if src.exists():
+            (work_dir / fname).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    lw_hdr = work_dir / "lejepa_world.h"
+    lw_so = work_dir / "liblejepa_world.so"
+    if lw_hdr.exists():
+        subprocess.run(
+            ["gcc", "-std=c99", "-O3", "-march=native", "-shared", "-fPIC",
+             "-DLEWM_BUILD_SHARED", "-x", "c", str(lw_hdr), "-lm", "-o", str(lw_so)],
+            check=True,
+            capture_output=True,
+        )
+    if learn_lesson:
+        lp = lw_dir / "lejepa-world-model.json"
+        if lp.exists():
+            env = dict(os.environ, SELF_HOME=str(agent_dir / "home"), SELF_CALLER="operator")
+            subprocess.run(
+                [self_bin, "learn", "-"],
+                input=lp.read_text(encoding="utf-8"),
+                text=True,
+                env=env,
+                check=True,
+                capture_output=True,
+            )
+
+
 def install_pantheon_files(
     agent_dir: Path,
     self_bin: str,
@@ -274,6 +325,7 @@ def install_pantheon_files(
     steer_text: str = "",
     lessons: bool = True,
     vision: bool = False,
+    lejepa: bool = False,
     agent_dir_in_box: str = "/home/agent/work/agent",
 ) -> None:
     """Install Hephaestus ./mind, pantheon.py, hardware_contract.md, views right/critic, and lessons."""
@@ -291,8 +343,13 @@ def install_pantheon_files(
     os.chmod(pan_p, 0o755)
 
     (agent_dir / "hardware_contract.md").write_text(hardware_contract.strip() + "\n", encoding="utf-8")
+    steer_parts = []
+    if lejepa:
+        steer_parts.append(LEJEPA_STEER.strip())
     if steer_text.strip():
-        (agent_dir / "right_steer.md").write_text(steer_text.strip() + "\n", encoding="utf-8")
+        steer_parts.append(steer_text.strip())
+    if steer_parts:
+        (agent_dir / "right_steer.md").write_text("\n\n".join(steer_parts) + "\n", encoding="utf-8")
 
     env = dict(os.environ, SELF_HOME=str(home), SELF_CALLER="operator")
     subprocess.run(
@@ -330,6 +387,8 @@ def install_pantheon_files(
                     check=True,
                     capture_output=True,
                 )
+    if lejepa:
+        install_lejepa_toolkit(agent_dir, self_bin, learn_lesson=True)
 
 
 def pantheon_inner_cmd(
