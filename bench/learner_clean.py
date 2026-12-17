@@ -53,12 +53,23 @@ METHOD = '''Think in past, present, future. Past: what compact view of history c
 
 EXAMPLE = '''Unrelated example: a greenhouse valve clicks but the soil stays dry. Counting clicks predicts nothing useful. Remember moisture before watering, compare the later reading against evaporation, and test a different water source if the predicted moisture gain fails. A successful intervention changes the plant's condition, not just the actuator log.'''
 
+EMBODY_SRC = (ROOT / 'embody.py').read_text().strip()
+SOURCE_PROMPT = (
+    'This is driving your body. Use it well.\n'
+    '```python\n' + EMBODY_SRC + '\n```\n'
+    'Otherwise answer with the proposals object expected by Loop.choose() above (keyed by strategy ID, '
+    'each value {act:NUMBER, expect:OBJECT, want:NUMBER, within:INTEGER}). '
+    'update($e) receives the full committed step payload {state, result, bet, wake}.'
+)
+
 ARMS = {
     'A0': DIRECT,
     'A1': DIRECT + '\n' + METHOD,
     'B0': BETS,
     'B1': BETS + '\n' + METHOD,
     'B2': BETS + '\n' + METHOD + '\n' + EXAMPLE,
+    'S0': SOURCE_PROMPT,
+    'S1': SOURCE_PROMPT + '\n' + METHOD + '\n' + EXAMPLE,
 }
 
 
@@ -198,10 +209,11 @@ def feedback(rows):
     return 'Simulator results; samples = [t,angle,speed,torque], end = [angle,speed]: ' + json.dumps([sample(r) for r in rows])
 
 
-def trial(out, reps=3):
+def trial(out, reps=3, arm_names=None):
     out.mkdir(parents=True, exist_ok=False)
+    selected = list(arm_names) if arm_names else list(ARMS)
     for rep in range(reps):
-        order = list(ARMS)
+        order = list(selected)
         random.Random(171 + rep).shuffle(order)
         for arm in order:
             messages = [{'role': 'user', 'content': TASK + '\n' + ARMS[arm]}]
@@ -255,6 +267,9 @@ if __name__ == '__main__':
         print(json.dumps(evaluate(sys.stdin.read(), is_direct(sys.argv[2]), int(sys.argv[3]), limit=lim)))
     else:
         reps = 3
+        arm_names = None
         if '--reps' in sys.argv:
             reps = int(sys.argv[sys.argv.index('--reps') + 1])
-        trial(Path(sys.argv[1]), reps=reps)
+        if '--arms' in sys.argv:
+            arm_names = [a.strip() for a in sys.argv[sys.argv.index('--arms') + 1].split(',') if a.strip()]
+        trial(Path(sys.argv[1]), reps=reps, arm_names=arm_names)
