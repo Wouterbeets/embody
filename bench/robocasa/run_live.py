@@ -391,6 +391,7 @@ def prepare_embody(
     spectral: bool = False,
     lejepa: bool = False,
     tissue: bool = False,
+    jepa: bool = False,
 ) -> str:
     agent = work / "agent"
     (agent / "work").mkdir(parents=True, exist_ok=True)
@@ -467,6 +468,21 @@ def prepare_embody(
                 check=True,
                 capture_output=True,
             )
+    if jepa:
+        jp_dir = LESSONS_DIR / "jepa_predict"
+        for fname in ("jepa_predict.h", "jepa_predict.py"):
+            src = jp_dir / fname
+            if src.exists():
+                (agent / "work" / fname).write_text(src.read_text())
+        jp_hdr = agent / "work" / "jepa_predict.h"
+        jp_so = agent / "work" / "libjepa_predict.so"
+        if jp_hdr.exists():
+            subprocess.run(
+                ["gcc", "-std=c99", "-O3", "-march=native", "-pthread", "-shared", "-fPIC",
+                 "-DJEPAP_IMPLEMENTATION", "-x", "c", str(jp_hdr), "-lm", "-o", str(jp_so)],
+                check=True,
+                capture_output=True,
+            )
     if double_mind:
         shared.write_exec(agent / "mind", _double_mind_left_script(harness, model, wake_turns))
         shared.write_exec(agent / "right_mind.py", (HERE / "right_mind.py").read_text())
@@ -530,6 +546,8 @@ def prepare_embody(
             lesson_files.append(LESSONS_DIR / "lejepa_world" / "lejepa-world-model.json")
         if tissue:
             lesson_files.append(LESSONS_DIR / "gap_tissue" / "gap-junction-tissue.json")
+        if jepa:
+            lesson_files.append(LESSONS_DIR / "jepa_predict" / "jepa-predict.json")
         for lp in lesson_files:
             if lp.exists():
                 subprocess.run(
@@ -656,19 +674,25 @@ def prepare_embody(
         if tissue
         else ""
     )
+    jepa_note = (
+        " You also have an optional domain-agnostic SIGReg predictor in `work/jepa_predict.py` (`jepa-predict` in `self`, pre-compiled `libjepa_predict.so`: `encode`, `predict`, `learn(obs, applied_act, next_obs, valid)` with prequential persistence competence & action-conditioned predictive gain). "
+        "Note that `state['embody']['dispatched']` reports what embody dispatched on the prior step, `state['applied']` reports the exact motor command applied during this physics step, and `state['body']['valid']` flags valid physics. Use learned prediction wherever (if anywhere) it genuinely helps, or simple deterministic code where cleaner."
+        if jepa
+        else ""
+    )
     if continue_from:
         (agent / "boot_wake").write_text(
             "continuation boot: you have woken up flat on the kitchen floor carrying forward your ENTIRE learned reflex body "
             "(body/commands/ is ALREADY installed and running live at 50 Hz!) and your complete self memory (prior rungs, views, ES champions, and Athena notes). "
             "Note: a simulator NaN-reset glitch from the previous hour has been fixed so all height/upright metrics are 100% genuine. "
-            f"{spectral_note}{lejepa_note}{tissue_note}"
+            f"{spectral_note}{lejepa_note}{tissue_note}{jepa_note}"
             "Check `self view right`, `self view critic`, `self view ledger`, and your live telemetry, let your existing floor->quad reflexes run, "
             "and push straight through your active rung toward full standing and OpenDrawer!\n"
         )
     else:
         (agent / "boot_wake").write_text(
             "initial boot: you have woken up lying flat on your back on the kitchen floor inside a 43-DOF free-floating Unitree G1 humanoid with all 43 motors OFF and NO resets."
-            f"{lesson_note}{spectral_note}{lejepa_note}{tissue_note}{metis_note}{ladder_note}{steer_note} "
+            f"{lesson_note}{spectral_note}{lejepa_note}{tissue_note}{jepa_note}{metis_note}{ladder_note}{steer_note} "
             "Inspect /run/robot/spec.json, your live telemetry (./robot_observe --once), and your tri-camera view (./snap.py -o snap.jpg), "
             "and start executing!\n"
         )
@@ -683,7 +707,7 @@ def run_live(a) -> dict:
     mtag = "-metis" if a.metis else ""
     stag = "-bottomup" if a.steer_bottom_up else ""
     jtag = "-doublemind" if a.double_mind else ("-ladder" if a.ladder else "")
-    wtag = ("-spectral" if a.spectral else "") + ("-lejepa" if a.lejepa else "") + ("-tissue" if a.tissue else "")
+    wtag = ("-spectral" if a.spectral else "") + ("-lejepa" if a.lejepa else "") + ("-tissue" if a.tissue else "") + ("-jepa" if a.jepa else "")
     net_tag = "offline" if a.no_internet else "online"
     model_slug = a.model.replace("/", "_").replace("#", "_")
     tag = f"{stamp}-robocasa-g1-floor-{a.duration_min:.0f}m-{ltag}{mtag}{stag}{jtag}{wtag}-{net_tag}{extra}-{a.harness}-{model_slug}"
@@ -757,6 +781,7 @@ def run_live(a) -> dict:
         spectral=a.spectral,
         lejepa=a.lejepa,
         tissue=a.tissue,
+        jepa=a.jepa,
     )
     (out / "prompt.txt").write_text(prompt)
     right_model = a.right_model or a.model
@@ -932,6 +957,7 @@ def main() -> None:
     ap.add_argument("--spectral", action="store_true", default=False, help="Include Spectral Representation RL + Tiny Spinal NN lesson & C99/ctypes toolkit")
     ap.add_argument("--lejepa", action="store_true", default=False, help="Include LeJEPA (SIGReg) + LeWorldModel + Tiny Spinal Actor lesson & C99/ctypes toolkit")
     ap.add_argument("--tissue", action="store_true", default=False, help="Include SIGReg Gap-Junction Bioelectric Tissue lesson & C99+pthread/ctypes toolkit")
+    ap.add_argument("--jepa", action="store_true", default=False, help="Include minimal domain-agnostic SIGReg Predictor lesson (jepa_predict) with zero prescribed architecture")
     run_live(ap.parse_args())
 
 
