@@ -671,6 +671,7 @@ class RoboCasaG1World:
         )
         for _ in range(50):
             self.env.step(self._zero_act)
+        self._floor_spawn_qpos = data.qpos.copy()
 
         self._renderer = mujoco.Renderer(model, height=self.panel_h, width=self.panel_w)
         ep_meta = self.env.get_ep_meta() if hasattr(self.env, "get_ep_meta") else {}
@@ -960,7 +961,27 @@ class RoboCasaG1World:
             data.qpos[self.mmap["qpos_adr"]] = np.clip(
                 np.nan_to_num(data.qpos[self.mmap["qpos_adr"]], nan=0.0), q_lo, q_hi
             )
-            if self._nan_streak >= 3:
+            if self._nan_streak >= 25 and hasattr(self, "_floor_spawn_qpos") and self._floor_spawn_qpos is not None:
+                # Hard seam deadlock (>= 0.5s consecutive faults): un-wedge cleanly to open floor supine
+                invalid_reason = "seam_unwedge"
+                data.qpos[:] = self._floor_spawn_qpos
+                self._nan_streak = 0
+                self._recovery_cooldown = 10
+            elif self._nan_streak >= 8:
+                # Persistent cabinet/floor seam wedge: nudge XY toward open floor + relax wedged joints 15%
+                data.qpos[bq_chk + 2] = min(float(data.qpos[bq_chk + 2]) + 0.03, 0.55)
+                od = (self._spatial_cache or {}).get("open_dir") or [0.0, 0.0]
+                dx, dy = float(od[0]), float(od[1])
+                norm = math.hypot(dx, dy)
+                if norm < 0.2 and hasattr(self, "_floor_spawn_qpos") and self._floor_spawn_qpos is not None:
+                    dx = float(self._floor_spawn_qpos[bq_chk] - data.qpos[bq_chk])
+                    dy = float(self._floor_spawn_qpos[bq_chk + 1] - data.qpos[bq_chk + 1])
+                    norm = math.hypot(dx, dy)
+                if norm > 1e-6:
+                    data.qpos[bq_chk] += 0.05 * (dx / norm)
+                    data.qpos[bq_chk + 1] += 0.05 * (dy / norm)
+                data.qpos[self.mmap["qpos_adr"]] *= 0.85
+            elif self._nan_streak >= 3:
                 # Clear deep triangle-mesh seam interpenetration in-place (+3cm Z, orientation unchanged)
                 data.qpos[bq_chk + 2] = min(float(data.qpos[bq_chk + 2]) + 0.03, 0.55)
             data.qvel[:] = 0.0
