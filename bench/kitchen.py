@@ -21,13 +21,11 @@ kp,kd,dq,tau (43 each); u alternative is 43 normalized torques. Avoid instabilit
 Write jq definitions to YOUR OWN file (use Python to generate coefficients if helpful), then run ./install your.jq.
 The signed incremental view receives only embody.step and embody.wake events with .payload = {state,bet,result,wake}.
 . is memory initialized once; update receives each past event in order. answer gets current state as JSON string args[0].
-Example syntax only (replace targets with your controller and use stable IDs per strategy):
- def initial: 0;
- def update($e): .+1;
- def answer($args): ($args[0]|fromjson) as $s | {probe:{act:{q:$s.motors.q},expect:{rx:($s.rx+1),valid:true},within:2}};
+Define jq functions initial, update($e), answer($args). In answer, ($args[0]|fromjson) is the current observation.
+Return an object keyed by stable strategy ID, each value {act: MOTOR_OBJECT, expect: NONEMPTY_OBJECT, within: INTEGER, want: NUMBER}.
 Return null to rest. Only positive want (0..1 default 1) x learned trust winner acts. expect matches exact top-level fields
-and must NOT already hold. No new choice until matched or within observations expire. Use receipt + validity for fast
-control and compare body outcomes separately. For timed trajectories use $s.tick minus a chosen start tick (50Hz), NOT
+and must NOT already hold. No new choice until matched or within observations expire. For timed trajectories use
+$s.tick minus a chosen start tick (50Hz), NOT
 memory incremented on replay; installs replay the history and can take seconds. Use tail -n 3 home/events.jsonl for evidence.
 No legacy embody CLI. Do not edit home/ directly. Leave concise notes in NOTES.md for your next visit. Keep working on
 physical improvement within this visit; finish with measured best progress and next move. Do not just wait or plan.'''
@@ -41,7 +39,9 @@ def prepare(work, *args, **kwargs):
         shutil.copy2(root / name, agent / name)
     for name in ('agent_world.py', 'snap.py', 'retina.h'):
         shutil.copy2(casa / name, agent / name)
-    (agent / 'MISSION').write_text(MISSION)
+    from bench.robo import METHOD
+    mission = MISSION + '\n' + METHOD + '\nYou have 120 minutes from simulator start. See latest.json t for elapsed seconds.\n'
+    (agent / 'MISSION').write_text(mission)
     installer = agent / 'install'
     installer.write_text('''#!/bin/sh
 set -eu
@@ -54,12 +54,13 @@ test -s "$stage/check"
 make_view "$1"
 ''')
     installer.chmod(0o755)
-    return MISSION
+    return mission
 
 
 def mind():
+    mission = Path('MISSION').read_text()
     log = Path('/opt/benchlog/llm_calls.jsonl')
-    for visit in range(1, 13):
+    for visit in range(1, 25):
         calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
         remaining = 20 - sum(float(c.get('cost_usd') or 0) for c in calls)
         if remaining < 0.25:
@@ -67,9 +68,10 @@ def mind():
         print('Opus visit', visit, 'remaining', remaining, flush=True)
         rc = subprocess.call(['claude', '-p', '--model', 'opus', '--effort', 'high',
                               '--max-budget-usd', f'{remaining:.2f}', '--max-turns', '60',
-                              '--dangerously-skip-permissions', MISSION], stdin=subprocess.DEVNULL)
+                              '--dangerously-skip-permissions', mission], stdin=subprocess.DEVNULL)
         print('visit ended', rc, flush=True)
-        if rc and (not log.exists() or visit >= 3):
+        # A turn limit also exits nonzero. A metered visit can hand off normally.
+        if not log.exists() or len(log.read_text().splitlines()) <= len(calls):
             break
         time.sleep(20)
 
@@ -105,7 +107,7 @@ if __name__ == '__main__':
     else:
         casa = Path.home() / 'embody/bench/robocasa'
         import importlib.util
-        os.environ.update(ROBO_TAG='fold', ROBOCASA_TAG='fold', ROBO_CLAUDE_BIN='/usr/lib/claude-code/claude',
+        os.environ.update(ROBO_TAG='fold', ROBOCASA_TAG='fold-C', ROBO_CLAUDE_BIN='/usr/lib/claude-code/claude',
                           ROBO_SELF_BIN=str(Path.home() / 'self-fold/self'),
                           ROBO_EMBODY_BIN=str(Path(__file__).resolve().parents[1] / 'embody.py'))
         os.environ.pop('ROBO_MIND_CMD', None)
@@ -121,5 +123,5 @@ printf '%s\\n' 'def update($e): .; def answer($args): null;' | self make view pr
 python3 -B -m bench.kitchen mind > mind.log 2>&1 &
 while :; do python3 -B -m bench.kitchen control >>control.log 2>&1 || echo 'controller stopped' >&2; sleep 2; done'''
         sys.argv = ['kitchen', '--harness', 'claude', '--model', 'opus', '--allow-internet', '--no-bedrock',
-                    '--duration-min', '60', '--seed', '42', '--llm-budget-usd', '20']
+                    '--duration-min', '120', '--seed', '42', '--llm-budget-usd', '20']
         run_live.main()
