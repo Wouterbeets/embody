@@ -136,6 +136,10 @@ type agent struct {
 	worldAsked               string // the reason the world last gave for waking the mind
 	sensed                   map[string]bool
 	lastState, lastPostState []byte
+	lastDispatchedStep       int
+	lastDispatchedPick       string
+	lastDispatchedActs       []json.RawMessage
+	lastDispatchedRaw        []byte
 	pending                  []byte
 	fieldSources             map[string]string
 	history                  []tickFrame

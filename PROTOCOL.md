@@ -126,8 +126,10 @@ A reflex answers a state with one JSON proposal (all fields optional):
 Every reflex whose guards hold runs on the state (chosen or not); only the chosen reflex's acts reach the world. On the next state a reflex reads, it receives:
 
 ```json
-"embody": {"step": 42, "chosen": "walk", "mine": true, "signal": 1.2, "fallback": {"gait": 1}}
+"embody": {"step": 42, "chosen": "walk", "mine": true, "signal": 1.2, "fallback": {"gait": 1}, "dispatched": {"step": 42, "pick": "walk", "acts": [{"dx": 1}]}}
 ```
+
+`dispatched` is the kernel's world-level receipt from the previous tick: the winning reflex (`pick`) and surviving `acts` actually written to the world after arbitration, fallback, probe, and `limits.json` (attached whenever `embody` feedback is present, i.e., after a reflex's first tick). Note that `dispatched` records what `embody` sent to the world, not whether the world accepted, clamped, or applied it on that exact tick — worlds with async bridges or actuator clamping should report their own applied-command receipt in the state stream.
 
 Over `shm`, declare `embody.mine`, `embody.step`, `embody.signal`, or `embody.fallback.<slot>` as inputs. Guards are evaluated on the state before `embody` is attached.
 

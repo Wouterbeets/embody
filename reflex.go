@@ -275,7 +275,7 @@ func (a *agent) inputJSONL(e *edge, line []byte) []byte {
 		return line
 	}
 	if !hasFallback && lastBet == nil {
-		var buf [160]byte
+		var buf [256]byte
 		b := append(buf[:0], `{"signal":`...)
 		b = strconv.AppendFloat(b, a.mindSignal, 'g', -1, 64)
 		if t.step > 0 {
@@ -286,6 +286,10 @@ func (a *agent) inputJSONL(e *edge, line []byte) []byte {
 			b = append(b, `,"mine":`...)
 			b = strconv.AppendBool(b, t.mine)
 		}
+		if a.lastDispatchedStep > 0 && len(a.lastDispatchedRaw) > 0 {
+			b = append(b, `,"dispatched":`...)
+			b = append(b, a.lastDispatchedRaw...)
+		}
 		b = append(b, '}')
 		return withRawField(line, "embody", b)
 	}
@@ -293,8 +297,8 @@ func (a *agent) inputJSONL(e *edge, line []byte) []byte {
 }
 
 // input is the state as one reflex gets it: with an "embody" field that says
-// how the last choice went for it, which slots run on a fallback, and how
-// close the body is to waking the mind.
+// how the last choice went for it, which slots run on a fallback, what embody
+// dispatched to the world, and how close the body is to waking the mind.
 func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 	em := map[string]any{"signal": a.mindSignal}
 	fallbacks := map[string]any{}
@@ -310,6 +314,17 @@ func (a *agent) input(e *edge, state map[string]any, line []byte) []byte {
 	t := rs.told
 	if t.step > 0 {
 		em["step"], em["chosen"], em["mine"] = float64(t.step), t.chosen, t.mine
+	}
+	if a.lastDispatchedStep > 0 {
+		acts := a.lastDispatchedActs
+		if acts == nil {
+			acts = []json.RawMessage{}
+		}
+		em["dispatched"] = map[string]any{
+			"step": float64(a.lastDispatchedStep),
+			"pick": a.lastDispatchedPick,
+			"acts": acts,
+		}
 	}
 	if last := rs.feedback(state, line); last != nil {
 		em["last_bet"] = last

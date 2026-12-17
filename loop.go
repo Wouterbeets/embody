@@ -434,7 +434,31 @@ func (a *agent) isOff() bool {
 	return a.offCached
 }
 
-func (a *agent) advanceFrame(f frame, line []byte) slotRun {
+func (a *agent) recordDispatched(r slotRun) {
+	a.lastDispatchedStep = a.step
+	a.lastDispatchedPick = r.pick
+	a.lastDispatchedActs = make([]json.RawMessage, len(r.acts))
+	for i, act := range r.acts {
+		a.lastDispatchedActs[i] = bytes.Clone(act)
+	}
+	b := make([]byte, 0, 128)
+	b = append(b, `{"step":`...)
+	b = strconv.AppendInt(b, int64(a.step), 10)
+	b = append(b, `,"pick":`...)
+	b = strconv.AppendQuote(b, r.pick)
+	b = append(b, `,"acts":[`...)
+	for i, act := range a.lastDispatchedActs {
+		if i > 0 {
+			b = append(b, ',')
+		}
+		b = append(b, act...)
+	}
+	b = append(b, "]}"...)
+	a.lastDispatchedRaw = b
+}
+
+func (a *agent) advanceFrame(f frame, line []byte) (out slotRun) {
+	defer func() { a.recordDispatched(out) }()
 	if d, ok := f.dt(); ok && d > 0 {
 		a.dt = d
 	}
