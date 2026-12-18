@@ -1,0 +1,21 @@
+{
+  "code": "import json\n\n\ndef initial():\n    return {\"g\": [0.34, 0.34, 0.34], \"a\": {}, \"s\": {}, \"n\": 0}\n\n\ndef _delta(ev):\n    p = ev.get(\"payload\") or {}\n    ch = p.get(\"target_channel\")\n    o = p.get(\"obs\") or {}\n    n = p.get(\"next_obs\") or {}\n    a = o.get(ch, 0)\n    b = n.get(ch, 0)\n    try:\n        d = int(b) - int(a)\n    except (TypeError, ValueError):\n        return None, None, None, None\n    return ch, p.get(\"action\"), int(a), max(-1, min(1, d))\n\n\ndef update(memory, event):\n    if not isinstance(event, dict) or event.get(\"name\") != \"world.step\":\n        return memory\n    if event.get(\"via\") == \"account\":\n        return memory\n    ch, act, val, d = _delta(event)\n    if d is None:\n        return memory\n    g = memory[\"g\"]\n    g[d + 1] += 1.0\n    ka = (ch, act)\n    ca = memory[\"a\"].get(ka)\n    if ca is None:\n        ca = memory[\"a\"][ka] = [0.0, 0.0, 0.0]\n    ca[d + 1] += 1.0\n    ks = (ch, act, val)\n    cs = memory[\"s\"].get(ks)\n    if cs is None:\n        cs = memory[\"s\"][ks] = [0.0, 0.0, 0.0]\n    cs[d + 1] += 1.0\n    memory[\"n\"] += 1\n    return memory\n\n\ndef predict(memory, obs, action, ctx):\n    ch = (ctx or {}).get(\"target_channel\")\n    try:\n        val = int((obs or {}).get(ch, 0))\n    except (TypeError, ValueError):\n        val = 0\n    g = [x + 0.25 for x in memory[\"g\"]]\n    tg = sum(g)\n    pg = [x / tg for x in g]\n    ca = memory[\"a\"].get((ch, action))\n    if ca is None:\n        pa = pg\n    else:\n        pa = [(ca[i] + 6.0 * pg[i]) / (sum(ca) + 6.0) for i in range(3)]\n    cs = memory[\"s\"].get((ch, action, val))\n    if cs is None or sum(cs) < 2:\n        p = pa\n    else:\n        p = [(cs[i] + 2.0 * pa[i]) / (sum(cs) + 2.0) for i in range(3)]\n    s = sum(p)\n    p = [x / s for x in p]\n    p = [0.005 + 0.99 * x for x in p]\n    s = sum(p)\n    return {-1: p[0] / s, 0: p[1] / s, 1: p[2] / s}\n",
+  "raw": "import json\n\n\ndef initial():\n    return {\"g\": [0.34, 0.34, 0.34], \"a\": {}, \"s\": {}, \"n\": 0}\n\n\ndef _delta(ev):\n    p = ev.get(\"payload\") or {}\n    ch = p.get(\"target_channel\")\n    o = p.get(\"obs\") or {}\n    n = p.get(\"next_obs\") or {}\n    a = o.get(ch, 0)\n    b = n.get(ch, 0)\n    try:\n        d = int(b) - int(a)\n    except (TypeError, ValueError):\n        return None, None, None, None\n    return ch, p.get(\"action\"), int(a), max(-1, min(1, d))\n\n\ndef update(memory, event):\n    if not isinstance(event, dict) or event.get(\"name\") != \"world.step\":\n        return memory\n    if event.get(\"via\") == \"account\":\n        return memory\n    ch, act, val, d = _delta(event)\n    if d is None:\n        return memory\n    g = memory[\"g\"]\n    g[d + 1] += 1.0\n    ka = (ch, act)\n    ca = memory[\"a\"].get(ka)\n    if ca is None:\n        ca = memory[\"a\"][ka] = [0.0, 0.0, 0.0]\n    ca[d + 1] += 1.0\n    ks = (ch, act, val)\n    cs = memory[\"s\"].get(ks)\n    if cs is None:\n        cs = memory[\"s\"][ks] = [0.0, 0.0, 0.0]\n    cs[d + 1] += 1.0\n    memory[\"n\"] += 1\n    return memory\n\n\ndef predict(memory, obs, action, ctx):\n    ch = (ctx or {}).get(\"target_channel\")\n    try:\n        val = int((obs or {}).get(ch, 0))\n    except (TypeError, ValueError):\n        val = 0\n    g = [x + 0.25 for x in memory[\"g\"]]\n    tg = sum(g)\n    pg = [x / tg for x in g]\n    ca = memory[\"a\"].get((ch, action))\n    if ca is None:\n        pa = pg\n    else:\n        pa = [(ca[i] + 6.0 * pg[i]) / (sum(ca) + 6.0) for i in range(3)]\n    cs = memory[\"s\"].get((ch, action, val))\n    if cs is None or sum(cs) < 2:\n        p = pa\n    else:\n        p = [(cs[i] + 2.0 * pa[i]) / (sum(cs) + 2.0) for i in range(3)]\n    s = sum(p)\n    p = [x / s for x in p]\n    p = [0.005 + 0.99 * x for x in p]\n    s = sum(p)\n    return {-1: p[0] / s, 0: p[1] / s, 1: p[2] / s}",
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 3234,
+    "completion_tokens": 6893,
+    "total_tokens": 10127,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "cell": {
+    "cell_id": "6102-P-charge",
+    "block_seed": 6102,
+    "arm": "P",
+    "dev_family": "twin_charge"
+  },
+  "seconds": 29.7,
+  "prompt_sha256": "4e4eb6bd1f20b67a8a59ef713fdd9a2a8dadc2e47428a8db89b7bee0ef3d4dc7"
+}

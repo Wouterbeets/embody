@@ -1,0 +1,2982 @@
+[
+  {
+    "cell": {
+      "cell_id": "6101-P-parity",
+      "block_seed": 6101,
+      "arm": "P",
+      "dev_family": "twin_parity"
+    },
+    "hardcoded_constants": [],
+    "conditions": {
+      "0_heldout_same_vocab": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.1755,
+        "intact_nll": 0.3002,
+        "intact_acc": 0.875,
+        "cle_stripped": 0.4911,
+        "cle_shuffled": 0.014,
+        "history_blind_brier": 0.2409,
+        "gain_vs_history_blind": 0.0654,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.1482,
+              "nll": 0.2712,
+              "acc": 0.9167
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.0988,
+              "nll": 0.2031,
+              "acc": 0.9333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5628,
+              "nll": 0.9562,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2122,
+              "nll": 0.4517,
+              "acc": 0.9167
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.5185,
+            "cle_shuffled_brier": -0.0494,
+            "gain_vs_history_blind": 0.064
+          },
+          {
+            "intact": {
+              "brier": 0.2029,
+              "nll": 0.3292,
+              "acc": 0.8333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.2803,
+              "nll": 0.4417,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5822,
+              "nll": 0.9886,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2697,
+              "nll": 0.5134,
+              "acc": 0.8333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.4638,
+            "cle_shuffled_brier": 0.0774,
+            "gain_vs_history_blind": 0.0668
+          }
+        ]
+      },
+      "i_relabeled_same_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.1631,
+        "intact_nll": 0.2914,
+        "intact_acc": 0.9,
+        "cle_stripped": 0.5036,
+        "cle_shuffled": -0.0284,
+        "history_blind_brier": 0.253,
+        "gain_vs_history_blind": 0.09,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.2,
+              "nll": 0.3223,
+              "acc": 0.8667
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.1689,
+              "nll": 0.3006,
+              "acc": 0.8833
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5625,
+              "nll": 0.9543,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.263,
+              "nll": 0.5042,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.4667,
+            "cle_shuffled_brier": -0.0311,
+            "gain_vs_history_blind": 0.063
+          },
+          {
+            "intact": {
+              "brier": 0.1261,
+              "nll": 0.2605,
+              "acc": 0.9333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.1004,
+              "nll": 0.1939,
+              "acc": 0.9333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5991,
+              "nll": 1.0028,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.243,
+              "nll": 0.4812,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.5406,
+            "cle_shuffled_brier": -0.0257,
+            "gain_vs_history_blind": 0.1169
+          }
+        ]
+      },
+      "ii_familiar_changed_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.2585,
+        "intact_nll": 0.4096,
+        "intact_acc": 0.825,
+        "cle_stripped": 0.4082,
+        "cle_shuffled": -0.0835,
+        "history_blind_brier": 0.3527,
+        "gain_vs_history_blind": 0.0942,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.363,
+              "nll": 0.541,
+              "acc": 0.7333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.2598,
+              "nll": 0.3942,
+              "acc": 0.7333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5793,
+              "nll": 0.9765,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.4214,
+              "nll": 0.7191,
+              "acc": 0.7
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3037,
+            "cle_shuffled_brier": -0.1032,
+            "gain_vs_history_blind": 0.0584
+          },
+          {
+            "intact": {
+              "brier": 0.154,
+              "nll": 0.2782,
+              "acc": 0.9167
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.0901,
+              "nll": 0.1907,
+              "acc": 0.9667
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5686,
+              "nll": 0.9654,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.284,
+              "nll": 0.5427,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.5127,
+            "cle_shuffled_brier": -0.0639,
+            "gain_vs_history_blind": 0.13
+          }
+        ]
+      },
+      "iii_new_dynamics": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.7017,
+        "intact_nll": 1.2427,
+        "intact_acc": 0.5,
+        "cle_stripped": -0.035,
+        "cle_shuffled": 0.0668,
+        "history_blind_brier": 0.4272,
+        "gain_vs_history_blind": -0.2746,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6665,
+              "nll": 1.1831,
+              "acc": 0.5333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.5833
+            },
+            "shuffled": {
+              "brier": 0.6919,
+              "nll": 1.2317,
+              "acc": 0.4833
+            },
+            "persistence": {
+              "brier": 0.8087,
+              "nll": 1.9267,
+              "acc": 0.5833
+            },
+            "action_blind": {
+              "brier": 0.5793,
+              "nll": 0.956,
+              "acc": 0.5833
+            },
+            "history_blind": {
+              "brier": 0.4096,
+              "nll": 0.7848,
+              "acc": 0.7667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0002,
+            "cle_shuffled_brier": 0.0254,
+            "gain_vs_history_blind": -0.2569
+          },
+          {
+            "intact": {
+              "brier": 0.737,
+              "nll": 1.3022,
+              "acc": 0.4667
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.5833
+            },
+            "shuffled": {
+              "brier": 0.8453,
+              "nll": 1.5765,
+              "acc": 0.4167
+            },
+            "persistence": {
+              "brier": 0.8087,
+              "nll": 1.9267,
+              "acc": 0.5833
+            },
+            "action_blind": {
+              "brier": 0.6135,
+              "nll": 1.0203,
+              "acc": 0.5833
+            },
+            "history_blind": {
+              "brier": 0.4448,
+              "nll": 0.8367,
+              "acc": 0.7333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": -0.0703,
+            "cle_shuffled_brier": 0.1083,
+            "gain_vs_history_blind": -0.2922
+          }
+        ]
+      }
+    },
+    "draw_meta": {
+      "seconds": 30.97,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 3114,
+        "completion_tokens": 7043,
+        "total_tokens": 10157,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  },
+  {
+    "cell": {
+      "cell_id": "6101-S-charge",
+      "block_seed": 6101,
+      "arm": "S",
+      "dev_family": "twin_charge"
+    },
+    "hardcoded_constants": [],
+    "conditions": {
+      "0_heldout_same_vocab": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.3683,
+        "intact_nll": 0.7082,
+        "intact_acc": 0.775,
+        "cle_stripped": 0.2117,
+        "cle_shuffled": 0.0023,
+        "history_blind_brier": 0.3008,
+        "gain_vs_history_blind": -0.0675,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.399,
+              "nll": 0.7285,
+              "acc": 0.75
+            },
+            "stripped": {
+              "brier": 0.58,
+              "nll": 0.9786,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3791,
+              "nll": 0.699,
+              "acc": 0.75
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5743,
+              "nll": 0.9699,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3008,
+              "nll": 0.544,
+              "acc": 0.7667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.181,
+            "cle_shuffled_brier": -0.0199,
+            "gain_vs_history_blind": -0.0982
+          },
+          {
+            "intact": {
+              "brier": 0.3375,
+              "nll": 0.6878,
+              "acc": 0.8
+            },
+            "stripped": {
+              "brier": 0.58,
+              "nll": 0.9786,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3621,
+              "nll": 0.753,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5962,
+              "nll": 1.0211,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3007,
+              "nll": 0.5632,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.2425,
+            "cle_shuffled_brier": 0.0246,
+            "gain_vs_history_blind": -0.0368
+          }
+        ]
+      },
+      "i_relabeled_same_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.3474,
+        "intact_nll": 0.6466,
+        "intact_acc": 0.75,
+        "cle_stripped": 0.2326,
+        "cle_shuffled": -0.017,
+        "history_blind_brier": 0.293,
+        "gain_vs_history_blind": -0.0544,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.3763,
+              "nll": 0.6984,
+              "acc": 0.7
+            },
+            "stripped": {
+              "brier": 0.58,
+              "nll": 0.9786,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3906,
+              "nll": 0.7238,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5758,
+              "nll": 0.992,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2913,
+              "nll": 0.5416,
+              "acc": 0.8167
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.2037,
+            "cle_shuffled_brier": 0.0143,
+            "gain_vs_history_blind": -0.085
+          },
+          {
+            "intact": {
+              "brier": 0.3184,
+              "nll": 0.5949,
+              "acc": 0.8
+            },
+            "stripped": {
+              "brier": 0.58,
+              "nll": 0.9786,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.2701,
+              "nll": 0.5252,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5997,
+              "nll": 1.0037,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2947,
+              "nll": 0.5403,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.2616,
+            "cle_shuffled_brier": -0.0483,
+            "gain_vs_history_blind": -0.0237
+          }
+        ]
+      },
+      "ii_familiar_changed_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.3812,
+        "intact_nll": 0.6963,
+        "intact_acc": 0.6833,
+        "cle_stripped": 0.1988,
+        "cle_shuffled": -0.0303,
+        "history_blind_brier": 0.3364,
+        "gain_vs_history_blind": -0.0448,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.4077,
+              "nll": 0.7246,
+              "acc": 0.6833
+            },
+            "stripped": {
+              "brier": 0.58,
+              "nll": 0.9786,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3607,
+              "nll": 0.6664,
+              "acc": 0.8167
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.583,
+              "nll": 0.9822,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.36,
+              "nll": 0.616,
+              "acc": 0.7
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.1723,
+            "cle_shuffled_brier": -0.047,
+            "gain_vs_history_blind": -0.0477
+          },
+          {
+            "intact": {
+              "brier": 0.3547,
+              "nll": 0.668,
+              "acc": 0.6833
+            },
+            "stripped": {
+              "brier": 0.58,
+              "nll": 0.9786,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3411,
+              "nll": 0.6555,
+              "acc": 0.8833
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5729,
+              "nll": 0.9746,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3128,
+              "nll": 0.5742,
+              "acc": 0.7333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.2253,
+            "cle_shuffled_brier": -0.0136,
+            "gain_vs_history_blind": -0.0419
+          }
+        ]
+      },
+      "iii_new_dynamics": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.4511,
+        "intact_nll": 0.7836,
+        "intact_acc": 0.65,
+        "cle_stripped": 0.1372,
+        "cle_shuffled": 0.0304,
+        "history_blind_brier": 0.4272,
+        "gain_vs_history_blind": -0.0239,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.5004,
+              "nll": 0.8451,
+              "acc": 0.55
+            },
+            "stripped": {
+              "brier": 0.6133,
+              "nll": 1.0411,
+              "acc": 0.5833
+            },
+            "shuffled": {
+              "brier": 0.5228,
+              "nll": 0.8558,
+              "acc": 0.6167
+            },
+            "persistence": {
+              "brier": 0.8087,
+              "nll": 1.9267,
+              "acc": 0.5833
+            },
+            "action_blind": {
+              "brier": 0.5793,
+              "nll": 0.956,
+              "acc": 0.5833
+            },
+            "history_blind": {
+              "brier": 0.4096,
+              "nll": 0.7848,
+              "acc": 0.7667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.1129,
+            "cle_shuffled_brier": 0.0224,
+            "gain_vs_history_blind": -0.0908
+          },
+          {
+            "intact": {
+              "brier": 0.4018,
+              "nll": 0.7221,
+              "acc": 0.75
+            },
+            "stripped": {
+              "brier": 0.5634,
+              "nll": 0.9398,
+              "acc": 0.5833
+            },
+            "shuffled": {
+              "brier": 0.4401,
+              "nll": 0.7792,
+              "acc": 0.6333
+            },
+            "persistence": {
+              "brier": 0.8087,
+              "nll": 1.9267,
+              "acc": 0.5833
+            },
+            "action_blind": {
+              "brier": 0.6135,
+              "nll": 1.0203,
+              "acc": 0.5833
+            },
+            "history_blind": {
+              "brier": 0.4448,
+              "nll": 0.8367,
+              "acc": 0.7333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.1616,
+            "cle_shuffled_brier": 0.0383,
+            "gain_vs_history_blind": 0.043
+          }
+        ]
+      }
+    },
+    "draw_meta": {
+      "seconds": 29.47,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 4315,
+        "completion_tokens": 7077,
+        "total_tokens": 11392,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  },
+  {
+    "cell": {
+      "cell_id": "6101-S-parity",
+      "block_seed": 6101,
+      "arm": "S",
+      "dev_family": "twin_parity"
+    },
+    "hardcoded_constants": [],
+    "conditions": {
+      "0_heldout_same_vocab": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.1715,
+        "intact_nll": 0.256,
+        "intact_acc": 0.8583,
+        "cle_stripped": 0.4952,
+        "cle_shuffled": -0.0271,
+        "history_blind_brier": 0.2409,
+        "gain_vs_history_blind": 0.0694,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.1339,
+              "nll": 0.219,
+              "acc": 0.9167
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.0801,
+              "nll": 0.1482,
+              "acc": 0.9333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5628,
+              "nll": 0.9562,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2122,
+              "nll": 0.4517,
+              "acc": 0.9167
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.5328,
+            "cle_shuffled_brier": -0.0538,
+            "gain_vs_history_blind": 0.0783
+          },
+          {
+            "intact": {
+              "brier": 0.2091,
+              "nll": 0.2931,
+              "acc": 0.8
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.2087,
+              "nll": 0.2966,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5822,
+              "nll": 0.9886,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2697,
+              "nll": 0.5134,
+              "acc": 0.8333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.4576,
+            "cle_shuffled_brier": -0.0004,
+            "gain_vs_history_blind": 0.0606
+          }
+        ]
+      },
+      "i_relabeled_same_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.1539,
+        "intact_nll": 0.2377,
+        "intact_acc": 0.9,
+        "cle_stripped": 0.5129,
+        "cle_shuffled": -0.0418,
+        "history_blind_brier": 0.253,
+        "gain_vs_history_blind": 0.0992,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.1831,
+              "nll": 0.2672,
+              "acc": 0.8667
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.1418,
+              "nll": 0.2234,
+              "acc": 0.8667
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5625,
+              "nll": 0.9543,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.263,
+              "nll": 0.5042,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.4836,
+            "cle_shuffled_brier": -0.0413,
+            "gain_vs_history_blind": 0.0799
+          },
+          {
+            "intact": {
+              "brier": 0.1246,
+              "nll": 0.2081,
+              "acc": 0.9333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.0824,
+              "nll": 0.145,
+              "acc": 0.9333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5991,
+              "nll": 1.0028,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.243,
+              "nll": 0.4812,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.5421,
+            "cle_shuffled_brier": -0.0422,
+            "gain_vs_history_blind": 0.1184
+          }
+        ]
+      },
+      "ii_familiar_changed_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.2622,
+        "intact_nll": 0.3598,
+        "intact_acc": 0.7583,
+        "cle_stripped": 0.4045,
+        "cle_shuffled": -0.0824,
+        "history_blind_brier": 0.3527,
+        "gain_vs_history_blind": 0.0905,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.3523,
+              "nll": 0.4642,
+              "acc": 0.7
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.2561,
+              "nll": 0.339,
+              "acc": 0.7
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5793,
+              "nll": 0.9765,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.4214,
+              "nll": 0.7191,
+              "acc": 0.7
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3144,
+            "cle_shuffled_brier": -0.0962,
+            "gain_vs_history_blind": 0.0691
+          },
+          {
+            "intact": {
+              "brier": 0.1721,
+              "nll": 0.2554,
+              "acc": 0.8167
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.1034,
+              "nll": 0.1794,
+              "acc": 0.9667
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5686,
+              "nll": 0.9654,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.284,
+              "nll": 0.5427,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.4946,
+            "cle_shuffled_brier": -0.0687,
+            "gain_vs_history_blind": 0.1119
+          }
+        ]
+      },
+      "iii_new_dynamics": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.6999,
+        "intact_nll": 1.4739,
+        "intact_acc": 0.525,
+        "cle_stripped": -0.0332,
+        "cle_shuffled": 0.0872,
+        "history_blind_brier": 0.4272,
+        "gain_vs_history_blind": -0.2727,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6497,
+              "nll": 1.3393,
+              "acc": 0.5667
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.5833
+            },
+            "shuffled": {
+              "brier": 0.7026,
+              "nll": 1.6662,
+              "acc": 0.5667
+            },
+            "persistence": {
+              "brier": 0.8087,
+              "nll": 1.9267,
+              "acc": 0.5833
+            },
+            "action_blind": {
+              "brier": 0.5793,
+              "nll": 0.956,
+              "acc": 0.5833
+            },
+            "history_blind": {
+              "brier": 0.4096,
+              "nll": 0.7848,
+              "acc": 0.7667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.017,
+            "cle_shuffled_brier": 0.0529,
+            "gain_vs_history_blind": -0.2401
+          },
+          {
+            "intact": {
+              "brier": 0.7501,
+              "nll": 1.6085,
+              "acc": 0.4833
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.5833
+            },
+            "shuffled": {
+              "brier": 0.8717,
+              "nll": 2.3191,
+              "acc": 0.4333
+            },
+            "persistence": {
+              "brier": 0.8087,
+              "nll": 1.9267,
+              "acc": 0.5833
+            },
+            "action_blind": {
+              "brier": 0.6135,
+              "nll": 1.0203,
+              "acc": 0.5833
+            },
+            "history_blind": {
+              "brier": 0.4448,
+              "nll": 0.8367,
+              "acc": 0.7333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": -0.0834,
+            "cle_shuffled_brier": 0.1216,
+            "gain_vs_history_blind": -0.3053
+          }
+        ]
+      }
+    },
+    "draw_meta": {
+      "seconds": 30.14,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 4225,
+        "completion_tokens": 6999,
+        "total_tokens": 11224,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  },
+  {
+    "cell": {
+      "cell_id": "6101-P-charge",
+      "block_seed": 6101,
+      "arm": "P",
+      "dev_family": "twin_charge"
+    },
+    "hardcoded_constants": [],
+    "conditions": {
+      "0_heldout_same_vocab": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.5067,
+        "intact_nll": 0.873,
+        "intact_acc": 0.65,
+        "cle_stripped": 0.0534,
+        "cle_shuffled": -0.0192,
+        "history_blind_brier": 0.3008,
+        "gain_vs_history_blind": -0.2059,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.4799,
+              "nll": 0.8387,
+              "acc": 0.6667
+            },
+            "stripped": {
+              "brier": 0.56,
+              "nll": 0.9503,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.456,
+              "nll": 0.7965,
+              "acc": 0.7
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5743,
+              "nll": 0.9699,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3008,
+              "nll": 0.544,
+              "acc": 0.7667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0801,
+            "cle_shuffled_brier": -0.0239,
+            "gain_vs_history_blind": -0.1791
+          },
+          {
+            "intact": {
+              "brier": 0.5334,
+              "nll": 0.9072,
+              "acc": 0.6333
+            },
+            "stripped": {
+              "brier": 0.56,
+              "nll": 0.9503,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.5189,
+              "nll": 0.8879,
+              "acc": 0.6167
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5962,
+              "nll": 1.0211,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3007,
+              "nll": 0.5632,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0266,
+            "cle_shuffled_brier": -0.0145,
+            "gain_vs_history_blind": -0.2327
+          }
+        ]
+      },
+      "i_relabeled_same_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.5573,
+        "intact_nll": 0.9513,
+        "intact_acc": 0.6834,
+        "cle_stripped": 0.0027,
+        "cle_shuffled": -0.0157,
+        "history_blind_brier": 0.293,
+        "gain_vs_history_blind": -0.2642,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.5488,
+              "nll": 0.942,
+              "acc": 0.6167
+            },
+            "stripped": {
+              "brier": 0.56,
+              "nll": 0.9503,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.5696,
+              "nll": 0.9617,
+              "acc": 0.6167
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5758,
+              "nll": 0.992,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2913,
+              "nll": 0.5416,
+              "acc": 0.8167
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0112,
+            "cle_shuffled_brier": 0.0208,
+            "gain_vs_history_blind": -0.2575
+          },
+          {
+            "intact": {
+              "brier": 0.5657,
+              "nll": 0.9606,
+              "acc": 0.75
+            },
+            "stripped": {
+              "brier": 0.56,
+              "nll": 0.9503,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.5136,
+              "nll": 0.8741,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5997,
+              "nll": 1.0037,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2947,
+              "nll": 0.5403,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": -0.0057,
+            "cle_shuffled_brier": -0.0521,
+            "gain_vs_history_blind": -0.271
+          }
+        ]
+      },
+      "ii_familiar_changed_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.5421,
+        "intact_nll": 0.938,
+        "intact_acc": 0.6083,
+        "cle_stripped": 0.018,
+        "cle_shuffled": 0.0008,
+        "history_blind_brier": 0.3364,
+        "gain_vs_history_blind": -0.2056,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.5419,
+              "nll": 0.9409,
+              "acc": 0.6167
+            },
+            "stripped": {
+              "brier": 0.56,
+              "nll": 0.9503,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.5058,
+              "nll": 0.8802,
+              "acc": 0.6833
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.583,
+              "nll": 0.9822,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.36,
+              "nll": 0.616,
+              "acc": 0.7
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0181,
+            "cle_shuffled_brier": -0.0361,
+            "gain_vs_history_blind": -0.1819
+          },
+          {
+            "intact": {
+              "brier": 0.5422,
+              "nll": 0.935,
+              "acc": 0.6
+            },
+            "stripped": {
+              "brier": 0.56,
+              "nll": 0.9503,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.5799,
+              "nll": 0.9818,
+              "acc": 0.6333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5729,
+              "nll": 0.9746,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3128,
+              "nll": 0.5742,
+              "acc": 0.7333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0178,
+            "cle_shuffled_brier": 0.0377,
+            "gain_vs_history_blind": -0.2294
+          }
+        ]
+      },
+      "iii_new_dynamics": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.5511,
+        "intact_nll": 0.9282,
+        "intact_acc": 0.6083,
+        "cle_stripped": 0.0222,
+        "cle_shuffled": 0.0066,
+        "history_blind_brier": 0.4272,
+        "gain_vs_history_blind": -0.1239,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.556,
+              "nll": 0.9337,
+              "acc": 0.5833
+            },
+            "stripped": {
+              "brier": 0.5733,
+              "nll": 0.9686,
+              "acc": 0.5833
+            },
+            "shuffled": {
+              "brier": 0.5741,
+              "nll": 0.9626,
+              "acc": 0.5833
+            },
+            "persistence": {
+              "brier": 0.8087,
+              "nll": 1.9267,
+              "acc": 0.5833
+            },
+            "action_blind": {
+              "brier": 0.5793,
+              "nll": 0.956,
+              "acc": 0.5833
+            },
+            "history_blind": {
+              "brier": 0.4096,
+              "nll": 0.7848,
+              "acc": 0.7667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0173,
+            "cle_shuffled_brier": 0.0181,
+            "gain_vs_history_blind": -0.1464
+          },
+          {
+            "intact": {
+              "brier": 0.5461,
+              "nll": 0.9226,
+              "acc": 0.6333
+            },
+            "stripped": {
+              "brier": 0.5733,
+              "nll": 0.9686,
+              "acc": 0.5833
+            },
+            "shuffled": {
+              "brier": 0.5412,
+              "nll": 0.9208,
+              "acc": 0.6333
+            },
+            "persistence": {
+              "brier": 0.8087,
+              "nll": 1.9267,
+              "acc": 0.5833
+            },
+            "action_blind": {
+              "brier": 0.6135,
+              "nll": 1.0203,
+              "acc": 0.5833
+            },
+            "history_blind": {
+              "brier": 0.4448,
+              "nll": 0.8367,
+              "acc": 0.7333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0272,
+            "cle_shuffled_brier": -0.0049,
+            "gain_vs_history_blind": -0.1013
+          }
+        ]
+      }
+    },
+    "draw_meta": {
+      "seconds": 26.98,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 3204,
+        "completion_tokens": 6973,
+        "total_tokens": 10177,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  },
+  {
+    "cell": {
+      "cell_id": "6102-P-charge",
+      "block_seed": 6102,
+      "arm": "P",
+      "dev_family": "twin_charge"
+    },
+    "hardcoded_constants": [],
+    "conditions": {
+      "0_heldout_same_vocab": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.3303,
+        "intact_nll": 0.5956,
+        "intact_acc": 0.7084,
+        "cle_stripped": 0.3364,
+        "cle_shuffled": -0.0035,
+        "history_blind_brier": 0.2986,
+        "gain_vs_history_blind": -0.0317,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.35,
+              "nll": 0.6187,
+              "acc": 0.6667
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3731,
+              "nll": 0.6393,
+              "acc": 0.6167
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5804,
+              "nll": 0.9889,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2473,
+              "nll": 0.4912,
+              "acc": 0.8833
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3167,
+            "cle_shuffled_brier": 0.0231,
+            "gain_vs_history_blind": -0.1027
+          },
+          {
+            "intact": {
+              "brier": 0.3106,
+              "nll": 0.5725,
+              "acc": 0.75
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.2805,
+              "nll": 0.5374,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5644,
+              "nll": 0.9565,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3499,
+              "nll": 0.6233,
+              "acc": 0.7667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3561,
+            "cle_shuffled_brier": -0.0301,
+            "gain_vs_history_blind": 0.0393
+          }
+        ]
+      },
+      "i_relabeled_same_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.327,
+        "intact_nll": 0.6789,
+        "intact_acc": 0.725,
+        "cle_stripped": 0.3397,
+        "cle_shuffled": 0.0424,
+        "history_blind_brier": 0.2973,
+        "gain_vs_history_blind": -0.0298,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.3871,
+              "nll": 0.8522,
+              "acc": 0.65
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.4282,
+              "nll": 1.0351,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5946,
+              "nll": 1.0982,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2764,
+              "nll": 0.5338,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.2796,
+            "cle_shuffled_brier": 0.0411,
+            "gain_vs_history_blind": -0.1107
+          },
+          {
+            "intact": {
+              "brier": 0.2669,
+              "nll": 0.5057,
+              "acc": 0.8
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3106,
+              "nll": 0.578,
+              "acc": 0.7667
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5699,
+              "nll": 0.9643,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3181,
+              "nll": 0.567,
+              "acc": 0.7333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3998,
+            "cle_shuffled_brier": 0.0437,
+            "gain_vs_history_blind": 0.0512
+          }
+        ]
+      },
+      "ii_familiar_changed_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.2815,
+        "intact_nll": 0.558,
+        "intact_acc": 0.8417,
+        "cle_stripped": 0.3851,
+        "cle_shuffled": 0.1028,
+        "history_blind_brier": 0.2624,
+        "gain_vs_history_blind": -0.0191,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.2646,
+              "nll": 0.5242,
+              "acc": 0.8667
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.4001,
+              "nll": 0.7328,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5952,
+              "nll": 0.9983,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2283,
+              "nll": 0.464,
+              "acc": 0.9
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.4021,
+            "cle_shuffled_brier": 0.1355,
+            "gain_vs_history_blind": -0.0363
+          },
+          {
+            "intact": {
+              "brier": 0.2985,
+              "nll": 0.5918,
+              "acc": 0.8167
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3687,
+              "nll": 0.7324,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5818,
+              "nll": 0.9873,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2966,
+              "nll": 0.544,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3682,
+            "cle_shuffled_brier": 0.0702,
+            "gain_vs_history_blind": -0.0019
+          }
+        ]
+      },
+      "iii_new_dynamics": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.5594,
+        "intact_nll": 1.0196,
+        "intact_acc": 0.6083,
+        "cle_stripped": 0.1073,
+        "cle_shuffled": 0.0307,
+        "history_blind_brier": 0.427,
+        "gain_vs_history_blind": -0.1323,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.7525,
+              "nll": 1.3395,
+              "acc": 0.3833
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.4167
+            },
+            "shuffled": {
+              "brier": 0.7634,
+              "nll": 1.3983,
+              "acc": 0.3833
+            },
+            "persistence": {
+              "brier": 1.1319,
+              "nll": 2.6892,
+              "acc": 0.4167
+            },
+            "action_blind": {
+              "brier": 0.7161,
+              "nll": 1.2309,
+              "acc": 0.4167
+            },
+            "history_blind": {
+              "brier": 0.5697,
+              "nll": 1.0593,
+              "acc": 0.6
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": -0.0858,
+            "cle_shuffled_brier": 0.0109,
+            "gain_vs_history_blind": -0.1828
+          },
+          {
+            "intact": {
+              "brier": 0.3663,
+              "nll": 0.6997,
+              "acc": 0.8333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.8333
+            },
+            "shuffled": {
+              "brier": 0.4168,
+              "nll": 0.7478,
+              "acc": 0.8333
+            },
+            "persistence": {
+              "brier": 0.3238,
+              "nll": 0.7829,
+              "acc": 0.8333
+            },
+            "action_blind": {
+              "brier": 0.3827,
+              "nll": 0.7164,
+              "acc": 0.8333
+            },
+            "history_blind": {
+              "brier": 0.2844,
+              "nll": 0.5828,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3004,
+            "cle_shuffled_brier": 0.0505,
+            "gain_vs_history_blind": -0.0819
+          }
+        ]
+      }
+    },
+    "draw_meta": {
+      "seconds": 29.7,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 3234,
+        "completion_tokens": 6893,
+        "total_tokens": 10127,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  },
+  {
+    "cell": {
+      "cell_id": "6102-P-parity",
+      "block_seed": 6102,
+      "arm": "P",
+      "dev_family": "twin_parity"
+    },
+    "hardcoded_constants": [],
+    "conditions": {
+      "0_heldout_same_vocab": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.6667,
+        "intact_nll": 1.0986,
+        "intact_acc": 0.6,
+        "cle_stripped": 0.0,
+        "cle_shuffled": 0.0,
+        "history_blind_brier": 0.2701,
+        "gain_vs_history_blind": -0.3967,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.621,
+              "nll": 1.0412,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.291,
+              "nll": 0.5442,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3757
+          },
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5675,
+              "nll": 0.9632,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2491,
+              "nll": 0.5099,
+              "acc": 0.9
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.4176
+          }
+        ]
+      },
+      "i_relabeled_same_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.6667,
+        "intact_nll": 1.0986,
+        "intact_acc": 0.6,
+        "cle_stripped": 0.0,
+        "cle_shuffled": 0.0,
+        "history_blind_brier": 0.2916,
+        "gain_vs_history_blind": -0.3751,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5714,
+              "nll": 0.9762,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2876,
+              "nll": 0.5492,
+              "acc": 0.8333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3791
+          },
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5941,
+              "nll": 1.0157,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2956,
+              "nll": 0.5457,
+              "acc": 0.7833
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3711
+          }
+        ]
+      },
+      "ii_familiar_changed_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.6667,
+        "intact_nll": 1.0986,
+        "intact_acc": 0.6,
+        "cle_stripped": 0.0,
+        "cle_shuffled": 0.0,
+        "history_blind_brier": 0.1997,
+        "gain_vs_history_blind": -0.467,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.6039,
+              "nll": 1.0119,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.1197,
+              "nll": 0.3177,
+              "acc": 1.0
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.547
+          },
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5855,
+              "nll": 0.9946,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2798,
+              "nll": 0.5177,
+              "acc": 0.7833
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3869
+          }
+        ]
+      },
+      "iii_new_dynamics": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.6667,
+        "intact_nll": 1.0986,
+        "intact_acc": 0.625,
+        "cle_stripped": 0.0,
+        "cle_shuffled": 0.0,
+        "history_blind_brier": 0.427,
+        "gain_vs_history_blind": -0.2396,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.4167
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.4167
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.4167
+            },
+            "persistence": {
+              "brier": 1.1319,
+              "nll": 2.6892,
+              "acc": 0.4167
+            },
+            "action_blind": {
+              "brier": 0.7161,
+              "nll": 1.2309,
+              "acc": 0.4167
+            },
+            "history_blind": {
+              "brier": 0.5697,
+              "nll": 1.0593,
+              "acc": 0.6
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.097
+          },
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.8333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.8333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.8333
+            },
+            "persistence": {
+              "brier": 0.3238,
+              "nll": 0.7829,
+              "acc": 0.8333
+            },
+            "action_blind": {
+              "brier": 0.3827,
+              "nll": 0.7164,
+              "acc": 0.8333
+            },
+            "history_blind": {
+              "brier": 0.2844,
+              "nll": 0.5828,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3823
+          }
+        ]
+      }
+    },
+    "draw_meta": {
+      "seconds": 29.65,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 3130,
+        "completion_tokens": 7125,
+        "total_tokens": 10255,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  },
+  {
+    "cell": {
+      "cell_id": "6102-S-parity",
+      "block_seed": 6102,
+      "arm": "S",
+      "dev_family": "twin_parity"
+    },
+    "hardcoded_constants": [],
+    "conditions": {
+      "0_heldout_same_vocab": {
+        "ok_rate": 0.0,
+        "intact_brier": 0.6667,
+        "intact_nll": 1.0986,
+        "intact_acc": 0.3333,
+        "cle_stripped": 0.0,
+        "cle_shuffled": 0.0,
+        "history_blind_brier": 0.2701,
+        "gain_vs_history_blind": -0.3967,
+        "errors": [
+          "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+          "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'"
+        ],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.621,
+              "nll": 1.0412,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.291,
+              "nll": 0.5442,
+              "acc": 0.8
+            },
+            "ok": false,
+            "error": "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3757
+          },
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5675,
+              "nll": 0.9632,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2491,
+              "nll": 0.5099,
+              "acc": 0.9
+            },
+            "ok": false,
+            "error": "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.4176
+          }
+        ]
+      },
+      "i_relabeled_same_rule": {
+        "ok_rate": 0.0,
+        "intact_brier": 0.6667,
+        "intact_nll": 1.0986,
+        "intact_acc": 0.3333,
+        "cle_stripped": 0.0,
+        "cle_shuffled": 0.0,
+        "history_blind_brier": 0.2916,
+        "gain_vs_history_blind": -0.3751,
+        "errors": [
+          "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+          "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'"
+        ],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5714,
+              "nll": 0.9762,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2876,
+              "nll": 0.5492,
+              "acc": 0.8333
+            },
+            "ok": false,
+            "error": "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3791
+          },
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5941,
+              "nll": 1.0157,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2956,
+              "nll": 0.5457,
+              "acc": 0.7833
+            },
+            "ok": false,
+            "error": "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3711
+          }
+        ]
+      },
+      "ii_familiar_changed_rule": {
+        "ok_rate": 0.0,
+        "intact_brier": 0.6667,
+        "intact_nll": 1.0986,
+        "intact_acc": 0.3333,
+        "cle_stripped": 0.0,
+        "cle_shuffled": 0.0,
+        "history_blind_brier": 0.1997,
+        "gain_vs_history_blind": -0.467,
+        "errors": [
+          "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+          "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'"
+        ],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.6039,
+              "nll": 1.0119,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.1197,
+              "nll": 0.3177,
+              "acc": 1.0
+            },
+            "ok": false,
+            "error": "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.547
+          },
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5855,
+              "nll": 0.9946,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2798,
+              "nll": 0.5177,
+              "acc": 0.7833
+            },
+            "ok": false,
+            "error": "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3869
+          }
+        ]
+      },
+      "iii_new_dynamics": {
+        "ok_rate": 0.0,
+        "intact_brier": 0.6667,
+        "intact_nll": 1.0986,
+        "intact_acc": 0.3333,
+        "cle_stripped": 0.0,
+        "cle_shuffled": 0.0,
+        "history_blind_brier": 0.427,
+        "gain_vs_history_blind": -0.2396,
+        "errors": [
+          "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+          "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'"
+        ],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "persistence": {
+              "brier": 1.1319,
+              "nll": 2.6892,
+              "acc": 0.4167
+            },
+            "action_blind": {
+              "brier": 0.7161,
+              "nll": 1.2309,
+              "acc": 0.4167
+            },
+            "history_blind": {
+              "brier": 0.5697,
+              "nll": 1.0593,
+              "acc": 0.6
+            },
+            "ok": false,
+            "error": "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.097
+          },
+          {
+            "intact": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "shuffled": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.3333
+            },
+            "persistence": {
+              "brier": 0.3238,
+              "nll": 0.7829,
+              "acc": 0.8333
+            },
+            "action_blind": {
+              "brier": 0.3827,
+              "nll": 0.7164,
+              "acc": 0.8333
+            },
+            "history_blind": {
+              "brier": 0.2844,
+              "nll": 0.5828,
+              "acc": 0.8667
+            },
+            "ok": false,
+            "error": "RuntimeError: TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+            "cle_stripped_brier": 0.0,
+            "cle_shuffled_brier": 0.0,
+            "gain_vs_history_blind": -0.3823
+          }
+        ]
+      }
+    },
+    "draw_meta": {
+      "seconds": 27.13,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 4241,
+        "completion_tokens": 7379,
+        "total_tokens": 11620,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  },
+  {
+    "cell": {
+      "cell_id": "6102-S-charge",
+      "block_seed": 6102,
+      "arm": "S",
+      "dev_family": "twin_charge"
+    },
+    "hardcoded_constants": [],
+    "conditions": {
+      "0_heldout_same_vocab": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.3397,
+        "intact_nll": 0.5954,
+        "intact_acc": 0.7583,
+        "cle_stripped": 0.327,
+        "cle_shuffled": -0.0912,
+        "history_blind_brier": 0.2986,
+        "gain_vs_history_blind": -0.0411,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.2554,
+              "nll": 0.4146,
+              "acc": 0.7833
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.1738,
+              "nll": 0.2968,
+              "acc": 0.9167
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5804,
+              "nll": 0.9889,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2473,
+              "nll": 0.4912,
+              "acc": 0.8833
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.4113,
+            "cle_shuffled_brier": -0.0816,
+            "gain_vs_history_blind": -0.0081
+          },
+          {
+            "intact": {
+              "brier": 0.424,
+              "nll": 0.7762,
+              "acc": 0.7333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.3231,
+              "nll": 0.4659,
+              "acc": 0.7333
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5644,
+              "nll": 0.9565,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3499,
+              "nll": 0.6233,
+              "acc": 0.7667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.2427,
+            "cle_shuffled_brier": -0.1009,
+            "gain_vs_history_blind": -0.0741
+          }
+        ]
+      },
+      "i_relabeled_same_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.3372,
+        "intact_nll": 0.7734,
+        "intact_acc": 0.8,
+        "cle_stripped": 0.3295,
+        "cle_shuffled": 0.0267,
+        "history_blind_brier": 0.2973,
+        "gain_vs_history_blind": -0.04,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.3816,
+              "nll": 1.103,
+              "acc": 0.8
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.4742,
+              "nll": 1.6503,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5946,
+              "nll": 1.0982,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2764,
+              "nll": 0.5338,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.2851,
+            "cle_shuffled_brier": 0.0926,
+            "gain_vs_history_blind": -0.1052
+          },
+          {
+            "intact": {
+              "brier": 0.2929,
+              "nll": 0.4439,
+              "acc": 0.8
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.2537,
+              "nll": 0.4033,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5699,
+              "nll": 0.9643,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.3181,
+              "nll": 0.567,
+              "acc": 0.7333
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3738,
+            "cle_shuffled_brier": -0.0392,
+            "gain_vs_history_blind": 0.0252
+          }
+        ]
+      },
+      "ii_familiar_changed_rule": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.3004,
+        "intact_nll": 0.5806,
+        "intact_acc": 0.75,
+        "cle_stripped": 0.3663,
+        "cle_shuffled": 0.1376,
+        "history_blind_brier": 0.2624,
+        "gain_vs_history_blind": -0.0379,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.2608,
+              "nll": 0.4218,
+              "acc": 0.7
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.4298,
+              "nll": 0.6251,
+              "acc": 0.6
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5952,
+              "nll": 0.9983,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2283,
+              "nll": 0.464,
+              "acc": 0.9
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.4059,
+            "cle_shuffled_brier": 0.169,
+            "gain_vs_history_blind": -0.0325
+          },
+          {
+            "intact": {
+              "brier": 0.3399,
+              "nll": 0.7393,
+              "acc": 0.8
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.6
+            },
+            "shuffled": {
+              "brier": 0.446,
+              "nll": 0.9464,
+              "acc": 0.8
+            },
+            "persistence": {
+              "brier": 0.7764,
+              "nll": 1.8504,
+              "acc": 0.6
+            },
+            "action_blind": {
+              "brier": 0.5818,
+              "nll": 0.9873,
+              "acc": 0.6
+            },
+            "history_blind": {
+              "brier": 0.2966,
+              "nll": 0.544,
+              "acc": 0.8
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.3268,
+            "cle_shuffled_brier": 0.1061,
+            "gain_vs_history_blind": -0.0433
+          }
+        ]
+      },
+      "iii_new_dynamics": {
+        "ok_rate": 1.0,
+        "intact_brier": 0.5895,
+        "intact_nll": 1.2591,
+        "intact_acc": 0.6,
+        "cle_stripped": 0.0772,
+        "cle_shuffled": 0.0659,
+        "history_blind_brier": 0.427,
+        "gain_vs_history_blind": -0.1624,
+        "errors": [],
+        "worlds": [
+          {
+            "intact": {
+              "brier": 0.8182,
+              "nll": 1.6708,
+              "acc": 0.3667
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.4167
+            },
+            "shuffled": {
+              "brier": 0.895,
+              "nll": 1.9092,
+              "acc": 0.3667
+            },
+            "persistence": {
+              "brier": 1.1319,
+              "nll": 2.6892,
+              "acc": 0.4167
+            },
+            "action_blind": {
+              "brier": 0.7161,
+              "nll": 1.2309,
+              "acc": 0.4167
+            },
+            "history_blind": {
+              "brier": 0.5697,
+              "nll": 1.0593,
+              "acc": 0.6
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": -0.1515,
+            "cle_shuffled_brier": 0.0768,
+            "gain_vs_history_blind": -0.2485
+          },
+          {
+            "intact": {
+              "brier": 0.3607,
+              "nll": 0.8473,
+              "acc": 0.8333
+            },
+            "stripped": {
+              "brier": 0.6667,
+              "nll": 1.0986,
+              "acc": 0.8333
+            },
+            "shuffled": {
+              "brier": 0.4158,
+              "nll": 0.8452,
+              "acc": 0.8333
+            },
+            "persistence": {
+              "brier": 0.3238,
+              "nll": 0.7829,
+              "acc": 0.8333
+            },
+            "action_blind": {
+              "brier": 0.3827,
+              "nll": 0.7164,
+              "acc": 0.8333
+            },
+            "history_blind": {
+              "brier": 0.2844,
+              "nll": 0.5828,
+              "acc": 0.8667
+            },
+            "ok": true,
+            "error": "",
+            "cle_stripped_brier": 0.306,
+            "cle_shuffled_brier": 0.0551,
+            "gain_vs_history_blind": -0.0763
+          }
+        ]
+      }
+    },
+    "draw_meta": {
+      "seconds": 29.96,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 4345,
+        "completion_tokens": 7009,
+        "total_tokens": 11354,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  }
+]

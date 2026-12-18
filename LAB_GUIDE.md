@@ -43,21 +43,10 @@ Inspired by Grok's JEPA framing (*"the fold state is the candidate latent; the b
 
 ---
 
-## Part III — Next Experiment (Prepped & Precommitted; Awaiting GPU Window)
+## Part III — 8 Cold Qwen Draws on the Causal Fork Assay (Completed — Negative Result)
 
 **Core scientific question:** *Can a fresh local LLM (Qwen4-35B-A3B) genuinely discover an unnamed hidden latent from raw observations alone — with **zero** supplied transition-family prior and **zero** English physics hints — or does it collapse to surface 1-step tables / hardcoded dev literals?*
 
-- **Precommitment (committed prior to any draw):** [fork_lab/PRECOMMIT_FORK_LLM.md](fork_lab/PRECOMMIT_FORK_LLM.md)
-- **No-leakage prompt & transcript builder:** [fork_lab/llm_prompts.py](fork_lab/llm_prompts.py), [fork_lab/qwen8_run/manifest.json](fork_lab/qwen8_run/manifest.json)
-- **No-network `bwrap` sandboxed runner & tests:** [fork_lab/llm_harness.py](fork_lab/llm_harness.py), [fork_lab/llm_worker.py](fork_lab/llm_worker.py), [fork_lab/test_llm_harness.py](fork_lab/test_llm_harness.py)
-
-### Experimental Plan (8 Cold Local Qwen Draws)
-- **Factorial grid:** 2 paired blocks (`6101`, `6102`) × 2 Training Twins (`twin_parity`, `twin_charge`) × 2 substrate arms (`S` = verbatim `self.py`, `P` = concise prose) = **8 cold single-shot draws** (no tools, no retries).
-- **Zero-leakage locked input:** 28 raw opaque JSON steps (`obs, action, next_obs, target_channel, admissible`) with randomly rotated nonsense labels. Static guard verifies no hint words (`parity`, `charge`, `toggle`, `gauge`, `lag`, `distractor`, `2-state`, etc.) appear in any prompt.
-- **Evaluation (480 counterfactual forks per draw inside `bwrap --unshare-all --clearenv` + `prlimit`):**
-  1. `0_heldout_same_vocab` (same hidden law & vocab, fresh trajectory)
-  2. `i_relabeled_same_rule` (same hidden law, 100% disjoint rotated vocab)
-  3. `ii_familiar_changed_rule` (same vocab, swapped Training Twin)
-  4. `iii_new_dynamics` (`alien_lag_shift`, 2-step FIFO pipeline, disjoint vocab)
-- **Strict latent-discovery criterion:** `intact_brier < history_blind_brier − 0.10` **AND** `cle_shuffled > +0.15`. Failures/timeouts score uniform chance (`Brier = 0.6667`), never excluded.
-- **Launch guard:** locked behind `--confirm-gpu-free` until Astra's Soma confirmation jobs finish (~11:05 UTC).
+- **Precommitment (prior to any draw):** [fork_lab/PRECOMMIT_FORK_LLM.md](fork_lab/PRECOMMIT_FORK_LLM.md)
+- **Results & honest report (3,840 sandboxed forks):** [fork_lab/QWEN8_REPORT.md](fork_lab/QWEN8_REPORT.md), [fork_lab/qwen8_run/eval_results.json](fork_lab/qwen8_run/eval_results.json)
+- **Headline finding:** **`0 / 8` cold single-shot Qwen4-35B draws** cleared the strict causal-latent discovery criterion (`intact_brier < history_blind − 0.10` AND `CLE_shuffled > +0.15`), establishing an honest negative baseline between supplied hypothesis-class priors (`Brier 0.0007, CLE_shuffled +0.777`) and unassisted cold discovery. All 8 draws avoided hardcoding dev literals (`0/8`), 7/8 ran cleanly inside no-network `bwrap`, and **cross-timepoint hidden-state shuffling (`CLE_shuffled`) proved essential**: two draws (`6101-S-parity`, `6101-P-parity`) reached `Brier 0.154–0.176` (`90%` acc) and `CLE_stripped = +0.51`, which would have looked like latent discovery without `CLE_shuffled = −0.042` exposing them as static `(channel, action)` count tables.
