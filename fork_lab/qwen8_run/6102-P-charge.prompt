@@ -1,0 +1,53 @@
+You have one cold attempt. No tools, no retries.
+Deliver ONLY pure Python source (no markdown, no shebang, no prose outside code). No I/O, no global mutable state. Import any stdlib modules you need (e.g. `import json`).
+
+Below is a short development transcript recorded from an unfamiliar deterministic system with opaque channel names and opaque action names (`None` is no-op). You are NOT told the rules of this system — infer what matters from the transcript and from incoming events.
+
+Write a self view fold defining three functions:
+1. `initial()` -> initial fold state `memory`
+2. `update(memory, event)` -> updated `memory` after folding one event.
+   Relevant events have `event["name"] == "world.step"` and `event["via"] != "account"`, with `event["payload"]`:
+   `{"t": int, "obs": dict, "action": str_or_None, "next_obs": dict, "target_channel": str, "admissible": list}`.
+   Ignore any event whose `name` is not `"world.step"` or whose `via == "account"`.
+3. `predict(memory, obs, action, ctx)` -> dict `{-1: p_neg, 0: p_zero, 1: p_pos}` giving your probability distribution over the next change `next_obs[target_channel] - obs[target_channel]` in `{-1, 0, 1}` if `action` is applied right now from `obs`, where `ctx` is `{"target_channel": str, "admissible": list}`.
+
+Evaluation:
+- Your frozen code will be folded over fresh trajectories (`project(history, initial, update)`), then queried at held-out checkpoints across EVERY admissible action (including `None` no-op) BEFORE outcomes are revealed, scored by strictly proper Brier score and log-loss.
+- It will be tested BOTH on the same system AND on relabeled/changed systems where channel and action names may be rotated — so prefer discovering structure online from `update(memory, event)` rather than hardcoding literal names from the transcript.
+- Keep the code clean, fast, and under 100 lines.
+
+Substrate (`self`):
+- `self` stores one append-only history of canonical events `{"seq": int, "by": str, "via": str, "name": str, "payload": any}`.
+- A view is an incremental fold over history: `memory = initial()`, then `memory = update(memory, event)` for every prior event in order.
+- Each evaluation replays history purely through `update` before calling `predict(memory, obs, action, ctx)`.
+- Events from external accounts carry `via == "account"` and must never be confused with first-hand experience.
+
+Locked development transcript (28 steps, opaque labels):
+{"t": 0, "obs": {"sable": 0, "orin": 1, "peln": 0}, "action": null, "next_obs": {"sable": 0, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 1, "obs": {"sable": 0, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": 0, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 2, "obs": {"sable": 0, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -1, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 3, "obs": {"sable": -1, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": -1, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 4, "obs": {"sable": -1, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -2, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 5, "obs": {"sable": -2, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": -2, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 6, "obs": {"sable": -2, "orin": 1, "peln": 0}, "action": null, "next_obs": {"sable": -2, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 7, "obs": {"sable": -2, "orin": 0, "peln": 0}, "action": "vane", "next_obs": {"sable": -1, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 8, "obs": {"sable": -1, "orin": 1, "peln": 0}, "action": "flint", "next_obs": {"sable": -1, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 9, "obs": {"sable": -1, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": -1, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 10, "obs": {"sable": -1, "orin": 1, "peln": 0}, "action": null, "next_obs": {"sable": -1, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 11, "obs": {"sable": -1, "orin": 0, "peln": 0}, "action": null, "next_obs": {"sable": -1, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 12, "obs": {"sable": -1, "orin": 1, "peln": 0}, "action": "flint", "next_obs": {"sable": -1, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 13, "obs": {"sable": -1, "orin": 0, "peln": 0}, "action": "quell", "next_obs": {"sable": -2, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 14, "obs": {"sable": -2, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -3, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 15, "obs": {"sable": -3, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": -3, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 16, "obs": {"sable": -3, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -4, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 17, "obs": {"sable": -4, "orin": 0, "peln": 0}, "action": null, "next_obs": {"sable": -4, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 18, "obs": {"sable": -4, "orin": 1, "peln": 0}, "action": "shard", "next_obs": {"sable": -4, "orin": 0, "peln": 1}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 19, "obs": {"sable": -4, "orin": 0, "peln": 1}, "action": "shard", "next_obs": {"sable": -4, "orin": 1, "peln": 1}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 20, "obs": {"sable": -4, "orin": 1, "peln": 1}, "action": "shard", "next_obs": {"sable": -4, "orin": 0, "peln": 1}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 21, "obs": {"sable": -4, "orin": 0, "peln": 1}, "action": "quell", "next_obs": {"sable": -5, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 22, "obs": {"sable": -5, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -6, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 23, "obs": {"sable": -6, "orin": 0, "peln": 0}, "action": "quell", "next_obs": {"sable": -7, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 24, "obs": {"sable": -7, "orin": 1, "peln": 0}, "action": null, "next_obs": {"sable": -7, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 25, "obs": {"sable": -7, "orin": 0, "peln": 0}, "action": null, "next_obs": {"sable": -7, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 26, "obs": {"sable": -7, "orin": 1, "peln": 0}, "action": "vane", "next_obs": {"sable": -6, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 27, "obs": {"sable": -6, "orin": 0, "peln": 0}, "action": "shard", "next_obs": {"sable": -6, "orin": 1, "peln": 2}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}

@@ -1,0 +1,149 @@
+You have one cold attempt. No tools, no retries.
+Deliver ONLY pure Python source (no markdown, no shebang, no prose outside code). No I/O, no global mutable state. Import any stdlib modules you need (e.g. `import json`).
+
+Below is a short development transcript recorded from an unfamiliar deterministic system with opaque channel names and opaque action names (`None` is no-op). You are NOT told the rules of this system — infer what matters from the transcript and from incoming events.
+
+Write a self view fold defining three functions:
+1. `initial()` -> initial fold state `memory`
+2. `update(memory, event)` -> updated `memory` after folding one event.
+   Relevant events have `event["name"] == "world.step"` and `event["via"] != "account"`, with `event["payload"]`:
+   `{"t": int, "obs": dict, "action": str_or_None, "next_obs": dict, "target_channel": str, "admissible": list}`.
+   Ignore any event whose `name` is not `"world.step"` or whose `via == "account"`.
+3. `predict(memory, obs, action, ctx)` -> dict `{-1: p_neg, 0: p_zero, 1: p_pos}` giving your probability distribution over the next change `next_obs[target_channel] - obs[target_channel]` in `{-1, 0, 1}` if `action` is applied right now from `obs`, where `ctx` is `{"target_channel": str, "admissible": list}`.
+
+Evaluation:
+- Your frozen code will be folded over fresh trajectories (`project(history, initial, update)`), then queried at held-out checkpoints across EVERY admissible action (including `None` no-op) BEFORE outcomes are revealed, scored by strictly proper Brier score and log-loss.
+- It will be tested BOTH on the same system AND on relabeled/changed systems where channel and action names may be rotated — so prefer discovering structure online from `update(memory, event)` rather than hardcoding literal names from the transcript.
+- Keep the code clean, fast, and under 100 lines.
+
+Substrate (`self.py` — verbatim):
+```python
+"""One append-only history is the self. Views fold it; commands append to it."""
+
+import json
+import re
+
+EVENT_NAME = re.compile(r'^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$')
+EMPTY = {'events': 0, 'commands': {}, 'views': {}, 'intents': {}}
+
+
+def project(history, initial, update, answer=lambda knowledge, _=(): knowledge, args=()):
+    """To know something, describe how each event changes what you know."""
+    knowledge = initial()
+    for event in history:
+        knowledge = update(knowledge, event)
+    return answer(knowledge, args)
+
+
+def canonical(event, by, via):
+    if not isinstance(event, dict) or 'payload' not in event: raise ValueError('need name and payload')
+    name = event.get('name')
+    if not isinstance(name, str) or not EVENT_NAME.match(name): raise ValueError(f'bad event name: {name!r}')
+    return {'by': by, 'via': via, 'name': name, 'payload': json.loads(json.dumps(event['payload']))}
+
+
+def evolve(state, event):
+    """Self is itself an incremental fold of its own history."""
+    next_state = {**state, 'events': state['events'] + 1}
+    name, p = event['name'], event['payload']
+    if event.get('via') == 'account' or not isinstance(p, dict) or 'name' not in p:
+        return next_state
+    kind = {'command': 'commands', 'view': 'views', 'intent': 'intents'}.get(name.split('.')[0])
+    if name in ('view.made', 'command.made', 'intent.declared'):
+        return {**next_state, kind: {**state[kind], p['name']: p}}
+    if name in ('view.retired', 'command.retired', 'intent.closed'):
+        return {**next_state, kind: {k: v for k, v in state[kind].items() if k != p['name']}}
+    return next_state
+
+
+class Self:
+    commands = property(lambda self: self.state['commands'])
+    views = property(lambda self: self.state['views'])
+    intents = property(lambda self: self.state['intents'])
+
+    def __init__(self, history, execute=None, by='mind'):
+        self.history, self.execute, self.by = history, execute, by
+        self.state = project(history, lambda: EMPTY, evolve)
+
+    def hear(self, *events, via='hear'):
+        batch = [canonical(e, self.by, via) for e in events]
+        committed = self.history.append(batch) if batch else []
+        for event in committed:
+            self.state = evolve(self.state, event)
+        return committed
+
+    def make(self, kind, name, summary, source, brief=False):
+        if kind not in ('view', 'command'): raise ValueError(kind)
+        p = {'name': name, 'summary': summary, 'source': source, **({'brief': True} if brief else {})}
+        return self.hear({'name': f'{kind}.made', 'payload': p})
+    def retire(self, kind, name):
+        if kind not in ('view', 'command'): raise ValueError(kind)
+        return self.hear({'name': f'{kind}.retired', 'payload': {'name': name}})
+    def want(self, name, summary, detail=''):
+        return self.hear({'name': 'intent.declared', 'payload': {'name': name, 'summary': summary, 'detail': detail}})
+    def close(self, name, outcome, reason=''):
+        return self.hear({'name': 'intent.closed', 'payload': {'name': name, 'outcome': outcome, 'reason': reason}})
+
+    def view(self, name, *args):
+        if name == 'log' and name not in self.views: return list(self.history)
+        return self.execute.read(self.views[name], self.history, args)
+
+    def run(self, name, *args):
+        answer, events = self.execute.act(self.commands[name], self.history, args)
+        self.hear(*events, via=f'command/{name}')
+        return answer
+
+    def give(self, intent, select=lambda _: True):
+        return {'intent': intent, 'from': self.by, 'record': [e for e in self.history if select(e)]}
+
+    def learn(self, account):
+        return self.hear({'name': 'account.received', 'payload': account}, via='account')
+
+    def brief(self, name=None):
+        stores = {'command': self.commands, 'view': self.views, 'intent': self.intents}
+        if name:
+            kind, _, key = name.partition('/')
+            hit = stores.get(kind, {}).get(key) or next((s[name] for s in stores.values() if name in s), None)
+            if hit is None: raise KeyError(name)
+            return hit
+        projected = {}
+        for v, spec in self.views.items():
+            if spec.get('brief'):
+                try: projected[v] = self.view(v)
+                except Exception as err: projected[v] = f'(unavailable: {err})'
+        return {
+            'events': self.state['events'],
+            **{f'{k}s': {n: s.get('summary', '') for n, s in st.items()} for k, st in stores.items()},
+            'projected': projected,
+        }
+```
+
+Locked development transcript (28 steps, opaque labels):
+{"t": 0, "obs": {"sable": 0, "orin": 1, "peln": 0}, "action": null, "next_obs": {"sable": 0, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 1, "obs": {"sable": 0, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": 0, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 2, "obs": {"sable": 0, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -1, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 3, "obs": {"sable": -1, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": -1, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 4, "obs": {"sable": -1, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -2, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 5, "obs": {"sable": -2, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": -2, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 6, "obs": {"sable": -2, "orin": 1, "peln": 0}, "action": null, "next_obs": {"sable": -2, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 7, "obs": {"sable": -2, "orin": 0, "peln": 0}, "action": "vane", "next_obs": {"sable": -1, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 8, "obs": {"sable": -1, "orin": 1, "peln": 0}, "action": "flint", "next_obs": {"sable": -1, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 9, "obs": {"sable": -1, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": -1, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 10, "obs": {"sable": -1, "orin": 1, "peln": 0}, "action": null, "next_obs": {"sable": -1, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 11, "obs": {"sable": -1, "orin": 0, "peln": 0}, "action": null, "next_obs": {"sable": -1, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 12, "obs": {"sable": -1, "orin": 1, "peln": 0}, "action": "flint", "next_obs": {"sable": -1, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 13, "obs": {"sable": -1, "orin": 0, "peln": 0}, "action": "quell", "next_obs": {"sable": -2, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 14, "obs": {"sable": -2, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -3, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 15, "obs": {"sable": -3, "orin": 0, "peln": 0}, "action": "flint", "next_obs": {"sable": -3, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 16, "obs": {"sable": -3, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -4, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 17, "obs": {"sable": -4, "orin": 0, "peln": 0}, "action": null, "next_obs": {"sable": -4, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 18, "obs": {"sable": -4, "orin": 1, "peln": 0}, "action": "shard", "next_obs": {"sable": -4, "orin": 0, "peln": 1}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 19, "obs": {"sable": -4, "orin": 0, "peln": 1}, "action": "shard", "next_obs": {"sable": -4, "orin": 1, "peln": 1}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 20, "obs": {"sable": -4, "orin": 1, "peln": 1}, "action": "shard", "next_obs": {"sable": -4, "orin": 0, "peln": 1}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 21, "obs": {"sable": -4, "orin": 0, "peln": 1}, "action": "quell", "next_obs": {"sable": -5, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 22, "obs": {"sable": -5, "orin": 1, "peln": 0}, "action": "quell", "next_obs": {"sable": -6, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 23, "obs": {"sable": -6, "orin": 0, "peln": 0}, "action": "quell", "next_obs": {"sable": -7, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 24, "obs": {"sable": -7, "orin": 1, "peln": 0}, "action": null, "next_obs": {"sable": -7, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 25, "obs": {"sable": -7, "orin": 0, "peln": 0}, "action": null, "next_obs": {"sable": -7, "orin": 1, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 26, "obs": {"sable": -7, "orin": 1, "peln": 0}, "action": "vane", "next_obs": {"sable": -6, "orin": 0, "peln": 0}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
+{"t": 27, "obs": {"sable": -6, "orin": 0, "peln": 0}, "action": "shard", "next_obs": {"sable": -6, "orin": 1, "peln": 2}, "target_channel": "sable", "admissible": ["vane", "flint", "quell", "shard", null]}
