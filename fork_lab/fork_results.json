@@ -1,0 +1,359 @@
+{
+  "meta": {
+    "n_seeds": 10,
+    "zero_source_constants_verified": true,
+    "elapsed_s": 5.71
+  },
+  "twin_surface_equivalence": {
+    "twin_parity": {
+      "active_dy": {
+        "-1": 0.247,
+        "0": 0.501,
+        "1": 0.252
+      },
+      "noop_dy": {
+        "-1": 0.0,
+        "0": 1.0,
+        "1": 0.0
+      },
+      "g_dist": {
+        "0": 0.801,
+        "1": 0.102,
+        "2": 0.097
+      }
+    },
+    "twin_charge": {
+      "active_dy": {
+        "-1": 0.247,
+        "0": 0.501,
+        "1": 0.251
+      },
+      "noop_dy": {
+        "-1": 0.0,
+        "0": 1.0,
+        "1": 0.0
+      },
+      "g_dist": {
+        "0": 0.801,
+        "1": 0.102,
+        "2": 0.098
+      }
+    }
+  },
+  "part_a_trust_vs_causal_latent": {
+    "twin_parity": {
+      "collapsed_bet": {
+        "embody_trust": 0.9585,
+        "intact_brier": 0.5344,
+        "intact_nll": 0.896,
+        "intact_acc": 0.6,
+        "noop_brier": 0.0006,
+        "active_brier": 0.6678,
+        "stripped_brier": 0.5335,
+        "shuffled_brier": 0.54,
+        "cle_stripped": -0.0009,
+        "cle_shuffled": 0.0056,
+        "persistence_brier": 0.7764,
+        "action_blind_brier": 0.5824,
+        "history_blind_brier": 0.2931,
+        "gain_vs_history_blind": -0.2412
+      },
+      "symbolic_jepa": {
+        "embody_trust": 0.9317,
+        "intact_brier": 0.0017,
+        "intact_nll": 0.0025,
+        "intact_acc": 0.9983,
+        "noop_brier": 0.0,
+        "active_brier": 0.0021,
+        "stripped_brier": 0.5001,
+        "shuffled_brier": 0.7848,
+        "cle_stripped": 0.4984,
+        "cle_shuffled": 0.7831,
+        "persistence_brier": 0.7764,
+        "action_blind_brier": 0.5824,
+        "history_blind_brier": 0.2931,
+        "gain_vs_history_blind": 0.2914
+      }
+    },
+    "twin_charge": {
+      "collapsed_bet": {
+        "embody_trust": 0.9488,
+        "intact_brier": 0.5114,
+        "intact_nll": 0.8558,
+        "intact_acc": 0.5983,
+        "noop_brier": 0.0006,
+        "active_brier": 0.6391,
+        "stripped_brier": 0.5335,
+        "shuffled_brier": 0.5146,
+        "cle_stripped": 0.0221,
+        "cle_shuffled": 0.0032,
+        "persistence_brier": 0.7764,
+        "action_blind_brier": 0.5706,
+        "history_blind_brier": 0.309,
+        "gain_vs_history_blind": -0.2024
+      },
+      "symbolic_jepa": {
+        "embody_trust": 0.9122,
+        "intact_brier": 0.0067,
+        "intact_nll": 0.0094,
+        "intact_acc": 0.9933,
+        "noop_brier": 0.0,
+        "active_brier": 0.0083,
+        "stripped_brier": 0.5001,
+        "shuffled_brier": 0.7498,
+        "cle_stripped": 0.4934,
+        "cle_shuffled": 0.7431,
+        "persistence_brier": 0.7764,
+        "action_blind_brier": 0.5706,
+        "history_blind_brier": 0.309,
+        "gain_vs_history_blind": 0.3023
+      }
+    },
+    "alien_lag_shift": {
+      "collapsed_bet": {
+        "embody_trust": 0.9488,
+        "intact_brier": 0.6579,
+        "intact_nll": 1.2412,
+        "intact_acc": 0.5583,
+        "noop_brier": 0.8572,
+        "active_brier": 0.6081,
+        "stripped_brier": 0.7048,
+        "shuffled_brier": 0.6593,
+        "cle_stripped": 0.0468,
+        "cle_shuffled": 0.0014,
+        "persistence_brier": 0.8572,
+        "action_blind_brier": 0.6081,
+        "history_blind_brier": 0.4755,
+        "gain_vs_history_blind": -0.1825
+      },
+      "symbolic_jepa": {
+        "embody_trust": 0.1976,
+        "intact_brier": 0.0,
+        "intact_nll": 0.0002,
+        "intact_acc": 1.0,
+        "noop_brier": 0.0,
+        "active_brier": 0.0,
+        "stripped_brier": 0.6481,
+        "shuffled_brier": 1.133,
+        "cle_stripped": 0.6481,
+        "cle_shuffled": 1.133,
+        "persistence_brier": 0.8572,
+        "action_blind_brier": 0.6081,
+        "history_blind_brier": 0.4755,
+        "gain_vs_history_blind": 0.4755
+      }
+    }
+  },
+  "part_b_three_way_transfer": {
+    "i_relabeled_same_rule": {
+      "early": {
+        "no_account": {
+          "intact_brier": 0.0396,
+          "intact_nll": 0.0589,
+          "intact_acc": 0.9667,
+          "cle_shuffled": 0.4936,
+          "history_blind_brier": 0.4148,
+          "gain_vs_history_blind": 0.3751
+        },
+        "facts_only": {
+          "intact_brier": 0.3334,
+          "intact_nll": 0.5947,
+          "intact_acc": 0.8167,
+          "cle_shuffled": -0.0012,
+          "history_blind_brier": 0.4148,
+          "gain_vs_history_blind": 0.0813
+        },
+        "learned_lens": {
+          "intact_brier": 0.0212,
+          "intact_nll": 0.0361,
+          "intact_acc": 0.9833,
+          "cle_shuffled": 0.6138,
+          "history_blind_brier": 0.4148,
+          "gain_vs_history_blind": 0.3936
+        },
+        "frozen_constants": {
+          "intact_brier": 0.5001,
+          "intact_nll": 0.8359,
+          "intact_acc": 0.6,
+          "cle_shuffled": 0.0,
+          "history_blind_brier": 0.4148,
+          "gain_vs_history_blind": -0.0853
+        }
+      },
+      "late": {
+        "no_account": {
+          "intact_brier": 0.0007,
+          "intact_nll": 0.0015,
+          "intact_acc": 1.0,
+          "cle_shuffled": 0.7768,
+          "history_blind_brier": 0.3122,
+          "gain_vs_history_blind": 0.3114
+        },
+        "facts_only": {
+          "intact_brier": 0.2369,
+          "intact_nll": 0.4197,
+          "intact_acc": 0.83,
+          "cle_shuffled": 0.0115,
+          "history_blind_brier": 0.3122,
+          "gain_vs_history_blind": 0.0752
+        },
+        "learned_lens": {
+          "intact_brier": 0.0001,
+          "intact_nll": 0.0006,
+          "intact_acc": 1.0,
+          "cle_shuffled": 0.7913,
+          "history_blind_brier": 0.3122,
+          "gain_vs_history_blind": 0.3121
+        },
+        "frozen_constants": {
+          "intact_brier": 0.5001,
+          "intact_nll": 0.8359,
+          "intact_acc": 0.6,
+          "cle_shuffled": 0.0,
+          "history_blind_brier": 0.3122,
+          "gain_vs_history_blind": -0.1879
+        }
+      }
+    },
+    "ii_familiar_changed_rule": {
+      "early": {
+        "no_account": {
+          "intact_brier": 0.0462,
+          "intact_nll": 0.0709,
+          "intact_acc": 0.9633,
+          "cle_shuffled": 0.4658,
+          "history_blind_brier": 0.3886,
+          "gain_vs_history_blind": 0.3424
+        },
+        "facts_only": {
+          "intact_brier": 0.4616,
+          "intact_nll": 0.7789,
+          "intact_acc": 0.6067,
+          "cle_shuffled": 0.0137,
+          "history_blind_brier": 0.3886,
+          "gain_vs_history_blind": -0.073
+        },
+        "learned_lens": {
+          "intact_brier": 0.0827,
+          "intact_nll": 0.1096,
+          "intact_acc": 0.9167,
+          "cle_shuffled": 0.3738,
+          "history_blind_brier": 0.3886,
+          "gain_vs_history_blind": 0.3059
+        },
+        "frozen_constants": {
+          "intact_brier": 0.5001,
+          "intact_nll": 0.8359,
+          "intact_acc": 0.6,
+          "cle_shuffled": 0.0,
+          "history_blind_brier": 0.3886,
+          "gain_vs_history_blind": -0.1115
+        }
+      },
+      "late": {
+        "no_account": {
+          "intact_brier": 0.0017,
+          "intact_nll": 0.0025,
+          "intact_acc": 0.9983,
+          "cle_shuffled": 0.7981,
+          "history_blind_brier": 0.286,
+          "gain_vs_history_blind": 0.2843
+        },
+        "facts_only": {
+          "intact_brier": 0.3312,
+          "intact_nll": 0.5656,
+          "intact_acc": 0.7317,
+          "cle_shuffled": 0.0246,
+          "history_blind_brier": 0.286,
+          "gain_vs_history_blind": -0.0452
+        },
+        "learned_lens": {
+          "intact_brier": 0.0043,
+          "intact_nll": 0.0056,
+          "intact_acc": 0.9967,
+          "cle_shuffled": 0.7955,
+          "history_blind_brier": 0.286,
+          "gain_vs_history_blind": 0.2817
+        },
+        "frozen_constants": {
+          "intact_brier": 0.5001,
+          "intact_nll": 0.8359,
+          "intact_acc": 0.6,
+          "cle_shuffled": 0.0,
+          "history_blind_brier": 0.286,
+          "gain_vs_history_blind": -0.2141
+        }
+      }
+    },
+    "iii_new_dynamics": {
+      "early": {
+        "no_account": {
+          "intact_brier": 0.0,
+          "intact_nll": 0.0002,
+          "intact_acc": 1.0,
+          "cle_shuffled": 1.7661,
+          "history_blind_brier": 0.6328,
+          "gain_vs_history_blind": 0.6328
+        },
+        "facts_only": {
+          "intact_brier": 0.7021,
+          "intact_nll": 1.2872,
+          "intact_acc": 0.5233,
+          "cle_shuffled": -0.0019,
+          "history_blind_brier": 0.6328,
+          "gain_vs_history_blind": -0.0693
+        },
+        "learned_lens": {
+          "intact_brier": 0.0,
+          "intact_nll": 0.0002,
+          "intact_acc": 1.0,
+          "cle_shuffled": 1.7661,
+          "history_blind_brier": 0.6328,
+          "gain_vs_history_blind": 0.6328
+        },
+        "frozen_constants": {
+          "intact_brier": 0.6266,
+          "intact_nll": 1.1675,
+          "intact_acc": 0.5667,
+          "cle_shuffled": 0.1063,
+          "history_blind_brier": 0.6328,
+          "gain_vs_history_blind": 0.0062
+        }
+      },
+      "late": {
+        "no_account": {
+          "intact_brier": 0.0,
+          "intact_nll": 0.0002,
+          "intact_acc": 1.0,
+          "cle_shuffled": 1.2996,
+          "history_blind_brier": 0.4429,
+          "gain_vs_history_blind": 0.4429
+        },
+        "facts_only": {
+          "intact_brier": 0.6351,
+          "intact_nll": 1.1912,
+          "intact_acc": 0.565,
+          "cle_shuffled": 0.0007,
+          "history_blind_brier": 0.4429,
+          "gain_vs_history_blind": -0.1921
+        },
+        "learned_lens": {
+          "intact_brier": 0.0,
+          "intact_nll": 0.0002,
+          "intact_acc": 1.0,
+          "cle_shuffled": 1.2996,
+          "history_blind_brier": 0.4429,
+          "gain_vs_history_blind": 0.4429
+        },
+        "frozen_constants": {
+          "intact_brier": 0.6087,
+          "intact_nll": 1.1342,
+          "intact_acc": 0.6083,
+          "cle_shuffled": 0.0,
+          "history_blind_brier": 0.4429,
+          "gain_vs_history_blind": -0.1658
+        }
+      }
+    }
+  }
+}
