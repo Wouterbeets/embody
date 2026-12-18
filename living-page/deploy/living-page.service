@@ -1,0 +1,28 @@
+[Unit]
+Description=Living Landing Page (self.py + embody.py autonomous conversion loop)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/living-page
+Environment=LLP_HOME=/var/lib/living-page
+Environment=LLP_WINDOW_SIZE=20
+Environment=LLP_MIN_LIFT=0.03
+Environment=LLP_FLOOR_RATE=0.02
+# Uncomment to reverse-proxy an existing site instead of standalone landing page mode:
+# Environment=LLP_UPSTREAM=https://example.beets.cloud
+# Set a strong token (e.g. openssl rand -hex 24) to enable /_llp/admin/* API:
+# Environment=LLP_ADMIN_TOKEN=replace-me
+# Optional visiting-mind hook run on embody.wake (reads prompt on stdin, outputs variant JSON):
+# Environment=LLP_MIND_CMD=/opt/living-page/mind-hook.sh
+ExecStart=/usr/bin/python3 -B /opt/living-page/server.py serve --host 127.0.0.1 --port 8420
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/living-page
+
+[Install]
+WantedBy=multi-user.target
