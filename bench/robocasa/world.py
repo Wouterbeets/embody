@@ -157,10 +157,12 @@ def build_g1_motor_map(sim) -> dict:
             for b, n in enumerate(body_names):
                 if n and s in n:
                     return b
-        return pelvis_body_id
+        raise RuntimeError(f"Missing SonicG1 telemetry body: expected one of {substrs}")
 
-    l_hand_body = find_body(["left_hand_palm_link", "l_wrist_yaw"])
-    r_hand_body = find_body(["right_hand_palm_link", "r_wrist_yaw"])
+    # Dex3's grip site is on the gripper end effector, 5 cm past the wrist.
+    # The palm name is a mesh; looking it up as a body silently gave the pelvis.
+    l_hand_body = model.body("gripper0_left_eef").id
+    r_hand_body = model.body("gripper0_right_eef").id
     l_foot_body = find_body(["l_leg_ankle_roll", "left_ankle_roll"])
     r_foot_body = find_body(["r_leg_ankle_roll", "right_ankle_roll"])
 
