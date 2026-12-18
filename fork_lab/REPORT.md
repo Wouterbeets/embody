@@ -3,11 +3,13 @@
 **Location:** `/home/wouter/embody-inheritance-lab/fork_lab/` (branch `embody/inheritance-lab`, pure CPU, $0 inference, zero GPU usage)
 **Artifacts:** [fork_results.json](fork_results.json), [worlds.py](worlds.py), [assay.py](assay.py), [predictors.py](predictors.py), [run_fork_lab.py](run_fork_lab.py)
 
-## 1. Exact Training Twins Verification (`worlds.py`)
-Under 20,000 uniform random exploration steps across 40 rotated vocabularies (`CHANNEL_POOL` × `ACTION_POOL`), **`twin_parity`** (hidden polarity involution `T² = I`) and **`twin_charge`** (hidden idempotent charge `C² = C`, consumed on fire) have **identical 1-step surface marginals** to 3 decimal places:
+## 1. Training Twins Verification (`worlds.py`)
+Under 20,000 uniform random exploration steps across 40 rotated vocabularies (`CHANNEL_POOL` × `ACTION_POOL`), **`twin_parity`** (hidden polarity involution `T² = I`) and **`twin_charge`** (hidden idempotent charge `C² = C`, consumed on fire) have **theoretically identical stationary 1-step marginals** (`0.25 / 0.50 / 0.25` for active `Δy`; `0.80 / 0.10 / 0.10` for gauge `g`) and **closely matched empirical sample estimates** (within `0.001`):
 - Active action `Δy`: `twin_parity {-1: 0.247, 0: 0.501, 1: 0.252}` vs `twin_charge {-1: 0.247, 0: 0.501, 1: 0.251}`
 - No-op `Δy`: `{0: 1.000}` for both
 - Auxiliary gauge `g`: `twin_parity {0: 0.801, 1: 0.102, 2: 0.097}` vs `twin_charge {0: 0.801, 1: 0.102, 2: 0.098}`
+
+> **Important scope note (supplied transition families vs. open latent discovery):** In Parts A and B below, `symbolic_jepa` and `learned_lens` verify the assay mechanics using a **supplied 3-family hypothesis class** (`twin_parity`, `twin_charge`, `alien_lag_shift`) — label-free and zero-constant, but *not* discovering unknown transition laws from scratch. Whether a fresh LLM can truly discover an opaque system's hidden latent without a supplied hypothesis class is tested separately in the precommitted 8-draw cold Qwen experiment ([PRECOMMIT_FORK_LLM.md](PRECOMMIT_FORK_LLM.md)).
 
 ## 2. Part A — Trust Does Not Prevent Collapse; Causal Fork Assay Catches It (10 seeds × 60 counterfactual forks/world)
 
