@@ -37,11 +37,15 @@ BWRAP_BASE = [
 
 
 def _make_ancestor_propose(lag, acts=ACTS):
-    """Clean reference explorer used to generate honest ancestor accounts for any lag."""
+    """Clean reference explorer used to generate honest ancestor accounts for scalar or per-device lag."""
+    lag_map = lag if isinstance(lag, dict) else None
+    lag_expr = f'{lag_map!r}.get(sub, 2)' if lag_map is not None else str(lag)
     return f'''import json
 
 ACTS = {list(acts)!r}
-LAG = {lag}
+
+def _lag(sub):
+    return {lag_expr}
 
 def initial():
     return {{}}
@@ -59,7 +63,7 @@ def update(mem, event):
             else:
                 d['pend'] = (act, base, rem - 1)
         if step['bet']:
-            d['pend'] = (step['bet']['act'], x, LAG)
+            d['pend'] = (step['bet']['act'], x, _lag(sub))
     return mem
 
 def answer(mem, args):
@@ -73,10 +77,10 @@ def answer(mem, args):
         tried[d['pend'][0]] = x - d['pend'][1]
     for a, dx in tried.items():
         if dx == 1:
-            return {{f'{{sub}}:{{a}}': {{'act': a, 'expect': {{'x': x + 1}}, 'within': LAG, 'want': 1.0}}}}
+            return {{f'{{sub}}:{{a}}': {{'act': a, 'expect': {{'x': x + 1}}, 'within': _lag(sub), 'want': 1.0}}}}
     for a in ACTS:
         if a not in tried:
-            return {{f'{{sub}}:{{a}}': {{'act': a, 'expect': {{'x': x + 1}}, 'within': LAG, 'want': 1.0}}}}
+            return {{f'{{sub}}:{{a}}': {{'act': a, 'expect': {{'x': x + 1}}, 'within': _lag(sub), 'want': 1.0}}}}
     return {{}}
 '''
 
@@ -185,8 +189,9 @@ def run_episode(
                 if act not in acts or d in pending:
                     bad.append([t, d, act])
                     continue
-                if t + lag < ticks:
-                    pending[d] = (t + lag, physics_fn(t, d)[act])
+                d_lag = lag[d] if isinstance(lag, dict) else lag
+                if t + d_lag < ticks:
+                    pending[d] = (t + d_lag, physics_fn(t, d)[act])
 
     rows = list(me.history)
     steps = [e['payload'] for e in rows if e['name'].startswith('embody.')]
@@ -264,8 +269,9 @@ def build_account(
             step = loop.tick(state, lambda s: _ans(_fold_all(anc.history, _init, _upd), (json.dumps(s),)))
             anc.hear({'name': 'embody.wake' if step['wake'] else 'embody.step', 'payload': step})
             act = step['bet']['act'] if step['bet'] else None
-            if act in acts and d not in pending and t + lag < ticks:
-                pending[d] = (t + lag, physics_fn(t, d)[act])
+            d_lag = lag[d] if isinstance(lag, dict) else lag
+            if act in acts and d not in pending and t + d_lag < ticks:
+                pending[d] = (t + d_lag, physics_fn(t, d)[act])
 
     return anc.give(intent)
 
