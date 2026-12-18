@@ -1,5 +1,7 @@
 # Substrate & Cultural Inheritance Lab — Findings & Next Experiment
 
+**[Second Light: The bit that remembered](fork_lab/second_light/README.md)** — 24 cold Opus programs, a matched-history test and a one-bit intervention. Includes the offline interactive fieldbook and measurements.
+
 **Branch:** `embody/inheritance-lab` (branched off `embody/primitives` `5877bb2`)
 **Core Substrates (unmodified):** `self.py` (98 lines, `self/primitives`) + `embody.py` (89 lines)
 
