@@ -11,26 +11,59 @@ settling commitments are enough to organize that work. Start with
 views, commands, adapters, supervision and models too. Moving complexity out of
 the loop is only useful if it makes the whole system easier to run and change.
 
-## 1. Test the software migrations first
+## 1. Can we replace an ordinary back-office application?
 
-**How much bespoke software can we retire without losing behavior?** Treat
-90% as a hypothesis. Before migrating, list the recurring workflows in scope,
-including the difficult ones. Count a workflow once, not once per successful
-tick. Publish the denominator, failures and exceptions. This measures coverage
-of that inventory, not of all software.
+**Our hypothesis: at least 90% of the small back-office applications we
+sample can be ported in full.** Think inventory, orders, delivery planning and
+invoicing. A team works on a few gigabytes of business records, perhaps up to
+100 GB. The busy moments are the morning dispatch, a bulk import or month-end
+billing. We are not testing services that must sustain hundreds of thousands
+of queries per second.
 
-Start with a request that can be queued, cancelled or completed late. Extend
-[checkout and handoff](bench/README.md) with duplicate observations, missing
-receipts and a restart between recording a choice and dispatching it. An action
-in the log is not proof that the outside world received it.
+A port replaces the application's source of truth with a history of events.
+Commands enforce the business rules; views reconstruct what people need to
+see. Use bets where the outcome depends on a later observation. Calculating an
+invoice total is deterministic. Finding out whether the invoice reached its
+recipient is a different job. Neither needs a model call on every request.
 
-Run the incumbent and replacement on the same recorded inputs, then in shadow
-with only the incumbent allowed to act. Use a test world to exercise divergent
-actions. Grade completed requests, lost work, duplicate effects, cancellations
-honored, human interventions, latency and operating cost. Count a replacement
-only if it meets the existing service targets, preserves permissions and
-approval boundaries, and can roll back. A duplicate irreversible effect or an
-unauthorized action blocks cutover.
+### First comparison: one week of meal deliveries
+
+Compare an existing Go and SQLite application with its event-based successor.
+Start both from the same synthetic order book. Import it twice, change an
+order just before dispatch, and have two operators edit the same week. Check
+that the stale edit cannot overwrite the newer one. Do the kitchen quantities
+and ordered delivery stops agree? Close the billing period, check discounts
+and totals to the cent, then try to edit a billed order or issue the same
+invoice twice. Rebuild the views from history and check the answers again.
+The two implementations give us a comparison, not proof of parity.
+
+### Second comparison: the last item in stock
+
+Receive ten units, reserve nine, then let two clerks race to reserve the last
+one. Only one can succeed. Cancel that one-unit reservation, ship the other
+nine, then submit the same one-unit return receipt twice. Both the live view
+and a fresh replay must show two units on hand, none reserved and two available.
+Extend [checkout and handoff](bench/README.md) with late receipts and a crash
+between recording a choice and dispatching it.
+A logged action is not proof that the outside world received it.
+
+### What counts as a port?
+
+- List the applications and their required workflows before starting. Count
+  each application once. Nine working screens and a broken month-end close
+  count as a failed port. Publish partial ports, exclusions and the denominator.
+- Test at 2, 10 and 100 GB of source records. Report event history, documents
+  and index sizes separately. Measure concurrent edits, peak response times,
+  batch duration and cold rebuild time on the same hardware. Report any cache
+  or index needed to meet the target and prove it can be discarded and rebuilt.
+- Run in shadow with only the incumbent allowed to act. Exercise divergent
+  actions in a test world. Require correct outcomes, existing service targets,
+  preserved permissions and approvals, and a tested rollback. Lost work,
+  duplicate irreversible effects or unauthorized actions block cutover.
+- Count migration effort, operating cost and manual interventions. Then give
+  both systems the same rule change and measure the work to ship it without
+  changing past invoices or stock movements. A port can work and still cost
+  more to maintain. Report that separately.
 
 ## 2. Make a revision a bet
 
