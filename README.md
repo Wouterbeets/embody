@@ -70,6 +70,9 @@ the optional Unix socket visitor.
 
 ## Previous work & research (`science` branch)
 
+[What should we test next?](research.md) Start with software migrations, then
+measure what survives a change of policy, a change of mind and years of history.
+
 The full Go runtime, `PROTOCOL.md`, `BENCHMARKS.md`, RoboCasa/MuJoCo/Zomboid
 worlds, and JEPA/LeJEPA/Gap-Tissue/Spectral-Spinal lessons and demos are
 preserved intact on the [`science` branch](https://github.com/Wouterbeets/embody/tree/science)
