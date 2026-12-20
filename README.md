@@ -68,6 +68,17 @@ python3 -B -m unittest test_embody test_bench -v
 See [bench/README.md](bench/README.md) for world descriptions, timing notes, and
 the optional Unix socket visitor.
 
+## Research papers
+
+**[The Intelligence We Rent and the Competence We Own](research/competence.md)**
+asks what still works when the model leaves. Six studies examine disconnected
+routing, robot control, peer learning, runtime changes, transfer to new tasks
+and the cost of retaining event history. [Reproduce the analysis](research/evidence.py).
+
+[When should an agent stop trusting a successful action?](paper.md) examines
+how delayed feedback, past successes and inherited code affect recovery after
+conditions change. Includes a paired routing study and reproducible calculations.
+
 ## Previous work & research (`science` branch)
 
 The full Go runtime, `PROTOCOL.md`, `BENCHMARKS.md`, RoboCasa/MuJoCo/Zomboid
