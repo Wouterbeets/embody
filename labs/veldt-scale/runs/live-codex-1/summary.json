@@ -1,0 +1,86 @@
+{
+  "run_dir": "/home/wouter/embody/labs/veldt-scale/runs/live-codex-1",
+  "self_home": "/home/wouter/embody/labs/veldt-scale/runs/live-codex-1/self",
+  "mind": "codex",
+  "tiers": [
+    {
+      "tier": "1y",
+      "status": "passed",
+      "wakes": 1,
+      "promoted": 1,
+      "rolled_back": 0,
+      "no_change": 0,
+      "baseline_p95_ms": 527.183,
+      "final_p95_ms": 106.423,
+      "incumbent_sha": "c02e4c95dde332534512263199b75faa80f0afac"
+    },
+    {
+      "tier": "5y",
+      "status": "passed",
+      "wakes": 1,
+      "promoted": 1,
+      "rolled_back": 0,
+      "no_change": 0,
+      "baseline_p95_ms": 320.781,
+      "final_p95_ms": 190.014,
+      "incumbent_sha": "d3d0d3840e73a212baa7ccba124a06d78df5a81c"
+    },
+    {
+      "tier": "10y",
+      "status": "passed",
+      "wakes": 1,
+      "promoted": 1,
+      "rolled_back": 0,
+      "no_change": 0,
+      "baseline_p95_ms": 413.324,
+      "final_p95_ms": 159.999,
+      "incumbent_sha": "d174d7d3358b19b431e9d965604f1aa7fc085c8e"
+    }
+  ],
+  "cold_restart_proof": {
+    "ok": true,
+    "self_home": "/home/wouter/embody/labs/veldt-scale/runs/live-codex-1/self",
+    "events_path": "/home/wouter/embody/labs/veldt-scale/runs/live-codex-1/self/events.jsonl",
+    "embody_events": 12,
+    "wakes": 3,
+    "pending": {},
+    "score": {
+      "rev_c02e4c95dd": [
+        2,
+        1
+      ],
+      "rev_d174d7d335": [
+        2,
+        1
+      ],
+      "rev_d3d0d3840e": [
+        2,
+        1
+      ],
+      "sqlite_analyze": [
+        1,
+        4
+      ]
+    },
+    "expected_score": {
+      "rev_c02e4c95dd": [
+        2,
+        1
+      ],
+      "rev_d174d7d335": [
+        2,
+        1
+      ],
+      "rev_d3d0d3840e": [
+        2,
+        1
+      ],
+      "sqlite_analyze": [
+        1,
+        4
+      ]
+    },
+    "last_bet_subject": "veldt:10y",
+    "checked_at": "2026-12-19T18:17:56.391335+00:00"
+  }
+}

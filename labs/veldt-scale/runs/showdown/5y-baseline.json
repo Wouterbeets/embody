@@ -1,0 +1,518 @@
+{
+  "mode": "eval",
+  "tier": "5y",
+  "db": "/home/wouter/embody/labs/veldt-scale/data/5y.db",
+  "binary": "/home/wouter/embody/labs/veldt-scale/runs/adversarial/veldt-server-baseline",
+  "startup_ms": 52.225,
+  "stress_skipped": false,
+  "cold_rebuild_check": false,
+  "tests_ok": true,
+  "parity_ok": true,
+  "parity_failures": [],
+  "read_p95_slo": false,
+  "write_p95_slo": false,
+  "billing_slo": false,
+  "export_slo": false,
+  "zero_errors": true,
+  "slo_met": false,
+  "composite_p95_ms": 4800.661,
+  "billing_batch_ms": 486.447,
+  "export_invoices_ms": 365.229,
+  "db_diagnostics": {
+    "scratch_db_bytes": 525635584,
+    "wal_bytes": 704552,
+    "total_db_bytes": 526340136,
+    "tables": [
+      "api_request",
+      "assistant_file",
+      "assistant_job",
+      "audit_change",
+      "audit_context",
+      "auth_session",
+      "auth_user",
+      "bedrijf",
+      "bestellingen",
+      "betaalmethoden",
+      "bezorger_gebieden",
+      "bezorgers",
+      "bezorggebieden",
+      "facturen",
+      "klanten",
+      "korting_staffels",
+      "oude_klanten",
+      "pdf_template",
+      "periodes",
+      "producttypen",
+      "recepten",
+      "sqlite_sequence",
+      "weekmenu_daggerechten",
+      "weekmenu_toewijzingen",
+      "weekmenu_weekgerechten",
+      "weekmenus"
+    ],
+    "indexes": [
+      {
+        "name": "sqlite_autoindex_api_request_1",
+        "tbl_name": "api_request",
+        "sql": null
+      },
+      {
+        "name": "assistant_file_user",
+        "tbl_name": "assistant_file",
+        "sql": "CREATE INDEX assistant_file_user ON assistant_file(user_id,created)"
+      },
+      {
+        "name": "sqlite_autoindex_assistant_file_1",
+        "tbl_name": "assistant_file",
+        "sql": null
+      },
+      {
+        "name": "assistant_user",
+        "tbl_name": "assistant_job",
+        "sql": "CREATE INDEX assistant_user ON assistant_job(user_id,created)"
+      },
+      {
+        "name": "sqlite_autoindex_assistant_job_1",
+        "tbl_name": "assistant_job",
+        "sql": null
+      },
+      {
+        "name": "audit_job",
+        "tbl_name": "audit_change",
+        "sql": "CREATE INDEX audit_job ON audit_change(job_id,id)"
+      },
+      {
+        "name": "sqlite_autoindex_auth_session_1",
+        "tbl_name": "auth_session",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_auth_user_1",
+        "tbl_name": "auth_user",
+        "sql": null
+      },
+      {
+        "name": "idx_bestellingen_datum",
+        "tbl_name": "bestellingen",
+        "sql": "CREATE INDEX idx_bestellingen_datum ON bestellingen(datum)"
+      },
+      {
+        "name": "idx_bestellingen_klant",
+        "tbl_name": "bestellingen",
+        "sql": "CREATE INDEX idx_bestellingen_klant ON bestellingen(klant_id)"
+      },
+      {
+        "name": "idx_bestellingen_tat",
+        "tbl_name": "bestellingen",
+        "sql": "CREATE UNIQUE INDEX idx_bestellingen_tat ON bestellingen(tat_id) WHERE tat_id IS NOT NULL"
+      },
+      {
+        "name": "idx_betaalmethoden_actief",
+        "tbl_name": "betaalmethoden",
+        "sql": "CREATE INDEX idx_betaalmethoden_actief ON betaalmethoden(actief)"
+      },
+      {
+        "name": "sqlite_autoindex_betaalmethoden_1",
+        "tbl_name": "betaalmethoden",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_bezorger_gebieden_1",
+        "tbl_name": "bezorger_gebieden",
+        "sql": null
+      },
+      {
+        "name": "idx_facturen_eind",
+        "tbl_name": "facturen",
+        "sql": "CREATE INDEX idx_facturen_eind ON facturen(end_date)"
+      },
+      {
+        "name": "idx_facturen_klant",
+        "tbl_name": "facturen",
+        "sql": "CREATE INDEX idx_facturen_klant ON facturen(klant_id)"
+      },
+      {
+        "name": "idx_klanten_tat",
+        "tbl_name": "klanten",
+        "sql": "CREATE UNIQUE INDEX idx_klanten_tat ON klanten(tat_id) WHERE tat_id IS NOT NULL"
+      },
+      {
+        "name": "idx_oude_klanten_laatste",
+        "tbl_name": "oude_klanten",
+        "sql": "CREATE INDEX idx_oude_klanten_laatste ON oude_klanten(laatste_bestelling)"
+      },
+      {
+        "name": "idx_oude_klanten_naam",
+        "tbl_name": "oude_klanten",
+        "sql": "CREATE INDEX idx_oude_klanten_naam ON oude_klanten(achternaam)"
+      },
+      {
+        "name": "idx_oude_klanten_plaats",
+        "tbl_name": "oude_klanten",
+        "sql": "CREATE INDEX idx_oude_klanten_plaats ON oude_klanten(bezorg_plaats)"
+      },
+      {
+        "name": "sqlite_autoindex_oude_klanten_1",
+        "tbl_name": "oude_klanten",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_pdf_template_1",
+        "tbl_name": "pdf_template",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_producttypen_1",
+        "tbl_name": "producttypen",
+        "sql": null
+      },
+      {
+        "name": "idx_recepten_actief",
+        "tbl_name": "recepten",
+        "sql": "CREATE INDEX idx_recepten_actief ON recepten(actief)"
+      },
+      {
+        "name": "idx_weekmenu_dag_week",
+        "tbl_name": "weekmenu_daggerechten",
+        "sql": "CREATE INDEX idx_weekmenu_dag_week ON weekmenu_daggerechten(week_start)"
+      },
+      {
+        "name": "sqlite_autoindex_weekmenu_daggerechten_1",
+        "tbl_name": "weekmenu_daggerechten",
+        "sql": null
+      },
+      {
+        "name": "idx_weekmenu_tw_week",
+        "tbl_name": "weekmenu_toewijzingen",
+        "sql": "CREATE INDEX idx_weekmenu_tw_week ON weekmenu_toewijzingen(week_start)"
+      },
+      {
+        "name": "sqlite_autoindex_weekmenu_toewijzingen_1",
+        "tbl_name": "weekmenu_toewijzingen",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_weekmenu_weekgerechten_1",
+        "tbl_name": "weekmenu_weekgerechten",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_weekmenus_1",
+        "tbl_name": "weekmenus",
+        "sql": null
+      }
+    ],
+    "explain_plans": {
+      "open_invoices": [
+        {
+          "id": 4,
+          "parent": 0,
+          "notused": 223,
+          "detail": "SCAN facturen USING INDEX idx_facturen_eind"
+        }
+      ],
+      "heeft_factuur": [
+        {
+          "id": 4,
+          "parent": 0,
+          "notused": 61,
+          "detail": "SEARCH facturen USING INDEX idx_facturen_eind (end_date=?)"
+        }
+      ],
+      "datum_gefactureerd": [
+        {
+          "id": 4,
+          "parent": 0,
+          "notused": 61,
+          "detail": "SEARCH facturen USING INDEX idx_facturen_klant (klant_id=?)"
+        }
+      ],
+      "bestellingen_klant_range": [
+        {
+          "id": 4,
+          "parent": 0,
+          "notused": 61,
+          "detail": "SEARCH bestellingen USING INDEX idx_bestellingen_klant (klant_id=?)"
+        },
+        {
+          "id": 28,
+          "parent": 0,
+          "notused": 0,
+          "detail": "USE TEMP B-TREE FOR ORDER BY"
+        }
+      ],
+      "bestellingen_range": [
+        {
+          "id": 3,
+          "parent": 0,
+          "notused": 164,
+          "detail": "SEARCH bestellingen USING INDEX idx_bestellingen_datum (datum>? AND datum<?)"
+        }
+      ],
+      "klanten_actief": [
+        {
+          "id": 3,
+          "parent": 0,
+          "notused": 216,
+          "detail": "SCAN klanten"
+        },
+        {
+          "id": 13,
+          "parent": 0,
+          "notused": 0,
+          "detail": "USE TEMP B-TREE FOR ORDER BY"
+        }
+      ],
+      "oude_klanten_zoek": [
+        {
+          "id": 3,
+          "parent": 0,
+          "notused": 209,
+          "detail": "SCAN oude_klanten USING COVERING INDEX idx_oude_klanten_naam"
+        }
+      ],
+      "count_product": [
+        {
+          "id": 3,
+          "parent": 0,
+          "notused": 216,
+          "detail": "SCAN bestellingen"
+        }
+      ]
+    }
+  },
+  "concurrency_checks": {
+    "op_a_save_status": 200,
+    "raw_update_ok": true,
+    "raw_kooklijst_delta_ok": true,
+    "raw_weekstat_delta_ok": true,
+    "raw_routelijst_delta_ok": true,
+    "stale_revision_status": 500,
+    "stale_revision_rejected": true,
+    "stale_if_match_status": 409,
+    "stale_if_match_409": true,
+    "revert_ok": true,
+    "billed_delete_status": 500,
+    "billed_delete_rejected": true,
+    "billed_insert_status": 500,
+    "billed_insert_rejected": true
+  },
+  "stress": {
+    "concurrency": 32,
+    "duration_s": 20.834,
+    "total_requests": 442,
+    "rps": 21.22,
+    "error_count": 0,
+    "conflict_count": 0,
+    "endpoints": {
+      "archive_search": {
+        "count": 37,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1136.955,
+        "p95_ms": 1784.299,
+        "p99_ms": 1852.366,
+        "max_ms": 1869.85,
+        "mean_ms": 1149.158
+      },
+      "customer_search": {
+        "count": 68,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1273.558,
+        "p95_ms": 1895.055,
+        "p99_ms": 2062.051,
+        "max_ms": 2072.255,
+        "mean_ms": 1252.157
+      },
+      "dashboard_fanout": {
+        "count": 72,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1467.816,
+        "p95_ms": 2006.155,
+        "p99_ms": 2147.931,
+        "max_ms": 2203.196,
+        "mean_ms": 1485.462
+      },
+      "kitchen_week": {
+        "count": 17,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1599.929,
+        "p95_ms": 1999.084,
+        "p99_ms": 2170.101,
+        "max_ms": 2212.856,
+        "mean_ms": 1527.546
+      },
+      "open_invoices": {
+        "count": 74,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1335.421,
+        "p95_ms": 2017.056,
+        "p99_ms": 2132.782,
+        "max_ms": 2191.841,
+        "mean_ms": 1344.72
+      },
+      "order_history": {
+        "count": 45,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1377.893,
+        "p95_ms": 1917.042,
+        "p99_ms": 2020.637,
+        "max_ms": 2069.438,
+        "mean_ms": 1340.496
+      },
+      "route_day": {
+        "count": 22,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1308.032,
+        "p95_ms": 1809.608,
+        "p99_ms": 1930.773,
+        "max_ms": 1961.611,
+        "mean_ms": 1292.862
+      },
+      "week_write": {
+        "count": 39,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 2663.994,
+        "p95_ms": 3351.612,
+        "p99_ms": 3372.334,
+        "max_ms": 3375.652,
+        "mean_ms": 2646.679
+      },
+      "weekstat": {
+        "count": 68,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1470.882,
+        "p95_ms": 2060.932,
+        "p99_ms": 2144.336,
+        "max_ms": 2160.736,
+        "mean_ms": 1491.258
+      }
+    },
+    "loadgen": "go"
+  },
+  "endpoints": {
+    "archive_search": {
+      "count": 37,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1136.955,
+      "p95_ms": 1784.299,
+      "p99_ms": 1852.366,
+      "max_ms": 1869.85,
+      "mean_ms": 1149.158
+    },
+    "customer_search": {
+      "count": 68,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1273.558,
+      "p95_ms": 1895.055,
+      "p99_ms": 2062.051,
+      "max_ms": 2072.255,
+      "mean_ms": 1252.157
+    },
+    "dashboard_fanout": {
+      "count": 72,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1467.816,
+      "p95_ms": 2006.155,
+      "p99_ms": 2147.931,
+      "max_ms": 2203.196,
+      "mean_ms": 1485.462
+    },
+    "kitchen_week": {
+      "count": 17,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1599.929,
+      "p95_ms": 1999.084,
+      "p99_ms": 2170.101,
+      "max_ms": 2212.856,
+      "mean_ms": 1527.546
+    },
+    "open_invoices": {
+      "count": 74,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1335.421,
+      "p95_ms": 2017.056,
+      "p99_ms": 2132.782,
+      "max_ms": 2191.841,
+      "mean_ms": 1344.72
+    },
+    "order_history": {
+      "count": 45,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1377.893,
+      "p95_ms": 1917.042,
+      "p99_ms": 2020.637,
+      "max_ms": 2069.438,
+      "mean_ms": 1340.496
+    },
+    "route_day": {
+      "count": 22,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1308.032,
+      "p95_ms": 1809.608,
+      "p99_ms": 1930.773,
+      "max_ms": 1961.611,
+      "mean_ms": 1292.862
+    },
+    "week_write": {
+      "count": 39,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 2663.994,
+      "p95_ms": 3351.612,
+      "p99_ms": 3372.334,
+      "max_ms": 3375.652,
+      "mean_ms": 2646.679
+    },
+    "weekstat": {
+      "count": 68,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1470.882,
+      "p95_ms": 2060.932,
+      "p99_ms": 2144.336,
+      "max_ms": 2160.736,
+      "mean_ms": 1491.258
+    }
+  },
+  "total_requests": 442,
+  "rps": 21.22,
+  "error_count": 0,
+  "conflict_count": 0,
+  "export_invoices_bytes": 135211,
+  "export_ok": true,
+  "billing": {
+    "aangemaakt": 600,
+    "overgeslagen": 0,
+    "new_invoice_count": 600,
+    "subtotaal_cents": 4346775,
+    "korting_cents": 27500,
+    "totaal_cents": 4319275,
+    "dup_aangemaakt": 0,
+    "dup_guard_ok": true,
+    "open_cache_ok": true
+  },
+  "profile": "hyper",
+  "limits": {
+    "single_read_p95_ms": 15.0,
+    "dashboard_fanout_p95_ms": 35.0,
+    "week_write_p95_ms": 40.0,
+    "billing_batch_ms": 80.0,
+    "export_invoices_ms": 25.0
+  }
+}

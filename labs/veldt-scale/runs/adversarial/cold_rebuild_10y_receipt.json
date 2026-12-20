@@ -1,0 +1,26 @@
+{
+  "before_bytes": 2206289920,
+  "after_bytes": 2437165056,
+  "index_overhead_bytes": 230875136,
+  "index_overhead_mb": 220.18,
+  "index_overhead_pct": 10.46,
+  "indexes_created": [
+    "idx_bestellingen_klant_datum",
+    "idx_bestellingen_omzet",
+    "idx_facturen_open",
+    "idx_facturen_periode"
+  ],
+  "dropped_check_remaining": [],
+  "indexes_rebuilt": [
+    "idx_bestellingen_klant_datum",
+    "idx_bestellingen_omzet",
+    "idx_facturen_open",
+    "idx_facturen_periode"
+  ],
+  "cold_build_from_raw_ms": 9433.6,
+  "drop_and_rebuild_ms": 8626.0,
+  "parity_ok_after_rebuild": true,
+  "parity_failures": [],
+  "billing_batch_ms": 190.959,
+  "export_invoices_ms": 46.982
+}
