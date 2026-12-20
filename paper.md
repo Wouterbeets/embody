@@ -104,7 +104,7 @@ A discriminating next experiment would freeze all four combinations of single ve
 
 ## Reproduction and data
 
-The Python analysis uses [revision `ae80bca`](https://github.com/Wouterbeets/embody/tree/ae80bcaceb737b76498ade89aa4244858bc0ac66). With the [benchmark prerequisites](bench/README.md), run `python3 -B -m bench --wins 10` for the short reversal and checkout examples, or omit `--wins 10` for 1,000 prior successes.
+The Python analysis uses [revision `d4a68c1`](https://github.com/Wouterbeets/embody/tree/d4a68c1c689eafd1f0caf717df6cd041da1d17f7). With the [benchmark prerequisites](bench/README.md), run `python3 -B -m bench --wins 10` for the short reversal and checkout examples, or omit `--wins 10` for 1,000 prior successes.
 
 The archived [routing protocol and intervals][protocol], [probe records][probe], [early-settlement records][settle] and [transfer data][raw-transfer] are pinned to `37e4620` on `science`. To recompute the routing totals and paired means without rebuilding the historical runtime, fetch that branch and run from the repository root:
 

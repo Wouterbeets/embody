@@ -68,7 +68,12 @@ python3 -B -m unittest test_embody test_bench -v
 See [bench/README.md](bench/README.md) for world descriptions, timing notes, and
 the optional Unix socket visitor.
 
-## Research paper
+## Research papers
+
+**[The Intelligence We Rent and the Competence We Own](research/competence.md)**
+asks what still works when the model leaves. Six studies examine disconnected
+routing, robot control, peer learning, runtime changes, transfer to new tasks
+and the cost of retaining event history. [Reproduce the analysis](research/evidence.py).
 
 [When should an agent stop trusting a successful action?](paper.md) examines
 how delayed feedback, past successes and inherited code affect recovery after
