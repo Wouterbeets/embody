@@ -68,6 +68,12 @@ python3 -B -m unittest test_embody test_bench -v
 See [bench/README.md](bench/README.md) for world descriptions, timing notes, and
 the optional Unix socket visitor.
 
+## Research paper
+
+[When should an agent stop trusting a successful action?](paper.md) examines
+how delayed feedback, past successes and inherited code affect recovery after
+conditions change. Includes a paired routing study and reproducible calculations.
+
 ## Previous work & research (`science` branch)
 
 The full Go runtime, `PROTOCOL.md`, `BENCHMARKS.md`, RoboCasa/MuJoCo/Zomboid
