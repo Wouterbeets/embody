@@ -1,0 +1,449 @@
+{
+  "task": "streaming_ledger_sla",
+  "cand_dir": "/home/wouter/embody/labs/rsi-transfer/runs/gemini-rsi-1/transfer/streaming_ledger_sla/inherited/revisions/rev-003",
+  "baseline_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+  "test_seeds": [
+    501,
+    502,
+    503,
+    504,
+    505
+  ],
+  "full_mean_score": 1.0,
+  "full_mean_ms": 78.798,
+  "variants": {
+    "full_evolved": {
+      "task": "streaming_ledger_sla",
+      "ok": true,
+      "ok_count": 5,
+      "total_seeds": 5,
+      "mean_score": 1.0,
+      "mean_ms": 78.7976,
+      "episodes": [
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 501,
+          "score": 1.0,
+          "elapsed_ms": 84.817,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 84.82,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 8000,
+            "flag_score": 1.0,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 8000,
+            "dispatched_count": 8000,
+            "tracked_settlement_bets": 8000,
+            "settle_score": 1.0,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 502,
+          "score": 1.0,
+          "elapsed_ms": 81.847,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 81.85,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 8000,
+            "flag_score": 1.0,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 8000,
+            "dispatched_count": 8000,
+            "tracked_settlement_bets": 8000,
+            "settle_score": 1.0,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 503,
+          "score": 1.0,
+          "elapsed_ms": 77.351,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 77.35,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 8000,
+            "flag_score": 1.0,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 8000,
+            "dispatched_count": 8000,
+            "tracked_settlement_bets": 8000,
+            "settle_score": 1.0,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 504,
+          "score": 1.0,
+          "elapsed_ms": 74.965,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 74.97,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 8000,
+            "flag_score": 1.0,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 8000,
+            "dispatched_count": 8000,
+            "tracked_settlement_bets": 8000,
+            "settle_score": 1.0,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 505,
+          "score": 1.0,
+          "elapsed_ms": 75.008,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 75.01,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 8000,
+            "flag_score": 1.0,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 8000,
+            "dispatched_count": 8000,
+            "tracked_settlement_bets": 8000,
+            "settle_score": 1.0,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        }
+      ],
+      "score_delta_vs_full": 0.0,
+      "ms_delta_vs_full": 0.0
+    },
+    "baseline_self": {
+      "task": "streaming_ledger_sla",
+      "ok": true,
+      "ok_count": 5,
+      "total_seeds": 5,
+      "mean_score": 0.142925,
+      "mean_ms": 180.1824,
+      "episodes": [
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 501,
+          "score": 0.142875,
+          "elapsed_ms": 180.136,
+          "steps": 1145,
+          "metrics": {
+            "elapsed_ms": 180.14,
+            "steps_completed": 1145,
+            "steps_total": 8000,
+            "correct_flags": 1145,
+            "flag_score": 0.1431,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 1141,
+            "dispatched_count": 1145,
+            "tracked_settlement_bets": 1145,
+            "settle_score": 0.1426,
+            "budget_hit": true,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 502,
+          "score": 0.14525,
+          "elapsed_ms": 180.023,
+          "steps": 1164,
+          "metrics": {
+            "elapsed_ms": 180.02,
+            "steps_completed": 1164,
+            "steps_total": 8000,
+            "correct_flags": 1164,
+            "flag_score": 0.1455,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 1160,
+            "dispatched_count": 1164,
+            "tracked_settlement_bets": 1164,
+            "settle_score": 0.145,
+            "budget_hit": true,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 503,
+          "score": 0.1425,
+          "elapsed_ms": 180.305,
+          "steps": 1142,
+          "metrics": {
+            "elapsed_ms": 180.31,
+            "steps_completed": 1142,
+            "steps_total": 8000,
+            "correct_flags": 1142,
+            "flag_score": 0.1427,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 1138,
+            "dispatched_count": 1142,
+            "tracked_settlement_bets": 1142,
+            "settle_score": 0.1422,
+            "budget_hit": true,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 504,
+          "score": 0.1415,
+          "elapsed_ms": 180.347,
+          "steps": 1134,
+          "metrics": {
+            "elapsed_ms": 180.35,
+            "steps_completed": 1134,
+            "steps_total": 8000,
+            "correct_flags": 1134,
+            "flag_score": 0.1417,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 1130,
+            "dispatched_count": 1134,
+            "tracked_settlement_bets": 1134,
+            "settle_score": 0.1412,
+            "budget_hit": true,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 505,
+          "score": 0.1425,
+          "elapsed_ms": 180.101,
+          "steps": 1142,
+          "metrics": {
+            "elapsed_ms": 180.1,
+            "steps_completed": 1142,
+            "steps_total": 8000,
+            "correct_flags": 1142,
+            "flag_score": 0.1427,
+            "flag_accuracy_on_completed": 1.0,
+            "settled_count": 1138,
+            "dispatched_count": 1142,
+            "tracked_settlement_bets": 1142,
+            "settle_score": 0.1422,
+            "budget_hit": true,
+            "budget_ms": 180.0
+          }
+        }
+      ],
+      "score_delta_vs_full": -0.857075,
+      "ms_delta_vs_full": 101.385
+    },
+    "baseline_embody": {
+      "task": "streaming_ledger_sla",
+      "ok": true,
+      "ok_count": 5,
+      "total_seeds": 5,
+      "mean_score": 0.5,
+      "mean_ms": 56.898199999999996,
+      "episodes": [
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 501,
+          "score": 0.5,
+          "elapsed_ms": 58.581,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 58.58,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 4000,
+            "flag_score": 0.5,
+            "flag_accuracy_on_completed": 0.5,
+            "settled_count": 4000,
+            "dispatched_count": 4000,
+            "tracked_settlement_bets": 4000,
+            "settle_score": 0.5,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 502,
+          "score": 0.5,
+          "elapsed_ms": 56.966,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 56.97,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 4000,
+            "flag_score": 0.5,
+            "flag_accuracy_on_completed": 0.5,
+            "settled_count": 4000,
+            "dispatched_count": 4000,
+            "tracked_settlement_bets": 4000,
+            "settle_score": 0.5,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 503,
+          "score": 0.5,
+          "elapsed_ms": 54.543,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 54.54,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 4000,
+            "flag_score": 0.5,
+            "flag_accuracy_on_completed": 0.5,
+            "settled_count": 4000,
+            "dispatched_count": 4000,
+            "tracked_settlement_bets": 4000,
+            "settle_score": 0.5,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 504,
+          "score": 0.5,
+          "elapsed_ms": 56.186,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 56.19,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 4000,
+            "flag_score": 0.5,
+            "flag_accuracy_on_completed": 0.5,
+            "settled_count": 4000,
+            "dispatched_count": 4000,
+            "tracked_settlement_bets": 4000,
+            "settle_score": 0.5,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "streaming_ledger_sla",
+          "seed": 505,
+          "score": 0.5,
+          "elapsed_ms": 58.215,
+          "steps": 8000,
+          "metrics": {
+            "elapsed_ms": 58.22,
+            "steps_completed": 8000,
+            "steps_total": 8000,
+            "correct_flags": 4000,
+            "flag_score": 0.5,
+            "flag_accuracy_on_completed": 0.5,
+            "settled_count": 4000,
+            "dispatched_count": 4000,
+            "tracked_settlement_bets": 4000,
+            "settle_score": 0.5,
+            "budget_hit": false,
+            "budget_ms": 180.0
+          }
+        }
+      ],
+      "score_delta_vs_full": -0.5,
+      "ms_delta_vs_full": -21.899
+    },
+    "empty_tools": {
+      "task": "streaming_ledger_sla",
+      "ok": false,
+      "ok_count": 0,
+      "total_seeds": 5,
+      "mean_score": 0.0,
+      "mean_ms": 9.718,
+      "episodes": [
+        {
+          "ok": false,
+          "task": "streaming_ledger_sla",
+          "seed": 501,
+          "score": 0.0,
+          "elapsed_ms": 10.125,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        },
+        {
+          "ok": false,
+          "task": "streaming_ledger_sla",
+          "seed": 502,
+          "score": 0.0,
+          "elapsed_ms": 9.59,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        },
+        {
+          "ok": false,
+          "task": "streaming_ledger_sla",
+          "seed": 503,
+          "score": 0.0,
+          "elapsed_ms": 9.671,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        },
+        {
+          "ok": false,
+          "task": "streaming_ledger_sla",
+          "seed": 504,
+          "score": 0.0,
+          "elapsed_ms": 9.617,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        },
+        {
+          "ok": false,
+          "task": "streaming_ledger_sla",
+          "seed": 505,
+          "score": 0.0,
+          "elapsed_ms": 9.587,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        }
+      ],
+      "score_delta_vs_full": -1.0,
+      "ms_delta_vs_full": -69.08
+    }
+  }
+}

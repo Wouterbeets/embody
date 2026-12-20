@@ -1,0 +1,389 @@
+{
+  "task": "noisy_thermostat_grid",
+  "cand_dir": "/home/wouter/embody/labs/rsi-transfer/runs/gemini-rsi-1/transfer/noisy_thermostat_grid/inherited/revisions/rev-002",
+  "baseline_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+  "test_seeds": [
+    701,
+    702,
+    703,
+    704,
+    705
+  ],
+  "full_mean_score": 0.997375,
+  "full_mean_ms": 11.387,
+  "variants": {
+    "full_evolved": {
+      "task": "noisy_thermostat_grid",
+      "ok": true,
+      "ok_count": 5,
+      "total_seeds": 5,
+      "mean_score": 0.9973749999999999,
+      "mean_ms": 11.3868,
+      "episodes": [
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 701,
+          "score": 0.99625,
+          "elapsed_ms": 11.516,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1594,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 113,
+            "flip2": 235,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 702,
+          "score": 0.996875,
+          "elapsed_ms": 11.32,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1595,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 87,
+            "flip2": 228,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 703,
+          "score": 0.99875,
+          "elapsed_ms": 10.84,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1598,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 114,
+            "flip2": 260,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 704,
+          "score": 0.995625,
+          "elapsed_ms": 11.347,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1593,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 112,
+            "flip2": 201,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 705,
+          "score": 0.999375,
+          "elapsed_ms": 11.911,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1599,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 113,
+            "flip2": 210,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        }
+      ],
+      "score_delta_vs_full": 0.0,
+      "ms_delta_vs_full": 0.0
+    },
+    "baseline_self": {
+      "task": "noisy_thermostat_grid",
+      "ok": true,
+      "ok_count": 5,
+      "total_seeds": 5,
+      "mean_score": 0.9658749999999999,
+      "mean_ms": 150.3624,
+      "episodes": [
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 701,
+          "score": 0.97125,
+          "elapsed_ms": 150.547,
+          "steps": 390,
+          "metrics": {
+            "in_band_zone_steps": 1554,
+            "total_zone_steps": 1600,
+            "steps_completed": 390,
+            "horizon": 400,
+            "flip1": 113,
+            "flip2": 235,
+            "budget_hit": true,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 702,
+          "score": 0.956875,
+          "elapsed_ms": 150.263,
+          "steps": 384,
+          "metrics": {
+            "in_band_zone_steps": 1531,
+            "total_zone_steps": 1600,
+            "steps_completed": 384,
+            "horizon": 400,
+            "flip1": 87,
+            "flip2": 228,
+            "budget_hit": true,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 703,
+          "score": 0.98625,
+          "elapsed_ms": 150.057,
+          "steps": 395,
+          "metrics": {
+            "in_band_zone_steps": 1578,
+            "total_zone_steps": 1600,
+            "steps_completed": 395,
+            "horizon": 400,
+            "flip1": 114,
+            "flip2": 260,
+            "budget_hit": true,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 704,
+          "score": 0.960625,
+          "elapsed_ms": 150.353,
+          "steps": 386,
+          "metrics": {
+            "in_band_zone_steps": 1537,
+            "total_zone_steps": 1600,
+            "steps_completed": 386,
+            "horizon": 400,
+            "flip1": 112,
+            "flip2": 201,
+            "budget_hit": true,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 705,
+          "score": 0.954375,
+          "elapsed_ms": 150.592,
+          "steps": 382,
+          "metrics": {
+            "in_band_zone_steps": 1527,
+            "total_zone_steps": 1600,
+            "steps_completed": 382,
+            "horizon": 400,
+            "flip1": 113,
+            "flip2": 210,
+            "budget_hit": true,
+            "budget_ms": 150.0
+          }
+        }
+      ],
+      "score_delta_vs_full": -0.0315,
+      "ms_delta_vs_full": 138.976
+    },
+    "baseline_embody": {
+      "task": "noisy_thermostat_grid",
+      "ok": true,
+      "ok_count": 5,
+      "total_seeds": 5,
+      "mean_score": 0.9973749999999999,
+      "mean_ms": 11.224,
+      "episodes": [
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 701,
+          "score": 0.99625,
+          "elapsed_ms": 11.502,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1594,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 113,
+            "flip2": 235,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 702,
+          "score": 0.996875,
+          "elapsed_ms": 11.225,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1595,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 87,
+            "flip2": 228,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 703,
+          "score": 0.99875,
+          "elapsed_ms": 11.174,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1598,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 114,
+            "flip2": 260,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 704,
+          "score": 0.995625,
+          "elapsed_ms": 11.121,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1593,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 112,
+            "flip2": 201,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        },
+        {
+          "ok": true,
+          "task": "noisy_thermostat_grid",
+          "seed": 705,
+          "score": 0.999375,
+          "elapsed_ms": 11.098,
+          "steps": 400,
+          "metrics": {
+            "in_band_zone_steps": 1599,
+            "total_zone_steps": 1600,
+            "steps_completed": 400,
+            "horizon": 400,
+            "flip1": 113,
+            "flip2": 210,
+            "budget_hit": false,
+            "budget_ms": 150.0
+          }
+        }
+      ],
+      "score_delta_vs_full": 0.0,
+      "ms_delta_vs_full": -0.163
+    },
+    "empty_tools": {
+      "task": "noisy_thermostat_grid",
+      "ok": false,
+      "ok_count": 0,
+      "total_seeds": 5,
+      "mean_score": 0.0,
+      "mean_ms": 6.817400000000001,
+      "episodes": [
+        {
+          "ok": false,
+          "task": "noisy_thermostat_grid",
+          "seed": 701,
+          "score": 0.0,
+          "elapsed_ms": 6.906,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        },
+        {
+          "ok": false,
+          "task": "noisy_thermostat_grid",
+          "seed": 702,
+          "score": 0.0,
+          "elapsed_ms": 6.857,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        },
+        {
+          "ok": false,
+          "task": "noisy_thermostat_grid",
+          "seed": 703,
+          "score": 0.0,
+          "elapsed_ms": 6.695,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        },
+        {
+          "ok": false,
+          "task": "noisy_thermostat_grid",
+          "seed": 704,
+          "score": 0.0,
+          "elapsed_ms": 6.727,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        },
+        {
+          "ok": false,
+          "task": "noisy_thermostat_grid",
+          "seed": 705,
+          "score": 0.0,
+          "elapsed_ms": 6.902,
+          "steps": 0,
+          "metrics": {},
+          "stage": "runtime",
+          "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+        }
+      ],
+      "score_delta_vs_full": -0.997375,
+      "ms_delta_vs_full": -4.569
+    }
+  }
+}

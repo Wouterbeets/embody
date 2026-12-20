@@ -1,0 +1,51 @@
+{
+  "run_dir": "/home/wouter/embody/labs/veldt-events/runs/gemini-swarm/gamma-run",
+  "self_home": "/home/wouter/embody/labs/veldt-events/runs/gemini-swarm/gamma-run/self",
+  "mind": "gemini-neon (100% Gemini event-log-only)",
+  "profile": "hyper",
+  "inherited_peer_revisions": 0,
+  "tiers": [
+    {
+      "tier": "10y",
+      "status": "passed",
+      "wakes": 2,
+      "promoted": 2,
+      "rolled_back": 0,
+      "no_change": 0,
+      "baseline_p95_ms": 29884.544,
+      "final_p95_ms": 37.219,
+      "incumbent_sha": "612e2e6c9339e927503dd8950355345ee2119a04",
+      "last_wake_reason": "miss"
+    }
+  ],
+  "cold_restart_proof": {
+    "ok": true,
+    "self_home": "/home/wouter/embody/labs/veldt-events/runs/gemini-swarm/gamma-run/self",
+    "events_path": "/home/wouter/embody/labs/veldt-events/runs/gemini-swarm/gamma-run/self/events.jsonl",
+    "embody_events": 5,
+    "wakes": 2,
+    "pending": {},
+    "score": {
+      "rev_612e2e6c93": [
+        2,
+        1
+      ],
+      "rev_fcb0d4edf7": [
+        1,
+        2
+      ]
+    },
+    "expected_score": {
+      "rev_612e2e6c93": [
+        2,
+        1
+      ],
+      "rev_fcb0d4edf7": [
+        1,
+        2
+      ]
+    },
+    "last_bet_subject": "veldt-events:10y",
+    "checked_at": "2026-12-19T21:14:46.903667+00:00"
+  }
+}

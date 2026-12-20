@@ -1,0 +1,1917 @@
+[
+  {
+    "tier": "1y",
+    "wake": 0,
+    "sha": "e1fc6e1431",
+    "outcome": "baseline",
+    "obs": {
+      "mode": "eval_py_veldt",
+      "tier": "1y",
+      "subject": "py-self-veldt:1y",
+      "home": "/home/wouter/embody/labs/veldt-events/data/1y",
+      "target_app": "/home/wouter/embody/labs/py-self-veldt/target-app",
+      "oracle": "/home/wouter/embody/labs/veldt-scale/data/oracles/1y.json",
+      "profile": "py-hyper",
+      "stress_skipped": false,
+      "constitutional_ok": true,
+      "constitutional_details": {
+        "static_violations": [],
+        "import_violations": [],
+        "binary_violations": [],
+        "self_api_ok": true,
+        "embody_api_ok": true
+      },
+      "jsonl_grew_ok": true,
+      "cold_rebuild_ok": true,
+      "parity_ok": true,
+      "cold_startup_ms": 2623.263,
+      "startup_rss_mb": 225.93,
+      "peak_rss_mb": 238.52,
+      "cold_rebuild_ms": 2474.66,
+      "cold_rebuild_rss_mb": 227.13,
+      "jsonl_sizes_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 316,
+        "sub/facturen/events.jsonl": 3641221,
+        "sub/orders/events.jsonl": 21028305
+      },
+      "jsonl_sizes_after_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 594,
+        "sub/facturen/events.jsonl": 3715230,
+        "sub/orders/events.jsonl": 21044023
+      },
+      "grown_jsonl_files": [
+        "sub/auth/events.jsonl",
+        "sub/facturen/events.jsonl",
+        "sub/orders/events.jsonl"
+      ],
+      "total_jsonl_mb": 25.171,
+      "billing_batch_ms": 4152.267,
+      "export_invoices_ms": 82.763,
+      "read_p95_slo": false,
+      "write_p95_slo": false,
+      "billing_slo": false,
+      "export_slo": false,
+      "cold_startup_slo": false,
+      "zero_errors": true,
+      "slo_met": false,
+      "composite_p95_ms": 5754.046,
+      "error_count": 0,
+      "parity_failures": [],
+      "violations": [],
+      "concurrency_checks": {
+        "op_a_save_status": 200,
+        "raw_update_ok": true,
+        "raw_kooklijst_delta_ok": true,
+        "raw_weekstat_delta_ok": true,
+        "raw_routelijst_delta_ok": true,
+        "stale_revision_status": 400,
+        "stale_revision_rejected": true,
+        "stale_if_match_status": 409,
+        "stale_if_match_409": true,
+        "revert_ok": true,
+        "billed_delete_status": 400,
+        "billed_delete_rejected": true,
+        "billed_insert_status": 400,
+        "billed_insert_rejected": true
+      },
+      "stress": {
+        "concurrency": 16,
+        "duration_s": 9.432,
+        "total_requests": 83,
+        "rps": 8.8,
+        "error_count": 0,
+        "conflict_count": 0,
+        "endpoints": {
+          "archive_search": {
+            "count": 6,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 1199.934,
+            "p95_ms": 1508.341,
+            "p99_ms": 1517.451,
+            "max_ms": 1519.729,
+            "mean_ms": 1165.41
+          },
+          "customer_search": {
+            "count": 10,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 1326.863,
+            "p95_ms": 1907.196,
+            "p99_ms": 2018.677,
+            "max_ms": 2046.548,
+            "mean_ms": 1114.975
+          },
+          "dashboard_fanout": {
+            "count": 15,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 1621.499,
+            "p95_ms": 2390.792,
+            "p99_ms": 2661.397,
+            "max_ms": 2729.049,
+            "mean_ms": 1629.062
+          },
+          "kitchen_week": {
+            "count": 2,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 1777.491,
+            "p95_ms": 2063.488,
+            "p99_ms": 2088.91,
+            "max_ms": 2095.266,
+            "mean_ms": 1777.491
+          },
+          "open_invoices": {
+            "count": 15,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 1532.48,
+            "p95_ms": 2335.187,
+            "p99_ms": 2445.94,
+            "max_ms": 2473.628,
+            "mean_ms": 1644.7
+          },
+          "order_history": {
+            "count": 10,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 1833.389,
+            "p95_ms": 2250.1,
+            "p99_ms": 2276.731,
+            "max_ms": 2283.389,
+            "mean_ms": 1755.919
+          },
+          "route_day": {
+            "count": 2,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 1102.784,
+            "p95_ms": 1641.716,
+            "p99_ms": 1689.621,
+            "max_ms": 1701.597,
+            "mean_ms": 1102.784
+          },
+          "week_write": {
+            "count": 10,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2646.563,
+            "p95_ms": 3524.417,
+            "p99_ms": 3562.741,
+            "max_ms": 3572.322,
+            "mean_ms": 2584.495
+          },
+          "weekstat": {
+            "count": 13,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 1620.972,
+            "p95_ms": 2554.319,
+            "p99_ms": 2625.499,
+            "max_ms": 2643.294,
+            "mean_ms": 1665.833
+          }
+        },
+        "loadgen": "go"
+      },
+      "endpoints": {
+        "archive_search": {
+          "count": 6,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 1199.934,
+          "p95_ms": 1508.341,
+          "p99_ms": 1517.451,
+          "max_ms": 1519.729,
+          "mean_ms": 1165.41
+        },
+        "customer_search": {
+          "count": 10,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 1326.863,
+          "p95_ms": 1907.196,
+          "p99_ms": 2018.677,
+          "max_ms": 2046.548,
+          "mean_ms": 1114.975
+        },
+        "dashboard_fanout": {
+          "count": 15,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 1621.499,
+          "p95_ms": 2390.792,
+          "p99_ms": 2661.397,
+          "max_ms": 2729.049,
+          "mean_ms": 1629.062
+        },
+        "kitchen_week": {
+          "count": 2,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 1777.491,
+          "p95_ms": 2063.488,
+          "p99_ms": 2088.91,
+          "max_ms": 2095.266,
+          "mean_ms": 1777.491
+        },
+        "open_invoices": {
+          "count": 15,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 1532.48,
+          "p95_ms": 2335.187,
+          "p99_ms": 2445.94,
+          "max_ms": 2473.628,
+          "mean_ms": 1644.7
+        },
+        "order_history": {
+          "count": 10,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 1833.389,
+          "p95_ms": 2250.1,
+          "p99_ms": 2276.731,
+          "max_ms": 2283.389,
+          "mean_ms": 1755.919
+        },
+        "route_day": {
+          "count": 2,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 1102.784,
+          "p95_ms": 1641.716,
+          "p99_ms": 1689.621,
+          "max_ms": 1701.597,
+          "mean_ms": 1102.784
+        },
+        "week_write": {
+          "count": 10,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2646.563,
+          "p95_ms": 3524.417,
+          "p99_ms": 3562.741,
+          "max_ms": 3572.322,
+          "mean_ms": 2584.495
+        },
+        "weekstat": {
+          "count": 13,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 1620.972,
+          "p95_ms": 2554.319,
+          "p99_ms": 2625.499,
+          "max_ms": 2643.294,
+          "mean_ms": 1665.833
+        }
+      },
+      "total_requests": 83,
+      "rps": 8.8,
+      "conflict_count": 0,
+      "export_invoices_bytes": 50788,
+      "export_ok": true,
+      "billing": {
+        "aangemaakt": 200,
+        "overgeslagen": 0,
+        "new_invoice_count": 200,
+        "subtotaal_cents": 1432475,
+        "korting_cents": 9750,
+        "totaal_cents": 1422725,
+        "dup_aangemaakt": 0,
+        "dup_guard_ok": true,
+        "open_cache_ok": true
+      },
+      "discarded_non_jsonl_files": 0,
+      "discarded_non_jsonl_bytes": 0,
+      "cold_rebuild_checks": {
+        "expected_open_count": 320,
+        "rebuilt_open_count": 320,
+        "count_ok": true,
+        "expected_totaal_cents": 2066000,
+        "rebuilt_totaal_cents": 2066000,
+        "totaal_cents_ok": true,
+        "rebuilt_dup_aangemaakt": 0,
+        "dup_guard_ok": true
+      },
+      "failing_slos": [
+        "read_p95_slo",
+        "write_p95_slo",
+        "billing_slo",
+        "export_slo",
+        "cold_startup_slo"
+      ],
+      "passing_slos": [
+        "zero_errors"
+      ],
+      "limits": {
+        "cold_startup_ms": 1000.0,
+        "single_read_p95_ms": 25.0,
+        "dashboard_fanout_p95_ms": 60.0,
+        "week_write_p95_ms": 60.0,
+        "billing_batch_ms": 150.0,
+        "export_invoices_ms": 50.0
+      }
+    }
+  },
+  {
+    "tier": "1y",
+    "wake": "salvage-1",
+    "sha": "32146827c4",
+    "outcome": "salvaged_best",
+    "obs": {
+      "mode": "eval_py_veldt",
+      "tier": "1y",
+      "subject": "py-self-veldt:1y",
+      "home": "/home/wouter/embody/labs/veldt-events/data/1y",
+      "target_app": "/home/wouter/embody/labs/py-self-veldt/target-app",
+      "oracle": "/home/wouter/embody/labs/veldt-scale/data/oracles/1y.json",
+      "profile": "py-hyper",
+      "stress_skipped": false,
+      "constitutional_ok": true,
+      "constitutional_details": {
+        "static_violations": [],
+        "import_violations": [],
+        "binary_violations": [],
+        "self_api_ok": true,
+        "embody_api_ok": true
+      },
+      "jsonl_grew_ok": true,
+      "cold_rebuild_ok": true,
+      "parity_ok": true,
+      "cold_startup_ms": 427.03,
+      "startup_rss_mb": 61.33,
+      "peak_rss_mb": 103.33,
+      "cold_rebuild_ms": 444.15,
+      "cold_rebuild_rss_mb": 62.23,
+      "jsonl_sizes_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 316,
+        "sub/facturen/events.jsonl": 3641221,
+        "sub/orders/events.jsonl": 21028305
+      },
+      "jsonl_sizes_after_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 594,
+        "sub/facturen/events.jsonl": 3715230,
+        "sub/orders/events.jsonl": 26220228
+      },
+      "grown_jsonl_files": [
+        "sub/auth/events.jsonl",
+        "sub/facturen/events.jsonl",
+        "sub/orders/events.jsonl"
+      ],
+      "total_jsonl_mb": 25.171,
+      "billing_batch_ms": 3.933,
+      "export_invoices_ms": 3.645,
+      "read_p95_slo": true,
+      "write_p95_slo": true,
+      "billing_slo": true,
+      "export_slo": true,
+      "cold_startup_slo": true,
+      "zero_errors": true,
+      "slo_met": true,
+      "composite_p95_ms": 19.286,
+      "error_count": 0,
+      "parity_failures": [],
+      "violations": [],
+      "concurrency_checks": {
+        "op_a_save_status": 200,
+        "raw_update_ok": true,
+        "raw_kooklijst_delta_ok": true,
+        "raw_weekstat_delta_ok": true,
+        "raw_routelijst_delta_ok": true,
+        "stale_revision_status": 400,
+        "stale_revision_rejected": true,
+        "stale_if_match_status": 409,
+        "stale_if_match_409": true,
+        "revert_ok": true,
+        "billed_delete_status": 400,
+        "billed_delete_rejected": true,
+        "billed_insert_status": 400,
+        "billed_insert_rejected": true
+      },
+      "stress": {
+        "concurrency": 16,
+        "duration_s": 8.002,
+        "total_requests": 38768,
+        "rps": 4844.52,
+        "error_count": 0,
+        "conflict_count": 0,
+        "endpoints": {
+          "archive_search": {
+            "count": 3942,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.606,
+            "p95_ms": 5.439,
+            "p99_ms": 7.222,
+            "max_ms": 11.445,
+            "mean_ms": 2.671
+          },
+          "customer_search": {
+            "count": 5806,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.65,
+            "p95_ms": 5.556,
+            "p99_ms": 7.412,
+            "max_ms": 11.39,
+            "mean_ms": 2.714
+          },
+          "dashboard_fanout": {
+            "count": 5902,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 4.127,
+            "p95_ms": 7.532,
+            "p99_ms": 9.253,
+            "max_ms": 12.149,
+            "mean_ms": 4.262
+          },
+          "kitchen_week": {
+            "count": 1942,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.93,
+            "p95_ms": 5.699,
+            "p99_ms": 7.496,
+            "max_ms": 10.766,
+            "mean_ms": 2.946
+          },
+          "open_invoices": {
+            "count": 5843,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.662,
+            "p95_ms": 5.492,
+            "p99_ms": 7.077,
+            "max_ms": 11.932,
+            "mean_ms": 2.716
+          },
+          "order_history": {
+            "count": 3858,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.659,
+            "p95_ms": 5.52,
+            "p99_ms": 7.464,
+            "max_ms": 11.015,
+            "mean_ms": 2.719
+          },
+          "route_day": {
+            "count": 1868,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.887,
+            "p95_ms": 6.037,
+            "p99_ms": 8.066,
+            "max_ms": 10.79,
+            "mean_ms": 3.102
+          },
+          "week_write": {
+            "count": 3881,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 5.491,
+            "p95_ms": 9.303,
+            "p99_ms": 11.798,
+            "max_ms": 16.447,
+            "mean_ms": 5.567
+          },
+          "weekstat": {
+            "count": 5726,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.805,
+            "p95_ms": 5.812,
+            "p99_ms": 7.368,
+            "max_ms": 10.951,
+            "mean_ms": 2.984
+          }
+        },
+        "loadgen": "go"
+      },
+      "endpoints": {
+        "archive_search": {
+          "count": 3942,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.606,
+          "p95_ms": 5.439,
+          "p99_ms": 7.222,
+          "max_ms": 11.445,
+          "mean_ms": 2.671
+        },
+        "customer_search": {
+          "count": 5806,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.65,
+          "p95_ms": 5.556,
+          "p99_ms": 7.412,
+          "max_ms": 11.39,
+          "mean_ms": 2.714
+        },
+        "dashboard_fanout": {
+          "count": 5902,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 4.127,
+          "p95_ms": 7.532,
+          "p99_ms": 9.253,
+          "max_ms": 12.149,
+          "mean_ms": 4.262
+        },
+        "kitchen_week": {
+          "count": 1942,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.93,
+          "p95_ms": 5.699,
+          "p99_ms": 7.496,
+          "max_ms": 10.766,
+          "mean_ms": 2.946
+        },
+        "open_invoices": {
+          "count": 5843,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.662,
+          "p95_ms": 5.492,
+          "p99_ms": 7.077,
+          "max_ms": 11.932,
+          "mean_ms": 2.716
+        },
+        "order_history": {
+          "count": 3858,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.659,
+          "p95_ms": 5.52,
+          "p99_ms": 7.464,
+          "max_ms": 11.015,
+          "mean_ms": 2.719
+        },
+        "route_day": {
+          "count": 1868,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.887,
+          "p95_ms": 6.037,
+          "p99_ms": 8.066,
+          "max_ms": 10.79,
+          "mean_ms": 3.102
+        },
+        "week_write": {
+          "count": 3881,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 5.491,
+          "p95_ms": 9.303,
+          "p99_ms": 11.798,
+          "max_ms": 16.447,
+          "mean_ms": 5.567
+        },
+        "weekstat": {
+          "count": 5726,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.805,
+          "p95_ms": 5.812,
+          "p99_ms": 7.368,
+          "max_ms": 10.951,
+          "mean_ms": 2.984
+        }
+      },
+      "total_requests": 38768,
+      "rps": 4844.52,
+      "conflict_count": 0,
+      "export_invoices_bytes": 64012,
+      "export_ok": true,
+      "billing": {
+        "aangemaakt": 200,
+        "overgeslagen": 0,
+        "new_invoice_count": 200,
+        "subtotaal_cents": 1432475,
+        "korting_cents": 9750,
+        "totaal_cents": 1422725,
+        "dup_aangemaakt": 0,
+        "dup_guard_ok": true,
+        "open_cache_ok": true
+      },
+      "discarded_non_jsonl_files": 0,
+      "discarded_non_jsonl_bytes": 0,
+      "cold_rebuild_checks": {
+        "expected_open_count": 320,
+        "rebuilt_open_count": 320,
+        "count_ok": true,
+        "expected_totaal_cents": 2066000,
+        "rebuilt_totaal_cents": 2066000,
+        "totaal_cents_ok": true,
+        "rebuilt_dup_aangemaakt": 0,
+        "dup_guard_ok": true
+      },
+      "failing_slos": [],
+      "passing_slos": [
+        "read_p95_slo",
+        "write_p95_slo",
+        "billing_slo",
+        "export_slo",
+        "cold_startup_slo",
+        "zero_errors"
+      ],
+      "limits": {
+        "cold_startup_ms": 1000.0,
+        "single_read_p95_ms": 25.0,
+        "dashboard_fanout_p95_ms": 60.0,
+        "week_write_p95_ms": 60.0,
+        "billing_batch_ms": 150.0,
+        "export_invoices_ms": 50.0
+      }
+    }
+  },
+  {
+    "tier": "1y",
+    "wake": "salvage-2",
+    "sha": "42d496d0db",
+    "outcome": "salvaged_pass_not_best",
+    "obs": {
+      "mode": "eval_py_veldt",
+      "tier": "1y",
+      "subject": "py-self-veldt:1y",
+      "home": "/home/wouter/embody/labs/veldt-events/data/1y",
+      "target_app": "/home/wouter/embody/labs/py-self-veldt/target-app",
+      "oracle": "/home/wouter/embody/labs/veldt-scale/data/oracles/1y.json",
+      "profile": "py-hyper",
+      "stress_skipped": false,
+      "constitutional_ok": true,
+      "constitutional_details": {
+        "static_violations": [],
+        "import_violations": [],
+        "binary_violations": [],
+        "self_api_ok": true,
+        "embody_api_ok": true
+      },
+      "jsonl_grew_ok": true,
+      "cold_rebuild_ok": true,
+      "parity_ok": true,
+      "cold_startup_ms": 243.986,
+      "startup_rss_mb": 58.83,
+      "peak_rss_mb": 116.78,
+      "cold_rebuild_ms": 303.614,
+      "cold_rebuild_rss_mb": 75.47,
+      "jsonl_sizes_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 316,
+        "sub/facturen/events.jsonl": 3641221,
+        "sub/orders/events.jsonl": 21028305
+      },
+      "jsonl_sizes_after_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 594,
+        "sub/facturen/events.jsonl": 3715230,
+        "sub/orders/events.jsonl": 25008620
+      },
+      "grown_jsonl_files": [
+        "sub/auth/events.jsonl",
+        "sub/facturen/events.jsonl",
+        "sub/orders/events.jsonl"
+      ],
+      "total_jsonl_mb": 25.171,
+      "billing_batch_ms": 3.036,
+      "export_invoices_ms": 5.319,
+      "read_p95_slo": true,
+      "write_p95_slo": true,
+      "billing_slo": true,
+      "export_slo": true,
+      "cold_startup_slo": true,
+      "zero_errors": true,
+      "slo_met": true,
+      "composite_p95_ms": 23.946,
+      "error_count": 0,
+      "parity_failures": [],
+      "violations": [],
+      "concurrency_checks": {
+        "op_a_save_status": 200,
+        "raw_update_ok": true,
+        "raw_kooklijst_delta_ok": true,
+        "raw_weekstat_delta_ok": true,
+        "raw_routelijst_delta_ok": true,
+        "stale_revision_status": 400,
+        "stale_revision_rejected": true,
+        "stale_if_match_status": 409,
+        "stale_if_match_409": true,
+        "revert_ok": true,
+        "billed_delete_status": 400,
+        "billed_delete_rejected": true,
+        "billed_insert_status": 400,
+        "billed_insert_rejected": true
+      },
+      "stress": {
+        "concurrency": 16,
+        "duration_s": 8.004,
+        "total_requests": 28995,
+        "rps": 3622.53,
+        "error_count": 0,
+        "conflict_count": 0,
+        "endpoints": {
+          "archive_search": {
+            "count": 2915,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.937,
+            "p95_ms": 8.135,
+            "p99_ms": 10.944,
+            "max_ms": 18.148,
+            "mean_ms": 3.557
+          },
+          "customer_search": {
+            "count": 4290,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.92,
+            "p95_ms": 8.316,
+            "p99_ms": 11.455,
+            "max_ms": 117.425,
+            "mean_ms": 3.619
+          },
+          "dashboard_fanout": {
+            "count": 4403,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 5.828,
+            "p95_ms": 11.315,
+            "p99_ms": 14.742,
+            "max_ms": 144.465,
+            "mean_ms": 6.317
+          },
+          "kitchen_week": {
+            "count": 1465,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.94,
+            "p95_ms": 8.24,
+            "p99_ms": 11.078,
+            "max_ms": 17.17,
+            "mean_ms": 3.602
+          },
+          "open_invoices": {
+            "count": 4367,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.972,
+            "p95_ms": 8.102,
+            "p99_ms": 11.11,
+            "max_ms": 15.836,
+            "mean_ms": 3.538
+          },
+          "order_history": {
+            "count": 2911,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 3.021,
+            "p95_ms": 8.273,
+            "p99_ms": 11.075,
+            "max_ms": 21.961,
+            "mean_ms": 3.638
+          },
+          "route_day": {
+            "count": 1394,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 3.288,
+            "p95_ms": 8.182,
+            "p99_ms": 10.79,
+            "max_ms": 17.748,
+            "mean_ms": 3.797
+          },
+          "week_write": {
+            "count": 2975,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 7.038,
+            "p95_ms": 13.697,
+            "p99_ms": 18.212,
+            "max_ms": 49.837,
+            "mean_ms": 7.568
+          },
+          "weekstat": {
+            "count": 4275,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 2.923,
+            "p95_ms": 8.13,
+            "p99_ms": 11.078,
+            "max_ms": 51.735,
+            "mean_ms": 3.552
+          }
+        },
+        "loadgen": "go"
+      },
+      "endpoints": {
+        "archive_search": {
+          "count": 2915,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.937,
+          "p95_ms": 8.135,
+          "p99_ms": 10.944,
+          "max_ms": 18.148,
+          "mean_ms": 3.557
+        },
+        "customer_search": {
+          "count": 4290,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.92,
+          "p95_ms": 8.316,
+          "p99_ms": 11.455,
+          "max_ms": 117.425,
+          "mean_ms": 3.619
+        },
+        "dashboard_fanout": {
+          "count": 4403,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 5.828,
+          "p95_ms": 11.315,
+          "p99_ms": 14.742,
+          "max_ms": 144.465,
+          "mean_ms": 6.317
+        },
+        "kitchen_week": {
+          "count": 1465,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.94,
+          "p95_ms": 8.24,
+          "p99_ms": 11.078,
+          "max_ms": 17.17,
+          "mean_ms": 3.602
+        },
+        "open_invoices": {
+          "count": 4367,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.972,
+          "p95_ms": 8.102,
+          "p99_ms": 11.11,
+          "max_ms": 15.836,
+          "mean_ms": 3.538
+        },
+        "order_history": {
+          "count": 2911,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 3.021,
+          "p95_ms": 8.273,
+          "p99_ms": 11.075,
+          "max_ms": 21.961,
+          "mean_ms": 3.638
+        },
+        "route_day": {
+          "count": 1394,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 3.288,
+          "p95_ms": 8.182,
+          "p99_ms": 10.79,
+          "max_ms": 17.748,
+          "mean_ms": 3.797
+        },
+        "week_write": {
+          "count": 2975,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 7.038,
+          "p95_ms": 13.697,
+          "p99_ms": 18.212,
+          "max_ms": 49.837,
+          "mean_ms": 7.568
+        },
+        "weekstat": {
+          "count": 4275,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 2.923,
+          "p95_ms": 8.13,
+          "p99_ms": 11.078,
+          "max_ms": 51.735,
+          "mean_ms": 3.552
+        }
+      },
+      "total_requests": 28995,
+      "rps": 3622.53,
+      "conflict_count": 0,
+      "export_invoices_bytes": 64012,
+      "export_ok": true,
+      "billing": {
+        "aangemaakt": 200,
+        "overgeslagen": 0,
+        "new_invoice_count": 200,
+        "subtotaal_cents": 1432475,
+        "korting_cents": 9750,
+        "totaal_cents": 1422725,
+        "dup_aangemaakt": 0,
+        "dup_guard_ok": true,
+        "open_cache_ok": true
+      },
+      "discarded_non_jsonl_files": 0,
+      "discarded_non_jsonl_bytes": 0,
+      "cold_rebuild_checks": {
+        "expected_open_count": 320,
+        "rebuilt_open_count": 320,
+        "count_ok": true,
+        "expected_totaal_cents": 2066000,
+        "rebuilt_totaal_cents": 2066000,
+        "totaal_cents_ok": true,
+        "rebuilt_dup_aangemaakt": 0,
+        "dup_guard_ok": true
+      },
+      "failing_slos": [],
+      "passing_slos": [
+        "read_p95_slo",
+        "write_p95_slo",
+        "billing_slo",
+        "export_slo",
+        "cold_startup_slo",
+        "zero_errors"
+      ],
+      "limits": {
+        "cold_startup_ms": 1000.0,
+        "single_read_p95_ms": 25.0,
+        "dashboard_fanout_p95_ms": 60.0,
+        "week_write_p95_ms": 60.0,
+        "billing_batch_ms": 150.0,
+        "export_invoices_ms": 50.0
+      }
+    }
+  },
+  {
+    "tier": "1y",
+    "wake": "salvage-3",
+    "sha": "0853052eb3",
+    "outcome": "salvaged_pass_not_best",
+    "obs": {
+      "mode": "eval_py_veldt",
+      "tier": "1y",
+      "subject": "py-self-veldt:1y",
+      "home": "/home/wouter/embody/labs/veldt-events/data/1y",
+      "target_app": "/home/wouter/embody/labs/py-self-veldt/target-app",
+      "oracle": "/home/wouter/embody/labs/veldt-scale/data/oracles/1y.json",
+      "profile": "py-hyper",
+      "stress_skipped": false,
+      "constitutional_ok": true,
+      "constitutional_details": {
+        "static_violations": [],
+        "import_violations": [],
+        "binary_violations": [],
+        "self_api_ok": true,
+        "embody_api_ok": true
+      },
+      "jsonl_grew_ok": true,
+      "cold_rebuild_ok": true,
+      "parity_ok": true,
+      "cold_startup_ms": 285.782,
+      "startup_rss_mb": 87.37,
+      "peak_rss_mb": 164.94,
+      "cold_rebuild_ms": 364.763,
+      "cold_rebuild_rss_mb": 100.27,
+      "jsonl_sizes_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 316,
+        "sub/facturen/events.jsonl": 3641221,
+        "sub/orders/events.jsonl": 21028305
+      },
+      "jsonl_sizes_after_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 594,
+        "sub/facturen/events.jsonl": 3715230,
+        "sub/orders/events.jsonl": 23714438
+      },
+      "grown_jsonl_files": [
+        "sub/auth/events.jsonl",
+        "sub/facturen/events.jsonl",
+        "sub/orders/events.jsonl"
+      ],
+      "total_jsonl_mb": 25.171,
+      "billing_batch_ms": 4.012,
+      "export_invoices_ms": 7.934,
+      "read_p95_slo": true,
+      "write_p95_slo": true,
+      "billing_slo": true,
+      "export_slo": true,
+      "cold_startup_slo": true,
+      "zero_errors": true,
+      "slo_met": true,
+      "composite_p95_ms": 41.602,
+      "error_count": 0,
+      "parity_failures": [],
+      "violations": [],
+      "concurrency_checks": {
+        "op_a_save_status": 200,
+        "raw_update_ok": true,
+        "raw_kooklijst_delta_ok": true,
+        "raw_weekstat_delta_ok": true,
+        "raw_routelijst_delta_ok": true,
+        "stale_revision_status": 400,
+        "stale_revision_rejected": true,
+        "stale_if_match_status": 409,
+        "stale_if_match_409": true,
+        "revert_ok": true,
+        "billed_delete_status": 400,
+        "billed_delete_rejected": true,
+        "billed_insert_status": 400,
+        "billed_insert_rejected": true
+      },
+      "stress": {
+        "concurrency": 16,
+        "duration_s": 8.008,
+        "total_requests": 19391,
+        "rps": 2421.39,
+        "error_count": 0,
+        "conflict_count": 0,
+        "endpoints": {
+          "archive_search": {
+            "count": 1981,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 3.632,
+            "p95_ms": 12.793,
+            "p99_ms": 19.417,
+            "max_ms": 30.33,
+            "mean_ms": 4.763
+          },
+          "customer_search": {
+            "count": 2874,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 3.652,
+            "p95_ms": 12.818,
+            "p99_ms": 20.004,
+            "max_ms": 79.28,
+            "mean_ms": 4.853
+          },
+          "dashboard_fanout": {
+            "count": 2923,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 7.383,
+            "p95_ms": 17.267,
+            "p99_ms": 24.22,
+            "max_ms": 141.312,
+            "mean_ms": 8.44
+          },
+          "kitchen_week": {
+            "count": 957,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 4.038,
+            "p95_ms": 13.411,
+            "p99_ms": 22.715,
+            "max_ms": 33.745,
+            "mean_ms": 5.296
+          },
+          "open_invoices": {
+            "count": 2925,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 3.578,
+            "p95_ms": 12.821,
+            "p99_ms": 18.396,
+            "max_ms": 47.512,
+            "mean_ms": 4.76
+          },
+          "order_history": {
+            "count": 1938,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 3.417,
+            "p95_ms": 12.119,
+            "p99_ms": 18.572,
+            "max_ms": 38.58,
+            "mean_ms": 4.614
+          },
+          "route_day": {
+            "count": 894,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 3.828,
+            "p95_ms": 12.519,
+            "p99_ms": 18.54,
+            "max_ms": 30.793,
+            "mean_ms": 4.775
+          },
+          "week_write": {
+            "count": 2007,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 15.043,
+            "p95_ms": 31.412,
+            "p99_ms": 39.272,
+            "max_ms": 140.968,
+            "mean_ms": 16.407
+          },
+          "weekstat": {
+            "count": 2892,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 4.015,
+            "p95_ms": 12.805,
+            "p99_ms": 21.109,
+            "max_ms": 99.937,
+            "mean_ms": 5.148
+          }
+        },
+        "loadgen": "go"
+      },
+      "endpoints": {
+        "archive_search": {
+          "count": 1981,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 3.632,
+          "p95_ms": 12.793,
+          "p99_ms": 19.417,
+          "max_ms": 30.33,
+          "mean_ms": 4.763
+        },
+        "customer_search": {
+          "count": 2874,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 3.652,
+          "p95_ms": 12.818,
+          "p99_ms": 20.004,
+          "max_ms": 79.28,
+          "mean_ms": 4.853
+        },
+        "dashboard_fanout": {
+          "count": 2923,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 7.383,
+          "p95_ms": 17.267,
+          "p99_ms": 24.22,
+          "max_ms": 141.312,
+          "mean_ms": 8.44
+        },
+        "kitchen_week": {
+          "count": 957,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 4.038,
+          "p95_ms": 13.411,
+          "p99_ms": 22.715,
+          "max_ms": 33.745,
+          "mean_ms": 5.296
+        },
+        "open_invoices": {
+          "count": 2925,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 3.578,
+          "p95_ms": 12.821,
+          "p99_ms": 18.396,
+          "max_ms": 47.512,
+          "mean_ms": 4.76
+        },
+        "order_history": {
+          "count": 1938,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 3.417,
+          "p95_ms": 12.119,
+          "p99_ms": 18.572,
+          "max_ms": 38.58,
+          "mean_ms": 4.614
+        },
+        "route_day": {
+          "count": 894,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 3.828,
+          "p95_ms": 12.519,
+          "p99_ms": 18.54,
+          "max_ms": 30.793,
+          "mean_ms": 4.775
+        },
+        "week_write": {
+          "count": 2007,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 15.043,
+          "p95_ms": 31.412,
+          "p99_ms": 39.272,
+          "max_ms": 140.968,
+          "mean_ms": 16.407
+        },
+        "weekstat": {
+          "count": 2892,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 4.015,
+          "p95_ms": 12.805,
+          "p99_ms": 21.109,
+          "max_ms": 99.937,
+          "mean_ms": 5.148
+        }
+      },
+      "total_requests": 19391,
+      "rps": 2421.39,
+      "conflict_count": 0,
+      "export_invoices_bytes": 64012,
+      "export_ok": true,
+      "billing": {
+        "aangemaakt": 200,
+        "overgeslagen": 0,
+        "new_invoice_count": 200,
+        "subtotaal_cents": 1432475,
+        "korting_cents": 9750,
+        "totaal_cents": 1422725,
+        "dup_aangemaakt": 0,
+        "dup_guard_ok": true,
+        "open_cache_ok": true
+      },
+      "discarded_non_jsonl_files": 0,
+      "discarded_non_jsonl_bytes": 0,
+      "cold_rebuild_checks": {
+        "expected_open_count": 320,
+        "rebuilt_open_count": 320,
+        "count_ok": true,
+        "expected_totaal_cents": 2066000,
+        "rebuilt_totaal_cents": 2066000,
+        "totaal_cents_ok": true,
+        "rebuilt_dup_aangemaakt": 0,
+        "dup_guard_ok": true
+      },
+      "failing_slos": [],
+      "passing_slos": [
+        "read_p95_slo",
+        "write_p95_slo",
+        "billing_slo",
+        "export_slo",
+        "cold_startup_slo",
+        "zero_errors"
+      ],
+      "limits": {
+        "cold_startup_ms": 1000.0,
+        "single_read_p95_ms": 25.0,
+        "dashboard_fanout_p95_ms": 60.0,
+        "week_write_p95_ms": 60.0,
+        "billing_batch_ms": 150.0,
+        "export_invoices_ms": 50.0
+      }
+    }
+  },
+  {
+    "tier": "1y",
+    "wake": "salvage-4",
+    "sha": "0deaecab69",
+    "outcome": "salvaged_pass_not_best",
+    "obs": {
+      "mode": "eval_py_veldt",
+      "tier": "1y",
+      "subject": "py-self-veldt:1y",
+      "home": "/home/wouter/embody/labs/veldt-events/data/1y",
+      "target_app": "/home/wouter/embody/labs/py-self-veldt/target-app",
+      "oracle": "/home/wouter/embody/labs/veldt-scale/data/oracles/1y.json",
+      "profile": "py-hyper",
+      "stress_skipped": false,
+      "constitutional_ok": true,
+      "constitutional_details": {
+        "static_violations": [],
+        "import_violations": [],
+        "binary_violations": [],
+        "self_api_ok": true,
+        "embody_api_ok": true
+      },
+      "jsonl_grew_ok": true,
+      "cold_rebuild_ok": true,
+      "parity_ok": true,
+      "cold_startup_ms": 425.278,
+      "startup_rss_mb": 77.94,
+      "peak_rss_mb": 139.21,
+      "cold_rebuild_ms": 504.824,
+      "cold_rebuild_rss_mb": 78.93,
+      "jsonl_sizes_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 316,
+        "sub/facturen/events.jsonl": 3641221,
+        "sub/orders/events.jsonl": 21028305
+      },
+      "jsonl_sizes_after_bytes": {
+        "events.jsonl": 186072,
+        "sub/archive/events.jsonl": 1537513,
+        "sub/auth/events.jsonl": 594,
+        "sub/facturen/events.jsonl": 3715230,
+        "sub/orders/events.jsonl": 23504065
+      },
+      "grown_jsonl_files": [
+        "sub/auth/events.jsonl",
+        "sub/facturen/events.jsonl",
+        "sub/orders/events.jsonl"
+      ],
+      "total_jsonl_mb": 25.171,
+      "billing_batch_ms": 3.54,
+      "export_invoices_ms": 5.66,
+      "read_p95_slo": true,
+      "write_p95_slo": true,
+      "billing_slo": true,
+      "export_slo": true,
+      "cold_startup_slo": true,
+      "zero_errors": true,
+      "slo_met": true,
+      "composite_p95_ms": 30.167,
+      "error_count": 0,
+      "parity_failures": [],
+      "violations": [],
+      "concurrency_checks": {
+        "op_a_save_status": 200,
+        "raw_update_ok": true,
+        "raw_kooklijst_delta_ok": true,
+        "raw_weekstat_delta_ok": true,
+        "raw_routelijst_delta_ok": true,
+        "stale_revision_status": 400,
+        "stale_revision_rejected": true,
+        "stale_if_match_status": 409,
+        "stale_if_match_409": true,
+        "revert_ok": true,
+        "billed_delete_status": 400,
+        "billed_delete_rejected": true,
+        "billed_insert_status": 400,
+        "billed_insert_rejected": true
+      },
+      "stress": {
+        "concurrency": 16,
+        "duration_s": 8.005,
+        "total_requests": 17871,
+        "rps": 2232.35,
+        "error_count": 0,
+        "conflict_count": 0,
+        "endpoints": {
+          "archive_search": {
+            "count": 1815,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.024,
+            "p95_ms": 9.684,
+            "p99_ms": 11.201,
+            "max_ms": 14.198,
+            "mean_ms": 6.082
+          },
+          "customer_search": {
+            "count": 2643,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.026,
+            "p95_ms": 9.76,
+            "p99_ms": 11.305,
+            "max_ms": 15.2,
+            "mean_ms": 6.122
+          },
+          "dashboard_fanout": {
+            "count": 2693,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 7.448,
+            "p95_ms": 11.473,
+            "p99_ms": 13.22,
+            "max_ms": 65.359,
+            "mean_ms": 7.723
+          },
+          "kitchen_week": {
+            "count": 877,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.705,
+            "p95_ms": 10.362,
+            "p99_ms": 11.914,
+            "max_ms": 14.829,
+            "mean_ms": 6.712
+          },
+          "open_invoices": {
+            "count": 2690,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.102,
+            "p95_ms": 9.711,
+            "p99_ms": 11.218,
+            "max_ms": 62.537,
+            "mean_ms": 6.124
+          },
+          "order_history": {
+            "count": 1800,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.137,
+            "p95_ms": 9.864,
+            "p99_ms": 11.423,
+            "max_ms": 15.375,
+            "mean_ms": 6.196
+          },
+          "route_day": {
+            "count": 833,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.471,
+            "p95_ms": 10.191,
+            "p99_ms": 11.796,
+            "max_ms": 37.146,
+            "mean_ms": 6.583
+          },
+          "week_write": {
+            "count": 1850,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 12.844,
+            "p95_ms": 18.145,
+            "p99_ms": 20.081,
+            "max_ms": 68.013,
+            "mean_ms": 12.895
+          },
+          "weekstat": {
+            "count": 2670,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.303,
+            "p95_ms": 10.052,
+            "p99_ms": 11.676,
+            "max_ms": 24.646,
+            "mean_ms": 6.428
+          }
+        },
+        "loadgen": "go"
+      },
+      "endpoints": {
+        "archive_search": {
+          "count": 1815,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.024,
+          "p95_ms": 9.684,
+          "p99_ms": 11.201,
+          "max_ms": 14.198,
+          "mean_ms": 6.082
+        },
+        "customer_search": {
+          "count": 2643,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.026,
+          "p95_ms": 9.76,
+          "p99_ms": 11.305,
+          "max_ms": 15.2,
+          "mean_ms": 6.122
+        },
+        "dashboard_fanout": {
+          "count": 2693,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 7.448,
+          "p95_ms": 11.473,
+          "p99_ms": 13.22,
+          "max_ms": 65.359,
+          "mean_ms": 7.723
+        },
+        "kitchen_week": {
+          "count": 877,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.705,
+          "p95_ms": 10.362,
+          "p99_ms": 11.914,
+          "max_ms": 14.829,
+          "mean_ms": 6.712
+        },
+        "open_invoices": {
+          "count": 2690,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.102,
+          "p95_ms": 9.711,
+          "p99_ms": 11.218,
+          "max_ms": 62.537,
+          "mean_ms": 6.124
+        },
+        "order_history": {
+          "count": 1800,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.137,
+          "p95_ms": 9.864,
+          "p99_ms": 11.423,
+          "max_ms": 15.375,
+          "mean_ms": 6.196
+        },
+        "route_day": {
+          "count": 833,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.471,
+          "p95_ms": 10.191,
+          "p99_ms": 11.796,
+          "max_ms": 37.146,
+          "mean_ms": 6.583
+        },
+        "week_write": {
+          "count": 1850,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 12.844,
+          "p95_ms": 18.145,
+          "p99_ms": 20.081,
+          "max_ms": 68.013,
+          "mean_ms": 12.895
+        },
+        "weekstat": {
+          "count": 2670,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.303,
+          "p95_ms": 10.052,
+          "p99_ms": 11.676,
+          "max_ms": 24.646,
+          "mean_ms": 6.428
+        }
+      },
+      "total_requests": 17871,
+      "rps": 2232.35,
+      "conflict_count": 0,
+      "export_invoices_bytes": 64012,
+      "export_ok": true,
+      "billing": {
+        "aangemaakt": 200,
+        "overgeslagen": 0,
+        "new_invoice_count": 200,
+        "subtotaal_cents": 1432475,
+        "korting_cents": 9750,
+        "totaal_cents": 1422725,
+        "dup_aangemaakt": 0,
+        "dup_guard_ok": true,
+        "open_cache_ok": true
+      },
+      "discarded_non_jsonl_files": 0,
+      "discarded_non_jsonl_bytes": 0,
+      "cold_rebuild_checks": {
+        "expected_open_count": 320,
+        "rebuilt_open_count": 320,
+        "count_ok": true,
+        "expected_totaal_cents": 2066000,
+        "rebuilt_totaal_cents": 2066000,
+        "totaal_cents_ok": true,
+        "rebuilt_dup_aangemaakt": 0,
+        "dup_guard_ok": true
+      },
+      "failing_slos": [],
+      "passing_slos": [
+        "read_p95_slo",
+        "write_p95_slo",
+        "billing_slo",
+        "export_slo",
+        "cold_startup_slo",
+        "zero_errors"
+      ],
+      "limits": {
+        "cold_startup_ms": 1000.0,
+        "single_read_p95_ms": 25.0,
+        "dashboard_fanout_p95_ms": 60.0,
+        "week_write_p95_ms": 60.0,
+        "billing_batch_ms": 150.0,
+        "export_invoices_ms": 50.0
+      }
+    }
+  },
+  {
+    "tier": "5y",
+    "wake": 0,
+    "sha": "32146827c4",
+    "outcome": "baseline",
+    "obs": {
+      "mode": "eval_py_veldt",
+      "tier": "5y",
+      "subject": "py-self-veldt:5y",
+      "home": "/home/wouter/embody/labs/veldt-events/data/5y",
+      "target_app": "/home/wouter/embody/labs/py-self-veldt/target-app",
+      "oracle": "/home/wouter/embody/labs/veldt-scale/data/oracles/5y.json",
+      "profile": "py-hyper",
+      "stress_skipped": false,
+      "constitutional_ok": true,
+      "constitutional_details": {
+        "static_violations": [],
+        "import_violations": [],
+        "binary_violations": [],
+        "self_api_ok": true,
+        "embody_api_ok": true
+      },
+      "jsonl_grew_ok": true,
+      "cold_rebuild_ok": true,
+      "parity_ok": true,
+      "cold_startup_ms": 2388.0,
+      "startup_rss_mb": 626.71,
+      "peak_rss_mb": 741.26,
+      "cold_rebuild_ms": 2488.441,
+      "cold_rebuild_rss_mb": 633.73,
+      "jsonl_sizes_bytes": {
+        "events.jsonl": 530189,
+        "sub/archive/events.jsonl": 4262495,
+        "sub/auth/events.jsonl": 316,
+        "sub/facturen/events.jsonl": 53231434,
+        "sub/orders/events.jsonl": 319902275
+      },
+      "jsonl_sizes_after_bytes": {
+        "events.jsonl": 530189,
+        "sub/archive/events.jsonl": 4262495,
+        "sub/auth/events.jsonl": 594,
+        "sub/facturen/events.jsonl": 53455882,
+        "sub/orders/events.jsonl": 322054222
+      },
+      "grown_jsonl_files": [
+        "sub/auth/events.jsonl",
+        "sub/facturen/events.jsonl",
+        "sub/orders/events.jsonl"
+      ],
+      "total_jsonl_mb": 360.419,
+      "billing_batch_ms": 10.833,
+      "export_invoices_ms": 8.869,
+      "read_p95_slo": true,
+      "write_p95_slo": true,
+      "billing_slo": true,
+      "export_slo": true,
+      "cold_startup_slo": true,
+      "zero_errors": true,
+      "slo_met": true,
+      "composite_p95_ms": 63.008,
+      "error_count": 0,
+      "parity_failures": [],
+      "violations": [],
+      "concurrency_checks": {
+        "op_a_save_status": 200,
+        "raw_update_ok": true,
+        "raw_kooklijst_delta_ok": true,
+        "raw_weekstat_delta_ok": true,
+        "raw_routelijst_delta_ok": true,
+        "stale_revision_status": 400,
+        "stale_revision_rejected": true,
+        "stale_if_match_status": 409,
+        "stale_if_match_409": true,
+        "revert_ok": true,
+        "billed_delete_status": 400,
+        "billed_delete_rejected": true,
+        "billed_insert_status": 400,
+        "billed_insert_rejected": true
+      },
+      "stress": {
+        "concurrency": 16,
+        "duration_s": 8.006,
+        "total_requests": 15316,
+        "rps": 1913.04,
+        "error_count": 0,
+        "conflict_count": 0,
+        "endpoints": {
+          "archive_search": {
+            "count": 1516,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.816,
+            "p95_ms": 14.059,
+            "p99_ms": 18.512,
+            "max_ms": 24.019,
+            "mean_ms": 6.781
+          },
+          "customer_search": {
+            "count": 2290,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.677,
+            "p95_ms": 14.532,
+            "p99_ms": 19.091,
+            "max_ms": 26.983,
+            "mean_ms": 6.803
+          },
+          "dashboard_fanout": {
+            "count": 2310,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 10.431,
+            "p95_ms": 19.689,
+            "p99_ms": 23.582,
+            "max_ms": 29.526,
+            "mean_ms": 10.664
+          },
+          "kitchen_week": {
+            "count": 756,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 7.598,
+            "p95_ms": 14.775,
+            "p99_ms": 20.19,
+            "max_ms": 26.415,
+            "mean_ms": 7.681
+          },
+          "open_invoices": {
+            "count": 2300,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.654,
+            "p95_ms": 13.631,
+            "p99_ms": 18.745,
+            "max_ms": 25.626,
+            "mean_ms": 6.666
+          },
+          "order_history": {
+            "count": 1553,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 6.733,
+            "p95_ms": 14.093,
+            "p99_ms": 18.887,
+            "max_ms": 30.433,
+            "mean_ms": 6.85
+          },
+          "route_day": {
+            "count": 703,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 7.506,
+            "p95_ms": 15.928,
+            "p99_ms": 20.015,
+            "max_ms": 26.384,
+            "mean_ms": 8.099
+          },
+          "week_write": {
+            "count": 1587,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 13.69,
+            "p95_ms": 23.853,
+            "p99_ms": 30.123,
+            "max_ms": 37.259,
+            "mean_ms": 13.958
+          },
+          "weekstat": {
+            "count": 2301,
+            "errors": 0,
+            "conflicts": 0,
+            "p50_ms": 7.41,
+            "p95_ms": 15.16,
+            "p99_ms": 19.696,
+            "max_ms": 27.117,
+            "mean_ms": 7.804
+          }
+        },
+        "loadgen": "go"
+      },
+      "endpoints": {
+        "archive_search": {
+          "count": 1516,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.816,
+          "p95_ms": 14.059,
+          "p99_ms": 18.512,
+          "max_ms": 24.019,
+          "mean_ms": 6.781
+        },
+        "customer_search": {
+          "count": 2290,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.677,
+          "p95_ms": 14.532,
+          "p99_ms": 19.091,
+          "max_ms": 26.983,
+          "mean_ms": 6.803
+        },
+        "dashboard_fanout": {
+          "count": 2310,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 10.431,
+          "p95_ms": 19.689,
+          "p99_ms": 23.582,
+          "max_ms": 29.526,
+          "mean_ms": 10.664
+        },
+        "kitchen_week": {
+          "count": 756,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 7.598,
+          "p95_ms": 14.775,
+          "p99_ms": 20.19,
+          "max_ms": 26.415,
+          "mean_ms": 7.681
+        },
+        "open_invoices": {
+          "count": 2300,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.654,
+          "p95_ms": 13.631,
+          "p99_ms": 18.745,
+          "max_ms": 25.626,
+          "mean_ms": 6.666
+        },
+        "order_history": {
+          "count": 1553,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 6.733,
+          "p95_ms": 14.093,
+          "p99_ms": 18.887,
+          "max_ms": 30.433,
+          "mean_ms": 6.85
+        },
+        "route_day": {
+          "count": 703,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 7.506,
+          "p95_ms": 15.928,
+          "p99_ms": 20.015,
+          "max_ms": 26.384,
+          "mean_ms": 8.099
+        },
+        "week_write": {
+          "count": 1587,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 13.69,
+          "p95_ms": 23.853,
+          "p99_ms": 30.123,
+          "max_ms": 37.259,
+          "mean_ms": 13.958
+        },
+        "weekstat": {
+          "count": 2301,
+          "errors": 0,
+          "conflicts": 0,
+          "p50_ms": 7.41,
+          "p95_ms": 15.16,
+          "p99_ms": 19.696,
+          "max_ms": 27.117,
+          "mean_ms": 7.804
+        }
+      },
+      "total_requests": 15316,
+      "rps": 1913.04,
+      "conflict_count": 0,
+      "export_invoices_bytes": 183402,
+      "export_ok": true,
+      "billing": {
+        "aangemaakt": 600,
+        "overgeslagen": 0,
+        "new_invoice_count": 600,
+        "subtotaal_cents": 4346775,
+        "korting_cents": 27500,
+        "totaal_cents": 4319275,
+        "dup_aangemaakt": 0,
+        "dup_guard_ok": true,
+        "open_cache_ok": true
+      },
+      "discarded_non_jsonl_files": 0,
+      "discarded_non_jsonl_bytes": 0,
+      "cold_rebuild_checks": {
+        "expected_open_count": 820,
+        "rebuilt_open_count": 820,
+        "count_ok": true,
+        "expected_totaal_cents": 5521975,
+        "rebuilt_totaal_cents": 5521975,
+        "totaal_cents_ok": true,
+        "rebuilt_dup_aangemaakt": 0,
+        "dup_guard_ok": true
+      },
+      "failing_slos": [],
+      "passing_slos": [
+        "read_p95_slo",
+        "write_p95_slo",
+        "billing_slo",
+        "export_slo",
+        "cold_startup_slo",
+        "zero_errors"
+      ],
+      "limits": {
+        "cold_startup_ms": 8000.0,
+        "single_read_p95_ms": 30.0,
+        "dashboard_fanout_p95_ms": 80.0,
+        "week_write_p95_ms": 80.0,
+        "billing_batch_ms": 300.0,
+        "export_invoices_ms": 80.0
+      }
+    }
+  }
+]

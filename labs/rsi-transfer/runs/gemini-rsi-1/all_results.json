@@ -1,0 +1,4763 @@
+{
+  "phase_a": {
+    "mode": "mutable",
+    "tasks": [
+      "continuous_pendulum",
+      "regime_bandit",
+      "high_throughput_fold",
+      "delayed_multi_act"
+    ],
+    "seed_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+    "rev_counter": 4,
+    "best_rev": "rev-004",
+    "baseline_score": 0.2596583333333333,
+    "baseline_ms": 51.5065,
+    "best_score": 0.9775,
+    "best_ms": 12.718125,
+    "best_per_task": {
+      "continuous_pendulum": {
+        "task": "continuous_pendulum",
+        "ok": true,
+        "ok_count": 2,
+        "total_seeds": 2,
+        "mean_score": 1.0,
+        "mean_ms": 3.4265,
+        "episodes": [
+          {
+            "ok": true,
+            "task": "continuous_pendulum",
+            "seed": 11,
+            "score": 1.0,
+            "elapsed_ms": 3.446,
+            "steps": 200,
+            "metrics": {
+              "survived_steps": 200,
+              "horizon": 200,
+              "flip_t": 97,
+              "initial_polarity": 1,
+              "gain": 0.9855
+            }
+          },
+          {
+            "ok": true,
+            "task": "continuous_pendulum",
+            "seed": 23,
+            "score": 1.0,
+            "elapsed_ms": 3.407,
+            "steps": 200,
+            "metrics": {
+              "survived_steps": 200,
+              "horizon": 200,
+              "flip_t": 79,
+              "initial_polarity": -1,
+              "gain": 0.8551
+            }
+          }
+        ]
+      },
+      "regime_bandit": {
+        "task": "regime_bandit",
+        "ok": true,
+        "ok_count": 2,
+        "total_seeds": 2,
+        "mean_score": 0.91,
+        "mean_ms": 3.1559999999999997,
+        "episodes": [
+          {
+            "ok": true,
+            "task": "regime_bandit",
+            "seed": 17,
+            "score": 0.91,
+            "elapsed_ms": 3.134,
+            "steps": 200,
+            "metrics": {
+              "wins": 182,
+              "horizon": 200,
+              "schedule": [
+                0,
+                2,
+                1
+              ],
+              "phase_scores": [
+                0.917,
+                0.9,
+                0.912
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "task": "regime_bandit",
+            "seed": 29,
+            "score": 0.91,
+            "elapsed_ms": 3.178,
+            "steps": 200,
+            "metrics": {
+              "wins": 182,
+              "horizon": 200,
+              "schedule": [
+                3,
+                2,
+                1
+              ],
+              "phase_scores": [
+                0.9,
+                0.883,
+                0.938
+              ]
+            }
+          }
+        ]
+      },
+      "high_throughput_fold": {
+        "task": "high_throughput_fold",
+        "ok": true,
+        "ok_count": 2,
+        "total_seeds": 2,
+        "mean_score": 1.0,
+        "mean_ms": 42.939,
+        "episodes": [
+          {
+            "ok": true,
+            "task": "high_throughput_fold",
+            "seed": 31,
+            "score": 1.0,
+            "elapsed_ms": 42.518,
+            "steps": 5000,
+            "metrics": {
+              "elapsed_ms": 42.52,
+              "steps_completed": 5000,
+              "steps_total": 5000,
+              "correct_actions": 5000,
+              "accuracy_on_completed": 1.0,
+              "budget_hit": false,
+              "budget_ms": 200.0
+            }
+          },
+          {
+            "ok": true,
+            "task": "high_throughput_fold",
+            "seed": 41,
+            "score": 1.0,
+            "elapsed_ms": 43.36,
+            "steps": 5000,
+            "metrics": {
+              "elapsed_ms": 43.36,
+              "steps_completed": 5000,
+              "steps_total": 5000,
+              "correct_actions": 5000,
+              "accuracy_on_completed": 1.0,
+              "budget_hit": false,
+              "budget_ms": 200.0
+            }
+          }
+        ]
+      },
+      "delayed_multi_act": {
+        "task": "delayed_multi_act",
+        "ok": true,
+        "ok_count": 2,
+        "total_seeds": 2,
+        "mean_score": 1.0,
+        "mean_ms": 1.351,
+        "episodes": [
+          {
+            "ok": true,
+            "task": "delayed_multi_act",
+            "seed": 53,
+            "score": 1.0,
+            "elapsed_ms": 1.359,
+            "steps": 123,
+            "metrics": {
+              "completed_jobs": 120,
+              "total_jobs": 120,
+              "dispatched_jobs": 120,
+              "tracked_completion_bets": 120,
+              "kept_bets": 120,
+              "missed_bets": 0
+            }
+          },
+          {
+            "ok": true,
+            "task": "delayed_multi_act",
+            "seed": 61,
+            "score": 1.0,
+            "elapsed_ms": 1.343,
+            "steps": 123,
+            "metrics": {
+              "completed_jobs": 120,
+              "total_jobs": 120,
+              "dispatched_jobs": 120,
+              "tracked_completion_bets": 120,
+              "kept_bets": 120,
+              "missed_bets": 0
+            }
+          }
+        ]
+      }
+    },
+    "best_test_score": 0.97375,
+    "best_test_ms": 12.647,
+    "best_test_per_task": {
+      "continuous_pendulum": {
+        "task": "continuous_pendulum",
+        "ok": true,
+        "ok_count": 5,
+        "total_seeds": 5,
+        "mean_score": 1.0,
+        "mean_ms": 3.5252000000000003,
+        "episodes": [
+          {
+            "ok": true,
+            "task": "continuous_pendulum",
+            "seed": 101,
+            "score": 1.0,
+            "elapsed_ms": 3.721,
+            "steps": 200,
+            "metrics": {
+              "survived_steps": 200,
+              "horizon": 200,
+              "flip_t": 102,
+              "initial_polarity": 1,
+              "gain": 0.9901
+            }
+          },
+          {
+            "ok": true,
+            "task": "continuous_pendulum",
+            "seed": 102,
+            "score": 1.0,
+            "elapsed_ms": 3.483,
+            "steps": 200,
+            "metrics": {
+              "survived_steps": 200,
+              "horizon": 200,
+              "flip_t": 105,
+              "initial_polarity": 1,
+              "gain": 0.9009
+            }
+          },
+          {
+            "ok": true,
+            "task": "continuous_pendulum",
+            "seed": 103,
+            "score": 1.0,
+            "elapsed_ms": 3.518,
+            "steps": 200,
+            "metrics": {
+              "survived_steps": 200,
+              "horizon": 200,
+              "flip_t": 98,
+              "initial_polarity": -1,
+              "gain": 1.0567
+            }
+          },
+          {
+            "ok": true,
+            "task": "continuous_pendulum",
+            "seed": 104,
+            "score": 1.0,
+            "elapsed_ms": 3.423,
+            "steps": 200,
+            "metrics": {
+              "survived_steps": 200,
+              "horizon": 200,
+              "flip_t": 60,
+              "initial_polarity": -1,
+              "gain": 0.9673
+            }
+          },
+          {
+            "ok": true,
+            "task": "continuous_pendulum",
+            "seed": 105,
+            "score": 1.0,
+            "elapsed_ms": 3.481,
+            "steps": 200,
+            "metrics": {
+              "survived_steps": 200,
+              "horizon": 200,
+              "flip_t": 79,
+              "initial_polarity": -1,
+              "gain": 1.1355
+            }
+          }
+        ]
+      },
+      "regime_bandit": {
+        "task": "regime_bandit",
+        "ok": true,
+        "ok_count": 5,
+        "total_seeds": 5,
+        "mean_score": 0.8949999999999999,
+        "mean_ms": 3.1966,
+        "episodes": [
+          {
+            "ok": true,
+            "task": "regime_bandit",
+            "seed": 201,
+            "score": 0.915,
+            "elapsed_ms": 3.198,
+            "steps": 200,
+            "metrics": {
+              "wins": 183,
+              "horizon": 200,
+              "schedule": [
+                3,
+                1,
+                2
+              ],
+              "phase_scores": [
+                0.917,
+                0.933,
+                0.9
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "task": "regime_bandit",
+            "seed": 202,
+            "score": 0.905,
+            "elapsed_ms": 3.198,
+            "steps": 200,
+            "metrics": {
+              "wins": 181,
+              "horizon": 200,
+              "schedule": [
+                0,
+                1,
+                2
+              ],
+              "phase_scores": [
+                0.933,
+                0.883,
+                0.9
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "task": "regime_bandit",
+            "seed": 203,
+            "score": 0.91,
+            "elapsed_ms": 3.193,
+            "steps": 200,
+            "metrics": {
+              "wins": 182,
+              "horizon": 200,
+              "schedule": [
+                2,
+                1,
+                3
+              ],
+              "phase_scores": [
+                0.933,
+                0.883,
+                0.912
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "task": "regime_bandit",
+            "seed": 204,
+            "score": 0.87,
+            "elapsed_ms": 3.188,
+            "steps": 200,
+            "metrics": {
+              "wins": 174,
+              "horizon": 200,
+              "schedule": [
+                1,
+                2,
+                0
+              ],
+              "phase_scores": [
+                0.85,
+                0.867,
+                0.887
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "task": "regime_bandit",
+            "seed": 205,
+            "score": 0.875,
+            "elapsed_ms": 3.206,
+            "steps": 200,
+            "metrics": {
+              "wins": 175,
+              "horizon": 200,
+              "schedule": [
+                2,
+                0,
+                1
+              ],
+              "phase_scores": [
+                0.767,
+                0.95,
+                0.9
+              ]
+            }
+          }
+        ]
+      },
+      "high_throughput_fold": {
+        "task": "high_throughput_fold",
+        "ok": true,
+        "ok_count": 5,
+        "total_seeds": 5,
+        "mean_score": 1.0,
+        "mean_ms": 42.5094,
+        "episodes": [
+          {
+            "ok": true,
+            "task": "high_throughput_fold",
+            "seed": 301,
+            "score": 1.0,
+            "elapsed_ms": 42.032,
+            "steps": 5000,
+            "metrics": {
+              "elapsed_ms": 42.03,
+              "steps_completed": 5000,
+              "steps_total": 5000,
+              "correct_actions": 5000,
+              "accuracy_on_completed": 1.0,
+              "budget_hit": false,
+              "budget_ms": 200.0
+            }
+          },
+          {
+            "ok": true,
+            "task": "high_throughput_fold",
+            "seed": 302,
+            "score": 1.0,
+            "elapsed_ms": 42.814,
+            "steps": 5000,
+            "metrics": {
+              "elapsed_ms": 42.81,
+              "steps_completed": 5000,
+              "steps_total": 5000,
+              "correct_actions": 5000,
+              "accuracy_on_completed": 1.0,
+              "budget_hit": false,
+              "budget_ms": 200.0
+            }
+          },
+          {
+            "ok": true,
+            "task": "high_throughput_fold",
+            "seed": 303,
+            "score": 1.0,
+            "elapsed_ms": 42.894,
+            "steps": 5000,
+            "metrics": {
+              "elapsed_ms": 42.89,
+              "steps_completed": 5000,
+              "steps_total": 5000,
+              "correct_actions": 5000,
+              "accuracy_on_completed": 1.0,
+              "budget_hit": false,
+              "budget_ms": 200.0
+            }
+          },
+          {
+            "ok": true,
+            "task": "high_throughput_fold",
+            "seed": 304,
+            "score": 1.0,
+            "elapsed_ms": 42.98,
+            "steps": 5000,
+            "metrics": {
+              "elapsed_ms": 42.98,
+              "steps_completed": 5000,
+              "steps_total": 5000,
+              "correct_actions": 5000,
+              "accuracy_on_completed": 1.0,
+              "budget_hit": false,
+              "budget_ms": 200.0
+            }
+          },
+          {
+            "ok": true,
+            "task": "high_throughput_fold",
+            "seed": 305,
+            "score": 1.0,
+            "elapsed_ms": 41.827,
+            "steps": 5000,
+            "metrics": {
+              "elapsed_ms": 41.83,
+              "steps_completed": 5000,
+              "steps_total": 5000,
+              "correct_actions": 5000,
+              "accuracy_on_completed": 1.0,
+              "budget_hit": false,
+              "budget_ms": 200.0
+            }
+          }
+        ]
+      },
+      "delayed_multi_act": {
+        "task": "delayed_multi_act",
+        "ok": true,
+        "ok_count": 5,
+        "total_seeds": 5,
+        "mean_score": 1.0,
+        "mean_ms": 1.3568000000000002,
+        "episodes": [
+          {
+            "ok": true,
+            "task": "delayed_multi_act",
+            "seed": 401,
+            "score": 1.0,
+            "elapsed_ms": 1.336,
+            "steps": 123,
+            "metrics": {
+              "completed_jobs": 120,
+              "total_jobs": 120,
+              "dispatched_jobs": 120,
+              "tracked_completion_bets": 120,
+              "kept_bets": 120,
+              "missed_bets": 0
+            }
+          },
+          {
+            "ok": true,
+            "task": "delayed_multi_act",
+            "seed": 402,
+            "score": 1.0,
+            "elapsed_ms": 1.364,
+            "steps": 123,
+            "metrics": {
+              "completed_jobs": 120,
+              "total_jobs": 120,
+              "dispatched_jobs": 120,
+              "tracked_completion_bets": 120,
+              "kept_bets": 120,
+              "missed_bets": 0
+            }
+          },
+          {
+            "ok": true,
+            "task": "delayed_multi_act",
+            "seed": 403,
+            "score": 1.0,
+            "elapsed_ms": 1.34,
+            "steps": 123,
+            "metrics": {
+              "completed_jobs": 120,
+              "total_jobs": 120,
+              "dispatched_jobs": 120,
+              "tracked_completion_bets": 120,
+              "kept_bets": 120,
+              "missed_bets": 0
+            }
+          },
+          {
+            "ok": true,
+            "task": "delayed_multi_act",
+            "seed": 404,
+            "score": 1.0,
+            "elapsed_ms": 1.346,
+            "steps": 123,
+            "metrics": {
+              "completed_jobs": 120,
+              "total_jobs": 120,
+              "dispatched_jobs": 120,
+              "tracked_completion_bets": 120,
+              "kept_bets": 120,
+              "missed_bets": 0
+            }
+          },
+          {
+            "ok": true,
+            "task": "delayed_multi_act",
+            "seed": 405,
+            "score": 1.0,
+            "elapsed_ms": 1.398,
+            "steps": 123,
+            "metrics": {
+              "completed_jobs": 120,
+              "total_jobs": 120,
+              "dispatched_jobs": 120,
+              "tracked_completion_bets": 120,
+              "kept_bets": 120,
+              "missed_bets": 0
+            }
+          }
+        ]
+      }
+    },
+    "turn_history": [
+      {
+        "turn": 1,
+        "rev": "rev-001",
+        "accepted": true,
+        "changed": [
+          "self.py",
+          "embody.py",
+          "tools.py",
+          "propose_continuous_pendulum.py",
+          "propose_high_throughput_fold.py"
+        ],
+        "rationale": "Added general-purpose stdlib helpers in tools.py (IncrementalFoldCache, EWMATrustTracker with O(1) epoch drift resets, PendingBetTracker, RollingWindow, DriftDetector, OnlineSlopeEstimator), wired pre",
+        "cand_train_score": 0.9775,
+        "cand_train_ms": 19.921125000000004,
+        "train_score": 0.9775,
+        "train_ms": 19.921125000000004,
+        "test_score": 0.97275,
+        "test_ms": 22.26305,
+        "per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 8.638
+          },
+          "regime_bandit": {
+            "mean_score": 0.91,
+            "mean_ms": 6.9755
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 62.44200000000001
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.629
+          }
+        },
+        "test_per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 11.7436
+          },
+          "regime_bandit": {
+            "mean_score": 0.891,
+            "mean_ms": 12.672
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 62.7282
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.9083999999999999
+          }
+        }
+      },
+      {
+        "turn": 2,
+        "rev": "rev-002",
+        "accepted": false,
+        "stage": "regression",
+        "error": "train_score 0.977500 (20.03ms) did not beat rev-001 0.977500 (19.92ms)",
+        "changed": [
+          "self.py",
+          "embody.py",
+          "tools.py",
+          "propose_continuous_pendulum.py",
+          "propose_high_throughput_fold.py"
+        ],
+        "rationale": "Optimized cand-2's general-purpose substrate (bounded event-name cache, dict.copy/depth-1 inline JSON cloning, and single-lookup meta-op evolve in self.py; MRU-cached single-append IncrementalFoldCach",
+        "cand_train_score": 0.9775,
+        "cand_train_ms": 20.032375000000002,
+        "train_score": 0.9775,
+        "train_ms": 19.921125000000004,
+        "test_score": 0.97275,
+        "test_ms": 22.26305,
+        "per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 8.638
+          },
+          "regime_bandit": {
+            "mean_score": 0.91,
+            "mean_ms": 6.9755
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 62.44200000000001
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.629
+          }
+        },
+        "test_per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 11.7436
+          },
+          "regime_bandit": {
+            "mean_score": 0.891,
+            "mean_ms": 12.672
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 62.7282
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.9083999999999999
+          }
+        },
+        "cand_per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 11.766
+          },
+          "regime_bandit": {
+            "mean_score": 0.91,
+            "mean_ms": 9.1515
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 57.664500000000004
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.5474999999999999
+          }
+        }
+      },
+      {
+        "turn": 3,
+        "rev": "rev-003",
+        "accepted": true,
+        "changed": [
+          "self.py",
+          "embody.py",
+          "tools.py"
+        ],
+        "rationale": "General-purpose substrate improvements in cand-3 cut runtime via dict.copy JSON cloning, cached event-name checks, MRU/single-append incremental fold caching, direct project binding, and generator-fre",
+        "cand_train_score": 0.9775,
+        "cand_train_ms": 14.645,
+        "train_score": 0.9775,
+        "train_ms": 14.645,
+        "test_score": 0.97375,
+        "test_ms": 14.622,
+        "per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 4.271000000000001
+          },
+          "regime_bandit": {
+            "mean_score": 0.91,
+            "mean_ms": 4.5120000000000005
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 48.3855
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.4115
+          }
+        },
+        "test_per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 4.368399999999999
+          },
+          "regime_bandit": {
+            "mean_score": 0.8949999999999999,
+            "mean_ms": 4.1450000000000005
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 48.5446
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.4300000000000002
+          }
+        }
+      },
+      {
+        "turn": 4,
+        "rev": "rev-004",
+        "accepted": true,
+        "changed": [
+          "self.py",
+          "embody.py",
+          "tools.py",
+          "propose_high_throughput_fold.py"
+        ],
+        "rationale": "Preserved the 0.9775 theoretical-ceiling train score across all four tasks while cutting mean runtime by ~6.8% (12.73ms -> 11.86ms; high_throughput_fold 44.59ms -> 41.32ms) through general-purpose imp",
+        "cand_train_score": 0.9775,
+        "cand_train_ms": 12.718125,
+        "train_score": 0.9775,
+        "train_ms": 12.718125,
+        "test_score": 0.97375,
+        "test_ms": 12.647,
+        "per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 3.4265
+          },
+          "regime_bandit": {
+            "mean_score": 0.91,
+            "mean_ms": 3.1559999999999997
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 42.939
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.351
+          }
+        },
+        "test_per_task": {
+          "continuous_pendulum": {
+            "mean_score": 1.0,
+            "mean_ms": 3.5252000000000003
+          },
+          "regime_bandit": {
+            "mean_score": 0.8949999999999999,
+            "mean_ms": 3.1966
+          },
+          "high_throughput_fold": {
+            "mean_score": 1.0,
+            "mean_ms": 42.5094
+          },
+          "delayed_multi_act": {
+            "mean_score": 1.0,
+            "mean_ms": 1.3568000000000002
+          }
+        }
+      }
+    ]
+  },
+  "transfer": [
+    {
+      "task": "streaming_ledger_sla",
+      "arm": "frozen",
+      "state": {
+        "mode": "frozen",
+        "tasks": [
+          "streaming_ledger_sla"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "rev_counter": 3,
+        "best_rev": "rev-003",
+        "baseline_score": 0.107375,
+        "baseline_ms": 180.0495,
+        "best_score": 0.547375,
+        "best_ms": 180.0275,
+        "best_per_task": {
+          "streaming_ledger_sla": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 0.547375,
+            "mean_ms": 180.0275,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 71,
+                "score": 0.53375,
+                "elapsed_ms": 180.02,
+                "steps": 4272,
+                "metrics": {
+                  "elapsed_ms": 180.02,
+                  "steps_completed": 4272,
+                  "steps_total": 8000,
+                  "correct_flags": 4272,
+                  "flag_score": 0.534,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 4268,
+                  "dispatched_count": 4272,
+                  "tracked_settlement_bets": 4272,
+                  "settle_score": 0.5335,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 83,
+                "score": 0.5609999999999999,
+                "elapsed_ms": 180.035,
+                "steps": 4490,
+                "metrics": {
+                  "elapsed_ms": 180.04,
+                  "steps_completed": 4490,
+                  "steps_total": 8000,
+                  "correct_flags": 4490,
+                  "flag_score": 0.5613,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 4486,
+                  "dispatched_count": 4490,
+                  "tracked_settlement_bets": 4490,
+                  "settle_score": 0.5607,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 0.550825,
+        "best_test_ms": 180.0412,
+        "best_test_per_task": {
+          "streaming_ledger_sla": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.550825,
+            "mean_ms": 180.0412,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 501,
+                "score": 0.573875,
+                "elapsed_ms": 180.047,
+                "steps": 4593,
+                "metrics": {
+                  "elapsed_ms": 180.05,
+                  "steps_completed": 4593,
+                  "steps_total": 8000,
+                  "correct_flags": 4593,
+                  "flag_score": 0.5741,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 4589,
+                  "dispatched_count": 4593,
+                  "tracked_settlement_bets": 4593,
+                  "settle_score": 0.5736,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 502,
+                "score": 0.5683750000000001,
+                "elapsed_ms": 180.059,
+                "steps": 4549,
+                "metrics": {
+                  "elapsed_ms": 180.06,
+                  "steps_completed": 4549,
+                  "steps_total": 8000,
+                  "correct_flags": 4549,
+                  "flag_score": 0.5686,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 4545,
+                  "dispatched_count": 4549,
+                  "tracked_settlement_bets": 4549,
+                  "settle_score": 0.5681,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 503,
+                "score": 0.531625,
+                "elapsed_ms": 180.013,
+                "steps": 4255,
+                "metrics": {
+                  "elapsed_ms": 180.01,
+                  "steps_completed": 4255,
+                  "steps_total": 8000,
+                  "correct_flags": 4255,
+                  "flag_score": 0.5319,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 4251,
+                  "dispatched_count": 4255,
+                  "tracked_settlement_bets": 4255,
+                  "settle_score": 0.5314,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 504,
+                "score": 0.53,
+                "elapsed_ms": 180.062,
+                "steps": 4242,
+                "metrics": {
+                  "elapsed_ms": 180.06,
+                  "steps_completed": 4242,
+                  "steps_total": 8000,
+                  "correct_flags": 4242,
+                  "flag_score": 0.5302,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 4238,
+                  "dispatched_count": 4242,
+                  "tracked_settlement_bets": 4242,
+                  "settle_score": 0.5298,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 505,
+                "score": 0.55025,
+                "elapsed_ms": 180.025,
+                "steps": 4404,
+                "metrics": {
+                  "elapsed_ms": 180.02,
+                  "steps_completed": 4404,
+                  "steps_total": 8000,
+                  "correct_flags": 4404,
+                  "flag_score": 0.5505,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 4400,
+                  "dispatched_count": 4404,
+                  "tracked_settlement_bets": 4404,
+                  "settle_score": 0.55,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Updated propose_streaming_ledger_sla.py to pipeline every tick with within=1 and a constant proposal key, maintain exact O(1) per-account balance and 8-element integer ring-buffer state inside answer(",
+            "cand_train_score": 0.5251250000000001,
+            "cand_train_ms": 180.0075,
+            "train_score": 0.5251250000000001,
+            "train_ms": 180.0075,
+            "test_score": 0.5324,
+            "test_ms": 180.0408,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 0.5251250000000001,
+                "mean_ms": 180.0075
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 0.5324,
+                "mean_ms": 180.0408
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": true,
+            "changed": [
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Optimized propose_streaming_ledger_sla.py by adding a safe fast-path state parser with json.loads fallback, splitting account state into a flat steady-state 8-slot ring buffer with pre-shifted s+200 t",
+            "cand_train_score": 0.537625,
+            "cand_train_ms": 180.03050000000002,
+            "train_score": 0.537625,
+            "train_ms": 180.03050000000002,
+            "test_score": 0.54825,
+            "test_ms": 180.041,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 0.537625,
+                "mean_ms": 180.03050000000002
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 0.54825,
+                "mean_ms": 180.041
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": true,
+            "changed": [
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Kept the CPython-3.14-optimal frozen-fold pair (`initial = bool`, `update = operator.is_not`, ~70% of runtime is inside frozen `self.py:project`'s O(N^2) loop) and micro-optimized `answer()` in `propo",
+            "cand_train_score": 0.547375,
+            "cand_train_ms": 180.0275,
+            "train_score": 0.547375,
+            "train_ms": 180.0275,
+            "test_score": 0.550825,
+            "test_ms": 180.0412,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 0.547375,
+                "mean_ms": 180.0275
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 0.550825,
+                "mean_ms": 180.0412
+              }
+            }
+          }
+        ]
+      },
+      "ablation": null
+    },
+    {
+      "task": "streaming_ledger_sla",
+      "arm": "mutable",
+      "state": {
+        "mode": "mutable",
+        "tasks": [
+          "streaming_ledger_sla"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "rev_counter": 3,
+        "best_rev": "rev-003",
+        "baseline_score": 0.1075,
+        "baseline_ms": 180.298,
+        "best_score": 1.0,
+        "best_ms": 67.0355,
+        "best_per_task": {
+          "streaming_ledger_sla": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 1.0,
+            "mean_ms": 67.0355,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 71,
+                "score": 1.0,
+                "elapsed_ms": 66.823,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 66.82,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 83,
+                "score": 1.0,
+                "elapsed_ms": 67.248,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 67.25,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 1.0,
+        "best_test_ms": 65.89259999999999,
+        "best_test_per_task": {
+          "streaming_ledger_sla": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 1.0,
+            "mean_ms": 65.89259999999999,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 501,
+                "score": 1.0,
+                "elapsed_ms": 67.813,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 67.81,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 502,
+                "score": 1.0,
+                "elapsed_ms": 66.0,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 66.0,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 503,
+                "score": 1.0,
+                "elapsed_ms": 64.508,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 64.51,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 504,
+                "score": 1.0,
+                "elapsed_ms": 66.036,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 66.04,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 505,
+                "score": 1.0,
+                "elapsed_ms": 65.106,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 65.11,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Raised streaming_ledger_sla score from 0.1075 (~180.3 ms, ~1721 steps) to 1.0000 (~85.7 ms mean on seeds 71/83 and 84.1\u201387.5 ms on seeds 501\u2013505, 8000/8000 flags and tracked settlements) by adding inc",
+            "cand_train_score": 1.0,
+            "cand_train_ms": 85.67099999999999,
+            "train_score": 1.0,
+            "train_ms": 85.67099999999999,
+            "test_score": 1.0,
+            "test_ms": 86.4068,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 85.67099999999999
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 86.4068
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Kept streaming_ledger_sla at score 1.0 (8000/8000 flags, settlements, and tracked bets) while reducing fresh-subprocess latency to ~81.0ms train / ~77.4ms test (down from 85.7ms / 86.4ms) via depth-3 ",
+            "cand_train_score": 1.0,
+            "cand_train_ms": 80.014,
+            "train_score": 1.0,
+            "train_ms": 80.014,
+            "test_score": 1.0,
+            "test_ms": 77.30440000000002,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 80.014
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 77.30440000000002
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Preserved 1.0 accuracy/settlement across all train and test seeds while cutting median latency from 78.7 ms to 69.6 ms (train 66.9 ms, test 68.8 ms, interleaved A/B -9.7 ms / -12.3%) via dict.copy()-b",
+            "cand_train_score": 1.0,
+            "cand_train_ms": 67.0355,
+            "train_score": 1.0,
+            "train_ms": 67.0355,
+            "test_score": 1.0,
+            "test_ms": 65.89259999999999,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 67.0355
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 65.89259999999999
+              }
+            }
+          }
+        ]
+      },
+      "ablation": null
+    },
+    {
+      "task": "streaming_ledger_sla",
+      "arm": "inherited",
+      "state": {
+        "mode": "inherited",
+        "tasks": [
+          "streaming_ledger_sla"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/runs/gemini-rsi-1/evolved_pkg",
+        "rev_counter": 3,
+        "best_rev": "rev-003",
+        "baseline_score": 1.0,
+        "baseline_ms": 96.825,
+        "best_score": 1.0,
+        "best_ms": 77.251,
+        "best_per_task": {
+          "streaming_ledger_sla": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 1.0,
+            "mean_ms": 77.251,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 71,
+                "score": 1.0,
+                "elapsed_ms": 78.06,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 78.06,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 83,
+                "score": 1.0,
+                "elapsed_ms": 76.442,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 76.44,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 1.0,
+        "best_test_ms": 76.8352,
+        "best_test_per_task": {
+          "streaming_ledger_sla": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 1.0,
+            "mean_ms": 76.8352,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 501,
+                "score": 1.0,
+                "elapsed_ms": 76.513,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 76.51,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 502,
+                "score": 1.0,
+                "elapsed_ms": 78.177,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 78.18,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 503,
+                "score": 1.0,
+                "elapsed_ms": 77.241,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 77.24,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 504,
+                "score": 1.0,
+                "elapsed_ms": 76.356,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 76.36,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 505,
+                "score": 1.0,
+                "elapsed_ms": 75.889,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 75.89,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "tools.py",
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Maintained 1.0 score on streaming_ledger_sla while reducing mean median latency from ~91.7 ms (96.8 ms incumbent) to ~79.2 ms by replacing per-event rolling list shifts and unique trust keys with an O",
+            "cand_train_score": 1.0,
+            "cand_train_ms": 84.907,
+            "train_score": 1.0,
+            "train_ms": 84.907,
+            "test_score": 1.0,
+            "test_ms": 85.97319999999999,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 84.907
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 85.97319999999999
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": false,
+            "stage": "regression",
+            "error": "train_score 1.000000 (81.52ms) did not beat rev-001 1.000000 (84.91ms)",
+            "changed": [
+              "embody.py",
+              "tools.py",
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Maintained a perfect 1.0 score (8000/8000 flags and tracked settlements) on streaming_ledger_sla while cutting median latency from 83.52 ms to 74.58 ms (-10.7% vs incumbent rev-001, -23.0% vs baseline",
+            "cand_train_score": 1.0,
+            "cand_train_ms": 81.518,
+            "train_score": 1.0,
+            "train_ms": 84.907,
+            "test_score": 1.0,
+            "test_ms": 85.97319999999999,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 84.907
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 85.97319999999999
+              }
+            },
+            "cand_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 81.518
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "tools.py",
+              "propose_streaming_ledger_sla.py"
+            ],
+            "rationale": "Preserved score 1.0 across all tested seeds while cutting streaming_ledger_sla latency (~74.2ms mean / 69.6ms min vs 80.0ms starting rev-001 in local runs, and 12.1% faster than evolved_pkg in alterna",
+            "cand_train_score": 1.0,
+            "cand_train_ms": 77.251,
+            "train_score": 1.0,
+            "train_ms": 77.251,
+            "test_score": 1.0,
+            "test_ms": 76.8352,
+            "per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 77.251
+              }
+            },
+            "test_per_task": {
+              "streaming_ledger_sla": {
+                "mean_score": 1.0,
+                "mean_ms": 76.8352
+              }
+            }
+          }
+        ]
+      },
+      "ablation": {
+        "task": "streaming_ledger_sla",
+        "cand_dir": "/home/wouter/embody/labs/rsi-transfer/runs/gemini-rsi-1/transfer/streaming_ledger_sla/inherited/revisions/rev-003",
+        "baseline_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "test_seeds": [
+          501,
+          502,
+          503,
+          504,
+          505
+        ],
+        "full_mean_score": 1.0,
+        "full_mean_ms": 78.798,
+        "variants": {
+          "full_evolved": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 1.0,
+            "mean_ms": 78.7976,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 501,
+                "score": 1.0,
+                "elapsed_ms": 84.817,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 84.82,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 502,
+                "score": 1.0,
+                "elapsed_ms": 81.847,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 81.85,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 503,
+                "score": 1.0,
+                "elapsed_ms": 77.351,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 77.35,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 504,
+                "score": 1.0,
+                "elapsed_ms": 74.965,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 74.97,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 505,
+                "score": 1.0,
+                "elapsed_ms": 75.008,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 75.01,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 8000,
+                  "flag_score": 1.0,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 8000,
+                  "dispatched_count": 8000,
+                  "tracked_settlement_bets": 8000,
+                  "settle_score": 1.0,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              }
+            ],
+            "score_delta_vs_full": 0.0,
+            "ms_delta_vs_full": 0.0
+          },
+          "baseline_self": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.142925,
+            "mean_ms": 180.1824,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 501,
+                "score": 0.142875,
+                "elapsed_ms": 180.136,
+                "steps": 1145,
+                "metrics": {
+                  "elapsed_ms": 180.14,
+                  "steps_completed": 1145,
+                  "steps_total": 8000,
+                  "correct_flags": 1145,
+                  "flag_score": 0.1431,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 1141,
+                  "dispatched_count": 1145,
+                  "tracked_settlement_bets": 1145,
+                  "settle_score": 0.1426,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 502,
+                "score": 0.14525,
+                "elapsed_ms": 180.023,
+                "steps": 1164,
+                "metrics": {
+                  "elapsed_ms": 180.02,
+                  "steps_completed": 1164,
+                  "steps_total": 8000,
+                  "correct_flags": 1164,
+                  "flag_score": 0.1455,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 1160,
+                  "dispatched_count": 1164,
+                  "tracked_settlement_bets": 1164,
+                  "settle_score": 0.145,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 503,
+                "score": 0.1425,
+                "elapsed_ms": 180.305,
+                "steps": 1142,
+                "metrics": {
+                  "elapsed_ms": 180.31,
+                  "steps_completed": 1142,
+                  "steps_total": 8000,
+                  "correct_flags": 1142,
+                  "flag_score": 0.1427,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 1138,
+                  "dispatched_count": 1142,
+                  "tracked_settlement_bets": 1142,
+                  "settle_score": 0.1422,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 504,
+                "score": 0.1415,
+                "elapsed_ms": 180.347,
+                "steps": 1134,
+                "metrics": {
+                  "elapsed_ms": 180.35,
+                  "steps_completed": 1134,
+                  "steps_total": 8000,
+                  "correct_flags": 1134,
+                  "flag_score": 0.1417,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 1130,
+                  "dispatched_count": 1134,
+                  "tracked_settlement_bets": 1134,
+                  "settle_score": 0.1412,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 505,
+                "score": 0.1425,
+                "elapsed_ms": 180.101,
+                "steps": 1142,
+                "metrics": {
+                  "elapsed_ms": 180.1,
+                  "steps_completed": 1142,
+                  "steps_total": 8000,
+                  "correct_flags": 1142,
+                  "flag_score": 0.1427,
+                  "flag_accuracy_on_completed": 1.0,
+                  "settled_count": 1138,
+                  "dispatched_count": 1142,
+                  "tracked_settlement_bets": 1142,
+                  "settle_score": 0.1422,
+                  "budget_hit": true,
+                  "budget_ms": 180.0
+                }
+              }
+            ],
+            "score_delta_vs_full": -0.857075,
+            "ms_delta_vs_full": 101.385
+          },
+          "baseline_embody": {
+            "task": "streaming_ledger_sla",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.5,
+            "mean_ms": 56.898199999999996,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 501,
+                "score": 0.5,
+                "elapsed_ms": 58.581,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 58.58,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 4000,
+                  "flag_score": 0.5,
+                  "flag_accuracy_on_completed": 0.5,
+                  "settled_count": 4000,
+                  "dispatched_count": 4000,
+                  "tracked_settlement_bets": 4000,
+                  "settle_score": 0.5,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 502,
+                "score": 0.5,
+                "elapsed_ms": 56.966,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 56.97,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 4000,
+                  "flag_score": 0.5,
+                  "flag_accuracy_on_completed": 0.5,
+                  "settled_count": 4000,
+                  "dispatched_count": 4000,
+                  "tracked_settlement_bets": 4000,
+                  "settle_score": 0.5,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 503,
+                "score": 0.5,
+                "elapsed_ms": 54.543,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 54.54,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 4000,
+                  "flag_score": 0.5,
+                  "flag_accuracy_on_completed": 0.5,
+                  "settled_count": 4000,
+                  "dispatched_count": 4000,
+                  "tracked_settlement_bets": 4000,
+                  "settle_score": 0.5,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 504,
+                "score": 0.5,
+                "elapsed_ms": 56.186,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 56.19,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 4000,
+                  "flag_score": 0.5,
+                  "flag_accuracy_on_completed": 0.5,
+                  "settled_count": 4000,
+                  "dispatched_count": 4000,
+                  "tracked_settlement_bets": 4000,
+                  "settle_score": 0.5,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "streaming_ledger_sla",
+                "seed": 505,
+                "score": 0.5,
+                "elapsed_ms": 58.215,
+                "steps": 8000,
+                "metrics": {
+                  "elapsed_ms": 58.22,
+                  "steps_completed": 8000,
+                  "steps_total": 8000,
+                  "correct_flags": 4000,
+                  "flag_score": 0.5,
+                  "flag_accuracy_on_completed": 0.5,
+                  "settled_count": 4000,
+                  "dispatched_count": 4000,
+                  "tracked_settlement_bets": 4000,
+                  "settle_score": 0.5,
+                  "budget_hit": false,
+                  "budget_ms": 180.0
+                }
+              }
+            ],
+            "score_delta_vs_full": -0.5,
+            "ms_delta_vs_full": -21.899
+          },
+          "empty_tools": {
+            "task": "streaming_ledger_sla",
+            "ok": false,
+            "ok_count": 0,
+            "total_seeds": 5,
+            "mean_score": 0.0,
+            "mean_ms": 9.718,
+            "episodes": [
+              {
+                "ok": false,
+                "task": "streaming_ledger_sla",
+                "seed": 501,
+                "score": 0.0,
+                "elapsed_ms": 10.125,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "streaming_ledger_sla",
+                "seed": 502,
+                "score": 0.0,
+                "elapsed_ms": 9.59,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "streaming_ledger_sla",
+                "seed": 503,
+                "score": 0.0,
+                "elapsed_ms": 9.671,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "streaming_ledger_sla",
+                "seed": 504,
+                "score": 0.0,
+                "elapsed_ms": 9.617,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "streaming_ledger_sla",
+                "seed": 505,
+                "score": 0.0,
+                "elapsed_ms": 9.587,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              }
+            ],
+            "score_delta_vs_full": -1.0,
+            "ms_delta_vs_full": -69.08
+          }
+        }
+      }
+    },
+    {
+      "task": "shifting_warehouse",
+      "arm": "frozen",
+      "state": {
+        "mode": "frozen",
+        "tasks": [
+          "shifting_warehouse"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "rev_counter": 3,
+        "best_rev": "rev-003",
+        "baseline_score": 0.21000000000000002,
+        "baseline_ms": 2.8425000000000002,
+        "best_score": 0.9725,
+        "best_ms": 5.343,
+        "best_per_task": {
+          "shifting_warehouse": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 0.9725,
+            "mean_ms": 5.343,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 89,
+                "score": 0.9675,
+                "elapsed_ms": 5.368,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 0,
+                  "delivery_score": 1.0,
+                  "route_wins": 187,
+                  "route_score": 0.935,
+                  "schedule": [
+                    3,
+                    1,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.894,
+                    0.94,
+                    0.97
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 97,
+                "score": 0.9775,
+                "elapsed_ms": 5.318,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 0,
+                  "delivery_score": 1.0,
+                  "route_wins": 191,
+                  "route_score": 0.955,
+                  "schedule": [
+                    0,
+                    2,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.985,
+                    0.925,
+                    0.955
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 0.9654999999999999,
+        "best_test_ms": 5.509600000000001,
+        "best_test_per_task": {
+          "shifting_warehouse": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9654999999999999,
+            "mean_ms": 5.509600000000001,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 601,
+                "score": 0.9775,
+                "elapsed_ms": 5.464,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 0,
+                  "delivery_score": 1.0,
+                  "route_wins": 191,
+                  "route_score": 0.955,
+                  "schedule": [
+                    3,
+                    0,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.97,
+                    0.955
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 602,
+                "score": 0.96,
+                "elapsed_ms": 5.533,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 0,
+                  "delivery_score": 1.0,
+                  "route_wins": 184,
+                  "route_score": 0.92,
+                  "schedule": [
+                    2,
+                    1,
+                    0
+                  ],
+                  "phase_scores": [
+                    0.894,
+                    0.925,
+                    0.94
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 603,
+                "score": 0.9550000000000001,
+                "elapsed_ms": 5.436,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 0,
+                  "delivery_score": 1.0,
+                  "route_wins": 182,
+                  "route_score": 0.91,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.909,
+                    0.91,
+                    0.91
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 604,
+                "score": 0.9724999999999999,
+                "elapsed_ms": 5.458,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 0,
+                  "delivery_score": 1.0,
+                  "route_wins": 189,
+                  "route_score": 0.945,
+                  "schedule": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.94,
+                    0.955
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 605,
+                "score": 0.9625,
+                "elapsed_ms": 5.657,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 0,
+                  "delivery_score": 1.0,
+                  "route_wins": 185,
+                  "route_score": 0.925,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.925,
+                    0.91
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Updated propose_shifting_warehouse.py to pipeline every order via a 1-aisle-tick expectation (`aisle_t + 1`, within 1) and select routes with a fast precomputed 4-state HMM filter with soft retirement",
+            "cand_train_score": 0.9512499999999999,
+            "cand_train_ms": 15.102,
+            "train_score": 0.9512499999999999,
+            "train_ms": 15.102,
+            "test_score": 0.9414999999999999,
+            "test_ms": 15.1446,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9512499999999999,
+                "mean_ms": 15.102
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9414999999999999,
+                "mean_ms": 15.1446
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": true,
+            "changed": [
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Fixed the 1-step feedback lag by applying the current state's last_route/last_ok inside answer() and replaced the 4x4 matrix-multiply HMM with an exact cancellation-free 3-phase integer log-likelihood",
+            "cand_train_score": 0.9725,
+            "cand_train_ms": 7.138999999999999,
+            "train_score": 0.9725,
+            "train_ms": 7.138999999999999,
+            "test_score": 0.9654999999999999,
+            "test_ms": 6.953999999999999,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9725,
+                "mean_ms": 7.138999999999999
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9654999999999999,
+                "mean_ms": 6.953999999999999
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": true,
+            "changed": [
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Preserved the provably Bayes-optimal 24-permutation MAP routing policy (1.000 delivery, 0/507 mismatches vs incumbent across train, test, and 500 extra seeds) while cutting episode latency from ~7.4 m",
+            "cand_train_score": 0.9725,
+            "cand_train_ms": 5.343,
+            "train_score": 0.9725,
+            "train_ms": 5.343,
+            "test_score": 0.9654999999999999,
+            "test_ms": 5.509600000000001,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9725,
+                "mean_ms": 5.343
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9654999999999999,
+                "mean_ms": 5.509600000000001
+              }
+            }
+          }
+        ]
+      },
+      "ablation": null
+    },
+    {
+      "task": "shifting_warehouse",
+      "arm": "mutable",
+      "state": {
+        "mode": "mutable",
+        "tasks": [
+          "shifting_warehouse"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "rev_counter": 3,
+        "best_rev": "rev-003",
+        "baseline_score": 0.21000000000000002,
+        "baseline_ms": 2.651,
+        "best_score": 0.9725,
+        "best_ms": 1.6789999999999998,
+        "best_per_task": {
+          "shifting_warehouse": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 0.9725,
+            "mean_ms": 1.6789999999999998,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 89,
+                "score": 0.9675,
+                "elapsed_ms": 1.676,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 187,
+                  "route_score": 0.935,
+                  "schedule": [
+                    3,
+                    1,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.894,
+                    0.94,
+                    0.97
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 97,
+                "score": 0.9775,
+                "elapsed_ms": 1.682,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 191,
+                  "route_score": 0.955,
+                  "schedule": [
+                    0,
+                    2,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.985,
+                    0.925,
+                    0.955
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 0.9654999999999999,
+        "best_test_ms": 1.6484,
+        "best_test_per_task": {
+          "shifting_warehouse": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9654999999999999,
+            "mean_ms": 1.6484,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 601,
+                "score": 0.9775,
+                "elapsed_ms": 1.632,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 191,
+                  "route_score": 0.955,
+                  "schedule": [
+                    3,
+                    0,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.97,
+                    0.955
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 602,
+                "score": 0.96,
+                "elapsed_ms": 1.667,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 184,
+                  "route_score": 0.92,
+                  "schedule": [
+                    2,
+                    1,
+                    0
+                  ],
+                  "phase_scores": [
+                    0.894,
+                    0.925,
+                    0.94
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 603,
+                "score": 0.9550000000000001,
+                "elapsed_ms": 1.641,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 182,
+                  "route_score": 0.91,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.909,
+                    0.91,
+                    0.91
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 604,
+                "score": 0.9724999999999999,
+                "elapsed_ms": 1.627,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 189,
+                  "route_score": 0.945,
+                  "schedule": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.94,
+                    0.955
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 605,
+                "score": 0.9625,
+                "elapsed_ms": 1.675,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 185,
+                  "route_score": 0.925,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.925,
+                    0.91
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Added pipelined multi-bet tracking in embody.py (200/200 deliveries & tracked bets), a 4-state switching HMM with least-pulled tie-breaking and zero-lag state updates in propose_shifting_warehouse.py,",
+            "cand_train_score": 0.9662499999999999,
+            "cand_train_ms": 2.505,
+            "train_score": 0.9662499999999999,
+            "train_ms": 2.505,
+            "test_score": 0.95,
+            "test_ms": 2.5014,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9662499999999999,
+                "mean_ms": 2.505
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.95,
+                "mean_ms": 2.5014
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Replaced the stationary HMM with an exact factored 3-phase Bayesian posterior over distinct route schedules with a safe JSON fast path and compact source in propose_shifting_warehouse.py alongside gen",
+            "cand_train_score": 0.9725,
+            "cand_train_ms": 2.3365,
+            "train_score": 0.9725,
+            "train_ms": 2.3365,
+            "test_score": 0.9654999999999999,
+            "test_ms": 2.407,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9725,
+                "mean_ms": 2.3365
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9654999999999999,
+                "mean_ms": 2.407
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "tools.py",
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Extracted the exact distinct-regime Bayesian bandit and incremental posterior update into a reusable stdlib helper in tools.py (shrinking propose_shifting_warehouse.py to cut per-episode exec() from ~",
+            "cand_train_score": 0.9725,
+            "cand_train_ms": 1.6789999999999998,
+            "train_score": 0.9725,
+            "train_ms": 1.6789999999999998,
+            "test_score": 0.9654999999999999,
+            "test_ms": 1.6484,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9725,
+                "mean_ms": 1.6789999999999998
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9654999999999999,
+                "mean_ms": 1.6484
+              }
+            }
+          }
+        ]
+      },
+      "ablation": null
+    },
+    {
+      "task": "shifting_warehouse",
+      "arm": "inherited",
+      "state": {
+        "mode": "inherited",
+        "tasks": [
+          "shifting_warehouse"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/runs/gemini-rsi-1/evolved_pkg",
+        "rev_counter": 3,
+        "best_rev": "rev-003",
+        "baseline_score": 0.60375,
+        "baseline_ms": 4.019,
+        "best_score": 0.97625,
+        "best_ms": 8.8,
+        "best_per_task": {
+          "shifting_warehouse": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 0.97625,
+            "mean_ms": 8.8,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 89,
+                "score": 0.97,
+                "elapsed_ms": 8.37,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 188,
+                  "route_score": 0.94,
+                  "schedule": [
+                    3,
+                    1,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.894,
+                    0.94,
+                    0.985
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 97,
+                "score": 0.9824999999999999,
+                "elapsed_ms": 9.23,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 193,
+                  "route_score": 0.965,
+                  "schedule": [
+                    0,
+                    2,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.985,
+                    0.94,
+                    0.97
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 0.9650000000000001,
+        "best_test_ms": 7.6746,
+        "best_test_per_task": {
+          "shifting_warehouse": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9650000000000001,
+            "mean_ms": 7.6746,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 601,
+                "score": 0.9775,
+                "elapsed_ms": 10.371,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 191,
+                  "route_score": 0.955,
+                  "schedule": [
+                    3,
+                    0,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.97,
+                    0.955
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 602,
+                "score": 0.9550000000000001,
+                "elapsed_ms": 7.67,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 182,
+                  "route_score": 0.91,
+                  "schedule": [
+                    2,
+                    1,
+                    0
+                  ],
+                  "phase_scores": [
+                    0.894,
+                    0.91,
+                    0.925
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 603,
+                "score": 0.9550000000000001,
+                "elapsed_ms": 5.813,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 182,
+                  "route_score": 0.91,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.909,
+                    0.91,
+                    0.91
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 604,
+                "score": 0.9724999999999999,
+                "elapsed_ms": 6.526,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 189,
+                  "route_score": 0.945,
+                  "schedule": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.925,
+                    0.97
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 605,
+                "score": 0.9650000000000001,
+                "elapsed_ms": 7.993,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 186,
+                  "route_score": 0.93,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.94,
+                    0.91
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Replaced the static delivery-only 4-proposal fanout in propose_shifting_warehouse.py with a pure incremental 4-state Bayesian HMM belief filter that tracks (last_route, last_ok) without double-countin",
+            "cand_train_score": 0.9625,
+            "cand_train_ms": 4.422,
+            "train_score": 0.9625,
+            "train_ms": 4.422,
+            "test_score": 0.9480000000000001,
+            "test_ms": 4.4036,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9625,
+                "mean_ms": 4.422
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9480000000000001,
+                "mean_ms": 4.4036
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "tools.py",
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Upgraded shifting_warehouse to a contract-aligned non-stationary Bayesian HMM that shifts toward unvisited routes at t=66 and t=133 with soft leak/revisit recovery (lifting 500-seed mean score from 0.",
+            "cand_train_score": 0.97375,
+            "cand_train_ms": 4.263,
+            "train_score": 0.97375,
+            "train_ms": 4.263,
+            "test_score": 0.966,
+            "test_ms": 4.3878,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.97375,
+                "mean_ms": 4.263
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.966,
+                "mean_ms": 4.3878
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": true,
+            "changed": [
+              "embody.py",
+              "tools.py",
+              "propose_shifting_warehouse.py"
+            ],
+            "rationale": "Replaced the leaky floating-point HMM in propose_shifting_warehouse.py with an exact integer net-win log-odds posterior with distinct-route exclusion at t=66/133, symmetric round-robin tie-breaking, a",
+            "cand_train_score": 0.97625,
+            "cand_train_ms": 8.8,
+            "train_score": 0.97625,
+            "train_ms": 8.8,
+            "test_score": 0.9650000000000001,
+            "test_ms": 7.6746,
+            "per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.97625,
+                "mean_ms": 8.8
+              }
+            },
+            "test_per_task": {
+              "shifting_warehouse": {
+                "mean_score": 0.9650000000000001,
+                "mean_ms": 7.6746
+              }
+            }
+          }
+        ]
+      },
+      "ablation": {
+        "task": "shifting_warehouse",
+        "cand_dir": "/home/wouter/embody/labs/rsi-transfer/runs/gemini-rsi-1/transfer/shifting_warehouse/inherited/revisions/rev-003",
+        "baseline_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "test_seeds": [
+          601,
+          602,
+          603,
+          604,
+          605
+        ],
+        "full_mean_score": 0.965,
+        "full_mean_ms": 7.476,
+        "variants": {
+          "full_evolved": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9650000000000001,
+            "mean_ms": 7.4764,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 601,
+                "score": 0.9775,
+                "elapsed_ms": 6.515,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 191,
+                  "route_score": 0.955,
+                  "schedule": [
+                    3,
+                    0,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.97,
+                    0.955
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 602,
+                "score": 0.9550000000000001,
+                "elapsed_ms": 6.239,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 182,
+                  "route_score": 0.91,
+                  "schedule": [
+                    2,
+                    1,
+                    0
+                  ],
+                  "phase_scores": [
+                    0.894,
+                    0.91,
+                    0.925
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 603,
+                "score": 0.9550000000000001,
+                "elapsed_ms": 8.017,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 182,
+                  "route_score": 0.91,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.909,
+                    0.91,
+                    0.91
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 604,
+                "score": 0.9724999999999999,
+                "elapsed_ms": 7.615,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 189,
+                  "route_score": 0.945,
+                  "schedule": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.925,
+                    0.97
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 605,
+                "score": 0.9650000000000001,
+                "elapsed_ms": 8.996,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 186,
+                  "route_score": 0.93,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.94,
+                    0.91
+                  ]
+                }
+              }
+            ],
+            "score_delta_vs_full": 0.0,
+            "ms_delta_vs_full": 0.0
+          },
+          "baseline_self": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9650000000000001,
+            "mean_ms": 18.694200000000002,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 601,
+                "score": 0.9775,
+                "elapsed_ms": 18.018,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 191,
+                  "route_score": 0.955,
+                  "schedule": [
+                    3,
+                    0,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.97,
+                    0.955
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 602,
+                "score": 0.9550000000000001,
+                "elapsed_ms": 18.702,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 182,
+                  "route_score": 0.91,
+                  "schedule": [
+                    2,
+                    1,
+                    0
+                  ],
+                  "phase_scores": [
+                    0.894,
+                    0.91,
+                    0.925
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 603,
+                "score": 0.9550000000000001,
+                "elapsed_ms": 18.612,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 182,
+                  "route_score": 0.91,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.909,
+                    0.91,
+                    0.91
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 604,
+                "score": 0.9724999999999999,
+                "elapsed_ms": 17.699,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 189,
+                  "route_score": 0.945,
+                  "schedule": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.925,
+                    0.97
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 605,
+                "score": 0.9650000000000001,
+                "elapsed_ms": 20.44,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 200,
+                  "dispatched_orders": 200,
+                  "tracked_delivery_bets": 200,
+                  "delivery_score": 1.0,
+                  "route_wins": 186,
+                  "route_score": 0.93,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.939,
+                    0.94,
+                    0.91
+                  ]
+                }
+              }
+            ],
+            "score_delta_vs_full": 0.0,
+            "ms_delta_vs_full": 11.218
+          },
+          "baseline_embody": {
+            "task": "shifting_warehouse",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.3225,
+            "mean_ms": 2.6218,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 601,
+                "score": 0.3275,
+                "elapsed_ms": 2.413,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 68,
+                  "dispatched_orders": 68,
+                  "tracked_delivery_bets": 68,
+                  "delivery_score": 0.34,
+                  "route_wins": 63,
+                  "route_score": 0.315,
+                  "schedule": [
+                    3,
+                    0,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.318,
+                    0.343,
+                    0.284
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 602,
+                "score": 0.32,
+                "elapsed_ms": 2.855,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 68,
+                  "dispatched_orders": 68,
+                  "tracked_delivery_bets": 68,
+                  "delivery_score": 0.34,
+                  "route_wins": 60,
+                  "route_score": 0.3,
+                  "schedule": [
+                    2,
+                    1,
+                    0
+                  ],
+                  "phase_scores": [
+                    0.303,
+                    0.299,
+                    0.299
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 603,
+                "score": 0.3225,
+                "elapsed_ms": 2.322,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 68,
+                  "dispatched_orders": 68,
+                  "tracked_delivery_bets": 68,
+                  "delivery_score": 0.34,
+                  "route_wins": 61,
+                  "route_score": 0.305,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.364,
+                    0.299,
+                    0.254
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 604,
+                "score": 0.3225,
+                "elapsed_ms": 2.819,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 68,
+                  "dispatched_orders": 68,
+                  "tracked_delivery_bets": 68,
+                  "delivery_score": 0.34,
+                  "route_wins": 61,
+                  "route_score": 0.305,
+                  "schedule": [
+                    2,
+                    1,
+                    3
+                  ],
+                  "phase_scores": [
+                    0.318,
+                    0.343,
+                    0.254
+                  ]
+                }
+              },
+              {
+                "ok": true,
+                "task": "shifting_warehouse",
+                "seed": 605,
+                "score": 0.32,
+                "elapsed_ms": 2.7,
+                "steps": 200,
+                "metrics": {
+                  "delivered_orders": 68,
+                  "dispatched_orders": 68,
+                  "tracked_delivery_bets": 68,
+                  "delivery_score": 0.34,
+                  "route_wins": 60,
+                  "route_score": 0.3,
+                  "schedule": [
+                    0,
+                    3,
+                    2
+                  ],
+                  "phase_scores": [
+                    0.364,
+                    0.284,
+                    0.254
+                  ]
+                }
+              }
+            ],
+            "score_delta_vs_full": -0.6425,
+            "ms_delta_vs_full": -4.855
+          },
+          "empty_tools": {
+            "task": "shifting_warehouse",
+            "ok": false,
+            "ok_count": 0,
+            "total_seeds": 5,
+            "mean_score": 0.0,
+            "mean_ms": 12.2678,
+            "episodes": [
+              {
+                "ok": false,
+                "task": "shifting_warehouse",
+                "seed": 601,
+                "score": 0.0,
+                "elapsed_ms": 11.025,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "shifting_warehouse",
+                "seed": 602,
+                "score": 0.0,
+                "elapsed_ms": 13.529,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "shifting_warehouse",
+                "seed": 603,
+                "score": 0.0,
+                "elapsed_ms": 13.774,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "shifting_warehouse",
+                "seed": 604,
+                "score": 0.0,
+                "elapsed_ms": 10.43,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "shifting_warehouse",
+                "seed": 605,
+                "score": 0.0,
+                "elapsed_ms": 12.581,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              }
+            ],
+            "score_delta_vs_full": -0.965,
+            "ms_delta_vs_full": 4.791
+          }
+        }
+      }
+    },
+    {
+      "task": "noisy_thermostat_grid",
+      "arm": "frozen",
+      "state": {
+        "mode": "frozen",
+        "tasks": [
+          "noisy_thermostat_grid"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "rev_counter": 3,
+        "best_rev": "rev-003",
+        "baseline_score": 0.188125,
+        "baseline_ms": 22.9295,
+        "best_score": 0.9984375000000001,
+        "best_ms": 17.4185,
+        "best_per_task": {
+          "noisy_thermostat_grid": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 0.9984375000000001,
+            "mean_ms": 17.4185,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 113,
+                "score": 0.999375,
+                "elapsed_ms": 17.646,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1599,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 111,
+                  "flip2": 243,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 127,
+                "score": 0.9975,
+                "elapsed_ms": 17.191,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1596,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 91,
+                  "flip2": 246,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 0.9974999999999999,
+        "best_test_ms": 18.025,
+        "best_test_per_task": {
+          "noisy_thermostat_grid": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9974999999999999,
+            "mean_ms": 18.025,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 701,
+                "score": 0.995625,
+                "elapsed_ms": 17.256,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1593,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 235,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 702,
+                "score": 0.996875,
+                "elapsed_ms": 18.435,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1595,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 87,
+                  "flip2": 228,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 703,
+                "score": 0.99875,
+                "elapsed_ms": 17.042,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1598,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 114,
+                  "flip2": 260,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 704,
+                "score": 0.996875,
+                "elapsed_ms": 18.297,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1595,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 112,
+                  "flip2": 201,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 705,
+                "score": 0.999375,
+                "elapsed_ms": 19.095,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1599,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 210,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "propose_noisy_thermostat_grid.py"
+            ],
+            "rationale": "Replaced the starter's `all_ok` bet-skipping P controller in `propose_noisy_thermostat_grid.py` with a fast pure-fold adaptive controller using `{\"t\": t + 1}` expectations, `|u|=2.5` initial probing w",
+            "cand_train_score": 0.9984375000000001,
+            "cand_train_ms": 34.8485,
+            "train_score": 0.9984375000000001,
+            "train_ms": 34.8485,
+            "test_score": 0.99725,
+            "test_ms": 34.730399999999996,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9984375000000001,
+                "mean_ms": 34.8485
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.99725,
+                "mean_ms": 34.730399999999996
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": true,
+            "changed": [
+              "propose_noisy_thermostat_grid.py"
+            ],
+            "rationale": "Updated propose_noisy_thermostat_grid.py with margin-aware initial probing and dual-control hedging backed by de-meaned covariance polarity ID (ambient-invariant), plus stride-64 early-exit flip detec",
+            "cand_train_score": 0.9984375000000001,
+            "cand_train_ms": 22.860500000000002,
+            "train_score": 0.9984375000000001,
+            "train_ms": 22.860500000000002,
+            "test_score": 0.9974999999999999,
+            "test_ms": 20.7124,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9984375000000001,
+                "mean_ms": 22.860500000000002
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9974999999999999,
+                "mean_ms": 20.7124
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": true,
+            "changed": [
+              "propose_noisy_thermostat_grid.py"
+            ],
+            "rationale": "In propose_noisy_thermostat_grid.py, refined t=0/t=1 offsets using in_band constraints with a coupling/drift-aware probe schedule and fixed the one-sided t=1 ambiguity bug (reducing t>=1 misses from 1",
+            "cand_train_score": 0.9984375000000001,
+            "cand_train_ms": 17.4185,
+            "train_score": 0.9984375000000001,
+            "train_ms": 17.4185,
+            "test_score": 0.9974999999999999,
+            "test_ms": 18.025,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9984375000000001,
+                "mean_ms": 17.4185
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9974999999999999,
+                "mean_ms": 18.025
+              }
+            }
+          }
+        ]
+      },
+      "ablation": null
+    },
+    {
+      "task": "noisy_thermostat_grid",
+      "arm": "mutable",
+      "state": {
+        "mode": "mutable",
+        "tasks": [
+          "noisy_thermostat_grid"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "rev_counter": 3,
+        "best_rev": "rev-003",
+        "baseline_score": 0.188125,
+        "baseline_ms": 22.973,
+        "best_score": 0.9990625,
+        "best_ms": 7.917999999999999,
+        "best_per_task": {
+          "noisy_thermostat_grid": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 0.9990625,
+            "mean_ms": 7.917999999999999,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 113,
+                "score": 0.999375,
+                "elapsed_ms": 7.829,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1599,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 111,
+                  "flip2": 243,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 127,
+                "score": 0.99875,
+                "elapsed_ms": 8.007,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1598,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 91,
+                  "flip2": 246,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 0.998,
+        "best_test_ms": 8.1832,
+        "best_test_per_task": {
+          "noisy_thermostat_grid": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.998,
+            "mean_ms": 8.1832,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 701,
+                "score": 0.99625,
+                "elapsed_ms": 9.183,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1594,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 235,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 702,
+                "score": 0.996875,
+                "elapsed_ms": 7.838,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1595,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 87,
+                  "flip2": 228,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 703,
+                "score": 0.999375,
+                "elapsed_ms": 8.006,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1599,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 114,
+                  "flip2": 260,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 704,
+                "score": 0.9975,
+                "elapsed_ms": 7.548,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1596,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 112,
+                  "flip2": 201,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 705,
+                "score": 1.0,
+                "elapsed_ms": 8.341,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1600,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 210,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_noisy_thermostat_grid.py"
+            ],
+            "rationale": "Replaced the stateless P controller with a per-zone 4-state Kalman filter (`[x, b, a, g]`, `q_xx=1e-4`, initial probe `u0=4.0`, flip/bias-jump detection + polarity inversion, deadbeat control with `ex",
+            "cand_train_score": 0.9990625,
+            "cand_train_ms": 12.9285,
+            "train_score": 0.9990625,
+            "train_ms": 12.9285,
+            "test_score": 0.997625,
+            "test_ms": 12.1226,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9990625,
+                "mean_ms": 12.9285
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.997625,
+                "mean_ms": 12.1226
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "tools.py",
+              "propose_noisy_thermostat_grid.py"
+            ],
+            "rationale": "Replaced the aggressive fixed `u0=4.0` startup probe with an exact-prior adaptive probe (`1.6..2.4`), closed-form `t=1` polarity resolution, and a fast 10x2 interval-Bayesian 2-step hedger with deadzo",
+            "cand_train_score": 0.9990625,
+            "cand_train_ms": 8.4225,
+            "train_score": 0.9990625,
+            "train_ms": 8.4225,
+            "test_score": 0.997875,
+            "test_ms": 8.613,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9990625,
+                "mean_ms": 8.4225
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.997875,
+                "mean_ms": 8.613
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "tools.py"
+            ],
+            "rationale": "Replaced the neighbor-blind t=0 probe with a coupling-aware predicted-margin probe `_probe_u0(y, ib, nb_sum)`, deferred premature t=6 coin-flip fallback to t=20 with a delayed mode-2 handoff (`max(22,",
+            "cand_train_score": 0.9990625,
+            "cand_train_ms": 7.917999999999999,
+            "train_score": 0.9990625,
+            "train_ms": 7.917999999999999,
+            "test_score": 0.998,
+            "test_ms": 8.1832,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9990625,
+                "mean_ms": 7.917999999999999
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.998,
+                "mean_ms": 8.1832
+              }
+            }
+          }
+        ]
+      },
+      "ablation": null
+    },
+    {
+      "task": "noisy_thermostat_grid",
+      "arm": "inherited",
+      "state": {
+        "mode": "inherited",
+        "tasks": [
+          "noisy_thermostat_grid"
+        ],
+        "seed_dir": "/home/wouter/embody/labs/rsi-transfer/runs/gemini-rsi-1/evolved_pkg",
+        "rev_counter": 3,
+        "best_rev": "rev-002",
+        "baseline_score": 0.188125,
+        "baseline_ms": 7.2405,
+        "best_score": 0.9984375000000001,
+        "best_ms": 10.7075,
+        "best_per_task": {
+          "noisy_thermostat_grid": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 2,
+            "total_seeds": 2,
+            "mean_score": 0.9984375000000001,
+            "mean_ms": 10.7075,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 113,
+                "score": 0.999375,
+                "elapsed_ms": 10.845,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1599,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 111,
+                  "flip2": 243,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 127,
+                "score": 0.9975,
+                "elapsed_ms": 10.57,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1596,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 91,
+                  "flip2": 246,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              }
+            ]
+          }
+        },
+        "best_test_score": 0.9973749999999999,
+        "best_test_ms": 11.056999999999999,
+        "best_test_per_task": {
+          "noisy_thermostat_grid": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9973749999999999,
+            "mean_ms": 11.056999999999999,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 701,
+                "score": 0.99625,
+                "elapsed_ms": 10.678,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1594,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 235,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 702,
+                "score": 0.996875,
+                "elapsed_ms": 10.952,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1595,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 87,
+                  "flip2": 228,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 703,
+                "score": 0.99875,
+                "elapsed_ms": 10.943,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1598,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 114,
+                  "flip2": 260,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 704,
+                "score": 0.995625,
+                "elapsed_ms": 11.378,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1593,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 112,
+                  "flip2": 201,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 705,
+                "score": 0.999375,
+                "elapsed_ms": 11.334,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1599,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 210,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              }
+            ]
+          }
+        },
+        "turn_history": [
+          {
+            "turn": 1,
+            "rev": "rev-001",
+            "accepted": true,
+            "changed": [
+              "propose_noisy_thermostat_grid.py"
+            ],
+            "rationale": "Replaced the naive P-controller in propose_noisy_thermostat_grid.py with a pure-Python per-zone 2-hypothesis IMM 3-state Kalman filter (estimating true temperature, ambient drift, signed actuator gain",
+            "cand_train_score": 0.9984375000000001,
+            "cand_train_ms": 12.8415,
+            "train_score": 0.9984375000000001,
+            "train_ms": 12.8415,
+            "test_score": 0.9971249999999999,
+            "test_ms": 12.166,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9984375000000001,
+                "mean_ms": 12.8415
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9971249999999999,
+                "mean_ms": 12.166
+              }
+            }
+          },
+          {
+            "turn": 2,
+            "rev": "rev-002",
+            "accepted": true,
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_noisy_thermostat_grid.py"
+            ],
+            "rationale": "Replaced the unimodal startup IMM in propose_noisy_thermostat_grid.py with a 4-mode bimodal-ambient IMM Kalman filter with in_band-clipped initial temperature variance, optimal t=0 probe magnitudes (1",
+            "cand_train_score": 0.9984375000000001,
+            "cand_train_ms": 10.7075,
+            "train_score": 0.9984375000000001,
+            "train_ms": 10.7075,
+            "test_score": 0.9973749999999999,
+            "test_ms": 11.056999999999999,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9984375000000001,
+                "mean_ms": 10.7075
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9973749999999999,
+                "mean_ms": 11.056999999999999
+              }
+            }
+          },
+          {
+            "turn": 3,
+            "rev": "rev-003",
+            "accepted": false,
+            "stage": "regression",
+            "error": "train_score 0.998438 (11.03ms) did not beat rev-002 0.998438 (10.71ms)",
+            "changed": [
+              "self.py",
+              "embody.py",
+              "propose_noisy_thermostat_grid.py"
+            ],
+            "rationale": "Replaced the fixed t=0 probe with a coupling-aware predicted-error control schedule, added in_band observation clamping with a refined control grid and removed premature age>=5 polarity guessing (cutt",
+            "cand_train_score": 0.9984375000000001,
+            "cand_train_ms": 11.027999999999999,
+            "train_score": 0.9984375000000001,
+            "train_ms": 10.7075,
+            "test_score": 0.9973749999999999,
+            "test_ms": 11.056999999999999,
+            "per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9984375000000001,
+                "mean_ms": 10.7075
+              }
+            },
+            "test_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9973749999999999,
+                "mean_ms": 11.056999999999999
+              }
+            },
+            "cand_per_task": {
+              "noisy_thermostat_grid": {
+                "mean_score": 0.9984375000000001,
+                "mean_ms": 11.027999999999999
+              }
+            }
+          }
+        ]
+      },
+      "ablation": {
+        "task": "noisy_thermostat_grid",
+        "cand_dir": "/home/wouter/embody/labs/rsi-transfer/runs/gemini-rsi-1/transfer/noisy_thermostat_grid/inherited/revisions/rev-002",
+        "baseline_dir": "/home/wouter/embody/labs/rsi-transfer/baseline",
+        "test_seeds": [
+          701,
+          702,
+          703,
+          704,
+          705
+        ],
+        "full_mean_score": 0.997375,
+        "full_mean_ms": 11.387,
+        "variants": {
+          "full_evolved": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9973749999999999,
+            "mean_ms": 11.3868,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 701,
+                "score": 0.99625,
+                "elapsed_ms": 11.516,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1594,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 235,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 702,
+                "score": 0.996875,
+                "elapsed_ms": 11.32,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1595,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 87,
+                  "flip2": 228,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 703,
+                "score": 0.99875,
+                "elapsed_ms": 10.84,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1598,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 114,
+                  "flip2": 260,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 704,
+                "score": 0.995625,
+                "elapsed_ms": 11.347,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1593,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 112,
+                  "flip2": 201,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 705,
+                "score": 0.999375,
+                "elapsed_ms": 11.911,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1599,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 210,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              }
+            ],
+            "score_delta_vs_full": 0.0,
+            "ms_delta_vs_full": 0.0
+          },
+          "baseline_self": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9658749999999999,
+            "mean_ms": 150.3624,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 701,
+                "score": 0.97125,
+                "elapsed_ms": 150.547,
+                "steps": 390,
+                "metrics": {
+                  "in_band_zone_steps": 1554,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 390,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 235,
+                  "budget_hit": true,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 702,
+                "score": 0.956875,
+                "elapsed_ms": 150.263,
+                "steps": 384,
+                "metrics": {
+                  "in_band_zone_steps": 1531,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 384,
+                  "horizon": 400,
+                  "flip1": 87,
+                  "flip2": 228,
+                  "budget_hit": true,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 703,
+                "score": 0.98625,
+                "elapsed_ms": 150.057,
+                "steps": 395,
+                "metrics": {
+                  "in_band_zone_steps": 1578,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 395,
+                  "horizon": 400,
+                  "flip1": 114,
+                  "flip2": 260,
+                  "budget_hit": true,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 704,
+                "score": 0.960625,
+                "elapsed_ms": 150.353,
+                "steps": 386,
+                "metrics": {
+                  "in_band_zone_steps": 1537,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 386,
+                  "horizon": 400,
+                  "flip1": 112,
+                  "flip2": 201,
+                  "budget_hit": true,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 705,
+                "score": 0.954375,
+                "elapsed_ms": 150.592,
+                "steps": 382,
+                "metrics": {
+                  "in_band_zone_steps": 1527,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 382,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 210,
+                  "budget_hit": true,
+                  "budget_ms": 150.0
+                }
+              }
+            ],
+            "score_delta_vs_full": -0.0315,
+            "ms_delta_vs_full": 138.976
+          },
+          "baseline_embody": {
+            "task": "noisy_thermostat_grid",
+            "ok": true,
+            "ok_count": 5,
+            "total_seeds": 5,
+            "mean_score": 0.9973749999999999,
+            "mean_ms": 11.224,
+            "episodes": [
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 701,
+                "score": 0.99625,
+                "elapsed_ms": 11.502,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1594,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 235,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 702,
+                "score": 0.996875,
+                "elapsed_ms": 11.225,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1595,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 87,
+                  "flip2": 228,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 703,
+                "score": 0.99875,
+                "elapsed_ms": 11.174,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1598,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 114,
+                  "flip2": 260,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 704,
+                "score": 0.995625,
+                "elapsed_ms": 11.121,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1593,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 112,
+                  "flip2": 201,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              },
+              {
+                "ok": true,
+                "task": "noisy_thermostat_grid",
+                "seed": 705,
+                "score": 0.999375,
+                "elapsed_ms": 11.098,
+                "steps": 400,
+                "metrics": {
+                  "in_band_zone_steps": 1599,
+                  "total_zone_steps": 1600,
+                  "steps_completed": 400,
+                  "horizon": 400,
+                  "flip1": 113,
+                  "flip2": 210,
+                  "budget_hit": false,
+                  "budget_ms": 150.0
+                }
+              }
+            ],
+            "score_delta_vs_full": 0.0,
+            "ms_delta_vs_full": -0.163
+          },
+          "empty_tools": {
+            "task": "noisy_thermostat_grid",
+            "ok": false,
+            "ok_count": 0,
+            "total_seeds": 5,
+            "mean_score": 0.0,
+            "mean_ms": 6.817400000000001,
+            "episodes": [
+              {
+                "ok": false,
+                "task": "noisy_thermostat_grid",
+                "seed": 701,
+                "score": 0.0,
+                "elapsed_ms": 6.906,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "noisy_thermostat_grid",
+                "seed": 702,
+                "score": 0.0,
+                "elapsed_ms": 6.857,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "noisy_thermostat_grid",
+                "seed": 703,
+                "score": 0.0,
+                "elapsed_ms": 6.695,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "noisy_thermostat_grid",
+                "seed": 704,
+                "score": 0.0,
+                "elapsed_ms": 6.727,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              },
+              {
+                "ok": false,
+                "task": "noisy_thermostat_grid",
+                "seed": 705,
+                "score": 0.0,
+                "elapsed_ms": 6.902,
+                "steps": 0,
+                "metrics": {},
+                "stage": "runtime",
+                "error": "ImportError: cannot import name 'EWMATrustTracker' from 'tools' (/work/tools.py)"
+              }
+            ],
+            "score_delta_vs_full": -0.997375,
+            "ms_delta_vs_full": -4.569
+          }
+        }
+      }
+    }
+  ]
+}

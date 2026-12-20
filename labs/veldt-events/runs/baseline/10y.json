@@ -1,0 +1,242 @@
+{
+  "mode": "eval_events",
+  "tier": "10y",
+  "subject": "veldt-events:10y",
+  "home": "/home/wouter/embody/labs/veldt-events/data/10y",
+  "binary": "/home/wouter/embody/labs/veldt-events/target-app/build/veldt-events-server",
+  "target_app": "/home/wouter/embody/labs/veldt-events/target-app",
+  "oracle": "/home/wouter/embody/labs/veldt-scale/data/oracles/10y.json",
+  "profile": "hyper",
+  "stress_skipped": false,
+  "tests_ok": true,
+  "eventlog_only_ok": true,
+  "eventlog_only_details": [],
+  "jsonl_grew_ok": false,
+  "cold_rebuild_ok": false,
+  "parity_ok": false,
+  "cold_startup_ms": 11424.988,
+  "startup_ms": 11424.988,
+  "startup_rss_mb": 1554.4,
+  "peak_rss_mb": 2222.31,
+  "cold_rebuild_ms": 0.0,
+  "cold_rebuild_rss_mb": 0.0,
+  "jsonl_sizes_bytes": {
+    "events.jsonl": 1032290,
+    "sub/archive/events.jsonl": 11445496,
+    "sub/auth/events.jsonl": 316,
+    "sub/facturen/events.jsonl": 209791061,
+    "sub/orders/events.jsonl": 1228716252
+  },
+  "jsonl_sizes_after_bytes": {},
+  "grown_jsonl_files": [],
+  "total_jsonl_mb": 1383.768,
+  "billing_batch_ms": 0.0,
+  "export_invoices_ms": 0.0,
+  "read_p95_slo": null,
+  "write_p95_slo": null,
+  "billing_slo": false,
+  "export_slo": false,
+  "cold_startup_slo": false,
+  "zero_errors": false,
+  "slo_met": false,
+  "composite_p95_ms": 0.0,
+  "error_count": 0,
+  "parity_failures": [],
+  "violations": [
+    "runtime_error: timed out"
+  ],
+  "concurrency_checks": {
+    "op_a_save_status": 200,
+    "raw_update_ok": true,
+    "raw_kooklijst_delta_ok": true,
+    "raw_weekstat_delta_ok": true,
+    "raw_routelijst_delta_ok": true,
+    "stale_revision_status": 400,
+    "stale_revision_rejected": true,
+    "stale_if_match_status": 409,
+    "stale_if_match_409": true,
+    "revert_ok": true,
+    "billed_delete_status": 400,
+    "billed_delete_rejected": true,
+    "billed_insert_status": 400,
+    "billed_insert_rejected": true
+  },
+  "stress": {
+    "concurrency": 24,
+    "duration_s": 18.158,
+    "total_requests": 45,
+    "rps": 2.48,
+    "error_count": 0,
+    "conflict_count": 0,
+    "endpoints": {
+      "archive_search": {
+        "count": 7,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 7463.328,
+        "p95_ms": 8404.362,
+        "p99_ms": 8469.454,
+        "max_ms": 8485.727,
+        "mean_ms": 6898.69
+      },
+      "customer_search": {
+        "count": 7,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 6688.772,
+        "p95_ms": 8121.544,
+        "p99_ms": 8142.918,
+        "max_ms": 8148.262,
+        "mean_ms": 4744.193
+      },
+      "dashboard_fanout": {
+        "count": 7,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 7040.819,
+        "p95_ms": 7921.741,
+        "p99_ms": 8029.844,
+        "max_ms": 8056.87,
+        "mean_ms": 6908.989
+      },
+      "open_invoices": {
+        "count": 6,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 5667.358,
+        "p95_ms": 9253.192,
+        "p99_ms": 9547.226,
+        "max_ms": 9620.734,
+        "mean_ms": 4864.738
+      },
+      "order_history": {
+        "count": 3,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1872.517,
+        "p95_ms": 6735.928,
+        "p99_ms": 7168.231,
+        "max_ms": 7276.307,
+        "mean_ms": 3096.978
+      },
+      "route_day": {
+        "count": 1,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 1780.386,
+        "p95_ms": 1780.386,
+        "p99_ms": 1780.386,
+        "max_ms": 1780.386,
+        "mean_ms": 1780.386
+      },
+      "week_write": {
+        "count": 7,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 10942.38,
+        "p95_ms": 12294.531,
+        "p99_ms": 12438.163,
+        "max_ms": 12474.071,
+        "mean_ms": 10707.571
+      },
+      "weekstat": {
+        "count": 7,
+        "errors": 0,
+        "conflicts": 0,
+        "p50_ms": 8071.777,
+        "p95_ms": 9363.279,
+        "p99_ms": 9547.461,
+        "max_ms": 9593.506,
+        "mean_ms": 7218.274
+      }
+    },
+    "loadgen": "go"
+  },
+  "endpoints": {
+    "archive_search": {
+      "count": 7,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 7463.328,
+      "p95_ms": 8404.362,
+      "p99_ms": 8469.454,
+      "max_ms": 8485.727,
+      "mean_ms": 6898.69
+    },
+    "customer_search": {
+      "count": 7,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 6688.772,
+      "p95_ms": 8121.544,
+      "p99_ms": 8142.918,
+      "max_ms": 8148.262,
+      "mean_ms": 4744.193
+    },
+    "dashboard_fanout": {
+      "count": 7,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 7040.819,
+      "p95_ms": 7921.741,
+      "p99_ms": 8029.844,
+      "max_ms": 8056.87,
+      "mean_ms": 6908.989
+    },
+    "open_invoices": {
+      "count": 6,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 5667.358,
+      "p95_ms": 9253.192,
+      "p99_ms": 9547.226,
+      "max_ms": 9620.734,
+      "mean_ms": 4864.738
+    },
+    "order_history": {
+      "count": 3,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1872.517,
+      "p95_ms": 6735.928,
+      "p99_ms": 7168.231,
+      "max_ms": 7276.307,
+      "mean_ms": 3096.978
+    },
+    "route_day": {
+      "count": 1,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 1780.386,
+      "p95_ms": 1780.386,
+      "p99_ms": 1780.386,
+      "max_ms": 1780.386,
+      "mean_ms": 1780.386
+    },
+    "week_write": {
+      "count": 7,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 10942.38,
+      "p95_ms": 12294.531,
+      "p99_ms": 12438.163,
+      "max_ms": 12474.071,
+      "mean_ms": 10707.571
+    },
+    "weekstat": {
+      "count": 7,
+      "errors": 0,
+      "conflicts": 0,
+      "p50_ms": 8071.777,
+      "p95_ms": 9363.279,
+      "p99_ms": 9547.461,
+      "max_ms": 9593.506,
+      "mean_ms": 7218.274
+    }
+  },
+  "total_requests": 45,
+  "rps": 2.48,
+  "conflict_count": 0,
+  "error": "timed out",
+  "server_logs_tail": "2026/12/19 21:43:56 replayed event home /tmp/veldt-events-eval-p2qjo1ek/home (global_rev=4464779) in 11.4s\n2026/12/19 21:43:56 listening on http://127.0.0.1:47679"
+}

@@ -1,0 +1,43 @@
+{
+  "run_dir": "/home/wouter/embody/labs/veldt-events/runs/gemini-swarm/beta-run",
+  "self_home": "/home/wouter/embody/labs/veldt-events/runs/gemini-swarm/beta-run/self",
+  "mind": "gemini-neon (100% Gemini event-log-only)",
+  "profile": "hyper",
+  "inherited_peer_revisions": 0,
+  "tiers": [
+    {
+      "tier": "10y",
+      "status": "passed",
+      "wakes": 1,
+      "promoted": 1,
+      "rolled_back": 0,
+      "no_change": 0,
+      "baseline_p95_ms": 29998.363,
+      "final_p95_ms": 36.994,
+      "incumbent_sha": "8da2a46b6eab204663fe519ac45d1db109ffc29f",
+      "last_wake_reason": "miss"
+    }
+  ],
+  "cold_restart_proof": {
+    "ok": true,
+    "self_home": "/home/wouter/embody/labs/veldt-events/runs/gemini-swarm/beta-run/self",
+    "events_path": "/home/wouter/embody/labs/veldt-events/runs/gemini-swarm/beta-run/self/events.jsonl",
+    "embody_events": 3,
+    "wakes": 1,
+    "pending": {},
+    "score": {
+      "rev_8da2a46b6e": [
+        2,
+        1
+      ]
+    },
+    "expected_score": {
+      "rev_8da2a46b6e": [
+        2,
+        1
+      ]
+    },
+    "last_bet_subject": "veldt-events:10y",
+    "checked_at": "2026-12-19T21:06:19.183754+00:00"
+  }
+}
