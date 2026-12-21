@@ -2,7 +2,7 @@
 
 A bet is a small claim about the world: **here, do this, and expect that.**
 
-`embody.py` (90 lines, pure Python) + [`self.py`](https://github.com/Wouterbeets/self) (98 lines) = **188 lines total**.
+`embody.py` (95 lines, pure Python) + [`self.py`](https://github.com/Wouterbeets/self) (98 lines) = **193 lines total**.
 
 `self` remembers how to propose bets and what happened. `embody.py` gives it
 one turn per observation. The world supplies the observation and decides how
@@ -20,6 +20,9 @@ as evidence — an action is not a receipt.
   first wins on ties). Only the chosen bet learns.
 - `within` is a positive integer number of subsequent observations (default `1`).
   Settle on the first match or miss on the last chance.
+- Optional `until` and `void` dicts match the observation like `expect`. When
+  `until` holds, this observation is the last chance. When `void` holds, the bet
+  is dropped unscored and a new one may be chosen.
 - An optional `subject` string separates independent observation streams.
 - `self hear` writes the observation, outcome, and new bet **before** stdout.
   The `self` log is the only checkpoint — restart never resends an action.

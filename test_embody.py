@@ -33,6 +33,22 @@ class Bets(unittest.TestCase):
         with self.assertRaises(ValueError):
             loop.tick({}, lambda _: {'bad': dict(act='go', expect={})})
 
+    def test_a_bet_can_end_early_or_be_withdrawn_unscored(self):
+        loop = Loop()
+        proposals = {'walk': dict(act='walk', expect={'there': True}, within=100,
+                                  until={'fell': True}, void={'called_off': True})}
+        step = lambda **state: loop.tick(state, lambda _: proposals)
+        self.assertEqual(step()['bet']['id'], 'walk')
+        early = step(fell=True)
+        self.assertFalse(early['result']['kept'])
+        self.assertEqual(early['wake'], 'miss')
+        self.assertEqual(loop.score['walk'], [1, 2])
+        dropped = step(called_off=True)
+        self.assertIsNone(dropped['result'])
+        self.assertEqual(dropped['bet']['id'], 'walk')
+        self.assertEqual(loop.score['walk'], [1, 2])
+        self.assertTrue(step(fell=True, there=True)['result']['kept'])
+
     def test_real_self_restarts_mid_bet_without_reacting_or_forgetting(self):
         with tempfile.TemporaryDirectory() as home:
             env = dict(os.environ, SELF_HOME=home)

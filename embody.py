@@ -23,6 +23,11 @@ class Loop:
         bet = self.pending.get(subject)
         if not bet:
             return None
+        if bet.get('void') and holds(state, bet['void']):
+            del self.pending[subject]
+            return None
+        if bet.get('until') and holds(state, bet['until']):
+            bet['within'] = 1
         bet['within'] -= 1
         kept = holds(state, bet['expect'])
         if not kept and bet['within']:
