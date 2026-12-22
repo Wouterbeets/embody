@@ -1,4 +1,5 @@
-/* Dense ELU policy for l1_run: weights are row-major [in][out] blocks each followed by its bias. */
+/* The body's two learned-movement kernels: a dense ELU policy (weights are row-major [in][out] blocks each followed by its bias),
+   and the nearest point on any stored sequence. */
 #include <math.h>
 #define MAXW 1024
 void policy(const float *w, const int *dims, int layers, const float *x, float *out) {
@@ -14,4 +15,14 @@ void policy(const float *w, const int *dims, int layers, const float *x, float *
         float *t = p; p = q; q = t;
     }
     for (int j = 0; j < dims[layers]; j++) out[j] = p[j];
+}
+/* frames: rows of (cost still to go, k features). Returns the row with the least distance^2 + cost to go. */
+int nearest(const float *frames, int rows, int k, const float *x, float *best) {
+    int at = 0; *best = 1e30f;
+    for (int r = 0; r < rows; r++, frames += k + 1) {
+        float c = frames[0];
+        for (int j = 0; j < k && c < *best; j++) { const float e = x[j] - frames[1 + j]; c += e * e; }
+        if (c < *best) { *best = c; at = r; }
+    }
+    return at;
 }

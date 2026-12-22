@@ -14,6 +14,11 @@ DT = 0.002
 HALF_PI = 0.5 * math.pi
 
 
+RATED = (("hip_pitch", 32.0), ("hip_roll", 20.0), ("hip_yaw", 32.0), ("knee", 20.0), ("ankle", 30.0), ("waist_yaw", 32.0), ("waist", 30.0),
+         ("wrist_roll", 37.0), ("wrist", 22.0), ("shoulder", 37.0), ("elbow", 37.0))        # published joint speed limits (rad/s)
+CURVE = (0.83, 0.94)     # share of the rated speed where driving torque starts to fade, and where it is gone
+
+
 def clamp(v, lo, hi):
     return lo if v < lo else (hi if v > hi else v)
 
@@ -98,11 +103,29 @@ class RobotModel:
         self.q_max = [float(j["q_max"]) for j in joints]
         self.def_kp = [float(j["default_kp"]) for j in joints]
         self.def_kd = [float(j["default_kd"]) for j in joints]
+        self.tau_max = [float(j["max_tau"]) for j in joints]
+        self.v_rated = [next((v for k, v in RATED if k in j["name"] and "hand" not in j["name"]), math.inf) for j in joints]
         self.kp_flat, self.kd_flat = self.gains(0.8, 1.4, arm=1.5, leg=1.0, waist=1.2, ank=1.2)
         self.kp_kf, self.kd_kf = self.gains(1.5, 1.25, arm=4.0, leg=1.9, waist=2.5, ank=2.6)
         self.kp_bal, self.kd_bal = self.gains(1.6, 1.5, arm=2.2, leg=2.0, waist=2.5, ank=3.4)
         self.kp_roll, self.kd_roll = self.gains(1.44, 1.0, arm=4.0, leg=1.76, waist=2.24, ank=1.60)
         self.kp_damp, self.kd_damp = self.gains(0.3, 1.5)
+
+    curve = CURVE
+
+    def motor_curve(self, tgt, kp, kd, motors):
+        """Keep PD targets inside the motors' torque-speed curve: near rated speed a joint may brake but not drive itself faster."""
+        q, dq, out = motors["q"], motors["dq"], tgt
+        for i, v in enumerate(dq):
+            r = abs(v) / self.v_rated[i]
+            if r > self.curve[0]:
+                f = kp[i] * (tgt[i] - q[i]) - kd[i] * v
+                cap = self.tau_max[i] * max(-0.05, (self.curve[1] - r) / (self.curve[1] - self.curve[0]))       # past it: a light brake
+                along = math.copysign(1.0, v)
+                if f * along > cap:
+                    out = list(out) if out is tgt else out
+                    out[i] = q[i] + (cap * along + kd[i] * v) / kp[i]
+        return out
 
     def safe_q(self, q_list):
         out = [0.0] * N_MOTORS

@@ -7,26 +7,22 @@ automatic EWMA conditional fallback at every layer.
 """
 import l0_spec
 from l1_catch import CatchReflex
+from l1_getup import GetUpRung
 from prim_cortex_edge import CortexEdgePrim
 from prim_eye import EyePrim
-from prim_interp import build_floor_library
 from prim_jepa import JepaObserver
 from prim_spec import DT, N_MOTORS, RobotModel, compute_derived
 from rung_balance import BalanceRung
 from rung_transit import TransitRung
-from rung_kip_up import KipUpRung
-from rung_roll_supine import RollSupineRung
 from rung_safe import SafeRung
 from rung_task_fixture import FixtureTaskRung
 from rung_task_pickplace import PickPlaceTaskRung
 from rung_sprint import SprintRung
-from rung_wall_escape import RestReflex, WallEscapeRung
 
 
 class Body:
     def __init__(self):
         self.robot = RobotModel()
-        self.lib = build_floor_library(self.robot)
         self.jepa = JepaObserver()
         self.cortex = CortexEdgePrim()
         self.eye = EyePrim()
@@ -38,19 +34,14 @@ class Body:
             SprintRung(self.robot, self.nav_bus),
         ]
         self.corridor_rung = TransitRung(self.robot, self.nav_bus)
-        self.rest = RestReflex()
         self.catch = CatchReflex(l0_spec.RobotModel())
         # r018: the catch guards stand / walk / align / stop only. Task strategies were qualified without it (a catch mid-reach
         # voids the bet); to arm it during tasks: self.catch.task_ids = frozenset(all strategy ids) after a paired sim gate.
         self.catch.task_ids = frozenset()
-        self.floor_rungs = [
-            SafeRung(self.robot),
-            WallEscapeRung(self.robot, self.lib),
-            RollSupineRung(self.robot, self.lib),
-            KipUpRung(self.robot, self.lib),
-        ]
+        self.getup = GetUpRung(l0_spec.RobotModel())
         self.rungs = [
-            *self.floor_rungs,
+            SafeRung(self.robot),
+            self.getup,
             BalanceRung(self.robot),
             self.corridor_rung,
             *self.task_rungs,
@@ -58,7 +49,6 @@ class Body:
         self.q_cmd = None
         self.active_id = None
         self.last_state = None
-        self.squat_ready_ticks = self.hung_ticks = 0
         self.stand_ticks = 0
         self.best_stand_s = 0.0
         self.events_out = []
@@ -66,22 +56,13 @@ class Body:
     def observe(self, state, mem=None):
         """Attach 500 Hz derived physical features BEFORE Loop.observe() evaluates expectations."""
         d = compute_derived(state)
-        if d["upright"] > 0.58 and d["z"] > 0.28 and d["min_fn"] > 35.0 and d["sum_fn"] > 120.0:
-            self.squat_ready_ticks += 1
-        else:
-            self.squat_ready_ticks = 0
-        d["squat_ready"] = self.squat_ready_ticks >= 15
-        # held off the floor by something that is not the feet (hung up in an open appliance door, on a stool, over a drawer)
-        hung = 0.30 < d["z"] < 0.72 and d["upright"] < 0.85 and d["sum_fn"] < 80.0
-        self.hung_ticks = min(1500, self.hung_ticks + 1) if hung else max(0, self.hung_ticks - 4)
-        d["lodged"] = self.hung_ticks >= 1000
         state["derived"] = d
         self.last_state = state
         if self.q_cmd is None:
             app = state.get("applied") or {}
             aq = app.get("q")
             self.q_cmd = [float(x) for x in aq] if (app.get("active") and isinstance(aq, list) and len(aq) == N_MOTORS) else list(state["motors"]["q"])
-        self.catch.observe(state, d, self.active_id)
+        self.catch.observe(state, d, None if self.nav_bus.get("pace") else self.active_id)
         if self.nav_bus.pop("eye_forget", False):
             self.eye.forget()
         self.eye.hold = self.nav_bus.get("eye_hold", False)
@@ -108,10 +89,7 @@ class Body:
         proposals = {}
         # L0 spine: the always-on catch reflex (capture-point fall detector + capture stepping) preempts every rung bottom-up.
         caught = self.catch.propose(state, self.q_cmd) if state["body"].get("valid", True) else None
-        rest = self.rest.propose(state["derived"], state["motors"]["q"])
-        if rest:
-            proposals[self.rest.ID] = rest
-        elif caught:
+        if caught:
             proposals[self.catch.ID] = caught
         else:
             for rung in self.rungs:
@@ -188,7 +166,8 @@ class Body:
             rung.on_handoff(self.active_id, self.q_cmd, state)
 
     def pop_events(self):
-        ev, self.events_out = self.events_out, []
+        ev, self.events_out = self.events_out + self.getup.events, []
+        self.getup.events = []
         return ev
 
     def status_info(self):

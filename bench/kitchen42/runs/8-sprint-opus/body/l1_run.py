@@ -1,49 +1,35 @@
 """L1: learned whole-body velocity gait (stand, walk, turn, run, brake) at 50 Hz over the 500 Hz joint servos, and its pose driver."""
-import array
-import ctypes
-import json
 import math
-from pathlib import Path
 
+from l0_net import DEC, Policy, mirrored
 from l0_spec import DT, N_MOTORS, clamp, wrap_angle
 
-HERE = Path(__file__).resolve().parent
-DEC = 10             # servo ticks per policy step
-PAD = 128            # network input width
-MIRROR = [*range(6, 12), *range(6), 12, 13, 14, *range(22, 29), *range(15, 22)]      # left <-> right joint
-FLIP = [-1.0 if i in (1, 2, 5, 7, 8, 11, 12, 13, 16, 17, 19, 21, 23, 24, 26, 28) else 1.0 for i in range(29)]
 FLIP_HEAD = (-1, 1, -1, 1, -1, 1, 1, -1, -1, 1, -1, 1, 1, -1, -1, 1)
 
 
-def mirrored(v):
-    return [FLIP[i] * v[MIRROR[i]] for i in range(29)]
+CURVE = (0.77, 0.88)      # the run fades its drive earlier than a get-up: live jitter overshoots what the exact sim shows
 
 
 class VelocityGait:
     """Policy(body state, commanded (vx, vy, yaw rate), gait clock) -> 29 joint targets. The hands stay relaxed."""
 
     def __init__(self, robot):
-        meta = json.loads((HERE / "run_policy.json").read_text(encoding="utf-8"))
-        self.q0, self.scale, self.gain, self.dims = meta["q0"], meta["scale"], meta["gain"], (ctypes.c_int * len(meta["dims"]))(*meta["dims"])
-        raw = array.array("f")
-        raw.frombytes((HERE / "run_policy.bin").read_bytes())
-        self.w = (ctypes.c_float * len(raw)).from_buffer(raw)
-        self.lib = ctypes.CDLL(str(HERE / "librun_policy.so"))
-        self.x, self.y = (ctypes.c_float * PAD)(), (ctypes.c_float * meta["dims"][-1])()
-        self.vmax = meta["vmax"]
-        self.kp, self.kd = meta["kp"] + [1.5] * 14, meta["kd"] + [0.15] * 14
-        self.lo, self.hi = robot.q_min, robot.q_max
+        self.net = net = Policy("run")
+        self.q0, self.scale, self.gain, self.kp, self.kd = net.q0, net.scale, net.meta["gain"], net.kp, net.kd
+        self.vmax, self.cad = net.meta["vmax"], net.meta.get("cad", 0.0)
+        robot.curve = CURVE
+        self.robot, self.lo, self.hi = robot, robot.q_min, robot.q_max
         self.reset()
 
     def reset(self):
-        self.k, self.phase, self.act, self.q = 0, 0.0, [0.0] * 29, None
+        self.k, self.phase, self.rate, self.act, self.q = 0, 0.0, 1.0, [0.0] * 29, None
         self.cmd = (0.0, 0.0, 0.0)
 
     def step(self, state, axes, cmd):
         if self.k % DEC == 0:
             self._think(state["body"], state["motors"], axes, cmd)
         self.k += 1
-        return list(self.q), self.kp, self.kd
+        return list(self.robot.motor_curve(self.q, self.kp, self.kd, state["motors"])), self.kp, self.kd
 
     def _think(self, body, motors, axes, cmd):
         (xf, yl, zu), v, w = axes, body["pelvis_vel"], body["pelvis_angvel"]
@@ -57,7 +43,7 @@ class VelocityGait:
 
         if self.k and not still(self.cmd):
             pace = max(math.hypot(self.cmd[0], self.cmd[1]) + 0.3 * abs(self.cmd[2]), speed)
-            self.phase = (self.phase + DEC * DT * (1.1 + 0.28 * pace)) % 1.0
+            self.phase = (self.phase + DEC * DT * (1.1 + 0.28 * pace) * self.rate) % 1.0
         self.cmd = cmd
         rest = still(cmd)
         th = 2.0 * math.pi * self.phase
@@ -69,15 +55,13 @@ class VelocityGait:
         flip = self.phase >= 0.5        # the second half of a stride is the mirror image of the first: one network, exact symmetry
         if flip:
             head, parts = [f * h for f, h in zip(FLIP_HEAD, head)], [mirrored(v) for v in parts]
-        x = self.x
-        for i, v in enumerate((*head, *parts[0], *parts[1], *parts[2])):
-            x[i] = self.gain[i] * v
-        self.lib.policy(self.w, self.dims, len(self.dims) - 1, x, self.y)
-        self.act = mirrored(self.y) if flip else list(self.y[:29])
+        y = self.net([g * v for g, v in zip(self.gain, (*head, *parts[0], *parts[1], *parts[2]))])
+        self.act = mirrored(y) if flip else list(y[:29])
+        self.rate = 1.0 + self.cad * clamp(0.5 * y[29], -1.0, 1.0)       # the policy sets its own cadence around the nominal clock
         self.q = [clamp(self.q0[i] + self.scale[i] * self.act[i], self.lo[i], self.hi[i]) for i in range(29)] + [0.0] * (N_MOTORS - 29)
 
 
-DRIVE = {"v": 1.2, "lead": 1.6, "brake": 1.3, "acc": 1.2, "face": 0.9, "near_v": 0.45, "k_near": 1.6, "k_yaw": 2.5, "yr": 1.4, "yr_fast": 0.45, "k_line": 0.9, "k_side": 0.9, "plant_p": 0.10, "plant_y": 0.10, "calm_v": 0.18, "settle_s": 0.40}
+DRIVE = {"v": 1.2, "lead": 5.0, "decel": 3.0, "acc": 0.7, "face": 0.9, "near_v": 0.45, "k_near": 1.6, "k_yaw": 4.0, "yr": 1.4, "yr_fast": 0.8, "k_line": 0.4, "keep": 1.35, "k_side": 0.9, "plant_p": 0.10, "plant_y": 0.10, "calm_v": 0.18, "settle_s": 0.40}
 
 
 class RunWalker:
@@ -89,7 +73,7 @@ class RunWalker:
 
     def reset(self, q_now=None):
         self.gait.reset()
-        self.mode, self.t = "go", 0.0
+        self.mode, self.t, self.pace = "go", 0.0, None
 
     def command(self, state, axes, goal, through):
         n, body = self.n, state["body"]
@@ -102,7 +86,7 @@ class RunWalker:
             ye = wrap_angle(goal[2] - clamp(n["k_line"] * off, -0.5, 0.5) - yaw)
             yr = n["yr"] if abs(ye) > 0.6 else n["yr_fast"]
             now = max(0.0, body["pelvis_vel"][0] * c + body["pelvis_vel"][1] * s)
-            return (min(n["v"], now + n["lead"]) * max(0.0, math.cos(ye)) ** 3, clamp(-n["k_side"] * off - 0.3 * slip, -0.2, 0.2), clamp(n["k_yaw"] * ye, -yr, yr)), dist, ye
+            return (min(n["v"], now + n["lead"]) * min(1.0, n["keep"] * max(0.0, math.cos(ye)) ** 3), clamp(-n["k_side"] * off - 0.3 * slip, -0.2, 0.2), clamp(n["k_yaw"] * ye, -yr, yr)), dist, ye
         if dist > n["face"]:
             ye = wrap_angle(math.atan2(dy, dx) - yaw)
             v = min(n["v"], math.sqrt(2.0 * n["acc"] * max(0.0, dist - 0.4)) + 0.3)
@@ -120,8 +104,8 @@ class RunWalker:
             self.mode, self.t = "plant", 0.0
         if self.mode == "plant":
             c, s = math.cos(goal[2]), math.sin(goal[2])
-            now = v[0] * c + v[1] * s       # brake by asking for a little less than the present speed, holding the line, then stand
-            cmd = (now - n["brake"], 0.0, clamp(n["k_yaw"] * wrap_angle(goal[2] - math.atan2(axes[0][1], axes[0][0])), -0.4, 0.4)) if now > n["brake"] + 0.2 else (0.0, 0.0, 0.0)
+            self.pace = max(0.0, (self.pace if self.pace is not None else v[0] * c + v[1] * s) - n["decel"] * DT)      # brake down a ramp, holding the line, then stand
+            cmd = (self.pace, 0.0, clamp(n["k_yaw"] * wrap_angle(goal[2] - math.atan2(axes[0][1], axes[0][0])), -0.4, 0.4)) if self.pace > 0.3 else (0.0, 0.0, 0.0)
             self.t = self.t + DT if math.hypot(v[0], v[1]) < n["calm_v"] else 0.0
         q, kp, kd = self.gait.step(state, axes, cmd)
         return q, kp, kd, self.mode == "plant" and self.t >= n["settle_s"]

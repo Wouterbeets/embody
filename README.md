@@ -140,7 +140,7 @@ The full specification—headers, proposals, Bayesian surprise, `decide`, `limit
 
 ## Examples & benchmarks
 
-- [`bench/kitchen42`](bench/kitchen42): one simulated Unitree G1 body inherited across four generations and three models. All eight kitchen tasks in two kitchens, part of a third with no model connected, then a 10 m sprint.
+- [`bench/kitchen42`](bench/kitchen42): one simulated Unitree G1 body inherited across four generations and three models. All eight kitchen tasks in two kitchens, part of a third with no model connected, then a 10 m sprint in 1.87 s and getting up from a fall in about a second.
 - [`examples/desk`](examples/desk): a person's desk as the world, offline in 10 s (no model, no network).
 - [`examples/myelin`](examples/myelin): a 30 FPS TrueColor terminal boss-rush game built purely inside `self` with three nested `embody` agents—every boss attack is a real bet, dodging breaks precision and triggers a stagger fallback.
 - [`examples/drone`](examples/drone): a live ESP32 Flix quadcopter over MAVLink with an operator safety frame outside the mind.

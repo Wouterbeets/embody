@@ -18,7 +18,8 @@ different model, inherits the body and its memory.
 | Generation 4, Kitchen 1 | Claude Opus 5.6 | the Fable body | **8 of 8**, two laps | **39 min** | 119 |
 | Kitchen 2 | Claude Opus 5.6 | generation 4 | **8 of 8** | 3 h 06 | 42 |
 | Kitchen 3 | **none** | Kitchen 2 body, unchanged | 2 of 8 | 13 min | 32 |
-| 10 m track | Claude Opus 5.6 | Kitchen 2 body | 13.74 s, then **3.47 s** | in progress | 0 |
+| 10 m track | Claude Opus 5.6 | Kitchen 2 body | 13.74 s, then **1.87 s** | 3 h 22 | 38 |
+| Kitchen 3, hands in sight | Claude Opus 5.6 | Kitchen 2 body | **6 of 8** | 53 min | 69 |
 
 The tasks are RoboCasa's: open and close a drawer, turn on a tap, start a
 coffee machine, open and start a microwave, open a cabinet, and move an object
@@ -30,11 +31,69 @@ from the counter to the sink.
   fixture. The visitor removed the fixed coordinates and trained a small camera
   network. In Kitchen 3 the same files, with no model connected, opened and
   closed a drawer, then stayed stuck on the tap.
-- **Walking became running in one visit.** On the track, the inherited walker
-  recorded an official 10 m time within three minutes. The visitor wrote a GPU
-  trainer, and its first live running sprint took 3.62 s.
+- **Walking became running in one visit.** See [the track](#the-track).
+- **The body learned to know its own hands.** See [hands in sight](#hands-in-sight).
 - **The kernel did not grow.** From the Fable life on, `embody.py` is the same
   95 lines as on `master`. The skills live around it.
+
+## The track
+
+One life of 3 h 40, stopped by choice. The inherited body could only walk. The
+visitor wrote a trainer for one RTX 4090, and the first running version went
+live after 39 minutes.
+
+| Minute | Best official 10 m | Top speed |
+|---:|---:|---:|
+| 2 | 13.74 s | 0.74 m/s |
+| 40 | 3.62 s | 2.89 m/s |
+| 60 | 2.53 s | 4.24 m/s |
+| 82 | 2.26 s | 4.76 m/s |
+| 122 | 1.98 s | 5.39 m/s |
+| 202 | **1.87 s** | 5.77 m/s |
+
+476 of 575 finished sprints were official. Of the others, 89 drove a joint past
+Unitree's published speed for more than 10 ms and 10 fell while braking. Four
+more fell before the line. The last version tightened its own motor limit to
+stop the overspeed.
+
+**Getting up.** Two hours in, we asked for about ten different get-up moves, with
+the body joining whichever one the fall had already brought it closest to. The
+visitor replaced twelve files of separate rolls, kicks and escapes with one
+library, one selector and one learned player.
+
+| | Before | After |
+|---|---:|---:|
+| Live, fall to standing, median | 13.3 s (16 trips to the floor) | 1.2 s (9 trips) |
+| Simulator, 60 held-out falls, walking within 5 s | 37% | 97% |
+
+The first live get-up failed. A foot was trapped under the floor (see below) and
+the body lay still for three minutes, until the visitor reproduced the state,
+tested a fix and installed it. The "after" column starts from that version. The
+new get-ups do not catch more falls before they reach the floor.
+
+## Hands in sight
+
+The camera network mistook the robot's own hands for handles, so the body used to
+stop looking once it reached for something. We asked for the opposite: predict
+where the hands must appear in every picture, compare, and keep looking.
+
+- Joint angles alone now predict palms and fingertips. Live, seen and predicted
+  palms differ by about 2 pixels.
+- On ten kitchens the network never trained on, objects reported on the robot's
+  own body fell from 0.151 to 0.020 per picture. It also finds slightly fewer
+  real parts (85% to 83%).
+- Comparing prediction with sight exposed a timing fault: the eye placed old
+  pictures on the present body. The tap, missed for 25 minutes, turned on 16
+  seconds after the fix went in. A later check showed that the clock, not the new
+  hand vision, moved the tap to the right place.
+- The microwave door needed the visitor to put back a position it had deleted by
+  mistake. Both cabinet doors opened but the task was never scored.
+- In paired simulator runs the new body solved some tasks the old one did not, but
+  with one run each and mixed results between versions. That is not a success rate.
+
+[`account.json`](runs/9-kitchen3-hands-opus/account.json) is what this life offers
+to the others: what it learned, its dead ends and how to check it in another body.
+It is a draft from about halfway through.
 
 ## Read this before quoting it
 
@@ -44,11 +103,18 @@ from the counter to the sink.
   inheritance, a better model and new instructions.
 - The Fable life was the fourth launch that evening. Three earlier ones were
   stopped within 23 minutes; the best had solved 4 of 8.
+- **The floor is too thin.** Kitchens and track stand on a slab 40 mm thick. A hard
+  landing can push a foot through it, and the simulator then holds the foot
+  underneath with about 2,400 N. No real floor does this. In most of the track's
+  live falls a foot was already too low just before. The kitchens have the same
+  floor, so some of their falls and slow recoveries probably share this cause.
 - The world never restarted for a fall. Solving a task loads the next one with
   the robot on the floor again. A guard did move the robot back to open
-  floor when it was wedged in furniture: 21 times in the Fable life, 4 in
-  generation 4 and 148 in Kitchen 2, many of those from a spawn bug in our own
-  world code.
+  floor when it judged it wedged: 21 times in the Fable life, 4 in
+  generation 4, 148 in Kitchen 2 (143 during one task with a spawn bug in our own
+  world code), 3 in the last Kitchen 3 life and 3 on the track. The guard also
+  counted hard contact with the floor itself, so the three on the track, where
+  there is no furniture, were false alarms.
 - People and other agents left notes during several lives.
 - In Kitchen 1 the last task was solved by raking the object into the sink. The
   RoboCasa check accepts that. It was not a grasp.
@@ -62,18 +128,23 @@ from the counter to the sink.
   hardware.
 - An official sprint must stay upright and in lane, end in a standing stop and
   keep to those joint speeds. Motors still do not weaken with speed, so expect
-  the times to flatter a real G1. The track result here is a snapshot of a
-  life that was still running.
+  the times to flatter a real G1.
+- The live track world stalled for about 4.5 minutes when the computer ran short
+  of memory. That is not counted as a fall.
 
 ## What is here
 
 - `runs/*/`: the mission given to each visitor, the final body as installed and
   the world's own result file. Kitchen 3 has no body because it used Kitchen
-  2's. The track body is the newest at the time of the snapshot.
+  2's.
+- `runs/8-*` and `runs/9-*` also hold the visitors' own findings and the notes we
+  sent them while they worked.
 - `runs/6-kitchen2-opus/self_events.jsonl`: the body's memory across the lives,
   including its tools, findings and dead ends.
 - `harness/kitchen/`: the launcher, 500 Hz bridge, sandbox and simulator
-  brokers. `harness/sprint/` holds only what differs for the track. The world
+  brokers. `harness/sprint/` and
+  `harness/hands/` hold only what differs. `harness/sprint/kit/clutter.py` is a
+  furnished practice room where the robot may use only its own camera. The world
   itself is [`bench/robocasa/world.py`](../robocasa/world.py).
 - [`labs/standup`](../../labs/standup): getting up, all-pose recovery and the
   GPU dojo.

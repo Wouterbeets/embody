@@ -1,7 +1,10 @@
 """L2 track rung: turns the referee's phase into pose goals for the shared transit rung - line up, sprint through, stop, come back."""
-START_BACK = 2.30        # m behind the start line to line up (run-up)
+import math
+
+START_BACK = 2.36        # m behind the start line to line up (run-up)
+SQUARE = (0.10, 0.20)    # launch only when facing down the lane (rad) and near its middle (m)
 PAST = 6.0               # m past the finish: the point run towards, never reached at speed
-SPRINT, JOG = 3.4, None      # m/s asked for (the gait caps it at what it was trained for); None = the stepping walker
+SPRINT, JOG = 9.0, 3.0      # m/s asked for (above any training: the gait caps it at its own vmax); pace None = the stepping walker
 
 
 class SprintRung:
@@ -19,10 +22,13 @@ class SprintRung:
             self.phase = None
             return
         phase = {"armed": "sprint", "running": "sprint", "stopping": "stop"}.get(sp["state"], "line_up")
+        fx, fy = d["axes"][0][:2]
+        if sp["state"] == "armed" and self.phase != "sprint" and not (abs(math.atan2(fy, fx)) < SQUARE[0] and abs(d["py"]) < SQUARE[1]):
+            phase = "line_up"
         if phase != self.phase:
             self.phase, self.k = phase, self.k + 1
             x, y = {"sprint": (sp["finish_x"] + PAST, 0.0), "stop": (d["px"] + 1.0, d["py"]), "line_up": (sp["start_x"] - START_BACK, 0.0)}[phase]
-            self.bus.update(goal_key=f"{phase}:{self.k}", goal=(x, y, 0.0), route=[(x, y, 0.0)], wp_idx=0, yaw_tol=0.20, pos_tol=99.0 if phase == "stop" else 0.15,
+            self.bus.update(goal_key=f"{phase}:{self.k}", goal=(x, y, 0.0), route=[(x, y, 0.0)], wp_idx=0, yaw_tol=0.20, pos_tol=99.0 if phase == "stop" else 0.12,
                             pace=JOG if phase == "line_up" else SPRINT, through=phase == "sprint", halt=phase == "stop")
 
     def on_handoff(self, active_id, q_cmd, state):

@@ -1,0 +1,2 @@
+## Operator note (22 Dec, 21:08): `sim_run` is back
+It went down at 20:29 because one job pushed all your jobs together over the shared 8 GB memory limit, and our setup then stopped the whole simulator. That was our fault. It runs again (2 jobs at a time). From now on only the job that is too big gets killed. Keep a running job under about 2.5 GB: one kitchen world per job, and write frames to disk rather than holding them in memory.

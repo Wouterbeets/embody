@@ -38,7 +38,7 @@ def solve_sym(a, b):
     """x with A x = b, A = (xx, xy, xz, yy, yz, zz) symmetric positive."""
     xx, xy, xz, yy, yz, zz = a
     c0, c1, c2 = yy * zz - yz * yz, xz * yz - xy * zz, xy * yz - xz * yy
-    d = 1.0 / (xx * c0 + xy * c1 + xz * c2)
+    d = 1.0 / max(xx * c0 + xy * c1 + xz * c2, 1e-12)      # a landmark seen from nowhere useful carries no information
     c3, c4, c5 = xx * zz - xz * xz, xy * xz - xx * yz, xx * yy - xy * xy
     return (d * (c0 * b[0] + c1 * b[1] + c2 * b[2]), d * (c1 * b[0] + c3 * b[1] + c4 * b[2]), d * (c2 * b[0] + c4 * b[1] + c5 * b[2]))
 

@@ -44,6 +44,7 @@ class TransitRung:
         self.aim = cfg["omni"]["aim"]
         self.runner = RunWalker(l0_spec.RobotModel())
         self.walker = self.stepper = PoseWalker(l0_spec.RobotModel(), {**cfg["walk"], **GAIT, **cfg["omni"]}, self._stand)
+        self.leg, self.leg_ticks, self.cost, self.gain = None, 0, 0.0, 0.0       # metres of the way made good; a new goal or route starts a new leg, not a loss
         self.reset()
 
     def _stand(self, state, q_cmd):
@@ -73,6 +74,7 @@ class TransitRung:
         busy = self.mode in ("fold", "go", "stop")
         if self.bus.get("goal") is None:
             d["nav_cost"], d["loco_settled"], d["micro_err"], d["step_aligned"] = 0.0, True, 0.0, False
+            self.leg, d["nav_gain"] = None, self.gain
             self.bus["aligned"] = False
             return
         goal, v, w = self.bus["goal"], state["body"]["pelvis_vel"], state["body"]["pelvis_angvel"]
@@ -88,10 +90,15 @@ class TransitRung:
             cost += math.hypot(w[0] - x, w[1] - y)
             x, y = w[0], w[1]
         d["nav_cost"] = cost + 0.35 * abs(wrap(self.bus["goal"][2] - self._yaw(d)))
+        leg = (*goal, len(route))
+        self.gain += self.cost - d["nav_cost"] if leg == self.leg else 0.0
+        self.leg_ticks = self.leg_ticks + 1 if leg == self.leg else 0
+        self.leg, self.cost, d["nav_gain"] = leg, d["nav_cost"], self.gain
         d["loco_settled"] = not busy and d["upright"] >= 0.85 and d["min_fn"] >= 60.0
 
     def on_result(self, res, q_cmd):
-        if res.get("id") in self.GO and not res.get("kept") and self.mode in ("fold", "go"):
+        stale = self.leg_ticks < res.get("within_init", 0)       # bet placed on an earlier goal: says nothing about this one
+        if res.get("id") in self.GO and not res.get("kept") and not stale and self.mode in ("fold", "go"):
             self._stop()
 
     def _stop(self):
@@ -119,16 +126,17 @@ class TransitRung:
                 self.mode, self.active = "go", None
         if self.mode == "idle":
             v = state["body"]["pelvis_vel"]
-            if self.bus.get("aligned") or d["z"] < 0.65 or d["upright"] < 0.90 or d["min_fn"] < 50.0 or math.hypot(v[0], v[1]) > 0.10:
+            still = d["z"] >= 0.65 and d["upright"] >= 0.90 and d["min_fn"] >= 50.0 and math.hypot(v[0], v[1]) <= 0.10
+            if self.bus.get("aligned") or not (still or self._runs(self.bus.get("loop"))):      # the learned gait takes over a body in motion
                 return {}
         if self.active == "nav_walk" and self.mode in ("go", "hold") and self._runs(self.bus.get("loop")):
             self.active = None          # the goal now asks for a pace: change gait at once instead of walking it out
         if self.mode != "stop" and self.active not in self.GO:       # (re)start: fold any extended arm, then go
-            self.bus["route"] = plan_route(d, *goal)
+            self._choose(self.bus.get("loop"))
+            self.bus["route"] = plan_route(d, *goal) if self.walker is self.stepper else [goal]       # the learned gait is for open floor: straight there
             self.bus["wp_idx"] = 0
             q = state["motors"]["q"]
             far = any(abs(q[e] - 1.0) > 0.55 or abs(q[s] - 0.1) > 0.45 for e, s in ((L_ELB, L_SH_P), (R_ELB, R_SH_P)))
-            self._choose(self.bus.get("loop"))
             self.mode, self.t = ("fold" if far and self.walker is self.stepper else "go"), 0.0
             self.walker.reset(q_cmd)
         self.t += DT
@@ -155,5 +163,5 @@ class TransitRung:
                 self.mode, self.t = "hold", 0.0
         if self.mode == "stop":
             return {"step_stop": {"act": {"q": q, "kp": kp, "kd": kd}, "expect": {"derived.loco_settled": True}, "within": 950, "maintain": False, "want": 0.96, "channel": "rung"}}
-        exp, within = ({"derived.nav_cost": {"delta_le": -0.10}}, 4000) if d["nav_cost"] > 0.25 else ({"derived.step_aligned": True}, 7500)
+        exp, within = ({"derived.nav_gain": {"delta_ge": 0.10}}, 4000) if d["nav_cost"] > 0.25 else ({"derived.step_aligned": True}, 7500)
         return {self.go_id: {"act": {"q": q, "kp": kp, "kd": kd}, "expect": exp, "within": within, "maintain": False, "want": 0.92, "channel": "rung"}}

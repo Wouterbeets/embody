@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -B
+import json, sys, time
+reason = " ".join(sys.argv[1:]).strip() or "ready for Phase 2 Kitchen 1 return verification"
+with open("/home/agent/work/.graduate_request.json", "w", encoding="utf-8") as f:
+    json.dump({"reason": reason[:400], "ts": round(time.time(), 2)}, f)
+print(
+    "Graduation requested. On end-of-turn, Phase 1 (Kitchen 2) will graduate to "
+    "Phase 2 (Kitchen 1 zero-shot return verification) ONLY if live Kitchen 2 score >= 8."
+)

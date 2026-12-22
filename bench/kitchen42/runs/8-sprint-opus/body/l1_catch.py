@@ -21,7 +21,7 @@ GATES = {
 }
 CONTEXT = {
     "balance_stand": "stand", "unhook_arms": "stand", "micro_stop": "stop", "step_stop": "gait",
-    "nav_walk": "transit", "nav_run": None, "micro_align": "gait", "safe_hold": None, "safe_damp": None, "squat_rise": None,
+    "nav_walk": "transit", "nav_run": None, "micro_align": "gait", "safe_hold": None, "safe_damp": None,
 }
 SETTINGS = {
     "tilt_lead": 0.16, "min_steps": 2, "calm_tilt": 0.181, "calm_v": 0.248, "lat_pick": 0.650,
