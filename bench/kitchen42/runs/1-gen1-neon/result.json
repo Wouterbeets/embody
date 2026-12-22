@@ -1,0 +1,41 @@
+{
+  "run": "kitchen42-500hz-neon-rsi-20261220T234028Z",
+  "model": "gemini-4-neon-high",
+  "final_revision": "r024",
+  "installs": 24,
+  "rejects": 0,
+  "rollbacks": 0,
+  "wall_s": 17998.66,
+  "ticks": 8992771,
+  "cmds": 8856886,
+  "ep": 3,
+  "task": "TurnOnSinkFaucet",
+  "task_idx": 2,
+  "lang": "Turn on the sink faucet.",
+  "score": 2,
+  "total_tasks": 8,
+  "tasks_done": {
+    "OpenDrawer": 1144.81,
+    "CloseDrawer": 2727.47
+  },
+  "solve_count": 2,
+  "fall_count": 11,
+  "max_upright_s": 8002.85,
+  "max_pelvis_z": 1.062,
+  "invalid_ticks": 196,
+  "rollback_ticks": 57,
+  "vel_clamp_ticks": 15,
+  "valid_pct": 100.0,
+  "actual_hz": 499.6,
+  "retina_seq": 179861,
+  "body": {
+    "pelvis_z": 0.1037,
+    "upright": 0.4488,
+    "fallen": true,
+    "foot_fn": [
+      0.0,
+      0.0
+    ],
+    "valid": true
+  }
+}

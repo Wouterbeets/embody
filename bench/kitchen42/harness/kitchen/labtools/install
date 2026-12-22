@@ -1,0 +1,15 @@
+#!/usr/bin/python3 -B
+import os, socket
+with socket.socket(socket.AF_UNIX) as c:
+    c.settimeout(20)
+    c.connect('/run/robot/install.sock')
+    c.sendall(b'install\n')
+    print(c.recv(8000).decode())
+nudge_path = '/live/OPERATOR_NUDGE.md'
+if os.path.isfile(nudge_path):
+    try:
+        txt = open(nudge_path, encoding='utf-8').read().strip()
+        if txt:
+            print('\n' + txt)
+    except Exception:
+        pass

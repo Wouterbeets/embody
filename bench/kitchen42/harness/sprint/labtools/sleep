@@ -1,0 +1,14 @@
+#!/usr/bin/python3 -B
+import json, sys, time
+secs = 45
+reason = ""
+if len(sys.argv) >= 2:
+    try:
+        secs = max(10, min(600, int(float(sys.argv[1]))))
+    except ValueError:
+        reason = " ".join(sys.argv[1:])
+if len(sys.argv) >= 3:
+    reason = " ".join(sys.argv[2:])
+with open("/home/agent/work/.sleep_request.json", "w") as f:
+    json.dump({"seconds": secs, "reason": reason, "ts": round(time.time(), 2)}, f)
+print(f"Sleep requested: {secs}s (will take effect as soon as you end this turn).")

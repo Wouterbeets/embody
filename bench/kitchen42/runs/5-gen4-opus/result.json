@@ -1,0 +1,47 @@
+{
+  "run": "k42-500hz-opus56-20261222T0012Z",
+  "model": "claude-opus-5-6",
+  "final_revision": "r014",
+  "installs": 14,
+  "rejects": 0,
+  "rollbacks": 0,
+  "wall_s": 17998.35,
+  "ticks": 8840364,
+  "cmds": 8827638,
+  "ep": 16,
+  "task": "PickPlaceCounterToSink",
+  "task_idx": 7,
+  "lang": "Pick the ice cube from the counter and place it in the sink.",
+  "score": 8,
+  "total_tasks": 8,
+  "tasks_done": {
+    "OpenDrawer": 141.78,
+    "CloseDrawer": 251.93,
+    "TurnOnSinkFaucet": 821.03,
+    "StartCoffeeMachine": 1021.58,
+    "OpenMicrowave": 1423.73,
+    "TurnOnMicrowave": 1478.4,
+    "OpenCabinet": 1744.35,
+    "PickPlaceCounterToSink": 2356.37
+  },
+  "solve_count": 16,
+  "fall_count": 119,
+  "max_upright_s": 10144.68,
+  "max_pelvis_z": 0.987,
+  "invalid_ticks": 757,
+  "rollback_ticks": 219,
+  "vel_clamp_ticks": 34,
+  "valid_pct": 99.99,
+  "actual_hz": 491.2,
+  "retina_seq": 176839,
+  "body": {
+    "pelvis_z": 0.3464,
+    "upright": 0.7962,
+    "fallen": true,
+    "foot_fn": [
+      177.8,
+      177.9
+    ],
+    "valid": true
+  }
+}

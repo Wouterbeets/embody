@@ -1,0 +1,43 @@
+{
+  "run": "kitchen42-500hz-gen2-learn-20261221T060419Z",
+  "model": "gemini-4-neon-high",
+  "final_revision": "r054",
+  "installs": 54,
+  "rejects": 0,
+  "rollbacks": 0,
+  "wall_s": 17999.53,
+  "ticks": 8868385,
+  "cmds": 8718581,
+  "ep": 5,
+  "task": "OpenMicrowave",
+  "task_idx": 4,
+  "lang": "Open the microwave door.",
+  "score": 4,
+  "total_tasks": 8,
+  "tasks_done": {
+    "OpenDrawer": 12412.17,
+    "CloseDrawer": 13425.1,
+    "TurnOnSinkFaucet": 13872.66,
+    "StartCoffeeMachine": 14166.91
+  },
+  "solve_count": 6,
+  "fall_count": 122,
+  "max_upright_s": 3730.78,
+  "max_pelvis_z": 1.344,
+  "invalid_ticks": 527,
+  "rollback_ticks": 149,
+  "vel_clamp_ticks": 42,
+  "valid_pct": 99.99,
+  "actual_hz": 492.7,
+  "retina_seq": 177377,
+  "body": {
+    "pelvis_z": 0.1445,
+    "upright": 0.4036,
+    "fallen": true,
+    "foot_fn": [
+      77.5,
+      0.0
+    ],
+    "valid": true
+  }
+}

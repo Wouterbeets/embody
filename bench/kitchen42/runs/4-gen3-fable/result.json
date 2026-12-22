@@ -1,0 +1,47 @@
+{
+  "run": "kitchen42-500hz-gen3-fable-clipguard-20261221T190643Z",
+  "model": "claude-fable-5-2",
+  "final_revision": "r024",
+  "installs": 24,
+  "rejects": 0,
+  "rollbacks": 0,
+  "wall_s": 17998.01,
+  "ticks": 8590322,
+  "cmds": 8571098,
+  "ep": 16,
+  "task": "PickPlaceCounterToSink",
+  "task_idx": 7,
+  "lang": "Pick the ice cube from the counter and place it in the sink.",
+  "score": 8,
+  "total_tasks": 8,
+  "tasks_done": {
+    "OpenDrawer": 292.31,
+    "CloseDrawer": 312.6,
+    "TurnOnSinkFaucet": 778.58,
+    "StartCoffeeMachine": 999.4,
+    "OpenMicrowave": 3531.58,
+    "TurnOnMicrowave": 3634.01,
+    "OpenCabinet": 10292.68,
+    "PickPlaceCounterToSink": 12015.59
+  },
+  "solve_count": 29,
+  "fall_count": 203,
+  "max_upright_s": 928.57,
+  "max_pelvis_z": 0.887,
+  "invalid_ticks": 1800,
+  "rollback_ticks": 373,
+  "vel_clamp_ticks": 56,
+  "valid_pct": 99.98,
+  "actual_hz": 477.3,
+  "retina_seq": 171838,
+  "body": {
+    "pelvis_z": 0.7561,
+    "upright": 1.0,
+    "fallen": false,
+    "foot_fn": [
+      189.2,
+      166.6
+    ],
+    "valid": true
+  }
+}
