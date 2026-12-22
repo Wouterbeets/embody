@@ -1,0 +1,399 @@
+{
+ "base": "kitchen 2 r019",
+ "parents": [
+  "sprint r019",
+  "hands r009"
+ ],
+ "shared_files": [
+  "motor.py",
+  "prim_eye.py",
+  "rung_task_base.py"
+ ],
+ "conflicting_lines": 1,
+ "track": {
+  "merged": {
+   "laps": 6,
+   "official": 6,
+   "best_s": 1.872
+  },
+  "sprint": {
+   "laps": 6,
+   "official": 6,
+   "best_s": 1.872
+  }
+ },
+ "falls": {
+  "merged": {
+   "cases": 60,
+   "walking_within_5s": 60,
+   "median_s": 2.4130000000000003
+  },
+  "sprint": {
+   "cases": 60,
+   "walking_within_5s": 60,
+   "median_s": 2.4130000000000003
+  }
+ },
+ "kitchens": [
+  {
+   "body": "merged",
+   "task": "OpenDrawer",
+   "layout": 3,
+   "seed": 42,
+   "solved": true,
+   "seconds": 42.8,
+   "first_standing_s": 1.484,
+   "falls": 0
+  },
+  {
+   "body": "merged",
+   "task": "TurnOnSinkFaucet",
+   "layout": 3,
+   "seed": 42,
+   "solved": true,
+   "seconds": 46.2,
+   "first_standing_s": 1.466,
+   "falls": 0
+  },
+  {
+   "body": "hands",
+   "task": "OpenDrawer",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 5.02,
+   "falls": 0
+  },
+  {
+   "body": "kitchen2",
+   "task": "OpenDrawer",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 5.02,
+   "falls": 0
+  },
+  {
+   "body": "sprint",
+   "task": "OpenDrawer",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 1.484,
+   "falls": 2
+  },
+  {
+   "body": "hands",
+   "task": "TurnOnSinkFaucet",
+   "layout": 3,
+   "seed": 42,
+   "solved": true,
+   "seconds": 42.7,
+   "first_standing_s": 7.38,
+   "falls": 0
+  },
+  {
+   "body": "merged",
+   "task": "StartCoffeeMachine",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 14.726,
+   "falls": 1
+  },
+  {
+   "body": "sprint",
+   "task": "TurnOnSinkFaucet",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 1.466,
+   "falls": 1
+  },
+  {
+   "body": "hands",
+   "task": "StartCoffeeMachine",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 13.936,
+   "falls": 0
+  },
+  {
+   "body": "kitchen2",
+   "task": "TurnOnSinkFaucet",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 7.414,
+   "falls": 0
+  },
+  {
+   "body": "sprint",
+   "task": "StartCoffeeMachine",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 14.726,
+   "falls": 2
+  },
+  {
+   "body": "kitchen2",
+   "task": "OpenDrawer",
+   "layout": 3,
+   "seed": 43,
+   "solved": true,
+   "seconds": 19.9,
+   "first_standing_s": 5.074,
+   "falls": 0
+  },
+  {
+   "body": "kitchen2",
+   "task": "StartCoffeeMachine",
+   "layout": 3,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 13.936,
+   "falls": 1
+  },
+  {
+   "body": "merged",
+   "task": "OpenDrawer",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 1.51,
+   "falls": 0
+  },
+  {
+   "body": "hands",
+   "task": "OpenDrawer",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 5.074,
+   "falls": 0
+  },
+  {
+   "body": "sprint",
+   "task": "OpenDrawer",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 1.51,
+   "falls": 2
+  },
+  {
+   "body": "merged",
+   "task": "TurnOnSinkFaucet",
+   "layout": 3,
+   "seed": 43,
+   "solved": true,
+   "seconds": 49.1,
+   "first_standing_s": 1.48,
+   "falls": 0
+  },
+  {
+   "body": "merged",
+   "task": "StartCoffeeMachine",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 1.488,
+   "falls": 2
+  },
+  {
+   "body": "kitchen2",
+   "task": "TurnOnSinkFaucet",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 7.796,
+   "falls": 2
+  },
+  {
+   "body": "sprint",
+   "task": "TurnOnSinkFaucet",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 1.51,
+   "falls": 1
+  },
+  {
+   "body": "hands",
+   "task": "TurnOnSinkFaucet",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 7.072,
+   "falls": 1
+  },
+  {
+   "body": "hands",
+   "task": "StartCoffeeMachine",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 6.592,
+   "falls": 1
+  },
+  {
+   "body": "sprint",
+   "task": "StartCoffeeMachine",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 1.488,
+   "falls": 2
+  },
+  {
+   "body": "kitchen2",
+   "task": "StartCoffeeMachine",
+   "layout": 3,
+   "seed": 43,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 6.592,
+   "falls": 1
+  },
+  {
+   "body": "merged",
+   "task": "OpenDrawer",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 1.514,
+   "falls": 0
+  },
+  {
+   "body": "hands",
+   "task": "OpenDrawer",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 4.868,
+   "falls": 0
+  },
+  {
+   "body": "sprint",
+   "task": "OpenDrawer",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 1.514,
+   "falls": 0
+  },
+  {
+   "body": "hands",
+   "task": "TurnOnSinkFaucet",
+   "layout": 52,
+   "seed": 42,
+   "solved": true,
+   "seconds": 24.7,
+   "first_standing_s": 7.282,
+   "falls": 0
+  },
+  {
+   "body": "kitchen2",
+   "task": "OpenDrawer",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 60.0,
+   "first_standing_s": 4.868,
+   "falls": 0
+  },
+  {
+   "body": "merged",
+   "task": "TurnOnSinkFaucet",
+   "layout": 52,
+   "seed": 42,
+   "solved": true,
+   "seconds": 70.7,
+   "first_standing_s": 1.648,
+   "falls": 0
+  },
+  {
+   "body": "kitchen2",
+   "task": "TurnOnSinkFaucet",
+   "layout": 52,
+   "seed": 42,
+   "solved": true,
+   "seconds": 56.6,
+   "first_standing_s": 7.282,
+   "falls": 0
+  },
+  {
+   "body": "sprint",
+   "task": "TurnOnSinkFaucet",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 1.648,
+   "falls": 0
+  },
+  {
+   "body": "merged",
+   "task": "StartCoffeeMachine",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 2.03,
+   "falls": 0
+  },
+  {
+   "body": "hands",
+   "task": "StartCoffeeMachine",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 22.424,
+   "falls": 0
+  },
+  {
+   "body": "sprint",
+   "task": "StartCoffeeMachine",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 2.03,
+   "falls": 1
+  },
+  {
+   "body": "kitchen2",
+   "task": "StartCoffeeMachine",
+   "layout": 52,
+   "seed": 42,
+   "solved": false,
+   "seconds": 75.0,
+   "first_standing_s": 22.424,
+   "falls": 0
+  }
+ ]
+}

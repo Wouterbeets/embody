@@ -20,6 +20,7 @@ different model, inherits the body and its memory.
 | Kitchen 3 | **none** | Kitchen 2 body, unchanged | 2 of 8 | 13 min | 32 |
 | 10 m track | Claude Opus 5.6 | Kitchen 2 body | 13.74 s, then **1.87 s** | 3 h 22 | 38 |
 | Kitchen 3, hands in sight | Claude Opus 5.6 | Kitchen 2 body | **6 of 8** | 53 min | 69 |
+| Kitchen 4, merged body | Claude Opus 5.6 | track and hands bodies, merged | 4 of 8 so far | 4 min | in progress |
 
 The tasks are RoboCasa's: open and close a drawer, turn on a tap, start a
 coffee machine, open and start a microwave, open a cabinet, and move an object
@@ -95,6 +96,36 @@ where the hands must appear in every picture, compare, and keep looking.
 to the others: what it learned, its dead ends and how to check it in another body.
 It is a draft from about halfway through.
 
+## Two lives, one body
+
+The running life and the hands life grew apart for an evening. We joined their
+files with an ordinary three-way merge. They had changed three of the same files,
+and one line conflicted. No model took part.
+
+Nine paired simulator starts, no model connected: drawer, tap and coffee machine
+in Kitchen 3 and in layout 52.
+
+| | Merged | Hands | Track | Kitchen 2 |
+|---|---:|---:|---:|---:|
+| Tasks solved, of 9 | **4** | 2 | 0 | 2 |
+| Tap, of 3 | **3** | 2 | 0 | 1 |
+| Falls | 3 | 2 | 11 | 4 |
+
+On the track the merged body matched its parent: 6 of 6 sprints official, best
+1.87 s, and walking within 5 s after all 60 test falls. The track life had become
+much worse in kitchens without anyone noticing. One run per start, so read this as
+a hint. The rows are in [`result.json`](runs/10-merged-body/result.json).
+
+**Kitchen 4.** The merged body then woke in a kitchen it had never practised in.
+Before its visitor changed anything it opened the drawer after 19 seconds, closed
+it, turned on the tap and started the coffee machine, all within 4 min 14 s. The
+guard freed it once from a cupboard door. After that it stuck at the microwave.
+The life is still running.
+
+**Next.** `harness/speedrun/` sends one body through a new kitchen after another and
+calls a model only when it is stuck or done. It also fixes our own start position,
+which laid the robot down inside furniture in 4 of the first 8 kitchens we scanned.
+
 ## Read this before quoting it
 
 - Everything is simulated. No real robot was involved.
@@ -139,6 +170,9 @@ It is a draft from about halfway through.
   2's.
 - `runs/8-*` and `runs/9-*` also hold the visitors' own findings and the notes we
   sent them while they worked.
+- `runs/10-merged-body/` is the merged body and `runs/11-*` the snapshot of its
+  first life. Both use a floor 1 m thick, so their falls do not compare with
+  earlier lives.
 - `runs/6-kitchen2-opus/self_events.jsonl`: the body's memory across the lives,
   including its tools, findings and dead ends.
 - `harness/kitchen/`: the launcher, 500 Hz bridge, sandbox and simulator
