@@ -82,6 +82,15 @@ and the cost of retaining event history. [Reproduce the analysis](research/evide
 how delayed feedback, past successes and inherited code affect recovery after
 conditions change. Includes a paired routing study and reproducible calculations.
 
+## One body, many minds
+
+**[Four generations, three kitchens and a running track](https://github.com/Wouterbeets/embody/tree/science/bench/kitchen42)**
+follows one simulated Unitree G1 from motors off on the floor to all eight
+kitchen tasks, a second kitchen, and a 10 m sprint. Three models took turns
+writing its programs. Every life that solved all eight tasks ran on this
+95-line `embody.py`, unchanged.
+[Watch Kitchen 2](https://github.com/Wouterbeets/embody/blob/science/bench/kitchen42/kitchen2.mp4).
+
 ## Previous work & research (`science` branch)
 
 The full Go runtime, `PROTOCOL.md`, `BENCHMARKS.md`, RoboCasa/MuJoCo/Zomboid
