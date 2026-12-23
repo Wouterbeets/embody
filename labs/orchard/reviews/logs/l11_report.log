@@ -1,0 +1,6 @@
+report T=600 base                   rare f +0.00 unfixa +0.00 two fa +0.00 mean +0.00 se 0.00 (x1000) | missed ratio 1.000 1.000 1.000 | false wakes diff +0.00 +0.00 +0.00
+report T=600 H                      rare f +1.47 unfixa +6.12 two fa +1.91 mean +3.17 se 0.17 (x1000) | missed ratio 1.029 1.087 1.018 | false wakes diff -0.24 -0.67 -0.30
+report T=600 base+honest report     rare f +0.28 unfixa +3.93 two fa +1.85 mean +2.02 se 0.05 (x1000) | missed ratio 1.000 1.000 1.000 | false wakes diff -0.02 -0.30 -0.15
+report T=600 H+honest report        rare f +2.68 unfixa +7.30 two fa +5.85 mean +5.28 se 0.17 (x1000) | missed ratio 0.941 0.993 0.933 | false wakes diff -0.27 -0.72 -0.41
+report T=600 base cap1              rare f -1.11 unfixa +3.29 two fa -4.31 mean -0.71 se 0.16 (x1000) | missed ratio 1.213 1.281 1.229 | false wakes diff -0.04 -0.33 -0.18
+wall 71

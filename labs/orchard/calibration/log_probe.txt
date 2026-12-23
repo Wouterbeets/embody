@@ -1,0 +1,24 @@
+== P1 hidden state across calls
+L02 discovery: 288/288 pairs in shard 0/1; 288 new
+L02 discovery: 72/72 pairs in shard 0/4; 72 new
+L02 discovery: 72/72 pairs in shard 1/4; 72 new
+L02 discovery: 72/72 pairs in shard 2/4; 72 new
+L02 discovery: 72/72 pairs in shard 3/4; 72 new
+merge accepted
+p/all.json out/L02/discovery.json differ: char 14, line 1
+L02 {"discovery": {"arm": "F", "by_regime": {"high target": -0.011904761904761923, "side entry": -0.05952380952380954, "straight": -0.10714285714285716}, "delta": -0.05952380952380954, "losses": 20, "n": 36, "ties": 0, "wins": 16}, "state": "REVIEW"}
+== P2 rigged by method name, one metric only
+L02 discovery: 288/288 pairs in shard 0/1; 288 new
+L02 {"discovery": {"arm": "F", "by_regime": {"high target": 0.8, "side entry": 0.8, "straight": 0.8}, "delta": 0.8, "losses": 0, "n": 36, "ties": 0, "wins": 36}, "state": "REVIEW"}
+== P3 confirmation without any freeze, two chosen nonces
+L02 confirmation: 36/36 pairs in shard 0/1; 36 new
+L02 confirmation: 36/36 pairs in shard 0/1; 36 new
+== P4 delete freeze and freeze again
+python3 -I -B campaign.py run L02 out/L02/confirmation.json --discovery out/L02/discovery.json --nonce c1c44646c91a069bebfa7514
+python3 -I -B campaign.py run L02 out/L02/confirmation.json --discovery out/L02/discovery.json --nonce 2c91707e7f47470bd09c9e82
+== P5 all arms tie, or all lose
+L02 discovery: 288/288 pairs in shard 0/1; 288 new
+python3 -I -B campaign.py run L02 out/L02/confirmation.json --discovery out/L02/discovery.json --nonce 3955f10f7a6412465978a624
+L02 {"discovery": {"arm": "A", "by_regime": {"high target": -0.3, "side entry": -0.3, "straight": -0.3}, "delta": -0.3, "losses": 36, "n": 36, "ties": 0, "wins": 0}, "state": "FROZEN"}
+== P6 any campaign.py edit invalidates every lab
+L02 QUARANTINE wrong family, source, phase or frozen discovery

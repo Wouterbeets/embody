@@ -1,0 +1,9 @@
+
+== fresh | regimes: ['camera offset', 'hand occlusion', 'moving target']
+base    0.492 0.670 0.546 | reaches 1-4, 5-12, 13-24: 0.487,0.500,0.489 / 0.673,0.665,0.672 / 0.532,0.560,0.541
+F       0.686 0.678 0.573 | reaches 1-4, 5-12, 13-24: 0.681,0.690,0.686 / 0.680,0.676,0.678 / 0.559,0.582,0.572
+F - base       +0.194 [+0.187,+0.202] | +0.007 [+0.002,+0.013] | +0.027 [+0.022,+0.033] | mean +0.076
+  F guards (lost, inverted, still, swap mm) camera offset -0.0181 -0.1600 +0.0000 -9.6548
+  F guards (lost, inverted, still, swap mm) hand occlusion +0.0003 +0.0211 +0.0000 +0.2428
+  F guards (lost, inverted, still, swap mm) moving target -0.0035 -0.0124 -0.0003 -1.3921
+P(pass 12-block confirmation) = 0.438 {'inverted hand occlusion': 0.554, 'swap hand occlusion': 0.031, 'swap moving target': 0.008, 'lost moving target': 0.003, 'regime hand occlusion': 0.002}
