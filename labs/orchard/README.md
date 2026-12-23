@@ -6,7 +6,7 @@ Orchard asks 16 questions about how a prediction-accountable controller should l
 
 ## Status
 
-11 of 16 labs are finished: **4 confirmed, 1 not confirmed, 6 negative**. L12, L13, L15 and L16 are in progress and are not included. L01 is the supplied calibration example. It was reproduced, but not reviewed or confirmed.
+All 15 labs are finished: **7 confirmed, 1 not confirmed, 7 negative**. L01 is the supplied calibration example. It was reproduced, but not reviewed or confirmed. A confirmed lab met its own pass mark, which is often a narrower result than its title suggests, so read the limits below.
 
 Scores run from 0 to 1. "Gain" is the mean paired difference from that lab's own baseline. Each lab measures something different, so gains cannot be compared between labs.
 
@@ -22,7 +22,11 @@ Scores run from 0 to 1. "Gain" is the mean paired difference from that lab's own
 | L09 | Failed catch or interrupted reach? | F, weigh competing causes | +0.245 | **Negative**: breaks the false-blame guard |
 | L10 | How to remember a new failure and keep old expertise? | G, learned forecast | +0.006 | **Negative**: below the +0.010 mark |
 | L11 | When is waking a costly mind worth it? | H, expected value of information | +0.003 | **Negative**: fails a guard, and wrong assumptions turn the gain into a loss |
+| L12 | Can a small learned predictor beat a rule? | E, outcomes plus shared forecast | +0.059 | **Confirmed**, +0.054 [+0.032, +0.076], for equal training data only |
+| L13 | What is the cheapest useful practice? | G, retry the last failure | +0.013 | **Negative**: below the +0.02 mark, and loses when recovery is costly |
 | L14 | Does the order of learning change what is learned? | A, sight first | +0.022 | **Negative**: below the +0.03 mark, about zero on fresh seeds |
+| L15 | What can one robot lineage teach another? | E, claim plus check | +0.257 | **Confirmed**, +0.238 [+0.215, +0.261], against practising alone |
+| L16 | When does combining two improvements hurt? | D, learned selector | +0.038 | **Confirmed**, +0.037 [+0.031, +0.042], but simply testing the merge does nearly as well |
 
 Brackets are 95% block-bootstrap intervals on 36 fresh seed pairs. Negative labs were never sent to confirmation.
 
@@ -40,12 +44,16 @@ The reviews found these limits. Quote them with the result.
 - **L09:** on 120 fresh blocks F's false blame rose by +0.064 against a limit of +0.03. With late receipts it also records 26% of real catches as failures.
 - **L10:** G gains +0.005 on fresh seeds. A filter told how the world works gains +0.020, so there was room to win. Lifetime counts, the control, lose 0.026.
 - **L11:** H's guard miss in discovery was probably bad luck. The stronger objection is that its gain becomes a loss when its assumed fault rate is four times too high.
+- **L12:** E learns more than the rule from the same 1,200 training episodes. A rule searched about 22 times longer roughly matches it. The discovery gain under a spurious background did not repeat (-0.007 in confirmation), and E stumbles slightly more.
+- **L13:** the negative result holds only when every trial rehearses the whole skill chain. In the reviewer's exploratory test, where skills could be practised alone and falls were cheap, retrying failures and hardest-first gained 0.06 to 0.08.
 - **L14:** the 36-pair run had about a 47% chance of detecting an effect at its mark. On 180 fresh blocks, A gains +0.004 [-0.008, +0.015].
+- **L15:** E beats practising alone for the same number of its own trials, when no more than half the lessons are false. The report's headline, "facts about the task cross and facts about the body do not", is built into the world, and the review rejected it as a finding. Checking claims adds only +0.025 to +0.035 over an unchecked version with looser trust.
+- **L16:** testing both parents and the merge, without reading the situation, gets within 0.006 of D. Gripping 40% harder beat D in all three regimes, though it would fail a guard. The review advises against taking D to the real simulator.
 
 ## Counts
 
-- **Discovery:** 288 pairs per lab (8 arms, 3 regimes, 12 seed blocks). That is 3,168 pairs for the 11 finished labs, plus 288 for L01. The eight arms of a lab share the same 36 environments, so these are not independent findings.
-- **Confirmation:** 36 pairs per lab for five labs, 180 in total. Each was run once.
+- **Discovery:** 288 pairs per lab (8 arms, 3 regimes, 12 seed blocks). That is 4,320 pairs for the 15 labs, plus 288 for L01. The eight arms of a lab share the same 36 environments, so these are not independent findings.
+- **Confirmation:** 36 pairs per lab for eight labs, 288 in total. Each was run once.
 - No pair was excluded, and no lab used its one allowed repair.
 
 ## How a lab works
@@ -79,13 +87,13 @@ Needs Linux, Python 3.10 or later and the standard library. The receipts were ma
 
 ```sh
 python3 -I -B test_runner.py                                  # the runner's own tests
-for t in tests/test_L*.py; do python3 -I -B $t; done          # all lab tests, about 1 minute
+for t in tests/test_L*.py; do python3 -I -B $t; done          # all lab tests, 1 to 2 minutes
 sha256sum -c PREREG-SHA256SUMS.txt                            # preregistered files are unchanged
 python3 -I -B board.py status                                 # validate every receipt
 python3 -I -B campaign.py score L05 out/L05/discovery.json    # rank one lab's arms
 ```
 
-Rerun one lab's discovery and compare it with the receipt. L09 and L10 take seconds; the others took about 1 to 10 minutes.
+Rerun one lab's discovery and compare it with the receipt. L09 and L10 take seconds; the others took about 1 to 12 minutes.
 
 ```sh
 python3 -I -B campaign.py run L09 /tmp/orchard/L09.json
@@ -106,11 +114,13 @@ Check a confirmation against its pass mark:
 python3 -I -B judges/judge_L02_L07.py . L02 out/L02/confirmation.json    # or L07
 python3 -I -B judges/judge_L03_L04.py out/L03/confirmation.json          # or L04
 python3 -I -B judges/judge_L08.py out/L08/confirmation.json
+python3 -I -B judges/judge_L12.py out/L12/confirmation.json
+python3 -I -B judges/judge_L15_L16.py out/L15/confirmation.json          # or L16
 ```
 
 ## Differences from the original lab files
 
-- **Reports and reviews are unedited**, so some mention files that are not published: most of the labs' `analysis/` scripts and tuning logs, L14's extra outputs, and the calibration's `probe.sh` and `command-log.txt`. Without them, the tuning and sensitivity tables in the reports cannot be regenerated from this folder. Two review scripts, for L09 and L14, also need one of those files as input.
+- **Reports and reviews are unedited**, so some mention files that are not published: most of the labs' `analysis/` scripts and tuning logs, L14's extra outputs, and the calibration's `probe.sh` and `command-log.txt`. Without them, the tuning and sensitivity tables in the reports cannot be regenerated from this folder. Two review scripts, for L09 and L14, also need one of those files as input. The review scripts for L13, L15 and L16 find this folder through an environment variable, for example `KIT=. python3 -B reviews/scripts/l16_adversarial.py 1`.
 - **Lines saying "not reviewed, frozen or confirmed"** in the reports were true when each report was written. The status table above is current.
 - **One test was changed.** `tests/test_L09.py` compared the kernel with a local copy and now compares it with that copy's checksum. No study, receipt or preregistration was changed.
 - **`judges/`** holds each `judge.py` under a new name.
