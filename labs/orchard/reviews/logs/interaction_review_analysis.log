@@ -1,0 +1,95 @@
+1. Rerun of the primary result
+  480 rows rerun, 480 identical to the delivered receipt, delivered rows not rerun: 0
+
+2. The interaction mark, delivered worlds
+  interaction                                  +0.0153 [+0.0090, +0.0216]  by condition +0.002 +0.024 +0.020
+  bootstrap share at or above +0.000: 1.000
+  bootstrap share at or above +0.010: 0.953
+  bootstrap share at or above +0.015: 0.545
+  bootstrap share at or above +0.020: 0.072
+  bootstrap share at or above +0.030: 0.000
+  bootstrap share at or above +0.040: 0.000
+  interaction, successes without charges       +0.0179 [+0.0109, +0.0247]  by condition +0.002 +0.028 +0.024
+
+3. Is an early look with true capture times the best of the ten?
+  A                  score 0.6783   failed reaches 298 / 412 / 600 of 1920 each
+  AB                 score 0.6973   failed reaches 291 / 350 / 545 of 1920 each
+  B                  score 0.7243   failed reaches 438 / 554 / 547 of 1920 each
+  control            score 0.7207   failed reaches 441 / 563 / 556 of 1920 each
+  early perfect      score 0.7444   failed reaches 439 / 496 / 487 of 1920 each
+  late arm time only score 0.6715   failed reaches 289 / 438 / 629 of 1920 each
+  late joint filter  score 0.6880   failed reaches 297 / 379 / 568 of 1920 each
+  late perfect       score 0.7093   failed reaches 265 / 338 / 504 of 1920 each
+  late placebo       score 0.6644   failed reaches 298 / 431 / 672 of 1920 each
+  late pose time only score 0.6839   failed reaches 301 / 391 / 580 of 1920 each
+  early perfect - A, score                     +0.0661 [+0.0523, +0.0799]  by condition +0.019 +0.044 +0.136
+  early perfect - AB, score                    +0.0472 [+0.0344, +0.0599]  by condition +0.015 +0.016 +0.111
+  early perfect - B, score                     +0.0201 [+0.0138, +0.0264]  by condition -0.000 +0.030 +0.031
+  early perfect - control, score               +0.0238 [+0.0175, +0.0300]  by condition +0.001 +0.035 +0.035
+  early perfect - late arm time only, score    +0.0730 [+0.0594, +0.0866]  by condition +0.014 +0.056 +0.149
+  early perfect - late joint filter, score     +0.0564 [+0.0434, +0.0692]  by condition +0.018 +0.029 +0.122
+  early perfect - late perfect, score          +0.0352 [+0.0222, +0.0478]  by condition +0.004 +0.010 +0.092
+  early perfect - late placebo, score          +0.0800 [+0.0665, +0.0934]  by condition +0.019 +0.053 +0.168
+  early perfect - late pose time only, score   +0.0606 [+0.0466, +0.0746]  by condition +0.020 +0.034 +0.127
+  early perfect - late perfect, successes      -0.0547 [-0.0684, -0.0411]  by condition -0.091 -0.082 +0.009
+  early perfect - AB, successes                -0.0410 [-0.0547, -0.0273]  by condition -0.077 -0.076 +0.030
+  early perfect - A, successes                 -0.0194 [-0.0342, -0.0045]  by condition -0.073 -0.044 +0.059
+
+4. Fresh worlds, reviewer's nonce
+  A                  score 0.6820   failed reaches 157 / 180 / 306 of 960 each
+  AB                 score 0.6995   failed reaches 152 / 154 / 280 of 960 each
+  B                  score 0.7389   failed reaches 234 / 252 / 242 of 960 each
+  control            score 0.7341   failed reaches 232 / 256 / 254 of 960 each
+  early doubt only   score 0.7358   failed reaches 232 / 252 / 253 of 960 each
+  early stamp        score 0.7348   failed reaches 232 / 256 / 252 of 960 each
+  early time only    score 0.7383   failed reaches 234 / 251 / 245 of 960 each
+  late doubt only    score 0.6787   failed reaches 160 / 182 / 311 of 960 each
+  late sd15          score 0.6810   failed reaches 159 / 180 / 306 of 960 each
+  late sd50          score 0.6782   failed reaches 155 / 188 / 314 of 960 each
+  late stamp         score 0.6788   failed reaches 157 / 180 / 317 of 960 each
+  late time only     score 0.6978   failed reaches 152 / 160 / 281 of 960 each
+  interaction                                  +0.0127 [+0.0018, +0.0242]  by condition +0.007 +0.020 +0.011
+  interaction, successes without charges       +0.0149 [+0.0031, +0.0274]  by condition +0.007 +0.023 +0.015
+  A - control                                  -0.0521 [-0.0703, -0.0340]  by condition -0.014 -0.012 -0.131
+  B - control                                  +0.0048 [-0.0020, +0.0116]  by condition -0.002 +0.004 +0.012
+  AB - control                                 -0.0346 [-0.0513, -0.0177]  by condition -0.009 +0.012 -0.107
+  AB - A: fused time and fused doubt           +0.0175 [+0.0091, +0.0265]  by condition +0.005 +0.024 +0.024
+  late doubt only - A                          -0.0034 [-0.0091, +0.0021]  by condition -0.003 -0.002 -0.005
+  late time only - A                           +0.0158 [+0.0081, +0.0241]  by condition +0.005 +0.019 +0.023
+  late stamp - A                               -0.0032 [-0.0089, +0.0023]  by condition +0.000 +0.000 -0.010
+  B - control: fused time and fused doubt      +0.0048 [-0.0020, +0.0116]  by condition -0.002 +0.004 +0.012
+  early doubt only - control                   +0.0017 [-0.0017, +0.0049]  by condition +0.000 +0.004 +0.001
+  early time only - control                    +0.0041 [-0.0014, +0.0099]  by condition -0.002 +0.005 +0.009
+  early stamp - control                        +0.0007 [-0.0034, +0.0044]  by condition +0.000 +0.000 +0.002
+  late sd15 - A                                -0.0010 [-0.0064, +0.0044]  by condition -0.002 -0.000 -0.000
+  late sd50 - A                                -0.0038 [-0.0091, +0.0013]  by condition +0.002 -0.007 -0.007
+  AB - late stamp                              +0.0208 [+0.0123, +0.0294]  by condition +0.005 +0.024 +0.033
+  interaction with the simple stamp clock      -0.0039 [-0.0102, +0.0020]  by condition +0.000 +0.000 -0.012
+
+5. Error size (multiples of L02's), 12 blocks per condition
+ size 1.0
+  A                  score 0.6649   failed reaches 92 / 127 / 200 of 576 each
+  control            score 0.6826   failed reaches 158 / 189 / 187 of 576 each
+  early perfect      score 0.7096   failed reaches 160 / 153 / 174 of 576 each
+  late perfect       score 0.6885   failed reaches 91 / 104 / 178 of 576 each
+  A - control                                  -0.0178 [-0.0414, +0.0052]  by condition +0.022 +0.022 -0.096
+  early perfect - late perfect                 +0.0212 [-0.0023, +0.0446]  by condition -0.027 +0.005 +0.085
+  early perfect - A (late look, no clock)      +0.0448 [+0.0216, +0.0684]  by condition -0.025 +0.040 +0.119
+ size 1.25
+  A                  score 0.5815   failed reaches 142 / 171 / 271 of 576 each
+  control            score 0.5448   failed reaches 224 / 279 / 272 of 576 each
+  early perfect      score 0.5588   failed reaches 220 / 274 / 257 of 576 each
+  late perfect       score 0.6201   failed reaches 128 / 154 / 226 of 576 each
+  A - control                                  +0.0367 [+0.0162, +0.0571]  by condition +0.060 +0.108 -0.058
+  early perfect - late perfect                 -0.0613 [-0.0816, -0.0409]  by condition -0.075 -0.124 +0.015
+  early perfect - A (late look, no clock)      -0.0227 [-0.0419, -0.0027]  by condition -0.053 -0.099 +0.083
+ size 1.5
+  early perfect      score 0.4305   failed reaches 319 / 318 / 337 of 576 each
+  late perfect       score 0.5740   failed reaches 154 / 186 / 257 of 576 each
+  A                  score 0.5443   failed reaches 169 / 206 / 281 of 576 each
+  AB                 score 0.5627   failed reaches 164 / 195 / 261 of 576 each
+  B                  score 0.4261   failed reaches 316 / 320 / 346 of 576 each
+  control            score 0.4192   failed reaches 315 / 331 / 348 of 576 each
+  A - control                                  +0.1251 [+0.1009, +0.1507]  by condition +0.175 +0.143 +0.057
+  early perfect - late perfect                 -0.1435 [-0.1676, -0.1207]  by condition -0.205 -0.151 -0.075
+  early perfect - A (late look, no clock)      -0.1139 [-0.1394, -0.0904]  by condition -0.182 -0.121 -0.039

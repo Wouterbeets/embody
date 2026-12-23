@@ -4,6 +4,8 @@ Orchard asks 16 questions about how a prediction-accountable controller should l
 
 **Every result here is synthetic.** The labs use toy worlds, some with the public G1 arm geometry. There is no contact physics, real image, RoboCasa run or physical robot. A confirmed result holds on new seeds of the same synthetic world. Treat it as a lead to test in a real simulator.
 
+The campaign is complete. [RETURN.md](RETURN.md) is its summary: raw failure counts, effects by regime, two ideas worth trying in a real simulator, and all known process deviations.
+
 ## Status
 
 All 15 labs are finished: **7 confirmed, 1 not confirmed, 7 negative**. L01 is the supplied calibration example. It was reproduced, but not reviewed or confirmed. A confirmed lab met its own pass mark, which is often a narrower result than its title suggests, so read the limits below.
@@ -50,10 +52,29 @@ The reviews found these limits. Quote them with the result.
 - **L15:** E beats practising alone for the same number of its own trials, when no more than half the lessons are false. The report's headline, "facts about the task cross and facts about the body do not", is built into the world, and the review rejected it as a finding. Checking claims adds only +0.025 to +0.035 over an unchecked version with looser trust.
 - **L16:** testing both parents and the merge, without reading the situation, gets within 0.006 of D. Gripping 40% harder beat D in all three regimes, though it would fail a guard. The review advises against taking D to the real simulator.
 
+## Do two confirmed ideas work together?
+
+**They help each other slightly, but the pair is not adopted.** One test combined L02's late look with L03's fused clock in a new synthetic world, using 5,760 reaches that all four arms met.
+
+| | Mean score |
+|---|---|
+| Control: early look, fixed delay | 0.721 |
+| Late look | 0.678 |
+| Fused clock | 0.724 |
+| Both | 0.697 |
+
+- **Interaction:** +0.015 [+0.009, +0.022]. The review found +0.013 [+0.002, +0.024] on fresh worlds.
+- **Why it isn't adopted:** the pair scores 0.023 below the strong control, and three of the four preregistered marks failed.
+- **The mark that passed is weak evidence.** Its +0.01 threshold was set after scratch results. The original blind prediction was +0.02 to +0.04, and the result misses it.
+- **It depends on the error sizes.** When hidden errors are 1.5 times those L02 assumed, the pair beats the control (exploratory).
+
+See the [report](interaction/REPORT.md) and [review](reviews/INTERACTION-REVIEW.md).
+
 ## Counts
 
 - **Discovery:** 288 pairs per lab (8 arms, 3 regimes, 12 seed blocks). That is 4,320 pairs for the 15 labs, plus 288 for L01. The eight arms of a lab share the same 36 environments, so these are not independent findings.
 - **Confirmation:** 36 pairs per lab for eight labs, 288 in total. Each was run once.
+- **Interaction test:** 5,760 reaches, separate from the counts above.
 - No pair was excluded, and no lab used its one allowed repair.
 
 ## How a lab works
@@ -73,6 +94,8 @@ Claude (an AI model) wrote and ran the studies, reviews and confirmations, using
 | `notes/Lxx.md`, `notes/Lxx-design-v0.md` | Preregistration, and the earlier design where there is one |
 | `studies/Lxx.py`, `tests/test_Lxx.py` | World and policies, and their tests |
 | `out/Lxx/` | Report and discovery receipt. For confirmed or rejected labs, also the freeze, confirmation receipt, verdict and judge output |
+| `RETURN.md`, `summarise.py` | Campaign summary, and the script that rebuilds its tables from the receipts |
+| `interaction/` | Interaction test: design, preregistration, code, receipts, report |
 | `reviews/` | Independent reviews, with their scripts and logs |
 | `judges/` | Scripts that check a confirmation against its pass mark |
 | `calibration/` | Check of the runner itself, and its known weaknesses |
@@ -108,6 +131,14 @@ python3 -I -B campaign.py run L07 /tmp/orchard/L07-confirm.json --discovery out/
 cmp /tmp/orchard/L07-confirm.json out/L07/confirmation.json
 ```
 
+Check the interaction test and rebuild the summary's regime table:
+
+```sh
+python3 -I -B interaction/test_interaction.py .
+python3 -I -B interaction/analyse.py interaction/primary.json interaction/references.json
+python3 -I -B summarise.py --table
+```
+
 Check a confirmation against its pass mark:
 
 ```sh
@@ -120,8 +151,10 @@ python3 -I -B judges/judge_L15_L16.py out/L15/confirmation.json          # or L1
 
 ## Differences from the original lab files
 
-- **Reports and reviews are unedited**, so some mention files that are not published: most of the labs' `analysis/` scripts and tuning logs, L14's extra outputs, and the calibration's `probe.sh` and `command-log.txt`. Without them, the tuning and sensitivity tables in the reports cannot be regenerated from this folder. Two review scripts, for L09 and L14, also need one of those files as input. The review scripts for L13, L15 and L16 find this folder through an environment variable, for example `KIT=. python3 -B reviews/scripts/l16_adversarial.py 1`.
+- **Reports and reviews are unedited**, so some mention files that are not published: most of the labs' `analysis/` scripts and tuning logs, L14's extra outputs, and the calibration's `probe.sh` and `command-log.txt`. Without them, the tuning and sensitivity tables in the reports cannot be regenerated from this folder. Two review scripts, for L09 and L14, also need one of those files as input. The review scripts for L13, L15 and L16 find this folder through an environment variable, for example `KIT=. python3 -B reviews/scripts/l16_adversarial.py 1`. Two L10 review scripts need numpy.
 - **Lines saying "not reviewed, frozen or confirmed"** in the reports were true when each report was written. The status table above is current.
+- **`RETURN.md` was adapted to this folder:** paths, links and the folder list. Its results and conclusions are unchanged.
+- **The interaction test's scratch files and launch script** are left out, because they contain paths from the machine they ran on.
 - **One test was changed.** `tests/test_L09.py` compared the kernel with a local copy and now compares it with that copy's checksum. No study, receipt or preregistration was changed.
 - **`judges/`** holds each `judge.py` under a new name.
 - **An earlier L04 attempt was withdrawn** at the design stage because its author had read L02's results. Its design is in `notes/L04-withdrawn-design.md`. A new lab redid L04 from scratch.
