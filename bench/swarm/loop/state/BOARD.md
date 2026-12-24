@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T17:20:33Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T17:27:02Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -20,6 +20,16 @@ Practice runs: 6. Best five, on practice trials only:
 - 0.875 `37c10200` champion reference
 - 0.869 `37c10200` champion, 6 per family
 - 0.857 `1123e4c8` integral trim on the velocity command
+
+## g1-floor-v2
+
+Version 2 of g1-floor. 43-motor G1: get up from a random lying pose, then follow walking commands that start at 6 to 8 s and last 2 to 4 s each. Its senses are 4 to 20 ms late and noisy. Families change what the controller is never told: a shove, 4 to 9 kg on the torso, a slippery floor, one weak leg. Two new ones ask for more: spot (step to an exact place and stand there), hands (walk while another controller holds 1 kg in each hand).
+
+**Champion:** reign 0, `cafd388f1997cab1`, Q06: last layer and motor gains of the walking network, tuned on a CPU
+
+| Exam | Candidate | Champion score | Candidate score | Gain | Verdict |
+|---|---|---:|---:|---|---|
+| 001 | Q17: Q06's network merged with regrown reflexes, waist damping that allows for late senses | | | | open |
 
 ## robo12
 
@@ -131,6 +141,11 @@ Practice runs: 2. Best five, on practice trials only:
 | g1-floor | practice | The same G1 body scores differently on another kind of processor | the walkers, which compile without -march=native, are identical everywhere tried (48 of 48) |
 | g1-floor | practice | Slowing down when loaded feet slide halves the falls but does not raise the score | a trial where the robot lies helpless for most of the time scored 0.04 unbraked and 0.27 braked, so the mean hides rescues |
 | g1-floor | practice | Swaying with planted feet earns up to 0.58 on a walking command, because the score looks at the pelvis' speed at each moment | against the champion, which gets 0.88 to 0.96 on the same runs, so no exam is in danger |
+| g1-floor-v2 | practice | A fast loop survives late senses if the body measures the delay and counts its own torque that is still on the way | at gain 40 when the delay is misjudged by 6 ms (0.3 to 0.5 lost); at gain 12 a 10 ms error cost about 0.01; a delay that jitters is untested |
+| g1-floor-v2 | practice | Fast damping on the measured turn rate rings as soon as the senses are 8 ms late | with instant senses, where the same loop is worth +0.025 |
+| g1-floor-v2 | refuted | Predicting the network's inputs forward, learning the wobble along the stride, or an own controller for exact spots improves on simple following | small practice sets; a retrained network could use the prediction |
+| g1-floor-v2 | practice | About 140 paired trials see a gain of 0.01 on the second G1 floor, unless one body has a rare failure | for bodies that fail in different places |
+| g1-floor-v2 | practice | When something else holds the arms, writing the true arm targets into the walking network's memory of its last action keeps it walking well | the 0.094 includes the merge's other parts; only one arm pose was tested |
 | hands | practice | Letting go is the expensive mistake, so ask for repeated proof before believing the object was dropped | when a real drop must be answered at once, such as an object rolling off the table |
 | hands | practice | When a reach fails for no clear reason, look at the joint limits before touching any gain | when the score fixes every angle and there is no freedom to spend |
 | hands | practice | Compare a late camera with where the hand was when the picture was taken, never with where it is now | when nothing moves, where it makes no difference |
@@ -145,10 +160,14 @@ Practice runs: 2. Best five, on practice trials only:
 | kitchen | practice | With perfect sight and a perfectly known body, the champion's arm servo still misses a 15 mm touch at least one time in six. | slower reaches, where the servo has time to settle |
 | kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
 | kitchen | practice | A flat hand can push with only about 21 N at the fingertip, because one wrist motor carries it all | pushes that need sideways force: above 18 N the soles pivot on the floor, and at 25 to 30 N the robot falls |
+| lowrack | refuted | Telling the robot to come in from the side fixes the rolling rack | a hand-tuned motion does work (16 of 30), and starting from it averaged 24 |
 | lowrack | practice | Showing only the arm does not get the legs out of a bad posture | one of five reached 46 of 100, still with straight knees |
 | lowrack | practice | Partial credit for the closest approach rewards swinging past the target instead of holding it | matters less once a search starts near a pose that can hold |
 | lowrack | practice | The G1 can reach a low rack with locked knees and a 90-degree bend, without tipping over | needs the ankle balance reflex; a plain PD stand falls within a second even upright |
+| lowrack | practice | One sentence naming a hidden body limit beats the model's own advice | the pooled test over rack and handle did not pass (+11.5, p = 0.072) |
+| lowrack | practice | A model that reads its own logs can find a hidden rule by itself | told against logs was not called: +10.5, p = 0.036 where 0.025 was needed |
 | lowrack | practice | Turning leg advice into a start, limits and rewards gets a key-pose search out of the locked-knee bend | the advice need not come from a teacher; a model given only the task did as well (36) |
+| method | practice | A push of the same size without meaning does not replace the sentence | no difference on the rack, where the sentence itself did not help |
 | robo12 | practice | Fast gaits can be found from nothing in 8 minutes on one core | under payload (0.45 against 0.71) and with a weak knee (0.38 against 0.67), because no fault was in the search |
 | robo12 | practice | One 2 ms Runge-Kutta step per tick is good enough to search with, and an Euler step is not | always rescore finalists in the exact physics; falls under payload were rarer in the cheap one |
 | robo12 | practice | A builder who has met only one of the two new telemetry layouts ships a body that fails on the other | a body that matches unknown fields by name and by closeness to the last known state read both |

@@ -1,0 +1,14 @@
+{
+ "about": "Version 2 of g1-floor. 43-motor G1: get up from a random lying pose, then follow walking commands that start at 6 to 8 s and last 2 to 4 s each. Its senses are 4 to 20 ms late and noisy. Families change what the controller is never told: a shove, 4 to 9 kg on the torso, a slippery floor, one weak leg. Two new ones ask for more: spot (step to an exact place and stand there), hands (walk while another controller holds 1 kg in each hand).",
+ "families": ["plain", "push", "payload", "slippery", "weak_leg", "spot", "hands"],
+ "run": ["{python}", "{kit}/g1floor2/world.py", "{body}", "{family}", "{seed}", "{log}"],
+ "world": ["g1floor/world.py"],
+ "trials_per_family": 20,
+ "replay": 300,
+ "min_gain": 0.01,
+ "family_loss": 0.02,
+ "guards": {"falls": 0.1, "effort": 0.004, "stand_s": 0.5, "sway": 0.1},
+ "ceilings": {"sway": 1.25},
+ "worst": {"falls": 5, "effort": 1, "stand_s": 22, "sway": 10},
+ "timeout_s": 300
+}

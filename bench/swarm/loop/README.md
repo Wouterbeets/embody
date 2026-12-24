@@ -47,7 +47,7 @@ narrow to teach anything. Hence the standing job of attacking the loop itself ([
 
 | Track | Body | One exam | Runs without |
 |---|---|---|---|
-| `g1-floor` | 43-motor Unitree G1, starts lying down, then follows walking commands | 120 episodes, 4 to 5 minutes on 4 cores; a winner's replay 300 more | kitchen files, GPU |
+| `g1-floor-v2` | 43-motor Unitree G1, starts lying down, then follows walking commands, with noisy senses 4 to 20 ms late; also exact stops and loaded hands | 280 episodes, about 15 minutes on 4 cores; a winner's replay 600 more | kitchen files, GPU |
 | `robo12-v3` | 12-motor walker from `bench/robo`, one surprise fault per trial; score is time upright x progress, and progress on sliding feet doesn't count | 240 episodes, about 7 minutes; a winner's replay 300 more | GPU |
 | `robo12-v2` | closed: a search found a body that skates to full marks | | |
 | `robo12` | closed: its score paid 0.50 for standing still, more than its champion earned | | |
