@@ -28,3 +28,5 @@ Same frozen settings as the baseline. One run each, so read the times loosely. R
 
 A first Kitchen 36 run on the older `pick` version is left out: my adapter renamed its open bet, so the robot got no actions for minutes (last row above).
 That stall is fixed in the harness from 5443542 on: a `steer` bet that is no longer proposed now counts as missed at once. The runs here predate that fix.
+
+Kitchen 54 without the harness, for comparison: 8/8 in 197 s (scored), then 8/8 in 284 s with 1 fall(s) (unscored repeat, `../rest/k54-repeat.json`). OpenCabinet took 68.2 s in the repeat and 47 s in the scored visit. Visits vary a lot, so one stall under the harness does not show that the harness caused it.
