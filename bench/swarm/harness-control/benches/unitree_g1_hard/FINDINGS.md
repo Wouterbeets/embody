@@ -56,7 +56,7 @@ The harness itself adds about 0.15 s to load and swap the new body. The mailbox 
 
 1. **The machine, by far the most.** Embody's own runtime, on this machine, with a scripted mind that answers in 5 s, scores 31.4 and 30.2 (32.2 and 30.0 with this folder's world adapter, 31.7 at the commit that published the 80%). Its answers take 2.8 to 4.9 ms at the 95th percentile here, against 0.63 ms where it was published, and a tick lasts 2 ms.
 2. **Late answers, even without a harness.** With the body wired straight to the world, about 3% of answers still miss their tick here. Published: about 0.1%. In lockstep, 12 runs each and a 5 s repair, uptime is 81.9 with 0.1% late, 78.5 with 3% and 70.2 with 10%.
-3. **The mind's speed.** In lockstep each extra 2.5 s without a fix costs 2.5 to 7.5 points.
+3. **The mind's speed.** In lockstep each extra 2.5 s without a fix costs 5 to 7.5 points.
 4. **The harness: 2 to 3 points, within the noise.** Main scores 70.8 (72.5 when the body also takes its tuning back after the swap), the bare wiring 73.3 on 6 runs. Running the body in a second process accounts for most of the delay: 0.8 ms bare, 0.9 with the harness, 0.5 without the second process.
 
 Not comparable with the published run: the machine, the mind (Opus 5.6 through a mailbox, not Sonnet 5 called directly), and in the embody rows here, a scripted mind and one arm at a time instead of three at once. Two runs per cell for embody, so read its score as "about 30".
