@@ -40,6 +40,25 @@ median. The size follows calibration of the TALOS humanoid ([arXiv 2507.16369](h
 In all four misses with cameras the first try was aimed within 8 mm and the object (two apples, a potato, a banana) moved off without landing in the sink.
 Whether encoder errors by themselves cost kitchens was not tested: no run on these seeds has perfect encoders.
 
+## With cameras mounted crooked: not passed
+
+Each wrist camera is turned and shifted in its bracket without the body knowing, by 1.6 degrees and 8 mm at the median (`--askew 1`). That is about what
+calibration found on another humanoid, the AGIBOT A3 Ultra: 1.74 degrees and 10.6 mm, 1.25 degrees and 6.3 mm ([arXiv 2609.19582](https://arxiv.org/abs/2609.19582)).
+The encoder errors above stay on. 64 kitchens, seeds 700 to 763, rule written first, module unchanged.
+
+| | without | crooked cameras | straight cameras |
+|---|---|---|---|
+| kitchens done | 55 | 58 | 60 |
+| done on the first try | 50 | 57 | 59 |
+| where the hand really comes down, distance from plan, median | 1.5 cm | 1.0 cm | 0.6 cm |
+| the same at first contact, worst | 4.1 cm | 2.5 cm | 1.5 cm |
+
+- **A gain with crooked cameras is not shown:** 7 gained, 4 lost, p = 0.55. Nor on the first try: 12 gained, 5 lost, p = 0.14.
+- **The cost of a crooked bracket is not shown either:** straight cameras finish 2 more and lose none, p = 0.5. The aim error does grow, from 0.6 to 1.0 cm.
+- **These kitchens left little room.** Straight cameras did not pass here either (8 gained, 3 lost, p = 0.23), because the body without cameras finished 55
+  and not 44 as on seeds 600 to 663. The set-up was the same (4 kitchens played again came out identical), so the kitchens were easier.
+- **Straight cameras with encoder errors, both sets together:** 99 of 128 without, 120 with (24 gained, 3 lost, p = 0.00005). Adding them up was decided afterwards.
+
 ## One figure for the wrist cameras, perfect encoders
 
 The sensor comparison (`../sensors/results/final_*`, seeds 300 to 339) found 29 without and 38 with; this directory found 34 and 39. **Together: 63 of 80
@@ -86,5 +105,5 @@ The 15 joins two versions: 8 seeds were run again after a correction for flat th
 
 ## Not tested
 
-- **Other errors of a real arm.** Backlash, bending under load, waist and leg encoders, and above all a camera mounted askew: that error does not cancel.
+- **Other errors of a real arm.** Backlash, bending under load, waist and leg encoders.
 - **Real kitchens.** The head detector is a stand-in with guessed noise, objects are plain shapes, and depth is cleaner than a D405 gives on shiny or clear things.
