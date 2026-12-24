@@ -12,7 +12,8 @@ unless an event's own README says so in its first paragraph.
 own environments, rewards, terminations and episode lengths. `kit/referee.py` calls the official `step()`.
 Published numbers are the averages in Table V of the paper (robot with hands, 10M steps for DreamerV3 and SAC,
 2M for TD-MPC2). Compare with care: those learners saw only the benchmark's reward, while ours also use shaping
-rewards, a stride clock and left-right symmetry, and about 7 million practice steps for the sprint.
+rewards, a stride clock and left-right symmetry, and about 7 million practice steps for the
+sprint and up to 48 million for the stairs. The courses are fixed and the policies know their layout.
 
 | Event | Pass mark | DreamerV3 | TD-MPC2 | SAC | Here |
 |---|---:|---:|---:|---:|---:|
@@ -23,11 +24,12 @@ rewards, a stride clock and left-right symmetry, and about 7 million practice st
 | basketball (catch and shoot) | 1200 | 19 | 42 | 22 | with hands: in training. Without hands: **1230**, 9 of 10 baskets (note 1) |
 | balance_simple (wobble board) | 800 | 20 | 41 | 62 | 854 in practice |
 | balance_hard | 800 | 46 | 48 | 43 | |
-| stair | 700 | 131 | 70 | 14 | |
-| slide | 700 | 437 | 119 | 6 | 955 in practice |
-| pole | 700 | 658 | 226 | 46 | 978 in practice |
-| maze | 1200 | 272 | 244 | 145 | |
-| powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | high bar 43 in practice |
+| stair | 700 | 131 | 70 | 14 | **951** |
+| slide | 700 | 437 | 119 | 6 | **955** |
+| pole | 700 | 658 | 226 | 46 | **985** (straight lane between the poles) |
+| maze | 1200 | 272 | 244 | 145 | **1811** |
+| crawl (tunnel) | 700 | 879 | 957 | 330 | **985** (walks folded, no hands on the floor) |
+| powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | high bar 314 in practice, best published 36 |
 
 Note 1: before throwing, this body rehearses throws in its own copy of the simulator and picks one that goes in. The learned
 throw alone scores about 14 in 100. The published scores are for the robot with hands and used no such copy.
