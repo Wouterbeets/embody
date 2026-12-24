@@ -1,6 +1,6 @@
 """Was the tablet really in the hand while each digit was typed? The benchmark's success rule does not ask.
 
-  python held.py [exact|camera] [touch] [a:b ...]      uses simulator contacts to judge, never to control
+  python held.py [exact|camera|pixels] [touch] [a:b ...]      uses simulator contacts to judge, never to control
 """
 import sys
 from multiprocessing import get_context
@@ -42,7 +42,7 @@ def episode(job):
 
 
 if __name__ == '__main__':
-    eyes = 'camera' if 'camera' in sys.argv else 'exact'
+    eyes = next((e for e in ('camera', 'pixels') if e in sys.argv), 'exact')
     spans = [a.split(':') for a in sys.argv[1:] if ':' in a]
     seeds = [s for a, b in spans for s in range(int(a), int(b))] or [b + i for b in CONFIRM for i in range(50)]
     with get_context('spawn').Pool(4) as pool:
