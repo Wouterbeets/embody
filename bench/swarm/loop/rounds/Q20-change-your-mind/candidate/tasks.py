@@ -98,7 +98,7 @@ class TaskRung:
         self.pool = load()
         self.servo = ManipServo(ctx.robot)
         self.events = []
-        self.ledger, self.think = Ledger(lambda: ctx.eye), Rethink()
+        self.ledger, self.think = Ledger(), Rethink()
         self.born = None                    # {"ep", "task", "spawn"}: where this scene laid us down, kept across installs
         self.out = None                     # how a hand was reaching when the process before this one was replaced
         self.reset("episode")
@@ -157,7 +157,9 @@ class TaskRung:
         if self.scene and self.scene["seen"] and not self.home:
             self.home = 1 if self.scene["gap"] > 0 else -1     # what stood nearest the front, where the target is laid down
         self.leaving, self.toppling = "due", self.tip >= TIPPING[1]
-        self.think.miss(self.ledger.judge(r, self.servo, self.toppling, self.tick))
+        came = self.think.miss(self.ledger.judge(r, self.servo, self.toppling, self.tick), self.frame)
+        if self.think.on:
+            self.events.append({"name": "task.trace", "payload": {"id": r["id"], "trace": self.ledger.trace}})
         self.choice, self.last = None, r["id"]
         if "after" in self.skill:
             self.blocked = {}                   # the second step did not do it either: the first ones get another walk
@@ -199,15 +201,17 @@ class TaskRung:
         self.events.append({"name": "task.miss", "payload": {
             "id": r["id"], "failed": r.get("failed", False), "tipping": self.tip >= TIPPING[1], "seg": self.servo.i, "log": self.servo.log[-6:],
             "offset": [round(c, 4) for c in off], "frame": self._frame_list()}})
-        came = self.think.on and self.name == "OpenDrawer" and "touch" in felt
-        if came and hasattr(self.ctx.eye, "drawer_moved"):      # it may have come out: hundreds of old votes would hide that
-            self.ctx.eye.drawer_moved((self.frame.x, self.frame.y, self.frame.z))
-            self.wary = True
-        if "touch" in felt:
+        if came:                                # reach for it where the hand lost it; hundreds of old sightings of the shut drawer would say otherwise
+            if hasattr(self.ctx.eye, "drawer_moved"):
+                self.ctx.eye.drawer_moved((self.frame.x, self.frame.y, self.frame.z))
+            self.frame, self.doubt, void, dry, self.tried = came, 0.03, False, False, 0
+        if came:
+            self.touch = 0.0                    # that is in the pull already
+        elif "touch" in felt:
             self.touch = max(-0.08, min(0.08, off[1]))      # what the hand learned outlives the attempt
         self.settle_for = False
         self.retry = not self.touch         # nothing felt: aim the next try at what the eye has learned since
-        self._to("SEARCH" if self.tried % 3 == 0 or dry or void or firm or came or self.scene else "APPROACH")      # every third miss: look again first
+        self._to("SEARCH" if self.tried % 3 == 0 or dry or void or firm or self.scene else "APPROACH")      # every third miss: look again first
 
     def _ours(self):
         """A cabinet anchor a hand has held, before whose middle we were laid down. Its handles have swung away with their doors since,
@@ -460,7 +464,8 @@ class TaskRung:
         self.held = self.held + 1 if state["task"].get("success") and state["body"].get("valid", True) else 0
         twisted = self.acting and self._hand_stalled() and abs(wrap(d["yaw"] - self.yaw0)) > self.skill.get("spin", TWIST)
         self.tip = self.tip + 1 if self.acting and self.held < SAVED and d["margin"] < TIPPING[0] else 0
-        d["task_jam"] = bool(self.tip >= TIPPING[1] or self.acting and not self.held and (self.servo.jam or twisted or self.servo.done and self.after > 750))
+        gave = self.acting and self.think.on and not self.held and self.ledger.slipped      # the hand comes back alone: no use finishing the motion
+        d["task_jam"] = bool(gave or self.tip >= TIPPING[1] or self.acting and not self.held and (self.servo.jam or twisted or self.servo.done and self.after > 750))
         d["task_held"] = self.held >= HOLD      # first-true is not a hold: keep the body until the world advances
         d["task_clear"] = self.leaving is None or self.leaving != "due" and self.servo.done
         if d["down"]:

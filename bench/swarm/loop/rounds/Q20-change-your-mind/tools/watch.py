@@ -77,6 +77,11 @@ def notebook(world):
     post = Post(os.environ["MIND"], world.RETINA_HDR_SIZE) if os.environ.get("MIND") else None
 
     def watched(self):
+        if os.environ.get("OPEN") and not memo.get("opened"):      # to try a motion on a drawer that is already partly open; never in a scored trial
+            memo["opened"] = True
+            m, d = self.env.sim.model._model, self.env.sim.data._data
+            j = m.joint(next(m.joint(j).name for j in range(m.njnt) if m.joint(j).name.startswith(self.env.drawer.naming_prefix)))
+            d.qpos[m.jnt_qposadr[j.id]] = -float(os.environ["OPEN"])
         s = step(self)
         if post:
             post.tick(self, s["tick"])

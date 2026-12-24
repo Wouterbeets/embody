@@ -1,7 +1,7 @@
 """Notice that it isn't working, and change something. Sits between the outcomes of the attempts and the choice of the next one.
 
 mode (rethink.json)
-  sense   only the outcome: after a hand has been at a drawer the eye starts afresh there, so the next reach goes to where the drawer now stands
+  sense   only the outcome: a drawer that came along is reached for again where the hand lost it, with the motion that brought it
   rule    sense, and two attempts with the same outcome strike that motion; when nothing is left, or nothing helps, the aim moves, then the target
   mind    sense, and two such attempts ask a mind for one change (task.stuck out, task.advice in); the body keeps trying meanwhile
 Works on the tasks in TASKS and leaves every other one alone.
@@ -16,10 +16,9 @@ from robot_core import Frame
 
 TASKS = ("OpenDrawer", "TurnOnSinkFaucet")
 SAME = 0.16             # m: a sighting this close to the side of the last aim is the same thing
-MOVED = 0.04            # m a drawer must stand further out, or less far, to count as moved
 WIDE_OPEN = 0.20        # m out: another pull that adds nothing means this drawer is open and it was not the one
-DULL = 4                # attempts on one thing without progress before the aim moves
-AIMS = {"OpenDrawer": ((0, 0, 0), (0, 0, -0.018), (0, 0, 0.018), (0.02, 0, 0), (-0.02, 0, 0)),
+DULL = 2                # attempts on one thing without progress before the aim moves
+AIMS = {"OpenDrawer": ((0, 0, 0), (0, 0, -0.03), (0.02, 0, -0.015), (-0.02, 0, -0.015), (0, 0, 0.018)),
         "TurnOnSinkFaucet": ((0, 0, 0), (0, 0.02, 0), (0, 0.02, -0.015), (0, 0, 0.015), (-0.015, 0.01, 0))}
 MOST = {"aim": (0.06, 0.06, 0.06), "stance": (0.12, 0.12)}      # a mind may ask for no more than this
 
@@ -39,6 +38,7 @@ class Rethink:
         self.aim, self.aims, self.stance = (0.0, 0.0, 0.0), 0, (0.0, 0.0)
         self.first = None                       # where this target was first aimed at: how far out it stands is counted from there
         self.dull, self.asked, self.wish = 0, 0, None
+        self.keep = None                        # the motion that just brought it along
         self.goal = None                        # a place to work at that no sighting may argue with
 
     @property
@@ -58,41 +58,32 @@ class Rethink:
 
     # ---- the attempt that is over
     def begin(self, frame):
-        """A reach starts at `frame` (before any nudge). Settles what the last one came to: only now has the eye looked again."""
-        last = self.tries[-1] if self.tries and "out" not in self.tries[-1] else None
+        """A reach starts at `frame` (before any nudge)."""
         if self.first is None:
             self.first = frame
-        x, y, z = self.first.into((frame.x, frame.y, frame.z))
-        if y > 0.02 and not (last and last["word"] == "air"):
-            self.first, y = frame, 0.0          # it stands deeper than ever: that is what shut looks like
-        if last:
-            self._settle(last, -y)
-        self.was = -y
+        self.was = -self.first.into((frame.x, frame.y, frame.z))[1]     # how far out it stands, as far as we know
 
-    def _settle(self, n, out):
-        n["out"] = round(out, 3)                # how far it stands out now
-        if self.task == "OpenDrawer" and n["word"] in ("met", "early"):
-            came = out - n["was_out"]
-            n["came"] = round(came, 3)
-            n["word"] = "part" if came > MOVED else "shoved" if came < -MOVED else "slipped" if n["word"] == "met" else "early"
+    def miss(self, n, frame):
+        """The ledger's entry for a miss, straight after it. What came along stands where the hand lost it, and that is where to go on: with the
+        same motion, for it worked. Returns that place, or None when nothing moved."""
+        if not n or not self.on:
+            return None
+        n["aim"], n["stance"], n["target"] = [round(v, 3) for v in self.aim], [round(v, 3) for v in self.stance], len(self.gone)
+        n["was_out"], n["out"] = round(self.was, 3), round(self.was + n["came"], 3)
+        self.tries.append(n)
         progress = n["word"] == "part"
         self.dull = 0 if progress else self.dull + 1
-        if progress and self.struck:
+        self.keep = n["id"] if progress else None
+        if progress:
             self.struck = {}                    # something changed: every motion gets another chance
-        self.events.append({"name": "task.outcome", "payload": {k: v for k, v in n.items() if k not in ("was", "log")}})
+        self.events.append({"name": "task.outcome", "payload": dict(n)})
+        self.goal = None
+        if progress and self.task == "OpenDrawer":
+            dx, dy = frame.turn_out(0.0, -n["came"])
+            self.goal = Frame(frame.x + dx, frame.y + dy, frame.z, frame.yaw)
         if self.mode != "sense":
             self._react(n)
-
-    def miss(self, n):
-        """The ledger's entry for a miss, straight after it."""
-        if n and self.on:
-            n["was_out"] = round(self.was, 3)
-            n["aim"], n["stance"] = [round(v, 3) for v in self.aim], [round(v, 3) for v in self.stance]
-            n.pop("came", None)
-            self.tries.append(n)
-            if self.task != "OpenDrawer":       # nothing to look at later: a lever's angle does not show
-                n["was_out"] = 0.0
-                self._settle(n, 0.0)
+        return self.goal
 
     def _alike(self, n):
         """Attempts on this target since the last progress that ended the same way as n, with the same motion and aim (left or right hand)."""
@@ -106,7 +97,6 @@ class Rethink:
     def _react(self, n):
         out = n.get("out", 0.0)
         full = self.task == "OpenDrawer" and out > WIDE_OPEN and n["word"] == "slipped"
-        n["target"] = len(self.gone)
         if self.mode == "rule":
             if self._alike(n) >= 2 and base(n["id"]) not in self.struck:
                 self.struck[base(n["id"])] = n["word"]
@@ -127,7 +117,7 @@ class Rethink:
         self.dull, self.struck = 0, {}
         self.aims += 1
         aims = AIMS[self.task]
-        if self.aims < 3 or self.task != "OpenDrawer":
+        if self.aims < 4 or self.task != "OpenDrawer":
             self.aim = aims[self.aims % len(aims)]
             self._say("aim", aim=self.aim)
         else:
@@ -147,7 +137,16 @@ class Rethink:
 
     # ---- the next attempt
     def allowed(self, pool):
-        if not self.on or not self.struck:
+        if not self.on:
+            return pool
+        out = self.tries[-1]["out"] if self.tries else 0.0
+        over = [s for s in pool if s.get("out", 0.0) and out >= s["out"] and not any(base(t["id"]) == base(s["id"]) and t["word"] != "part" for t in self.tries[-3:])]
+        if over:               # far enough out for a better grip than the one that brought it here
+            return over
+        pool = [s for s in pool if not s.get("out")]
+        if self.keep:
+            return [s for s in pool if s["id"] == self.keep] or pool
+        if not self.struck:
             return pool
         return [s for s in pool if base(s["id"]) not in self.struck and s["id"] not in self.struck] or pool
 
