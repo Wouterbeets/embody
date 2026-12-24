@@ -55,6 +55,7 @@ class Base:
 
 class Player:
     x_hit = -.20
+    reach, freeze = 1.0, .03
     aim_fix = None                             # learned correction of the landing, see learn.py
 
     def __init__(self, rig, base=str(HERE / "base.npz")):
@@ -63,6 +64,8 @@ class Player:
         self.base = Base(base) if base else None
         rig.set_gains(*(servo(rig.kp, rig.kd) if base else (np.where(np.isin(np.arange(29), ARM), servo(rig.kp, rig.kd)[i], g) for i, g in enumerate((rig.kp, rig.kd)))))
         self.dyn = mujoco.MjData(rig.m)
+        if self.base:                          # begin as base.py was trained to
+            self.start = self.base.b.Q0.copy(); self.start[ARM] = STROKES["forehand"][0]
         self.reset()
 
     def reset(self):
@@ -118,8 +121,8 @@ class Player:
         mujoco.mju_mulQuat(q, s["quat"], turn)
         pos = s["pos"] + s["vel"] * h
         if left > .15:
-            pos[1] += np.clip(self.goal_y - pos[1], -.5 * (left - .1), .5 * (left - .1))
-            q = np.r_[np.cos(0), 0, 0, 0]
+            pos[1] += (self.goal_y - pos[1]) * np.clip(self.reach * (left - .15), 0, .9)     # the share of the way it still makes
+            q = s["quat"]
         return pos, q
 
     def think(self, s, meet):
@@ -136,7 +139,7 @@ class Player:
         return True
 
     def swing(self, s):
-        """Bend the arm's path to where the pelvis will be at contact. Cheap, so it runs every 10 ms until 12 ms before."""
+        """Bend the arm's path to where the pelvis will be at contact. Cheap, so it runs every 10 ms until the last moment."""
         pl, (rest, face, _) = self.plan, STROKES[self.stroke]
         left = pl["t"] - s["t"]
         pos, quat = self.pose_at(s, left)
@@ -160,7 +163,7 @@ class Player:
                 if self.stroke is None:
                     self.stroke = self.arbiter(self.wants(s, meet))
                 self.think(s, meet)
-        if waiting and self.plan and self.k % 5 == 0 and self.plan["t"] - t > .012:
+        if waiting and self.plan and self.k % 5 == 0 and self.plan["t"] - t > self.freeze:
             self.swing(s)
         if self.plan and self.hit_at is None and t > self.plan["t"] + .02:
             self.hit_at, self.goal_y = t, 0.0

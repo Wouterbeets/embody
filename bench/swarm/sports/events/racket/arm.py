@@ -50,12 +50,18 @@ class Arm:
         Jn = -np.array([[0, -n[2], n[1]], [n[2], 0, -n[0]], [-n[1], n[0], 0]]) @ Jr
         return d.site_xpos[self.site].copy(), n, Jp.copy(), Jn
 
-    def ik(self, p, n, q, rest, iters=25, pull=.03, wp=1.0, wn=.25):
-        """Damped least squares to blade centre p and normal n, leaning towards the rest pose. Returns joints, errors."""
+    def ik(self, p, n, q, rest, iters=25, wp=1.0, wn=.25, waist=False):
+        """Damped least squares to blade centre p and normal n, leaning towards the rest pose. Returns joints, errors.
+        Without waist, the waist stays at its rest angle: turning it late in a swing spins the hips the other way."""
+        q = q.copy()
+        if not waist:
+            q[0] = rest[0]
         for i in range(iters):
             x, a, Jp, Jn = self.fk(q, True)
             e = np.r_[wp * (p - x), wn * (n - a)]
             J = np.vstack([wp * Jp, wn * Jn])
+            if not waist:
+                J[:, 0] = 0
             lam = 1e-4
             JT = J.T @ np.linalg.inv(J @ J.T + lam * np.eye(6))
             dq = JT @ e + (np.eye(8) - JT @ J) @ (rest - q) * (.25 if i < iters - 6 else 0)
@@ -63,9 +69,11 @@ class Arm:
         x, a = self.fk(q)
         return q, float(np.linalg.norm(p - x)), float(np.arccos(np.clip(a @ n, -1, 1)))
 
-    def rates(self, q, v, n=None):
+    def rates(self, q, v, waist=False):
         """Joint speeds that move the blade centre at v (relative to a still pelvis) while the blade turns as little as is cheap."""
         _, _, Jp, Jn = self.fk(q, True)
+        if not waist:
+            Jp[:, 0] = Jn[:, 0] = 0
         W = 1 / np.array([1.5, 1, 1, 1, 1, 1.5, 1.5, 1.5]) ** 2
         J = np.vstack([Jp, .15 * Jn])
         JT = (W[:, None] * J.T) @ np.linalg.inv(J @ (W[:, None] * J.T) + np.diag([1e-5] * 3 + [3e-2] * 3))

@@ -35,7 +35,7 @@ def rally(job):
     feeds = [serve(rng) for _ in range(serves)]
     r = Rig(meshes=meshes, seed=seed)
     body = getattr(importlib.import_module(mod), cls)(r, **opts)
-    r.reset(seed); body.reset()
+    r.reset(seed, q=getattr(body, "start", None)); body.reset()
     loop, rows, wakes, film, wall = Loop(), [], [], None, time.time()
     if video:
         from film import Film

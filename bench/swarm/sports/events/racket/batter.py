@@ -63,7 +63,7 @@ class Hitter(Batter):
         pos, quat = (s["pos"] + s["vel"] * h, s["quat"]) if left < .12 else (np.r_[self.stand_at, .755], yaw)
         want = b[:3] - [0, 0, self.tune["drop"]] - b[3:6] * 0
         self.arm.body(pos, quat, self.q if left > .12 else s["q"])
-        at, e, a = self.arm.ik(want, self.axis, self.sw.at if self.plan is None else self.plan["q"], self.sw.at, 15)
+        at, e, a = self.arm.ik(want, self.axis, self.sw.at if self.plan is None else self.plan["q"], self.sw.at, 15, waist=True)
         _, _, Jp, _ = self.arm.fk(at, True)
         rate = self.sw.rate * self.tune["scale"]
         rate = rate + np.linalg.pinv(Jp, rcond=.1) @ (self.v_bat + [0, 0, self.tune["loft"]] - Jp @ rate)
