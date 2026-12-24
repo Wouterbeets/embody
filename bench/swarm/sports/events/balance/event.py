@@ -110,6 +110,7 @@ class Train(Body):
     TOUCH, EASY, HORIZON = ("ankle",), 0.5, 500
     BANK = 0.0               # share of episodes that start from a state some earlier episode reached (2 s or later)
     SLIDE, CENTRE = 0.0, 0.0 # cost of soles sliding on the board, and of a board or stance off centre
+    HEAD_START = 0.0         # metres nearer to balance at the start; each world earns its way back to the official start
     FINE = False             # practice physics at the benchmark's own 2 ms instead of 4 ms: foot contact differs a lot
     BUMP = ()                # robot parts that still hit each other in practice, e.g. upper arms resting on the torso
     HANDS = False            # train with and without the weight of the hands, and keep them clear of the thighs
@@ -125,8 +126,9 @@ class Train(Body):
                     self.m.geom_contype[g] |= 4; self.m.geom_conaffinity[g] |= 4
         if self.HANDS:
             self.carry_hands((self.seed - 1) % 4 / 3)
+        self.start = np.full(self.k, float(self.HEAD_START))
         self.help = np.full(self.k, float(self.HELP))
-        self.bank, self.foot = [], np.zeros((self.k, 2, 3))
+        self.bank, self.banked, self.foot = [], np.zeros(self.k, bool), np.zeros((self.k, 2, 3))
         self.free = [self.m.body_jntadr[self.board]] + ([self.m.body_jntadr[self.ball]] if self.rolls else [])
 
     def step(self, act):
@@ -149,6 +151,8 @@ class Train(Body):
 
     def reset(self, i):
         t = self.t[i]
+        if self.HEAD_START and t > 0 and not self.banked[i]:
+            self.start[i] = np.clip(self.start[i] + (-0.004 if t >= min(150, self.HORIZON) else 0.002), 0, self.HEAD_START)
         if not self.HELP:
             pass
         elif t >= self.HORIZON:
@@ -160,12 +164,15 @@ class Train(Body):
     def reset_state(self, i):
         """The official start, or, in a share EASY of the episodes, up to 9 cm further forward (nearer balance)."""
         d, r = self.d[i], self.rng
-        if len(self.bank) > 50 and r.random() < self.BANK:
+        self.banked[i] = len(self.bank) > 50 and r.random() < self.BANK
+        if self.banked[i]:
             d.qpos[:], d.qvel[:], self.last[i] = self.bank[r.integers(len(self.bank))]
             d.qvel[:6] += r.normal(size=6) * 0.05
         elif r.random() < self.EASY:
             d.qpos[0] += r.uniform(0, 0.09)
             d.qvel[:6] += r.normal(size=6) * 0.05
+        else:
+            d.qpos[0] += self.start[i]
 
     def reward(self):
         off = self.official()
@@ -185,5 +192,5 @@ class Train(Body):
             stance = (np.abs(foot[:, :, 1]) - 0.2) ** 2
             r = r - self.SLIDE * slide - self.CENTRE * np.minimum(off_board / 0.03 ** 2 + stance.sum(1) / 0.05 ** 2, 8)
         dead = self.over() | (self.headz < 1.6)
-        return r, dead, {"official": off * (self.help < 0.005), "help": self.help.copy(), "full": self.t >= self.HORIZON,
-                         "gap": gap, "tilt": tilt, "lowhelp": self.help < 0.1}
+        return r, dead, {"official": off * ((self.help < 0.005) & (self.start < 0.001)), "help": self.help.copy(), "full": self.t >= self.HORIZON,
+                         "gap": gap, "tilt": tilt, "start_cm": 100 * self.start}
