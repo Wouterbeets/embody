@@ -104,3 +104,28 @@ Counter to sink, floor to 500-tick hold, seed 777, 60 s, one visit per room, non
 So the present code held 16 of 20. The recheck's misses: 37 (a beer, swept twice, ends beside the basin), 41 (a tangerine that ends 0.8 m along the counter), 43 (an ice cube; the body kept walking to new goals and never swept, 14 invalid ticks).
 
 **The eye is still a stand-in** that is told true places in view, with noise and lost sightings, and the pelvis position is the simulator's. Without a detector this body holds nothing in the judged runner. These numbers are not comparable with the previous body's kitchen score.
+
+## Open drawer with the trained eye, in the scoring runner
+
+`grow/fixtures/open-drawer/`, not merged into the body yet. One visit each from the floor, seed 777, lidar on, handle found by the trained eye (first weights, sha256 9e181860087a60b2, not in the repository yet).
+
+| Kitchens | Run by | Held | Falls | Median |
+|---|---|---:|---:|---:|
+| 1-5, 7-11, tuned on | grower | 10/10 | 0 | 13.2 s |
+| 37-41, 43, 44, 46, new to this skill | recheck on another machine | 7/8 | 0 | 13.1 s |
+
+Kitchen 43 was not held within 35 s. The eye was trained on pictures of some of these kitchens, so they are new to the skill, not to the eye. The recheck needed one missing helper function put back into the copied `getup.py`. The pelvis position still comes from the simulator, as it did for the previous body.
+
+## The final comparison, fixed before the new body's first visit
+
+Kitchens 6, 12, 18, ... 60, seed 777, 900 simulated seconds, eight tasks in a fixed order. A task that is not done blocks all later ones. The previous body's scores are in (`kitchen/champion/`): **54 of 80 tasks held, all eight in 4 of 10 kitchens** (6, 36, 48, 54).
+
+| Kitchen | 6 | 12 | 18 | 24 | 30 | 36 | 42 | 48 | 54 | 60 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Previous body, held of 8 | 8 | 0 | 4 | 6 | 6 | 8 | 0 | 8 | 8 | 6 |
+
+- The new body is frozen and committed here before its first visit. One visit per kitchen; no rerun unless the machine fails, and any rerun is reported.
+- Main score: tasks held of 80, with the new senses on. Second: kitchens with all eight held.
+- The same body is also run with the head camera only, in the unchanged runner. That separates what the sensors add from what the regrowth adds.
+- The previous body had visited 6 and 54 before, so both totals are also given without them (previous body: 38 of 64).
+- One visit per kitchen is little. A difference of a few tasks is not a finding.
