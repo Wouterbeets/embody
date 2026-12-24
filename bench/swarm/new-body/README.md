@@ -23,4 +23,6 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 
 Trained on 4 CPU cores without a GPU: getup 73 minutes and 22 million decisions, walking 72 minutes and 42.5 million, side by side on two machines. The previous body reached its final getup and walking 67 minutes after a blank start, on an RTX 4090. The growers could see this bench while training, the previous body never saw it. So the 37 trials favour the new body; its reports also give fresh trials.
 
-Known weak points: after a limp drop from random poses it got up in 22 of 24 trials and kept standing in 20. Kitchens and tasks are not tested yet.
+Known weak points: after a limp drop from random poses it got up in 22 of 24 trials and kept standing in 20. 
+
+First look at real RoboCasa kitchens (8 kitchens, 9 s each, getup only): standing at the end in 8 of 8, but it sank back at least once on the way in 4 of 8. There the soles touch the cabinet front, which training never showed it. The bench's new `front` trials reproduce this: 6 of 12. Tasks are not tested yet.

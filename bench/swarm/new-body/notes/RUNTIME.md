@@ -6,7 +6,7 @@
 
 **A body** is a folder whose `servo.py` has a class `Servo` with `tick(state) -> command or None`, and which also runs as a program over stdin and stdout. `goal.vel = [forward, left, turn]` in the state asks it to walk (m/s and rad/s in the pelvis heading frame); without it, stand. `embody.py` stays byte-identical.
 
-**Judge.** `python rig/bench_loco.py --body DIR` runs fixed trials: getting up on open floor and beside counters, standing under pushes, tracking commands. Don't edit the rig or the bench; report a fault instead.
+**Judge.** `python rig/bench_loco.py --body DIR` runs fixed trials: getting up on open floor, beside counters and with the soles against a cabinet front, standing under pushes, tracking commands. Don't edit the rig or the bench; report a fault instead.
 
 **Rules**
 1. No simulator truth beyond the state dict. Benches and training rewards may use truth.

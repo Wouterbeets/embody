@@ -26,3 +26,6 @@ Every task begins with the robot lying on its back on the kitchen floor, so this
 
 ## Refactor target
 Keep one fall predicate, one learned getup, the hysteresis and a fallback for being wedged. Train beside counters from the first version, and score every version on one fixed set of real kitchen falls, as was done here with 42.
+
+## Added while growing the new body (24 December, 15:00 UTC)
+In real kitchens the robot lies with its **soles touching the cabinet front**: 0.71 to 0.80 m from pelvis to front in seven of eight starts measured. A first kick then pushes off the cabinet and shifts the motion. The new body's first getup, 12/12 on open floor and 8/8 beside counters, sank back once in 4 of 8 kitchens before standing. The plain-floor bench now has these starts (`front`): it got 6 of 12, failing at gaps of 0.75 to 0.80 m. Train with a counter front there from the first version.
