@@ -1,0 +1,20 @@
+{
+  "start": {
+    "transit.hip_bend": 60, "transit.knee_bend": 55, "transit.ankle_bend": 15, "transit.waist_bend": 0,
+    "reach_low.hip_bend": 108, "reach_low.knee_bend": 105, "reach_low.ankle_bend": 25, "reach_low.waist_bend": 0,
+    "reach_high.hip_bend": 90, "reach_high.knee_bend": 85, "reach_high.ankle_bend": 20, "reach_high.waist_bend": 0
+  },
+  "limits": {
+    "transit.waist_bend": [-10, 10],
+    "reach_low.waist_bend": [-10, 10],
+    "reach_high.waist_bend": [-10, 10],
+    "reach_low.knee_bend": [60, 150],
+    "reach_high.knee_bend": [50, 150]
+  },
+  "rewards": [
+    {"feature": "knee_bend_while_low", "from": 20, "to": 95, "weight": 1},
+    {"feature": "trunk_lean_while_low", "from": 75, "to": 30, "weight": 1},
+    {"feature": "hips_back_while_low", "from": 0, "to": 0.15, "weight": 1},
+    {"feature": "weight_forward_while_low", "from": 0.06, "to": -0.01, "weight": 1}
+  ]
+}

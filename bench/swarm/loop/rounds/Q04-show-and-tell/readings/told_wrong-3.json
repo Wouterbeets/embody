@@ -1,0 +1,16 @@
+{
+  "start": {
+    "transit.hip_bend": 40, "transit.knee_bend": 0, "transit.waist_bend": 15,
+    "reach_low.hip_bend": 80, "reach_low.knee_bend": 0, "reach_low.waist_bend": 25,
+    "reach_high.hip_bend": 65, "reach_high.knee_bend": 0, "reach_high.waist_bend": 25
+  },
+  "limits": {
+    "transit.knee_bend": [0, 5],
+    "reach_low.knee_bend": [0, 5],
+    "reach_high.knee_bend": [0, 5]
+  },
+  "rewards": [
+    {"feature": "deepest_knee_bend", "from": 20, "to": 3, "weight": 1},
+    {"feature": "trunk_lean_while_low", "from": 20, "to": 90, "weight": 1}
+  ]
+}
