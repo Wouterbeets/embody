@@ -20,11 +20,44 @@ No falls in any arm.
 - `notouch` differs from the grasp as shipped in one rule, which took a firmly held banana for an empty hand (`../fair_no_touch.py`).
 - `final_*.jsonl`: one line per kitchen.
 
-`real/`: visits in real RoboCasa kitchens. A planned comparison of 15 of them is running ([rules](../real_kitchens/README.md)).
+## Touch, with imperfect joints
+
+With perfect joints the grasp does as well without its cells. `../../when-senses-matter` found touch useful only when joint readings are imperfect, so the comparison was repeated with joint errors, on 64 fresh kitchens (seeds 800 to 863, [rules written first](../ROUGH-PREREG.md)). The finger errors are guesses: no published figures were found.
+
+| What the body gets | Finished | At the first try | Median time | Won / lost against nothing | p |
+|---|---:|---:|---:|---:|---:|
+| nothing extra | 50 of 64 | 47 | 20.9 s | | |
+| the new grasp, no touch | 59 | 57 | 23.2 s | 13 / 4 | 0.049 |
+| the new grasp with touch | 58 | 56 | 23.2 s | 11 / 3 | 0.057 |
+| everything | 60 | 58 | 23.0 s | 13 / 3 | 0.021 |
+
+- **Touch does not pay here either.** Against the same grasp without cells it won 1 kitchen and lost 2 (p = 1). With 59 of 64 already finished, only a large gain could have shown.
+- No falls. `rough_*.jsonl`: one line per kitchen.
+
+## Real RoboCasa kitchens
+
+The sink task in 15 real kitchens (13 to 29 without the held-out 18 and 24), 120 simulated seconds, one body, one visit each ([rules](../real_kitchens/README.md)).
+
+| What the body gets | Finished | Median time when finished | Won / lost against nothing | p |
+|---|---:|---:|---:|---:|
+| nothing extra | **14 of 15** | 26 s | | |
+| wrist cameras | 13 | 23 s | 0 / 1 | 1 |
+| lidar and IMU, no exact position | 13 | 29 s | 0 / 1 | 1 |
+| the new grasp with touch | 12 | 34 s | 0 / 2 | 0.5 |
+| everything | 12 | 33 s | 0 / 2 | 0.5 |
+
+- **No sense shows a gain here.** The champion already finishes 14 of 15, so there was almost nothing to win. The losses are too few to call real.
+- **Kitchen 21 beat every arm.** Two falls each in `none`, `wrist` and `touch`, all in Kitchen 27.
+- **A visit is not repeatable.** Replays of `all`: Kitchen 25 missed again, Kitchen 26 finished in 25.9 s after a miss (`again_*.json`, not counted above).
+- **Why the new grasp misses:** in the logs read (Kitchens 16, 25 and 26) the fingers meet the thing outside the pads, or close on nothing. The cells work: hand and cell places match the plain kitchen, and forces on the pads are read. In one logged side grasp they caught about a fifth of the true force on the hand (`../real_kitchens/visit_touchlog.py`). Why the fingers land there is not established.
+- **Lidar position:** median error 11 to 19 mm in seven of the eight kitchens with a pose log and 52 mm in Kitchen 15; no frame lost (`pose_error.jsonl`).
+- `real/sink15/`: one receipt per visit.
+
+**Held-out kitchens.** The lidar body and the wrist body were each run once in Kitchen 6, on the sink task (finished at 62.6 s and 19.3 s). A visit of the plain champion ran for a few minutes in Kitchen 12 and was stopped and deleted without a result. Nothing was changed because of any of them.
 
 ## Earlier runs, on the kitchen before its repairs
 
-**These `dev_` runs were made with the head camera and lidar 10 mm too low** (fixed since in `plain_kitchen.py`, `rev_1_0_waist`). They are being repeated; do not compare them with newer runs.
+**These `dev_` runs were made with the head camera and lidar 10 mm too low** (fixed since in `plain_kitchen.py`, `rev_1_0_waist`). The champion and lidar were repeated (`practice_*`); do not compare these with newer runs.
 
 One line per kitchen of `plain_kitchen.py` (90 simulated seconds, MuJoCo 3.3.1), body: the K54 champion with `lidar/` added. Not RoboCasa scores: a stand-in replaces the trained eye.
 
@@ -39,4 +72,3 @@ One line per kitchen of `plain_kitchen.py` (90 simulated seconds, MuJoCo 3.3.1),
 
 None of these differs from the champion by more than luck. The lidar's worth is that the simulator's exact pose is no longer needed: median error 2.2 cm and 0.2°, worst 4.4 cm and 0.81°, no frame lost in 15,877.
 
-The planned comparison of every sense, alone and together, is in `../COMPARISON-PREREG.md`.
