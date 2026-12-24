@@ -84,7 +84,7 @@ def main():
     ap.add_argument("--kl", type=float, default=0.012); ap.add_argument("--ent", type=float, default=0.002)
     ap.add_argument("--gamma", type=float, default=0.985); ap.add_argument("--lam", type=float, default=0.95)
     ap.add_argument("--std", type=float, default=0.5); ap.add_argument("--warm", type=int, default=0, help="first iterations train the critic only"); ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--set", nargs="*", default=[])
+    ap.add_argument("--lrmin", type=float, default=3e-5); ap.add_argument("--set", nargs="*", default=[])
     a = ap.parse_args()
     torch.manual_seed(a.seed)
     torch.set_num_threads(a.cores)
@@ -173,6 +173,8 @@ def main():
         with torch.no_grad():
             mu0, ls0 = ac.pi(fn), ac.logstd.clone()
         t2 = time.time()
+        if a.warm and it == a.warm:                      # the critic's idle KL drove the rate to its ceiling; hand over gently
+            lr, opt = 2e-5, torch.optim.Adam(ac.parameters(), 2e-5)
         for _ in range(a.epochs):
             for idx in torch.randperm(n).split(a.batch):
                 mu, ls = ac.pi(fn[idx]), ac.logstd
@@ -185,7 +187,7 @@ def main():
                 with torch.no_grad():
                     kl = (ls - ls0 + (ls0.exp() ** 2 + (mu0[idx] - mu) ** 2) / (2 * ls.exp() ** 2) - 0.5).sum(1).mean().item()
                 kls.append(kl)
-                lr = max(lr / 1.5, 3e-5) if kl > 2 * a.kl else min(lr * 1.5, 1e-3) if kl < a.kl / 2 else lr
+                lr = 3e-4 if it < a.warm else max(lr / 1.5, a.lrmin) if kl > 2 * a.kl else min(lr * 1.5, 1e-3) if kl < a.kl / 2 else lr
                 for gr in opt.param_groups:
                     gr["lr"] = lr
         ac.logstd.data.clamp_(np.log(0.05), np.log(1.0))
