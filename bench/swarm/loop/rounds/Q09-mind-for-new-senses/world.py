@@ -23,7 +23,11 @@ class Senses(World):
     batch = 0
 
     def reset(self):
-        return {"batch": 0, "ok": False}
+        again = int(os.environ.get("Q09_RESUME", 0))
+        if not again:
+            return {"batch": 0, "ok": False}
+        self.batch = again - 1              # the machine went down while a mind was awake: show the failed batch once more
+        return self.step("walk")
 
     def step(self, action):
         if action is None or self.batch == BATCHES:
