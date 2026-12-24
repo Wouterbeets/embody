@@ -3,6 +3,8 @@
 A throw starts with the ball in the closed hand at READY, winds up, swings, and opens the fingers at `release`. The legs are not part of it:
 they stay with the learned balance.
 """
+import math
+
 JOINTS = (12, 13, 14, 22, 23, 24, 25, 26, 27, 28)          # waist yaw, roll, pitch; right shoulder pitch, roll, yaw, elbow, wrist roll, pitch, yaw
 READY = (0., 0., 0., -.35, -.25, 0., .35, 1.5, 0., 0.)     # forearm out in front, palm up
 LEFT = (.2, .3, 0., .6, 0., 0., 0.)                        # the other arm, out of the way
@@ -51,3 +53,19 @@ def targets(p, t, turn=0.):
         q, w = [u + (v - u) * (t - a) / (b - a) for u, v in zip(x, y)], 1.
     q[0] += turn * w
     return q, t >= release(p)
+
+
+def terms(ds, turn):
+    """What the landing point is linear in: a quadratic in the stretch (beyond the learned one) and the turn."""
+    return 1., ds, turn, ds * ds, ds * turn, turn * turn
+
+
+def aim(chart, x, y):
+    """(stretch change, turn) whose charted landing is nearest to x ahead, y left."""
+    at = lambda ds, tu: tuple(sum(c * t for c, t in zip(chart[k], terms(ds, tu))) for k in "xy")
+    lo, hi, tm = *chart["ds"], chart["turn"]
+    best = min(((lo + (hi - lo) * i / 40, tm * (j / 20 - 1)) for i in range(41) for j in range(41)), key=lambda u: math.dist(at(*u), (x, y)))
+    for step in (.5, .25, .12, .06, .03):
+        a, b = step * (hi - lo) / 40, step * tm / 20
+        best = min(((min(hi, max(lo, best[0] + i * a)), min(tm, max(-tm, best[1] + j * b))) for i in range(-2, 3) for j in range(-2, 3)), key=lambda u: math.dist(at(*u), (x, y)))
+    return best

@@ -1,0 +1,22 @@
+# Plan, written before any scored outing
+
+**Question.** The same skills, in one body, in one house: how much of "shoot five hoops, then cook some dinner" gets done when the skills are simply
+called one after the other, and how much when the body has learned to hand over between them?
+
+**The story** (stories/hoops_then_dinner.json), nine steps in this order: five baskets; food from the counter into the sink; tap on; microwave on; coffee
+on; cabinet open; drawer open; drawer closed; microwave open. "Dinner" is these eight jobs. No meal is carried to a table or eaten.
+
+**Two bodies, identical but for lessons.json.** Same weights, same skills, same throw, same director.
+- *Strung together* (`--lessons ""`): when a job is done the next one is called, from wherever the robot is.
+- *With handovers*: the lessons in body/director.py, as they stand when this plan's scored outings start.
+
+**Practice:** kitchens 54, 10 and 36, seed 777. Anything may be changed on what they show.
+**Scored:** kitchens 3, 4, 6 and 48, seed 1001. One outing per kitchen and body, 900 simulated seconds, no retries, every outing reported. If an outing
+crashes for a reason outside the body it is run again and that is said. The body is not changed between scored outings; a later version is scored on
+new kitchens. Kitchens 6 and 48 were visited before by the kitchen champion (one job per fresh kitchen, seed 777), so they are not new to its skills.
+
+**Counts.** Baskets: the ball passes down through the ring. A job: RoboCasa's own rule true for 500 ticks (1 s) in a row; closing the drawer counts only
+after it was opened. Main number: jobs held out of 8, summed over the kitchens. Also: baskets, shots, falls, whole stories.
+
+**The robot is given:** a floor plan (where RoboCasa would stand it for each job, and the shooting spot), where the ball is, whether each job is done right
+now, and the ball placed in its open hand. **It is not given:** resets, fresh kitchens, or being laid down in front of each fixture.
