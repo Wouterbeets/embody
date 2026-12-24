@@ -15,11 +15,14 @@ import numpy as np
 from ppo import Policy
 
 
+MODEL = os.environ.get("MODEL", "h1_pos_basketball")
+
+
 def run(job):
     stage, path, n, seed, (t0, t1) = job
     import event, stages
     cls = {"catch": event.Train, "carry": stages.Carry}[stage]
-    cls = type("T", (cls,), {"FAST": False, **({"CADENCE": 0} if stage == "catch" else {})})
+    cls = type("T", (cls,), {"FAST": False, "MODEL": MODEL, **({"CADENCE": 0} if stage == "catch" else {"BANK": os.environ.get("BANK", "/tmp/r/bank_catch.npz")})})
     e, pi = cls(n, seed), Policy(path)
     alive, when, out = np.ones(n, bool), e.rng.integers(t0, t1, n), []
     lost = np.zeros(n, int)

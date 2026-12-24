@@ -38,3 +38,13 @@ ended with the basket by the time it would hit the floor.
 | 9 | full state copy instead of recomputing positions | 37 of 80: the copy lost its contact list, so the policy was told it was not holding the ball. Restored: 67 of 80 |
 | 10 | a throw must also go in five more times with small disturbances | 70 of 80 |
 | 11 | traced a miss tick by tick: the ball was on course, but the toppling robot's pelvis sank below 0.5 m first, which ends the episode. Rehearsal now rejects such throws | dev seeds 8 to 87: **80 of 80, mean 1330.4**, lowest 1320.0 |
+| final, no hands | frozen after round 11 (`h1/result.json`) | seeds 1000 to 1009: **9 of 10 baskets, mean 1230.4** (sd 292.7). Balls trapped 10/10, carried to the hoop 10/10, thrown 10/10. The miss (seed 1007) scored 352.4 |
+
+Without rehearsal the learned throw scores about 14 in 100 from where the walk stops: 19 in 100 are on course after 25
+more minutes of training, but in most of those the robot sinks to the floor before the ball arrives.
+
+## With hands (`h1hand-basketball-v0`)
+
+The published numbers are for this body. First try: the skills trained without hands, with nothing retrained and the
+fingers held open. The catch holds 92 of 100 balls, 3 of 4 dev episodes carry the ball to the hoop, mean 271.9 on seeds 0
+to 3. No throw goes in, not even in rehearsal, because the hands change the release. Each skill is now being retrained.
