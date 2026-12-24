@@ -17,3 +17,5 @@ the best published final average in the benchmark's `logs/main_results.json` is 
 | 5 | Swung in training (260 from a still hang), hung still in the official model. There the feet hit the hands when the body folds; in the copy they passed through | pay for each gain in swing energy; start from small swings | 12 |
 | 6 | Same policy, copy now with solid hands and legs that may spread: 446 in training, but the real grip slips after a few hard swings | | 27 to 188 |
 | 7 | Trained on the official model with its real fingers at a 4 ms step, 25 minutes in: giant swings over the bar, but it does not stop in the handstand. 2 of 8 lose the grip | | 314 (8 seeds) |
+| 8 | A second skill to stop in the handstand and balance. No policy kept it longer than 2 s, even from a 1 degree lean: elbows of 18 Nm buckle under the body, and the closed fist slips at about 1 Nm of turning, so there is no ankle to push with | dropped | |
+| 9 | Another 36 minutes on the real fingers. Good at 4 ms, but at the official 2 ms step 10 of 12 lost the grip | squeeze the fist to 2.8 rad instead of 2.5; 3.14 is worse again | 338 (20 seeds, 16 of them keep the grip and average 414) |

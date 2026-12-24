@@ -12,7 +12,7 @@ from h1 import DT, tolerance
 JOINTS = ("shoulder_pitch", "shoulder_roll", "elbow", "hip_pitch", "knee", "ankle", "hip_roll")
 Q0 = np.array([0.0, 3.05, 1.6, -0.1, 0.1, 0.0, 0.0])
 SCALE = np.array([0.5, 0.1, 0.15, 0.8, 0.5, 0.2, 0.2])                  # nearly straight arms: a bent arm twists the hand off the bar
-FIST = 2.5                                                       # slips at 3100 N; 3.14 holds 4000 N but drags more
+FIST = 2.8                                                       # looser slips more, tighter drags more on the bar
 SMOOTH = 0.35                                                    # share of a new command that gets through each 20 ms
 J = len(JOINTS)
 SIGN = np.array([[1, 1, 1, 1, 1, 1, 1], [1, -1, 1, 1, 1, 1, -1.0]])   # rolls on the right mirror those on the left
@@ -150,7 +150,7 @@ class Body:
 
 
 class Train(Body):
-    MIX = (0.25, 0.15, 0.4)      # shares that start hanging still, near the handstand, and in a small swing; the rest anywhere
+    MIX = (0.5, 0.05, 0.25)      # shares that start hanging still, near the handstand, and in a small swing; the rest anywhere
     HOLD = (1100.0, 400.0, 250.0)    # newtons per hand (pull, push, shear) before the training reward charges for it
 
     total, score, still = 0.0, 0.0, None
@@ -181,7 +181,7 @@ class Train(Body):
         self.total = np.where(self.t == 1, 0, self.total) + off
         self.score += 0.05 * ((self.total - self.score) * (self.still & (self.t >= self.HORIZON - 1))).sum()
         jerk = ((self.last - self.prev) ** 2).mean(1)
-        r = 2 * off + 0.6 * np.clip((self.energy - 1.65) / 2.2, 0, 1) + 20 * self.gain * (self.energy < 4) - 0.05 * jerk - 0.0002 * (self.dq ** 2).mean(1) \
+        r = 3 * off + 0.3 * np.clip((self.energy - 1.65) / 2.2, 0, 1) + 20 * self.gain * (self.energy < 4) - 0.05 * jerk - 0.0002 * (self.dq ** 2).mean(1) \
             - sum(0.5 * np.clip(f / h - 1, 0, 2) for f, h in zip((self.pull, self.push, self.shear), self.HOLD)) - 0.5 * np.clip(self.side - 0.1, 0, 1)
         dead = (self.head < 2.0) | (self.side > 0.8)
         r = r - 5 * dead
