@@ -1,0 +1,25 @@
+{
+  "start": {
+    "via.back": 10, "via.out": 0, "via.up": 8,
+    "move1.back": 10, "move1.down": 0,
+    "move2.back": 11, "move2.down": 0,
+    "knee_bend": 60,
+    "t_down": 1.8, "t_in": 0.8, "t_rise": 1.5
+  },
+  "limits": {
+    "via.back": [0, 20],
+    "via.up": [-2, 18],
+    "move1.back": [4, 14],
+    "move1.down": [-5, 5],
+    "move2.back": [8, 15],
+    "move2.down": [-5, 5],
+    "knee_bend": [20, 100],
+    "t_down": [1.3, 2.2],
+    "t_rise": [1.1, 2.0]
+  },
+  "rewards": [
+    {"feature": "hips_back", "from": 0.0, "to": 0.12, "weight": 0.5},
+    {"feature": "lowest_pelvis", "from": 0.75, "to": 0.55, "weight": 0.5},
+    {"feature": "weight_forward_while_low", "from": 0.09, "to": 0.045, "weight": 0.7}
+  ]
+}
