@@ -27,7 +27,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | task | ours, told the positions | ours, from images | best published | by | DP-T | DP-C | ACT | pi0.5 | GR00T N1.5 |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
 | hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | [100](hammer_nail/PIXELS.md) | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
-| click_mouse | [100 (100)](click_mouse/REPORT.md) | - | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
+| click_mouse | [100 (100)](click_mouse/REPORT.md) | [100](click_mouse/PIXELS.md) | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
 | pick_bucket | [100 (100)](pick_bucket/REPORT.md) | - | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
 | pinch_tongs | [99.3 (100)](pinch_tongs/REPORT.md) | - | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
 | fold_glasses | 98.0 (100), first body; second not run yet | - | 72.0 | pi0.5 | 53.3 | 54.0 | 47.3 | 72.0 | 27.3 |
