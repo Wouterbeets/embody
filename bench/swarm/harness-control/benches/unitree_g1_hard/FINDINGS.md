@@ -62,3 +62,7 @@ The harness itself adds about 0.15 s to load and swap the new body. The mailbox 
 Not comparable with the published run: the machine, the mind (Opus 5.6 through a mailbox, not Sonnet 5 called directly), and in the embody rows here, a scripted mind and one arm at a time instead of three at once. Two runs per cell for embody, so read its score as "about 30".
 
 Rerun: `live_mail.sh` for the live runs, `direct.py` without a harness, `embody_wall.py` for embody's runtime (needs `embody`, and `self` built from its `science` branch, because `main` no longer has the Go version), `late.py` for the late answers.
+
+## A shorter wake prompt
+
+Two of the wakes above were frozen and answered again by 16 fresh agents, half with the harness's prompt (38 to 41 KB) and half with one that holds only the newest steps that fit in 8,000 characters (9 to 10 KB). Mean answer time falls from 9.6 to 7.3 s and the slowest from 15.3 to 8.5 s. All 16 fixes were right. Data: `results/prompt_trials.json`. The change is a pull request on the harness.
