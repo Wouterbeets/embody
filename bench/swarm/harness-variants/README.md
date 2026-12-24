@@ -31,8 +31,8 @@ All minds here are scripts. Seeds are fresh: nobody tuned anything on them. Bold
 | Evo-slot, bet on "score at least 0.78", same seeds | not run | 0.835 | 0.842 | 0.880 |
 | Security monitor, 5 ms limit, seeds 3001 to 3012 | **1,860** | **1,849** | **1,860** | **1,860** (earlier build) |
 | Same, seeds 3101 to 3112 | not run | **1,852** | **1,879** | **1,879** |
-| Same, median microseconds per step | not run | 518 | 534 | 236 |
-| Security monitor, live stream, mind takes 3 s, seeds 3001 to 3008 | -554 on other seeds | -554 on other seeds | not run | **1,359** with `--live` |
+| Same, median microseconds per step | not run | 518 | 534 | 156 |
+| Security monitor, live stream, mind takes 3 s, seeds 3001 to 3008 | -554 on other seeds | -554 on other seeds | not run | **1,372** with `--live` |
 | Kitchen, one bet per task with `steer`, 12 seeds, tasks done | 0/7 on all (it has no `steer`) | 7/7 on 11, 6/7 on 1 | 7/7 on 11, 6/7 on 1 | 7/7 on 11, 6/7 on 1 |
 | Kitchen, same without `steer`: does a plan that never works wake the mind? | 3 wakes on each run | woke in 1 of 12 runs | 3 wakes on each run | 3 wakes on each run |
 | 500 Hz world, mind takes 2 s: longest silence | 81 ticks | 81 ticks | not run | 3 to 5 ticks with `--live`, 81 without |

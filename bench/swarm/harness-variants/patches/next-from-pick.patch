@@ -247,7 +247,7 @@ index b84d584..88bb40f 100755
  
  def propose(state):
 diff --git a/hh/reflex.py b/hh/reflex.py
-index 3e11f9b..79af53c 100644
+index 3e11f9b..998a66a 100644
 --- a/hh/reflex.py
 +++ b/hh/reflex.py
 @@ -8,10 +8,13 @@ from __future__ import annotations
@@ -274,15 +274,17 @@ index 3e11f9b..79af53c 100644
          for cond in ("until", "void"):
              if p.get(cond) is not None and not isinstance(p[cond], dict):
                  raise ValueError(f"{key}: `{cond}` must be a dict")
-@@ -66,6 +72,7 @@ class Reflex:
+@@ -65,7 +71,9 @@ class Reflex:
+         self.timeout_s = timeout_s
          self.stderr_path = stderr_path
          self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
++        self.wants_me = True  # until the body says it does not take `me`
          self._proc: subprocess.Popen | None = None
 +        self._buf = b""
  
      def __enter__(self) -> "Reflex":
          return self
-@@ -102,8 +109,17 @@ class Reflex:
+@@ -102,8 +110,17 @@ class Reflex:
          except (ProcessLookupError, PermissionError):
              pass
  
@@ -301,10 +303,15 @@ index 3e11f9b..79af53c 100644
          if proc is None:
              return None
          self._kill(proc)
-@@ -115,29 +131,43 @@ class Reflex:
+@@ -115,29 +132,44 @@ class Reflex:
                  pass
          return rc
  
+-    def propose(self, state: dict) -> dict | None:
+-        if self._proc is None:
+-            self._proc = self._start()
+-        proc = self._proc
+-        timed_out = threading.Event()
 +    def _ask(self, data: bytes) -> bytes | None:
 +        """Send one request and return the reply line, b"" if the process died, None if it took too long."""
 +        fin, fout = self._proc.stdin.fileno(), self._proc.stdout.fileno()
@@ -326,26 +333,15 @@ index 3e11f9b..79af53c 100644
 +                return b""
 +        line, _, self._buf = self._buf.partition(b"\n")
 +        return line + b"\n"
-+
-+    def warm(self) -> "Reflex":
-+        """Start the process and import the body now, so that the first propose() is not slow."""
-+        self._call(None)
-+        return self
-+
-     def propose(self, state: dict) -> dict | None:
-+        return self._call([state, self.me])
-+
-+    def _call(self, request: list | None) -> dict | None:
-         if self._proc is None:
-             self._proc = self._start()
-+            os.set_blocking(self._proc.stdin.fileno(), False)
-         proc = self._proc
--        timed_out = threading.Event()
--
+ 
 -        def expire() -> None:
 -            timed_out.set()
 -            self._kill(proc)
--
++    def warm(self) -> "Reflex":
++        """Start the process and import the body now, so that the first propose() is not slow."""
++        self._call("null")
++        return self
+ 
 -        timer = threading.Timer(self.timeout_s, expire)
 -        timer.daemon = True
 -        timer.start()
@@ -357,18 +353,34 @@ index 3e11f9b..79af53c 100644
 -            line = b""
 -        finally:
 -            timer.cancel()
--
++    def propose(self, state: dict, text: str | None = None) -> dict | None:
++        """`text` is the state as JSON, if the caller has it: that saves encoding it again."""
++        return self._call(f"[{text or json.dumps(state)}, {json.dumps(self.me) if self.wants_me else 'null'}]")
+ 
 -        if timed_out.is_set():
-+        line = self._ask((json.dumps(request) + "\n").encode("utf-8"))
++    def _call(self, request: str) -> dict | None:
++        if self._proc is None:
++            self._proc = self._start()
++            os.set_blocking(self._proc.stdin.fileno(), False)
++        proc = self._proc
++        line = self._ask((request + "\n").encode("utf-8"))
 +        if line is None:
              self.close()
              raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
          if not line.endswith(b"\n"):
+@@ -152,6 +184,7 @@ class Reflex:
+             reply = json.loads(line)
+             if "error" in reply:
+                 raise ReflexError(reply["error"].strip())
++            self.wants_me = reply["wants_me"]
+             validate_proposals(reply["ok"])
+         except (ValueError, KeyError, TypeError) as exc:
+             raise ReflexError(f"invalid proposals: {exc}") from exc
 diff --git a/hh/reflex_worker.py b/hh/reflex_worker.py
-index 81f9e04..002db68 100644
+index 81f9e04..a4aefa0 100644
 --- a/hh/reflex_worker.py
 +++ b/hh/reflex_worker.py
-@@ -30,8 +30,12 @@ def main() -> None:
+@@ -30,8 +30,13 @@ def main() -> None:
                      wants_me = "me" in inspect.signature(propose).parameters
                  except (TypeError, ValueError):  # a compiled function may have no signature
                      wants_me = False
@@ -376,18 +388,31 @@ index 81f9e04..002db68 100644
 -            reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
 +            request = json.loads(line)
 +            if request is None:  # just load the body
-+                reply = '{"ok": null}'
++                reply = json.dumps({"ok": None, "wants_me": wants_me})
 +            else:
 +                state, me = request
-+                reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
++                proposals = propose(state, me=me) if wants_me else propose(state)
++                reply = json.dumps({"ok": proposals, "wants_me": wants_me})
          except (Exception, SystemExit):
              reply = json.dumps({"error": traceback.format_exc()[-4000:]})
          replies.write(reply + "\n")
 diff --git a/hh/runner.py b/hh/runner.py
-index a816723..d2c6942 100644
+index a816723..4a424a1 100644
 --- a/hh/runner.py
 +++ b/hh/runner.py
-@@ -36,15 +36,23 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+@@ -2,9 +2,11 @@
+ from __future__ import annotations
+ 
+ import codecs
++import fcntl
+ import hashlib
+ import json
+ import os
++import select
+ import shutil
+ import signal
+ import stat
+@@ -36,15 +38,23 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
          "hypothesis_id": {
              "act": <JSON-serializable action sent to world.py; None to bet on doing nothing>,
              "expect": {<state keys and exact values expected to hold>},
@@ -411,7 +436,7 @@ index a816723..d2c6942 100644
              "until": {...},  # optional early-termination condition
              "void": {...},   # optional withdraw-unscored condition
          }
-@@ -83,6 +91,7 @@ class RunConfig:
+@@ -83,6 +93,7 @@ class RunConfig:
      world_overlays: tuple[tuple[Path, str], ...] = ()
      world_env: tuple[tuple[str, str], ...] = ()
      expose_world: bool = False
@@ -419,7 +444,7 @@ index a816723..d2c6942 100644
      quiet: bool = False
  
  
-@@ -202,10 +211,10 @@ def _gate(
+@@ -202,10 +213,10 @@ def _gate(
      return True, "ok"
  
  
@@ -433,7 +458,7 @@ index a816723..d2c6942 100644
      shutil.copytree(try_dir, stage, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
      os.replace(body_dir, backup)
      try:
-@@ -213,7 +222,8 @@ def _promote(try_dir: Path, body_dir: Path) -> None:
+@@ -213,7 +224,8 @@ def _promote(try_dir: Path, body_dir: Path) -> None:
      except Exception:
          os.replace(backup, body_dir)
          raise
@@ -443,7 +468,7 @@ index a816723..d2c6942 100644
  
  
  def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_path: str) -> str:
-@@ -230,7 +240,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
+@@ -230,7 +242,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
      tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
      return (
          f"# Hypothesis Harness Wake #{wake_id}\n\n"
@@ -452,41 +477,35 @@ index a816723..d2c6942 100644
          f"- **Current state:** `{state}`\n"
          f"- **Falsified bet result:** `{result}`\n"
          f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
-@@ -390,6 +400,70 @@ def _consult(
+@@ -390,6 +402,64 @@ def _consult(
      return {**done, "ok": ok, "msg": msg, "dur_s": round(spent, 2)}
  
  
 +def _latest(stream: IO[bytes]):
 +    """Yield the newest unread line per subject; older ones that came while we were busy are dropped."""
-+    waiting: dict[Any, bytes] = {}
-+    ready = threading.Condition()
-+    ended = False
-+
-+    def read() -> None:
-+        nonlocal ended
-+        for line in stream:
-+            subject = None if line.lstrip().startswith(b"{") else object()  # a banner must not replace a state
-+            if b'"subject"' in line:
-+                try:
-+                    subject = json.loads(line).get("subject")
-+                except (ValueError, AttributeError):
-+                    pass
-+            with ready:
-+                waiting[subject] = line
-+                ready.notify()
-+        with ready:
-+            ended = True
-+            ready.notify()
-+
-+    threading.Thread(target=read, daemon=True).start()
-+    while True:
-+        with ready:
-+            while not waiting and not ended:
-+                ready.wait()
-+            if not waiting:
-+                return
-+            line = waiting.pop(next(iter(waiting)))
-+        yield line
++    fd, rest, waiting = stream.fileno(), b"", {}
++    try:  # room for the lines that arrive during one slow step, so that the world is not held up
++        fcntl.fcntl(fd, fcntl.F_SETPIPE_SZ, 1 << 20)
++    except (AttributeError, OSError):
++        pass
++    open_ = True
++    while open_ or waiting:
++        # Read all there is, and wait for more only when no line is waiting
++        while open_ and select.select([fd], [], [], 0 if waiting else None)[0]:
++            chunk = os.read(fd, 1 << 20)
++            open_ = bool(chunk)
++            *lines, rest = (rest + chunk).split(b"\n") if chunk else (rest, b"")
++            for line in lines:
++                subject = None if line.lstrip().startswith(b"{") else object()  # a banner must not replace a state
++                if b'"subject"' in line:
++                    try:
++                        subject = json.loads(line).get("subject")
++                    except (ValueError, AttributeError):
++                        pass
++                if line.strip():
++                    waiting[subject] = line
++        if waiting:
++            yield waiting.pop(next(iter(waiting)))
 +
 +
 +class _Background:
@@ -523,7 +542,7 @@ index a816723..d2c6942 100644
  def run_harness(cfg: RunConfig) -> dict[str, Any]:
      """Run the full hypothesis harness loop and return a summary dict."""
      world_path = cfg.world.resolve()
-@@ -406,14 +480,18 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+@@ -406,15 +476,20 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
      with hist.path.open("r", encoding="utf-8") as fh:
          loop.replay(fh)
      me.hear({"name": "run.started", "payload": {}}, via="hh")
@@ -547,9 +566,20 @@ index a816723..d2c6942 100644
 +    reflex = make_reflex().warm() if cfg.live else make_reflex()
 +    background = _Background()
      reflex_error: str | None = None
++    line = ""  # the state as the world wrote it
      sent: dict[str, Any] = {}  # last action per subject
  
-@@ -483,9 +561,34 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+     def propose(state: dict) -> dict | None:
+@@ -429,7 +504,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+         }
+         reflex_error = None
+         try:
+-            return reflex.propose(state)
++            return reflex.propose(state, line)
+         except ReflexError as exc:
+             reflex_error = str(exc)
+             log(f"reflex error: {reflex_error.splitlines()[-1]}")
+@@ -483,9 +558,34 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
          f"sandbox={'bwrap' if use_bwrap else 'off'} rev=r{revision:03d}"
      )
  
@@ -585,7 +615,7 @@ index a816723..d2c6942 100644
              line = raw_line.decode("utf-8", errors="replace").strip()
              if not line:
                  continue
-@@ -505,15 +608,19 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+@@ -505,15 +605,19 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
              if reflex_error:
                  step["wake"] = "error"
                  step["error"] = reflex_error
@@ -609,7 +639,7 @@ index a816723..d2c6942 100644
                  if cfg.max_wakes and wakes >= cfg.max_wakes:
                      log(f"max wakes ({cfg.max_wakes}) reached; continuing without waking mind")
                  else:
-@@ -523,10 +630,11 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+@@ -523,10 +627,11 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                          "wake": wakes,
                          "step": steps,
                          "revision": f"r{revision:03d}",
@@ -624,7 +654,7 @@ index a816723..d2c6942 100644
                          "scores": {k: list(v) for k, v in loop.score.items()},
                          "me": reflex.me,
                          "body_files": sorted(p.name for p in paths["body"].iterdir() if p.is_file()),
-@@ -536,52 +644,31 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+@@ -536,65 +641,52 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                          json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8"
                      )
                      log(
@@ -678,6 +708,7 @@ index a816723..d2c6942 100644
 -                        log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
 -
 -            me.hear({"name": ev_name, "payload": step}, via="embody")
+-
 +                        done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
 +                        if done["ok"]:
 +                            _promote(paths["try"], paths["body"])
@@ -693,11 +724,19 @@ index a816723..d2c6942 100644
 +                            loop.stake(state.get("subject", ""), step["bet"])
 +
 +            # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
-+            hist.append([{"by": "hh", "via": "embody", "name": ev_name, "payload": step}])
- 
++            record = {"by": "hh", "via": "embody", "name": ev_name, "payload": step}
++            if not cfg.live:  # write it down first, so that a crash can't leave an action that is not in the log
++                hist.append([record])
              act = step["bet"]["act"] if step["bet"] else step["steer"]
              try:
-@@ -593,8 +680,12 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                 world_proc.stdin.write((json.dumps(act) + "\n").encode("utf-8"))
+                 world_proc.stdin.flush()
+             except BrokenPipeError:
+                 break
++            finally:
++                if cfg.live:  # the world is running, the log can wait
++                    hist.append([record])
+ 
              sent[state.get("subject", "")] = act
              if cfg.max_steps and steps >= cfg.max_steps:
                  break
