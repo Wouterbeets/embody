@@ -1,0 +1,33 @@
+{
+ "floor": "fixed",
+ "layout": 6,
+ "style": 6,
+ "seed": 777,
+ "body": "K54 champion + lidar + wrist modules (make_body.sh)",
+ "body_sha": "ddd608e6580ad658",
+ "reason": "all_held",
+ "tasks": [
+  "PickPlaceCounterToSink"
+ ],
+ "held": 1,
+ "holds": {
+  "PickPlaceCounterToSink": {
+   "tick": 31275,
+   "ep": 1,
+   "wall": 62.548,
+   "took_s": 62.6
+  }
+ },
+ "first_true": [
+  "PickPlaceCounterToSink"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": null,
+ "sim_s": 62.6,
+ "real_s": 569.7,
+ "load_s": 23.7,
+ "sim_hz": 55,
+ "senses": "lidar,imu"
+}
