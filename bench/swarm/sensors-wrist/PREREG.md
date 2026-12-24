@@ -74,3 +74,6 @@ An error in the camera's bracket does not cancel the way a joint error mostly do
     cfaab683ad2b720ccb11eb11cb07dfd311faa5dc38833c7ffcb9a2c1d4d9b190  tally.py
     a9a466411c147813c654d225b65e92dd493905d979b903115d9545751b44ff59  ../sensors/plain_kitchen.py
     a70f41e1b4806d7854ae705871c80634af8fc53a73818717582fbace68d6acaf  ../sensors/g1_senses.py
+
+Correction, made while the runs were going and before any result was read: seeds 700 to 763 had been played by the grasp comparison in `../sensors-hands`
+(without joint errors and without wrist cameras). No body with wrist cameras had played them, and nothing here was chosen from those runs.
