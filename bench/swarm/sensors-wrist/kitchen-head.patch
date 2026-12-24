@@ -1,0 +1,12 @@
+--- a/plain_kitchen.py
++++ b/plain_kitchen.py
+@@ -74,7 +74,8 @@
+         up = was - (0.035 if name == "waist_roll_link" else 0.054)       # how far this link's own parts must move back
+         b.ipos[2] += up
+         for part in (*b.geoms, *b.sites, *(c for c in b.bodies if c.name != "torso_link")):
+-            part.pos[2] += up
++            if getattr(part, "meshname", "") != "head_link":        # the camera and the lidar sit in the head: it goes where they go
++                part.pos[2] += up
+ 
+ 
+ # ------------------------------------------------------------------ the room
