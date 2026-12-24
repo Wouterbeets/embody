@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""robo12, version 4: version 3 with motors that answer slowly and senses that arrive late.
+"""robo12, version 4: version 3 with motors that answer slowly, senses that arrive late, and full marks only at 2.5 m/s.
 
-Every trial draws both from its seed, and the body isn't told. With a delay of zero a trial is version 3's to the last digit.
+Every trial draws both from its seed, and the body isn't told. With no delay and version 3's pace a trial is version 3's
+to the last digit. The pace went up because 2 m/s was reached: a walker scored 0.96 of 1.
 It lives in its own folder because a file beside version 3 would change that track's fingerprint.
 """
 import json
@@ -16,6 +17,7 @@ import play  # noqa: E402
 
 MOTOR_MS = 2., 8.       # time constant with which torque follows a command
 SENSE_TICKS = 1, 4      # age of what the body sees, in ticks of 2 ms
+PACE = 2.5              # m/s along the route for full marks
 
 
 def draw(family, seed):
@@ -47,16 +49,17 @@ class Late(play.LiveHumanoid):
         return self.seen[0]
 
 
-def run(body, family, seed, log=None, motor_ms=None, sense_ticks=None):
+def run(body, family, seed, log=None, motor_ms=None, sense_ticks=None, pace=PACE):
     """The delays are drawn unless they are given, which is for tests and for sweeps in practice."""
     drawn = draw(family, seed)
     motor_ms, sense_ticks = drawn[0] if motor_ms is None else motor_ms, drawn[1] if sense_ticks is None else sense_ticks
     world = type("World", (Late,), {"motor_ms": motor_ms, "sense_ticks": sense_ticks})
-    before, play.LiveHumanoid = play.LiveHumanoid, world
+    before = play.LiveHumanoid, play.PACE
+    play.LiveHumanoid, play.PACE = world, pace
     try:
         out = play.run(body, family, seed, log, 3)
     finally:
-        play.LiveHumanoid = before
+        play.LiveHumanoid, play.PACE = before
     return dict(out, motor_ms=round(motor_ms, 3), sense_ms=sense_ticks * 1000 // play.HZ)
 
 

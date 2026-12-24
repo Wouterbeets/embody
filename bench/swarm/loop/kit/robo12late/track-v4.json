@@ -1,5 +1,5 @@
 {
- "about": "robo12-v3 with a real robot's delays: torque follows a command with a time constant of 2 to 8 ms and every reading is 2 to 8 ms old. Each trial draws both, and the body isn't told. Families, faults, score, guards and ceilings are version 3's.",
+ "about": "robo12-v3 with a real robot's delays: torque follows a command with a time constant of 2 to 8 ms and every reading is 2 to 8 ms old. Each trial draws both, and the body isn't told. Full marks need 2.5 m/s instead of 2. Families, faults, guards and ceilings are version 3's.",
  "families": ["weak_knee", "shove", "payload", "ice", "imu_bias", "new_firmware"],
  "run": ["{python}", "{kit}/robo12late/play.py", "{body}", "{family}", "{seed}", "{log}"],
  "trials_per_family": 20,

@@ -168,7 +168,7 @@ static void episode(mjModel *m, mjData *d, const Ids *id, const Trial *t, const 
   }
   R->progress = progress; R->uptime = up / (double)ticks; R->reached = wp - 1; R->effort = energy / fmax(1, up); R->slide = sl.all_sum / fmax(1, sl.all_load); R->steps /= fmax(1, up) / HZ;
   R->lag = b.ear.lag;
-  R->score = R->uptime * fmin(1, fmax(0, (progress - R->skated) / (2. * ticks / HZ)));
+  R->score = R->uptime * fmin(1, fmax(0, (progress - R->skated) / (2.5 * ticks / HZ)));
 }
 
 /* ---- many trials on many threads ---- */

@@ -12,9 +12,9 @@ BASE = [i for i in range(38) if i not in DEAD] + [48 + i for i in range(7) if i 
 MORE = list(range(55, 59)) + list(range(59, 89))
 SLOPES = [89 + i for i in range(38) if i not in DEAD]
 NAMES += [f"later*{n}" for n in GAIT] + [f"later*g{i}" for i in range(len(GAIT), 48)] + ["later*ease"]
-NAMES += "age tau ahead force".split() + [f"{r}_{j}" for r in ("free", "standing") for j in ("yaw", "roll", "pitch", "knee", "ankle", "ankle_roll")] + "body_pitch body_roll measure".split()
+NAMES += "age tau ahead force".split() + [f"{r}_{j}" for r in ("free", "standing") for j in ("yaw", "roll", "pitch", "knee", "ankle", "ankle_roll")] + "body_pitch body_roll measure escape".split()
 LATER = [137 + i for i in range(38) if i not in DEAD] + [185]
 PREDICT = list(range(186, 204))
-MEASURE = 204
+MEASURE, ESCAPE = 204, 205
 PREDICT0 = [2.5, 5, .2, 1] + [1.] * 6 + [.1] * 6 + [100, 80]      # physics by hand: a free leg moves with its own inertia, a loaded one hardly
-assert len(NAMES) == 205
+assert len(NAMES) == 206

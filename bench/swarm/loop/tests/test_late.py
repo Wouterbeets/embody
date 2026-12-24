@@ -32,10 +32,16 @@ class Late(unittest.TestCase):
     def test_without_delay_it_is_version_3_to_the_last_digit(self):
         body = LOOP / "kit/robo12/champion"
         for family in ("shove", "payload"):
-            new = late.run(body, family, 3, motor_ms=0, sense_ticks=0)
+            new = late.run(body, family, 3, motor_ms=0, sense_ticks=0, pace=2.)
             old = late.play.run(body, family, 3, scoring=3)
             self.assertGreater(old["uptime"], .5)
             self.assertEqual({k: new[k] for k in old}, old)
+
+    def test_marks_grow_up_to_the_new_pace(self):
+        body = LOOP / "kit/robo12/champion"
+        slow, fast = (late.run(body, "payload", 3, motor_ms=0, sense_ticks=0, pace=p) for p in (2., 2.5))
+        self.assertAlmostEqual(slow["score"], 1.25 * fast["score"], places=4)
+        self.assertEqual(late.play.PACE, 2.)
 
     def test_readings_are_as_old_as_drawn(self):
         now, then = self.world(0, 0), self.world(0, 3)

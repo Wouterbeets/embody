@@ -26,6 +26,11 @@ measured is the total, and 4 to 16 ms covers it. I found no separate measurement
 | B | Keep the gait; predict the state at the moment a command lands, from the body's own commands | the gait then sees the world it was tuned for | no better than A |
 | C | Measure the delay from the first steps, then choose gait numbers that depend on it | a gait for 4 ms and one for 16 ms may differ | numbers barely depend on the delay, or the measurement is off by more than 3 ms |
 
+**Changed after the first search had started, before any final score:** the track now pays up to 2.5 m/s instead of 2, because Q12's walker nearly fills version 3. A walker that circles a waypoint for a
+full turn without coming nearer walks straight for a second. The search climbs progress without a cap, so it isn't affected.
+
+**After the three ways:** all of them together (D), with the same number of episodes again.
+
 **Seeds.** Search from 240000 up. Choose between finalists from 700000 up. The 120 standard trials only for the final comparison, in the real kit.
 
 **Target.** 80% of the champion's delay-free score with the delays in, and at most 0.05 lost without them. I hold both the reigning champion's score and Q12's against it.
