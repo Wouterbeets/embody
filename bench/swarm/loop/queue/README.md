@@ -28,6 +28,7 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q22](Q22-tune-the-thinker.md) | Does the walker that plans beat the one that plays a rhythm, once its numbers are searched too? | robo12, version 4 |
 | [Q23](Q23-a-body-that-can-obey.md) | Is a sentence worth more once the robot can steer its hand? | lowrack |
 | [Q24](Q24-stand-up-with-late-senses.md) | Can the G1 get up with late, jittery senses? | g1-floor-v2 |
+| [Q25](Q25-how-patchable.md) | How fast can a fresh agent repair a body it has never seen, without breaking it? | robo12 |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without, and a longer lineage on the winning
 recipe (both need Q21); better hands for the two weakest kitchen tasks (Q13).

@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T17:27:02Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T20:23:47Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -108,6 +108,8 @@ Practice runs: 2. Best five, on practice trials only:
 | all | practice | A test bench has to reproduce the failure on the old body before its verdict on the new one means anything | when the failure can't be reproduced at all; then say so and call the fix unproven, as was done with the raised hand in kitchen 54 |
 | all | practice | The same body on the same seed can score differently on another machine, so compare only runs from one machine | an exam is safe if one machine plays both bodies; resuming it on another machine mixes them |
 | all | practice | With the same notes and budget, a body regrown from prose scores as well as one patched from the champion's code, and it leaves the old habits behind | when something essential and rare is missing from both notes and practice: three of four bodies with neither never learned to turn over when stuck, and lost 0.12 on payload |
+| all | practice | A walk blocked twice at the same stance suggests the target was seen wrong, so drop it and search afresh instead of walking there again | seen in one trial, and the fix was not tried; a door still swinging also blocks a walk for a moment |
+| all | practice | The same body on the same kitchen task and scene often changes between held and not held | easy tasks: StartCoffeeMachine was held in all 14 trials |
 | all | practice | An exam of 60 trials can't tell a small steady gain from a small gain paid for by rare disasters | when disasters are common; at 5% of trials it wins the first exam 4.9% of the time |
 | all | inherited | Take numbers from receipts, not from summaries | when the receipt itself is written by the body being judged |
 | all | inherited | A fresh body grown from prose notes can beat the patched one it came from | never compared with patching under equal budgets, so it may be the second attempt that helped: that is Q03 |
@@ -136,6 +138,7 @@ Practice runs: 2. Best five, on practice trials only:
 | g1-floor | refuted | Q05's reflexes make the first champion fall less but don't raise its score | slippery trials with many falls before 7 s, where it still helps the fall count |
 | g1-floor | practice | 60 practice trials are too few to choose between two good bodies, because one icy trial in ten or twenty decides | when bodies differ in every trial, as with the waist damper, 60 are plenty (standard error 0.003) |
 | g1-floor | practice | A waist torque of 40 Nm per rad/s of turn-rate error, added while the walking network is in charge, improves command following in every family | during the handover from getting up, where it winds up the waist (8 falls in one practice trial); measured with a noise-free gyro only |
+| g1-floor | refuted | Q06's tuned walking network does not make the kitchen body reach its stance sooner or hold more tasks | effects under about 2.7 s or 6 tasks in 24 could not be seen; the network is harmless, not harmful |
 | g1-floor | practice | A faster gait clock on sliding feet adds about 0.02 on slippery floors, not clearly more than luck | the first figure, +0.032 on 16 trials, was against a weaker version of the same reflex, so the two gains are not the same thing |
 | g1-floor | refuted | Slowing the commands down when loaded feet slide does not halve the falls, and it costs score | the brake was rebuilt from the card's text in Q05's sweep tool; the first version's code was not kept, so another gate may do better |
 | g1-floor | practice | The same G1 body scores differently on another kind of processor | the walkers, which compile without -march=native, are identical everywhere tried (48 of 48) |
@@ -150,7 +153,7 @@ Practice runs: 2. Best five, on practice trials only:
 | hands | practice | When a reach fails for no clear reason, look at the joint limits before touching any gain | when the score fixes every angle and there is no freedom to spend |
 | hands | practice | Compare a late camera with where the hand was when the picture was taken, never with where it is now | when nothing moves, where it makes no difference |
 | hands | practice | A finished grasp measures the camera's bias, so grasp loosely by eye and place precisely by hand | when the object slips in the hand, or its shape is unknown |
-| hands | confirmed | Fingertip sensors added nothing once the body read how far each finger stops short of its command | untested with noisy joint readings; the simulator's joint angles are perfect. Under five times the camera error the hammer won 65 with touch and 60 without on 60 seeds, too close to call |
+| hands | confirmed | With perfect joint readings fingertip sensors added nothing, because a finger that stops short of its command already says contact | when joints read imperfectly and the press is light. With finger angles wandering by 0.01 rad the iPad body won 31 of 60 without touch and 60 of 60 with it. Four other bodies gained nothing from touch even then: two because of what they used the joints for, two because they hardly suffered |
 | hands | practice | Measure the arm's lag once and command ahead by lag times speed | near a joint limit or a folded arm, where the arm stops short for another reason; change the hand's slope there instead of pushing harder |
 | kitchen | practice | A sweep must touch down behind the middle of an object, or the object squeezes out sideways | things against a wall, where no hand fits behind; for an open pot, go inside and drag by the wall |
 | kitchen | practice | A cabinet door let go early swings shut, and past a tipping point it opens by itself | measured on two kitchens' doors only |

@@ -1,9 +1,9 @@
 ---
 track: hands
-claim: Fingertip sensors added nothing once the body read how far each finger stops short of its command
+claim: With perfect joint readings fingertip sensors added nothing, because a finger that stops short of its command already says contact
 status: confirmed
 evidence: with and without touch differ by at most two wins in 150 on every finished DexJoCo, ALOHA and Adroit bench and on the G1's hands; waiting for touch before lifting made Adroit hammer worse, 100 to 0
-breaks: untested with noisy joint readings; the simulator's joint angles are perfect. Under five times the camera error the hammer won 65 with touch and 60 without on 60 seeds, too close to call
+breaks: when joints read imperfectly and the press is light. With finger angles wandering by 0.01 rad the iPad body won 31 of 60 without touch and 60 of 60 with it. Four other bodies gained nothing from touch even then: two because of what they used the joints for, two because they hardly suffered
 ---
 A finger that stops early is holding something. A pinch that closes too far is empty. Do not add up joint errors with their signs:
 finger joints bend opposite ways on contact and cancel.

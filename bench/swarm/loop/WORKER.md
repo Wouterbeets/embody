@@ -20,6 +20,10 @@ cd bench/swarm/loop && export LOOP_HOME=<the shared state folder named in your t
 4. Look at the failures, not just the mean: `loop.py distill <log>`, then the log around the fall.
 5. Stop when the brief's target is met, or when three different ideas in a row brought nothing. A negative result with numbers is finished work.
 
+**Build it so that others can patch it.** That is the repository's [design principle](../README.md), beside the score. Keep each reflex small, with its purpose, its inputs and
+its entry and exit conditions stated, and physics apart from sensing. Numbers found by a search get a name, a unit and the range that still worked. Say in the report what the next agent should
+change first, and what breaks if they do.
+
 **Don't**
 
 - Don't `freeze` on a shared track. Each exam raises the bar for everyone. Hand in your candidate; the loop's thread picks, merges and examines.
