@@ -3,6 +3,35 @@
 A simulated Unitree G1 returns table tennis balls to a target, then hits a pitched ball for distance with a bat. This is
 our own event, so there is no published score to compare with. No human demonstrations or motion capture are used.
 
+## Final score
+
+Seeds 1000 to 1009, run once with the body frozen.
+
+| | Table tennis, 100 serves | |
+|---|---|---|
+| Ball touched the racket | 98 | |
+| **Returned** (over the net, onto the far half) | **85** | forehand 36 of 40, backhand 49 of 58 |
+| Landed within 30 cm of the target | 67 | median 20 cm for returned balls |
+| Falls | 0 | |
+
+| | Bat, 100 pitches | |
+|---|---|---|
+| Ball touched the bat | 100 | |
+| Fair | 98 | |
+| **Mean distance over all pitches** | **66.1 m** | fair hits only 67.5 m, best 86.0 m |
+| Falls | 0 | |
+
+The 13 touched serves that were not returned fell short on the robot's own half (6) or landed off the table (7). Development scored 144
+of 160, a little better than the final.
+
+What the planning is worth, on development seeds:
+
+| | Contacts | Good hits |
+|---|---|---|
+| Table tennis, blade held still in the ball's path | 80 of 80 | 0 returned |
+| Table tennis, same swing for every serve | 10 of 80 | 3 returned |
+| Bat, same swing for every pitch | 27 of 80 | 9 fair, 2.4 m mean |
+
 ## Rules (written before tuning)
 
 **Robot.** Unitree G1 with Dex3 hands, 29 driven joints, fingers fixed around the grip (`g1_body.xml`, made by
@@ -63,10 +92,15 @@ Development serves; the serve sets differ between rounds, so compare rates only 
 | 5 | swayed at contact | longer leg training with more weight on a quiet contact | 34 of 42 |
 | 6 | shots 0.3 to 0.5 m/s too slow in a repeatable way | learned aim correction from 221 development hits | 122 of 160 |
 | 7 | backhand chosen for balls it cannot reach; the stroke was chosen before the forecast had settled | choose by the arm's reach, 0.28 s after the serve | 126 of 160 |
+| 8 | robot fell late in a seed | same fault as bat round 7 below: leg training lacked the arm's feed-forward torque; retrained | 131 of 160, no falls |
+| 9 | chest in the way of the forehand; body leaned into the arm's path; corrections in the last moments overshot | forehand met further in front with the waist turned, a cost on leaning in leg training, corrections stop earlier | every ball within reach |
+| 10 | shoulder ran past its limit while winding up | spread the wind-up over joints that have room | 140 of 160 |
+| 11 | small repeatable aim error left | learned the aim correction again for the new body | 144 of 160, 159 touched |
 
+Weakest now: balls straight at the body, where the backhand brushes the chest, and targets near the far edge.
 Before round 6 the same body returned 193 of 240 on other serves, so rounds 6 and 7 moved the rate little. What did not work:
 teaching the legs to take side steps failed three ways (rewarding the place, rewarding the feet, following a stepping pattern).
-The robot kept leaning instead, so balls far to either side are out of reach.
+The robot plays from where it stands and turns its waist for wide balls.
 
 ## Rounds, bat
 
@@ -85,3 +119,14 @@ The robot kept leaning instead, so balls far to either side are out of reach.
 Distances are where the ball first lands. The scorer once stopped after 6 s and lost the highest balls; it now waits 9 s.
 When the ball strikes, it kicks the wrist to as much as 1.6 times its published top speed for a few hundredths of a second. Before
 contact no joint passes 0.85. A real wrist might not survive this, and the bat is bolted on, so read the distances as a simulator result.
+
+## Run it
+
+Needs MuJoCo 3.3.1 and NumPy. Run in this folder:
+
+    python test_rig.py                                  # ball, table, racket and bat checks
+    python referee.py --seeds 0:4 --out pong.json       # table tennis on development seeds
+    python bat_referee.py --seeds 0:4 --out bat.json    # bat on development seeds
+
+Add `--video 0 --meshes g1_raw.xml` to film seed 0. The film is drawn from the scored run and does not change it. The final
+scores, serve by serve, are in `results/`.

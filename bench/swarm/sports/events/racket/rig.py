@@ -104,9 +104,9 @@ def gains():
 class Rig:
     """One world. `aim(q, dq, tau)` sets the servo targets, `tick()` runs 2 ms and returns the ball's contacts."""
 
-    def __init__(self, tool="racket", ball="pong", meshes=None, seed=0):
-        self.m = m = build(tool, ball, meshes)
-        self.d, self.kind = mujoco.MjData(m), ball
+    def __init__(self, tool="racket", ball="pong", seed=0):
+        self.m = m = build(tool, ball)
+        self.d, self.kind, self.tool_kind = mujoco.MjData(m), ball, tool
         names = [m.joint(m.actuator_trnid[a, 0]).name for a in range(m.nu)]
         jid = m.actuator_trnid[:, 0]
         self.names, self.qa, self.va = names, m.jnt_qposadr[jid], m.jnt_dofadr[jid]

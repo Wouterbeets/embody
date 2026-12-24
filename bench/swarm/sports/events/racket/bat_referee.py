@@ -29,11 +29,11 @@ def innings(job):
     from rig import Rig
     rng, wall = np.random.default_rng(10_000 + seed), time.time()
     feeds = [pitch(rng) for _ in range(pitches)]
-    r = Rig("bat", "base", meshes=meshes, seed=seed)
+    r = Rig("bat", "base", seed=seed)
     body, loop, rows, wakes, film = Hitter(r, **opts), Loop(), [], [], None
     if video:
         from film import Film
-        film = Film(r, video, look=(1.2, 0, .9), distance=4.6, azimuth=-115, elevation=-10)
+        film = Film(r, video, meshes, look=(.5, .3, .95), distance=3.0, azimuth=-60, elevation=-8)
     for j, (p, v, w) in enumerate(feeds):
         body.begin(1000 * seed + j)
         if film:

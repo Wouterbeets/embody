@@ -33,13 +33,13 @@ def rally(job):
     mod, cls = which.split(":")
     rng = np.random.default_rng(seed)
     feeds = [serve(rng) for _ in range(serves)]
-    r = Rig(meshes=meshes, seed=seed)
+    r = Rig(seed=seed)
     body = getattr(importlib.import_module(mod), cls)(r, **opts)
     r.reset(seed, q=getattr(body, "start", None)); body.reset()
     loop, rows, wakes, film, wall = Loop(), [], [], None, time.time()
     if video:
         from film import Film
-        film = Film(r, video)
+        film = Film(r, video, meshes)
 
     def bet(facts, offers):
         tick = loop.tick(facts, lambda s: offers)
