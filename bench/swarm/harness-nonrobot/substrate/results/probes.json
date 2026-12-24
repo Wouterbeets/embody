@@ -1,0 +1,153 @@
+{
+ "runner_midflight_promotion": {
+  "base": {
+   "steps": 30,
+   "wakes": 1,
+   "kept": 9,
+   "missed": 0,
+   "scored_ids": 9,
+   "replay_equal": true,
+   "differs": []
+  },
+  "multi": {
+   "steps": 30,
+   "wakes": 2,
+   "kept": 26,
+   "missed": 1,
+   "scored_ids": 27,
+   "replay_equal": true,
+   "differs": []
+  },
+  "multi-always": {
+   "steps": 30,
+   "wakes": 2,
+   "kept": 26,
+   "missed": 1,
+   "scored_ids": 27,
+   "replay_equal": true,
+   "differs": []
+  },
+  "multi-naive": {
+   "steps": 30,
+   "wakes": 2,
+   "kept": 24,
+   "missed": 1,
+   "scored_ids": 25,
+   "replay_equal": false,
+   "differs": [
+    "dispatch_6",
+    "dispatch_7"
+   ]
+  },
+  "multi-decay": {
+   "steps": 30,
+   "wakes": 2,
+   "kept": 26,
+   "missed": 1,
+   "scored_ids": 27,
+   "replay_equal": true,
+   "differs": []
+  },
+  "all": {
+   "steps": 30,
+   "wakes": 2,
+   "kept": 26,
+   "missed": 1,
+   "scored_ids": 27,
+   "replay_equal": true,
+   "differs": []
+  },
+  "published embody.py": {
+   "crash": "TypeError: string indices must be integers, not 'str'"
+  }
+ },
+ "published_embody_upstream_tests": "FAILED (failures=1, errors=15)",
+ "lost_jobs": {
+  "base+own bets blocked (clean)": {
+   "lost": 12,
+   "misses": 4,
+   "right_job_blamed": 4
+  },
+  "base+shifted bets (smart)": {
+   "lost": 12,
+   "misses": 12,
+   "right_job_blamed": 0
+  },
+  "base+published FROZEN": {
+   "lost": 12,
+   "misses": 12,
+   "right_job_blamed": 0
+  },
+  "base+void trick": {
+   "lost": 12,
+   "misses": 0,
+   "right_job_blamed": 0
+  },
+  "multi+own bets (clean)": {
+   "lost": 12,
+   "misses": 12,
+   "right_job_blamed": 12
+  }
+ },
+ "mutating_answer_counts": {
+  "base": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "fold": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "published": [
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ "cross_replay_equal": {
+  "delayed_multi_act: base -> base": true,
+  "delayed_multi_act: base -> multi": true,
+  "delayed_multi_act: base -> decay": true,
+  "delayed_multi_act: base -> multi-decay": true,
+  "regime_bandit: base -> base": true,
+  "regime_bandit: base -> multi": true,
+  "regime_bandit: base -> decay": false,
+  "regime_bandit: base -> multi-decay": false,
+  "delayed_multi_act: multi -> base": false,
+  "delayed_multi_act: multi -> multi": true,
+  "delayed_multi_act: multi -> decay": false,
+  "delayed_multi_act: multi -> multi-decay": true,
+  "regime_bandit: multi -> base": true,
+  "regime_bandit: multi -> multi": true,
+  "regime_bandit: multi -> decay": false,
+  "regime_bandit: multi -> multi-decay": false,
+  "delayed_multi_act: decay -> base": true,
+  "delayed_multi_act: decay -> multi": true,
+  "delayed_multi_act: decay -> decay": true,
+  "delayed_multi_act: decay -> multi-decay": true,
+  "regime_bandit: decay -> base": false,
+  "regime_bandit: decay -> multi": false,
+  "regime_bandit: decay -> decay": true,
+  "regime_bandit: decay -> multi-decay": true,
+  "delayed_multi_act: multi-decay -> base": false,
+  "delayed_multi_act: multi-decay -> multi": true,
+  "delayed_multi_act: multi-decay -> decay": false,
+  "delayed_multi_act: multi-decay -> multi-decay": true,
+  "regime_bandit: multi-decay -> base": false,
+  "regime_bandit: multi-decay -> multi": false,
+  "regime_bandit: multi-decay -> decay": true,
+  "regime_bandit: multi-decay -> multi-decay": true
+ },
+ "control_broken_replay": {
+  "score": 1.0,
+  "replay_full": false,
+  "replay_cuts": 19,
+  "replay_cuts_bad": 19,
+  "resume_bad": 19
+ }
+}

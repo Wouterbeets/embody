@@ -1,0 +1,15 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..41bdad7 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -33,7 +33,9 @@ class Loop:
+         if not kept and bet['within']:
+             return None
+         del self.pending[subject]
+-        self.score[bet['id']][0 if kept else 1] += 1
++        score, fade = self.score[bet['id']], bet.get('fade', 1)
++        score[:] = [1 + (n - 1) * fade for n in score]  # 1 = lifetime Laplace
++        score[0 if kept else 1] += 1
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+     def choose(self, state, proposals):

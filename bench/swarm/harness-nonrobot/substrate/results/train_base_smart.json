@@ -1,0 +1,208 @@
+{
+ "hh": "/home/user/lab/base",
+ "reflex": "smart",
+ "seeds": "train",
+ "reps": 1,
+ "tasks": {
+  "regime_bandit": {
+   "contract": {
+    "ok": true,
+    "elapsed_ms": 45.26792000001478
+   },
+   "mean": 0.9125000000000001,
+   "ms_median": 31.7755,
+   "episodes": [
+    {
+     "seed": 17,
+     "score": 0.91,
+     "score_min": 0.91,
+     "ms_median": 30.99,
+     "ms_max": 30.99,
+     "error": null,
+     "metrics": {
+      "wins": 182,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.9,
+       0.912
+      ]
+     },
+     "audit": {
+      "ok": true,
+      "seed": 17,
+      "score": 0.91,
+      "elapsed_ms": 33.34995500000559,
+      "metrics": {
+       "wins": 182,
+       "horizon": 200,
+       "schedule": [
+        0,
+        2,
+        1
+       ],
+       "phase_scores": [
+        0.917,
+        0.9,
+        0.912
+       ]
+      },
+      "wakes": {
+       "miss": 18
+      },
+      "kept": 182,
+      "missed": 18,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 0
+     }
+    },
+    {
+     "seed": 29,
+     "score": 0.915,
+     "score_min": 0.915,
+     "ms_median": 32.561,
+     "ms_max": 32.561,
+     "error": null,
+     "metrics": {
+      "wins": 183,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.9,
+       0.9,
+       0.938
+      ]
+     },
+     "audit": {
+      "ok": true,
+      "seed": 29,
+      "score": 0.915,
+      "elapsed_ms": 30.573335999974915,
+      "metrics": {
+       "wins": 183,
+       "horizon": 200,
+       "schedule": [
+        3,
+        2,
+        1
+       ],
+       "phase_scores": [
+        0.9,
+        0.9,
+        0.938
+       ]
+      },
+      "wakes": {
+       "miss": 17
+      },
+      "kept": 183,
+      "missed": 17,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 0
+     }
+    }
+   ]
+  },
+  "delayed_multi_act": {
+   "contract": {
+    "ok": true,
+    "elapsed_ms": 48.73790099998132
+   },
+   "mean": 1.0,
+   "ms_median": 5.405,
+   "episodes": [
+    {
+     "seed": 53,
+     "score": 1.0,
+     "score_min": 1.0,
+     "ms_median": 6.214,
+     "ms_max": 6.214,
+     "error": null,
+     "metrics": {
+      "completed_jobs": 120,
+      "total_jobs": 120,
+      "dispatched_jobs": 120,
+      "tracked_completion_bets": 0,
+      "kept_bets": 120,
+      "missed_bets": 0
+     },
+     "audit": {
+      "ok": true,
+      "seed": 53,
+      "score": 1.0,
+      "elapsed_ms": 6.109003000005941,
+      "metrics": {
+       "completed_jobs": 120,
+       "total_jobs": 120,
+       "dispatched_jobs": 120,
+       "tracked_completion_bets": 0,
+       "kept_bets": 120,
+       "missed_bets": 0
+      },
+      "wakes": {},
+      "kept": 120,
+      "missed": 0,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 0
+     }
+    },
+    {
+     "seed": 61,
+     "score": 1.0,
+     "score_min": 1.0,
+     "ms_median": 4.596,
+     "ms_max": 4.596,
+     "error": null,
+     "metrics": {
+      "completed_jobs": 120,
+      "total_jobs": 120,
+      "dispatched_jobs": 120,
+      "tracked_completion_bets": 0,
+      "kept_bets": 120,
+      "missed_bets": 0
+     },
+     "audit": {
+      "ok": true,
+      "seed": 61,
+      "score": 1.0,
+      "elapsed_ms": 6.158285000026353,
+      "metrics": {
+       "completed_jobs": 120,
+       "total_jobs": 120,
+       "dispatched_jobs": 120,
+       "tracked_completion_bets": 0,
+       "kept_bets": 120,
+       "missed_bets": 0
+      },
+      "wakes": {},
+      "kept": 120,
+      "missed": 0,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 0
+     }
+    }
+   ]
+  }
+ }
+}

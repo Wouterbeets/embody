@@ -1,0 +1,229 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..bfbf786 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -6,12 +6,24 @@ import os
+ import subprocess
+ import sys
+ from collections import defaultdict
++from operator import ge, gt, le, lt
+ from pathlib import Path
+ 
+ 
++COMPARE = {'<': lt, '<=': le, '>': gt, '>=': ge}
++
++
++def meets(seen, want):
++    """A dict of comparisons is a threshold, any other dict a subset; the rest is exact."""
++    if isinstance(want, dict) and want and want.keys() <= COMPARE.keys():
++        return type(seen) in (int, float) and all(COMPARE[op](seen, x) for op, x in want.items())
++    if isinstance(want, dict) and isinstance(seen, dict):
++        return holds(seen, want)
++    return type(seen) is type(want) and seen == want
++
++
+ def holds(state, expect):
+-    return all(k in state and type(state[k]) is type(v) and state[k] == v
+-               for k, v in expect.items())
++    return all(k in state and meets(state[k], v) for k, v in expect.items())
+ 
+ 
+ class Loop:
+@@ -33,7 +45,11 @@ class Loop:
+         if not kept and bet['within']:
+             return None
+         del self.pending[subject]
+-        self.score[bet['id']][0 if kept else 1] += 1
++        fade = bet.get('fade', 1)  # fade < 1 forgets old bets
++        for key, claim in {**bet.get('also', {}), bet['id']: bet['expect']}.items():
++            score = self.score[key]
++            score[:] = [1 + (n - 1) * fade for n in score]
++            score[0 if holds(state, claim) else 1] += 1  # rivals the same outcome settles
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+     def choose(self, state, proposals):
+@@ -44,6 +60,8 @@ class Loop:
+             within, want = p.get('within', 1), p.get('want', 1)
+             if type(within) is not int or within < 1 or not 0 <= want <= 1:
+                 raise ValueError(f'{key}: invalid within or want')
++            if not 0 < p.get('fade', 1) <= 1:
++                raise ValueError(f'{key}: invalid fade')
+             kept, missed = self.score[key]
+             value = want * kept / (kept + missed)
+             if value > best and not holds(state, p['expect']):
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 69c8a47..dfbbbf5 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -40,6 +40,12 @@ def validate_proposals(proposals: Any) -> None:
+             raise ValueError(f"{key}: invalid within={within!r}")
+         if not isinstance(want, (int, float)) or not 0 <= want <= 1:
+             raise ValueError(f"{key}: invalid want={want!r}")
++        fade = p.get("fade", 1)
++        if not isinstance(fade, (int, float)) or not 0 < fade <= 1:
++            raise ValueError(f"{key}: invalid fade={fade!r}")
++        also = p.get("also", {})
++        if not isinstance(also, dict) or not all(isinstance(c, dict) and c for c in also.values()):
++            raise ValueError(f"{key}: `also` must map rival ids to non-empty expectations")
+         for cond in ("until", "void"):
+             if p.get(cond) is not None and not isinstance(p[cond], dict):
+                 raise ValueError(f"{key}: `{cond}` must be a dict")
+@@ -51,11 +57,13 @@ class Reflex:
+     Starts on first use and restarts after a crash or timeout.
+     """
+ 
+-    def __init__(self, body_dir: Path, *, use_bwrap: bool, timeout_s: float, stderr_path: Path | None = None):
++    def __init__(self, body_dir: Path, *, use_bwrap: bool, timeout_s: float, stderr_path: Path | None = None,
++                 past=lambda: ()):
+         self.body_dir = body_dir
+         self.use_bwrap = use_bwrap
+         self.timeout_s = timeout_s
+         self.stderr_path = stderr_path
++        self.past = past  # states a fresh process re-reads to rebuild its memory
+         self._proc: subprocess.Popen | None = None
+ 
+     def __enter__(self) -> "Reflex":
+@@ -109,6 +117,15 @@ class Reflex:
+     def propose(self, state: dict) -> dict | None:
+         if self._proc is None:
+             self._proc = self._start()
++            try:
++                for old in self.past():
++                    self._ask(old)
++            except ReflexError:  # today's code cannot re-read the log: start it cold
++                self.close()
++                self._proc = self._start()
++        return self._ask(state)
++
++    def _ask(self, state: dict) -> dict | None:
+         proc = self._proc
+         timed_out = threading.Event()
+ 
+diff --git a/hh/runner.py b/hh/runner.py
+index 4fed527..124d22e 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -33,10 +33,13 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+         "hypothesis_id": {
+             "act": <JSON-serializable action sent to world.py>,
+             "expect": {<state keys and exact values expected to hold>},
++                             # a value may be {">=": 0.78} (<, <=, >, >=) or a nested subset
+             "within": 1,     # optional int >= 1 (steps before falsification)
+             "want": 1.0,     # optional float in [0, 1] (priority weight)
+             "until": {...},  # optional early-termination condition
+             "void": {...},   # optional withdraw-unscored condition
++            "fade": 1.0,     # optional (0, 1]: older outcomes of this id count fade**age
++            "also": {"rival_id": {...}},  # optional: what rivals expect if THIS act is played
+         }
+     }
+ 
+@@ -193,7 +196,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
+         f"## Recent trace\n```jsonl\n{tail}\n```\n\n"
+         "## Task\n"
+         "Inspect the failure or missing coverage, then update `propose.py` in your workspace so `propose(state)` "
+-        "returns falsifiable hypotheses `{id: {act, expect, within?, want?, until?, void?}}` that handle this state "
++        "returns falsifiable hypotheses `{id: {act, expect, within?, want?, until?, void?, fade?, also?}}` that handle this state "
+         "(or returns `None` if the goal is already satisfied). Your edits are validated and promoted atomically when you exit.\n"
+         "Under bwrap the reflex runs in its own jail: no network, `/work` read-only, scratch space in `/tmp` only.\n"
+     )
+@@ -271,13 +274,17 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+         use_bwrap=use_bwrap,
+         timeout_s=cfg.reflex_timeout_s,
+         stderr_path=paths["history"] / "reflex.err",
++        past=lambda: [e["payload"]["state"] for e in hist
++                      if e["name"].startswith("embody.") and e["payload"].get("asked")
++                      and not e["payload"].get("error")],
+     )
++    asked = False
+     reflex_error: str | None = None
+ 
+     def propose(state: dict) -> dict | None:
+         """A broken reflex offers no bets; the runner turns `reflex_error` into a wake."""
+-        nonlocal reflex_error
+-        reflex_error = None
++        nonlocal reflex_error, asked
++        reflex_error, asked = None, True
+         try:
+             return reflex.propose(state)
+         except ReflexError as exc:
+@@ -350,8 +357,9 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                 continue
+             steps += 1
+ 
+-            reflex_error = None  # propose() is skipped while a bet is pending
++            reflex_error, asked = None, False  # propose() is skipped while a bet is pending
+             step = loop.tick(state, propose)
++            step["asked"] = asked
+             if reflex_error:
+                 step["wake"] = "error"
+                 step["error"] = reflex_error
+diff --git a/tests/test_embody.py b/tests/test_embody.py
+index 3b92652..9db6a8b 100644
+--- a/tests/test_embody.py
++++ b/tests/test_embody.py
+@@ -51,6 +51,38 @@ class TestEmbodyLoop(unittest.TestCase):
+         self.assertEqual(loop.score["walk"], [1, 2])
+         self.assertTrue(step(fell=True, there=True)["result"]["kept"])
+ 
++    def test_fade_forgets_old_outcomes_and_replays(self):
++        import json
++        loop, log = Loop(), []
++        for x in range(12):  # x stops rising after 6 ticks
++            s = {"x": min(x, 6)}
++            step = loop.tick(s, lambda s: {"up": dict(act="go", expect={"x": s["x"] + 1}, fade=0.5)})
++            log.append(json.dumps({"name": "embody.step", "payload": step}))
++        kept, missed = loop.score["up"]
++        self.assertLess(kept, 1.1)
++        self.assertGreater(missed, 2.9)
++        again = Loop()
++        again.replay(log)
++        self.assertEqual(again.score, loop.score)
++
++    def test_also_scores_unplayed_rivals_on_the_same_outcome(self):
++        loop = Loop()
++        bets = lambda s: {"a": dict(act="a", expect={"n": s["n"] + 1}, also={"b": {"n": s["n"]}})}
++        loop.tick({"n": 0}, bets)
++        self.assertTrue(loop.tick({"n": 1}, bets)["result"]["kept"])
++        self.assertEqual((loop.score["a"], loop.score["b"]), ([2, 1], [1, 2]))
++        self.assertEqual(loop.tick({"n": 1}, bets)["wake"], "miss")
++        self.assertEqual((loop.score["a"], loop.score["b"]), ([2, 2], [2, 2]))
++
++    def test_thresholds_and_nested_subsets(self):
++        from hh.embody import holds
++        s = {"echo": {"score": 0.8, "errors": 0, "ok": True}, "none": None}
++        self.assertTrue(holds(s, {"echo": {"score": {">=": 0.78, "<": 0.9}, "errors": 0}}))
++        self.assertFalse(holds(s, {"echo": {"score": {">": 0.8}}}))
++        for bad in ({"echo": {"ok": {">=": 0}}}, {"none": {">=": 0}}, {"none": {"errors": 0}},
++                    {"echo": {"errors": False}}, {"gone": {"<": 1}}):
++            self.assertFalse(holds(s, bad))
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_reflex.py b/tests/test_reflex.py
+index 3cdf052..d279520 100644
+--- a/tests/test_reflex.py
++++ b/tests/test_reflex.py
+@@ -70,6 +70,22 @@ class HarnessCase(unittest.TestCase):
+ 
+ 
+ class TestReflex(HarnessCase):
++    def test_swap_rebuilds_reflex_memory_from_the_log(self):
++        summary = self.run_mind(
++            """
++            src = (
++                "seen = []\\n"
++                "def propose(s):\\n"
++                "    seen.append(s['n'])\\n"
++                "    return {'count': {'act': list(seen), 'expect': {'n': s['n'] + (9 if s['n'] == 2 else 1)}}}\\n"
++            )
++            (work / 'propose.py').write_text(src + f"# wake {wake['wake']}\\n")
++            """
++        )
++        self.assertEqual(summary["promotions"], 2)  # empty at n=0, miss at n=3
++        acts = [p["bet"]["act"] for n in ("embody.step", "embody.wake") for p in self.events(n)]
++        self.assertEqual(max(acts, key=len), [0, 1, 2, 3, 4, 5])
++
+     def test_edited_helper_module_is_reloaded(self):
+         summary = self.run_mind(
+             """

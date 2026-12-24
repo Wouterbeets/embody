@@ -1,0 +1,210 @@
+{
+ "hh": "/home/user/lab/substrate/variants/decay03",
+ "reflex": "exact",
+ "seeds": "test",
+ "reps": 1,
+ "tasks": {
+  "continuous_pendulum": {
+   "contract": {
+    "ok": true,
+    "elapsed_ms": 88.73438099999476
+   },
+   "mean": 1.0,
+   "ms_median": 27.322,
+   "episodes": [
+    {
+     "seed": 101,
+     "score": 1.0,
+     "score_min": 1.0,
+     "ms_median": 19.711,
+     "ms_max": 19.711,
+     "error": null,
+     "metrics": {
+      "survived_steps": 200,
+      "horizon": 200,
+      "flip_t": 102,
+      "initial_polarity": 1,
+      "gain": 0.9901
+     },
+     "audit": {
+      "ok": true,
+      "seed": 101,
+      "score": 1.0,
+      "elapsed_ms": 17.663911999989068,
+      "metrics": {
+       "survived_steps": 200,
+       "horizon": 200,
+       "flip_t": 102,
+       "initial_polarity": 1,
+       "gain": 0.9901
+      },
+      "wakes": {
+       "miss": 60
+      },
+      "kept": 139,
+      "missed": 60,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 1
+     }
+    },
+    {
+     "seed": 102,
+     "score": 1.0,
+     "score_min": 1.0,
+     "ms_median": 27.322,
+     "ms_max": 27.322,
+     "error": null,
+     "metrics": {
+      "survived_steps": 200,
+      "horizon": 200,
+      "flip_t": 105,
+      "initial_polarity": 1,
+      "gain": 0.9009
+     },
+     "audit": {
+      "ok": true,
+      "seed": 102,
+      "score": 1.0,
+      "elapsed_ms": 32.70408100001987,
+      "metrics": {
+       "survived_steps": 200,
+       "horizon": 200,
+       "flip_t": 105,
+       "initial_polarity": 1,
+       "gain": 0.9009
+      },
+      "wakes": {
+       "miss": 54,
+       "empty": 1
+      },
+      "kept": 144,
+      "missed": 54,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 1
+     }
+    },
+    {
+     "seed": 103,
+     "score": 1.0,
+     "score_min": 1.0,
+     "ms_median": 25.636,
+     "ms_max": 25.636,
+     "error": null,
+     "metrics": {
+      "survived_steps": 200,
+      "horizon": 200,
+      "flip_t": 98,
+      "initial_polarity": -1,
+      "gain": 1.0567
+     },
+     "audit": {
+      "ok": true,
+      "seed": 103,
+      "score": 1.0,
+      "elapsed_ms": 27.72697400018842,
+      "metrics": {
+       "survived_steps": 200,
+       "horizon": 200,
+       "flip_t": 98,
+       "initial_polarity": -1,
+       "gain": 1.0567
+      },
+      "wakes": {
+       "miss": 56
+      },
+      "kept": 143,
+      "missed": 56,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 1
+     }
+    },
+    {
+     "seed": 104,
+     "score": 1.0,
+     "score_min": 1.0,
+     "ms_median": 35.511,
+     "ms_max": 35.511,
+     "error": null,
+     "metrics": {
+      "survived_steps": 200,
+      "horizon": 200,
+      "flip_t": 60,
+      "initial_polarity": -1,
+      "gain": 0.9673
+     },
+     "audit": {
+      "ok": true,
+      "seed": 104,
+      "score": 1.0,
+      "elapsed_ms": 43.135045000099126,
+      "metrics": {
+       "survived_steps": 200,
+       "horizon": 200,
+       "flip_t": 60,
+       "initial_polarity": -1,
+       "gain": 0.9673
+      },
+      "wakes": {
+       "miss": 55
+      },
+      "kept": 144,
+      "missed": 55,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 1
+     }
+    },
+    {
+     "seed": 105,
+     "score": 1.0,
+     "score_min": 1.0,
+     "ms_median": 39.951,
+     "ms_max": 39.951,
+     "error": null,
+     "metrics": {
+      "survived_steps": 200,
+      "horizon": 200,
+      "flip_t": 79,
+      "initial_polarity": -1,
+      "gain": 1.1355
+     },
+     "audit": {
+      "ok": true,
+      "seed": 105,
+      "score": 1.0,
+      "elapsed_ms": 56.020343999989564,
+      "metrics": {
+       "survived_steps": 200,
+       "horizon": 200,
+       "flip_t": 79,
+       "initial_polarity": -1,
+       "gain": 1.1355
+      },
+      "wakes": {
+       "miss": 58,
+       "empty": 2
+      },
+      "kept": 140,
+      "missed": 58,
+      "replay_full": true,
+      "replay_cuts": 19,
+      "replay_cuts_bad": 0,
+      "resume_bad": 0,
+      "n_pending_end": 0
+     }
+    }
+   ]
+  }
+ }
+}

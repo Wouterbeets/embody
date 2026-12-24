@@ -1,0 +1,1152 @@
+{
+ "base/textbook": {
+  "harness": "base",
+  "reflex": "blocking",
+  "params": {
+   "safe": 0.6,
+   "within": 3
+  },
+  "n_configs": 0,
+  "note": "not calibrated",
+  "runner_up": null,
+  "per_seed": null,
+  "U": {
+   "stationary": 1842.7,
+   "single": -16.3,
+   "multi": -985.1,
+   "overall": 280.4
+  },
+  "minus_A": {
+   "stationary": [
+    -4767.4,
+    -4996.0,
+    -4489.3
+   ],
+   "single": [
+    -6205.8,
+    -6342.5,
+    -6048.0
+   ],
+   "multi": [
+    -6687.3,
+    -6821.9,
+    -6548.6
+   ],
+   "overall": [
+    -5886.8,
+    -6187.7,
+    -5566.1
+   ]
+  },
+  "WLT": [
+   0,
+   30,
+   0
+  ],
+  "D": 11379,
+  "F_failing": 1124,
+  "F_healthy": 209,
+  "safe_healthy": 542,
+  "fast_per_window": 44.3,
+  "undetected": 30,
+  "unrecovered": 17,
+  "kept": 380.9,
+  "missed": 121.3,
+  "wakes_miss": 121.3,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "base/perjob-unmatchable": {
+  "harness": "base",
+  "reflex": "perjob",
+  "params": {
+   "safe": 0.6
+  },
+  "n_configs": 0,
+  "note": "not calibrated",
+  "runner_up": null,
+  "per_seed": null,
+  "U": {
+   "stationary": 4800,
+   "single": 4800,
+   "multi": 4800,
+   "overall": 4800
+  },
+  "minus_A": {
+   "stationary": [
+    -1810.1,
+    -1919.6,
+    -1693.4
+   ],
+   "single": [
+    -1389.5,
+    -1517.9,
+    -1234.8
+   ],
+   "multi": [
+    -902.2,
+    -1031.0,
+    -747.0
+   ],
+   "overall": [
+    -1367.3,
+    -1514.9,
+    -1212.6
+   ]
+  },
+  "WLT": [
+   0,
+   30,
+   0
+  ],
+  "D": 0,
+  "F_failing": 0,
+  "F_healthy": 0,
+  "safe_healthy": 21391,
+  "fast_per_window": 0,
+  "undetected": 0,
+  "unrecovered": 30,
+  "kept": 0.0,
+  "missed": 6.0,
+  "wakes_miss": 6.0,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "base/smuggled-breaker": {
+  "harness": "base",
+  "reflex": "smuggled",
+  "params": {},
+  "n_configs": 0,
+  "note": "not calibrated",
+  "runner_up": null,
+  "per_seed": null,
+  "U": {
+   "stationary": 6610.1,
+   "single": 6189.5,
+   "multi": 5702.2,
+   "overall": 6167.3
+  },
+  "minus_A": {
+   "stationary": [
+    0,
+    0.0,
+    0.0
+   ],
+   "single": [
+    0,
+    0.0,
+    0.0
+   ],
+   "multi": [
+    0,
+    0.0,
+    0.0
+   ],
+   "overall": [
+    0,
+    0.0,
+    0.0
+   ]
+  },
+  "WLT": [
+   0,
+   0,
+   30
+  ],
+  "D": 0,
+  "F_failing": 146,
+  "F_healthy": 402,
+  "safe_healthy": 1497,
+  "fast_per_window": 5.7,
+  "undetected": 0,
+  "unrecovered": 3,
+  "kept": 0.0,
+  "missed": 0.0,
+  "wakes_miss": 0.0,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "base/blocking-lifetime": {
+  "harness": "base",
+  "reflex": "blocking",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.5,
+   "within": 1,
+   "audit": 1
+  },
+  "mean_U": 4860.4,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6085.3,
+   "single": 4034.3,
+   "multi": 2693.3,
+   "overall": 4271.0
+  },
+  "minus_A": {
+   "stationary": [
+    -524.8,
+    -789.7,
+    -262.8
+   ],
+   "single": [
+    -2155.2,
+    -2832.5,
+    -1400.0
+   ],
+   "multi": [
+    -3008.9,
+    -3549.6,
+    -2478.6
+   ],
+   "overall": [
+    -1896.3,
+    -2376.4,
+    -1412.6
+   ]
+  },
+  "WLT": [
+   1,
+   27,
+   2
+  ],
+  "D": 0,
+  "F_failing": 1455,
+  "F_healthy": 266,
+  "safe_healthy": 8310,
+  "fast_per_window": 56.9,
+  "undetected": 14,
+  "unrecovered": 16,
+  "kept": 209.6,
+  "missed": 421.7,
+  "wakes_miss": 421.7,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "base/blocking-recency": {
+  "harness": "base",
+  "reflex": "blocking",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.9,
+   "within": 2,
+   "audit": 32,
+   "epoch": 240,
+   "rearm": 100
+  },
+  "mean_U": 4872.1,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6152.9,
+   "single": 4465.4,
+   "multi": 3640.4,
+   "overall": 4752.9
+  },
+  "minus_A": {
+   "stationary": [
+    -457.2,
+    -549.3,
+    -375.4
+   ],
+   "single": [
+    -1724.1,
+    -1893.7,
+    -1562.0
+   ],
+   "multi": [
+    -2061.8,
+    -2417.4,
+    -1689.6
+   ],
+   "overall": [
+    -1414.4,
+    -1694.7,
+    -1127.9
+   ]
+  },
+  "WLT": [
+   0,
+   30,
+   0
+  ],
+  "D": 405,
+  "F_failing": 1120,
+  "F_healthy": 338,
+  "safe_healthy": 4334,
+  "fast_per_window": 44.5,
+  "undetected": 1,
+  "unrecovered": 0,
+  "kept": 13.6,
+  "missed": 11.9,
+  "wakes_miss": 11.9,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "base/visit-lifetime": {
+  "harness": "base",
+  "reflex": "visit",
+  "n_configs": 8,
+  "params": {
+   "safe": 0.95
+  },
+  "mean_U": 4907.3,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 5487.3,
+   "single": 5091.2,
+   "multi": 3588.1,
+   "overall": 4722.2
+  },
+  "minus_A": {
+   "stationary": [
+    -1122.8,
+    -1415.0,
+    -850.4
+   ],
+   "single": [
+    -1098.3,
+    -1523.0,
+    -741.0
+   ],
+   "multi": [
+    -2114.1,
+    -2559.9,
+    -1646.0
+   ],
+   "overall": [
+    -1445.1,
+    -1722.8,
+    -1176.3
+   ]
+  },
+  "WLT": [
+   0,
+   30,
+   0
+  ],
+  "D": 0,
+  "F_failing": 654,
+  "F_healthy": 156,
+  "safe_healthy": 13491,
+  "fast_per_window": 25.7,
+  "undetected": 2,
+  "unrecovered": 28,
+  "kept": 128.5,
+  "missed": 104.2,
+  "wakes_miss": 104.2,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "base/visit-epoch": {
+  "harness": "base",
+  "reflex": "visit",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.6,
+   "epoch": 80
+  },
+  "mean_U": 5521.8,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6386.1,
+   "single": 5400.1,
+   "multi": 4699.2,
+   "overall": 5495.1
+  },
+  "minus_A": {
+   "stationary": [
+    -224,
+    -313.4,
+    -135.0
+   ],
+   "single": [
+    -789.4,
+    -938.4,
+    -628.3
+   ],
+   "multi": [
+    -1003,
+    -1160.1,
+    -832.6
+   ],
+   "overall": [
+    -672.1,
+    -812.4,
+    -530.5
+   ]
+  },
+  "WLT": [
+   1,
+   29,
+   0
+  ],
+  "D": 0,
+  "F_failing": 656,
+  "F_healthy": 371,
+  "safe_healthy": 3229,
+  "fast_per_window": 25.7,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 273.2,
+  "missed": 203.6,
+  "wakes_miss": 203.6,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "base/visit-epoch-rearm": {
+  "harness": "base",
+  "reflex": "visit",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.6,
+   "epoch": 80,
+   "rearm": 80
+  },
+  "mean_U": 5521.8,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6386.1,
+   "single": 5400.1,
+   "multi": 4699.2,
+   "overall": 5495.1
+  },
+  "minus_A": {
+   "stationary": [
+    -224,
+    -313.4,
+    -135.0
+   ],
+   "single": [
+    -789.4,
+    -938.4,
+    -628.3
+   ],
+   "multi": [
+    -1003,
+    -1160.1,
+    -832.6
+   ],
+   "overall": [
+    -672.1,
+    -812.4,
+    -530.5
+   ]
+  },
+  "WLT": [
+   1,
+   29,
+   0
+  ],
+  "D": 0,
+  "F_failing": 656,
+  "F_healthy": 371,
+  "safe_healthy": 3229,
+  "fast_per_window": 25.7,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 273.2,
+  "missed": 203.6,
+  "wakes_miss": 203.6,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "async/nextreceipt-epoch-rearm": {
+  "harness": "async",
+  "reflex": "nextreceipt",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.9,
+   "epoch": 80,
+   "rearm": 80
+  },
+  "mean_U": 5862.9,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6611.3,
+   "single": 5824.1,
+   "multi": 5214.6,
+   "overall": 5883.3
+  },
+  "minus_A": {
+   "stationary": [
+    1.2,
+    -50.1,
+    53.4
+   ],
+   "single": [
+    -365.4,
+    -480.9,
+    -263.7
+   ],
+   "multi": [
+    -487.6,
+    -658.9,
+    -321.3
+   ],
+   "overall": [
+    -283.9,
+    -386.4,
+    -186.7
+   ]
+  },
+  "WLT": [
+   3,
+   25,
+   2
+  ],
+  "D": 0,
+  "F_failing": 468,
+  "F_healthy": 409,
+  "safe_healthy": 874,
+  "fast_per_window": 18.3,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 702.7,
+  "missed": 29.2,
+  "wakes_miss": 17.6,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "async+contains/lifetime": {
+  "harness": "async-contains",
+  "reflex": "perjob",
+  "n_configs": 8,
+  "params": {
+   "safe": 0.5
+  },
+  "mean_U": 4067.5,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6654,
+   "single": 3735,
+   "multi": 1978,
+   "overall": 4122.3
+  },
+  "minus_A": {
+   "stationary": [
+    43.9,
+    14.6,
+    76.1
+   ],
+   "single": [
+    -2454.5,
+    -2758.1,
+    -2114.0
+   ],
+   "multi": [
+    -3724.2,
+    -3969.0,
+    -3527.4
+   ],
+   "overall": [
+    -2044.9,
+    -2607.6,
+    -1461.2
+   ]
+  },
+  "WLT": [
+   6,
+   20,
+   4
+  ],
+  "D": 0,
+  "F_failing": 2211,
+  "F_healthy": 427,
+  "safe_healthy": 0,
+  "fast_per_window": 87.0,
+  "undetected": 30,
+  "unrecovered": 0,
+  "kept": 804.1,
+  "missed": 80.0,
+  "wakes_miss": 71.2,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "async+contains/epoch": {
+  "harness": "async-contains",
+  "reflex": "perjob",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.95,
+   "epoch": 80
+  },
+  "mean_U": 5911.6,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6631.1,
+   "single": 5907,
+   "multi": 5274.5,
+   "overall": 5937.5
+  },
+  "minus_A": {
+   "stationary": [
+    21,
+    -17.7,
+    62.2
+   ],
+   "single": [
+    -282.5,
+    -365.1,
+    -199.1
+   ],
+   "multi": [
+    -427.7,
+    -586.9,
+    -261.3
+   ],
+   "overall": [
+    -229.7,
+    -322.1,
+    -140.6
+   ]
+  },
+  "WLT": [
+   6,
+   21,
+   3
+  ],
+  "D": 0,
+  "F_failing": 439,
+  "F_healthy": 420,
+  "safe_healthy": 506,
+  "fast_per_window": 17.1,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 779.2,
+  "missed": 28.5,
+  "wakes_miss": 27.2,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "async+contains/epoch-rearm": {
+  "harness": "async-contains",
+  "reflex": "perjob",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.9,
+   "epoch": 80,
+   "rearm": 120
+  },
+  "mean_U": 5895.6,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6631.1,
+   "single": 5894.2,
+   "multi": 5258.5,
+   "overall": 5927.9
+  },
+  "minus_A": {
+   "stationary": [
+    21,
+    -17.7,
+    62.2
+   ],
+   "single": [
+    -295.3,
+    -389.9,
+    -203.3
+   ],
+   "multi": [
+    -443.7,
+    -606.6,
+    -275.0
+   ],
+   "overall": [
+    -239.3,
+    -335.2,
+    -146.5
+   ]
+  },
+  "WLT": [
+   5,
+   22,
+   3
+  ],
+  "D": 0,
+  "F_failing": 448,
+  "F_healthy": 420,
+  "safe_healthy": 506,
+  "fast_per_window": 17.4,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 779.2,
+  "missed": 28.8,
+  "wakes_miss": 27.4,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "async+contains+fade": {
+  "harness": "async-contains-fade",
+  "reflex": "perjob",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.9,
+   "fade": 0.65,
+   "rearm": 160
+  },
+  "mean_U": 6176.2,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6654,
+   "single": 6198.7,
+   "multi": 5675.6,
+   "overall": 6176.1
+  },
+  "minus_A": {
+   "stationary": [
+    43.9,
+    14.6,
+    76.1
+   ],
+   "single": [
+    9.2,
+    -72.5,
+    105.1
+   ],
+   "multi": [
+    -26.6,
+    -102.2,
+    59.3
+   ],
+   "overall": [
+    8.8,
+    -32.5,
+    52.4
+   ]
+  },
+  "WLT": [
+   12,
+   14,
+   4
+  ],
+  "D": 0,
+  "F_failing": 190,
+  "F_healthy": 407,
+  "safe_healthy": 886,
+  "fast_per_window": 7.4,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 765.4,
+  "missed": 21.0,
+  "wakes_miss": 20.3,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "async+contains+fade/no-rearm": {
+  "harness": "async-contains-fade",
+  "reflex": "perjob",
+  "n_configs": 32,
+  "params": {
+   "safe": 0.85,
+   "fade": 0.65
+  },
+  "mean_U": 6019.7,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6587.8,
+   "single": 6059.6,
+   "multi": 5405.2,
+   "overall": 6017.5
+  },
+  "minus_A": {
+   "stationary": [
+    -22.3,
+    -173.4,
+    73.0
+   ],
+   "single": [
+    -129.9,
+    -208.4,
+    -49.2
+   ],
+   "multi": [
+    -297,
+    -387.3,
+    -179.7
+   ],
+   "overall": [
+    -149.7,
+    -225.5,
+    -76.7
+   ]
+  },
+  "WLT": [
+   9,
+   17,
+   4
+  ],
+  "D": 0,
+  "F_failing": 133,
+  "F_healthy": 357,
+  "safe_healthy": 3654,
+  "fast_per_window": 5.2,
+  "undetected": 0,
+  "unrecovered": 30,
+  "kept": 688.0,
+  "missed": 17.8,
+  "wakes_miss": 17.4,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "async+contains+probe": {
+  "harness": "async-contains-probe",
+  "reflex": "perjob",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.9,
+   "epoch": 160,
+   "rearm": 160,
+   "probe": true
+  },
+  "mean_U": 5978.3,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6546.3,
+   "single": 5779.1,
+   "multi": 5418,
+   "overall": 5914.5
+  },
+  "minus_A": {
+   "stationary": [
+    -63.8,
+    -115.9,
+    -11.8
+   ],
+   "single": [
+    -410.4,
+    -537.7,
+    -285.3
+   ],
+   "multi": [
+    -284.2,
+    -426.1,
+    -120.7
+   ],
+   "overall": [
+    -252.8,
+    -339.5,
+    -168.7
+   ]
+  },
+  "WLT": [
+   4,
+   26,
+   0
+  ],
+  "D": 0,
+  "F_failing": 353,
+  "F_healthy": 396,
+  "safe_healthy": 1921,
+  "fast_per_window": 13.8,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 729.4,
+  "missed": 25.3,
+  "wakes_miss": 24.7,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "full": {
+  "harness": "full",
+  "reflex": "perjob",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.9,
+   "fade": 0.65,
+   "rearm": 160,
+   "probe": true
+  },
+  "mean_U": 6173.7,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6628.2,
+   "single": 6231,
+   "multi": 5723.6,
+   "overall": 6194.3
+  },
+  "minus_A": {
+   "stationary": [
+    18.1,
+    -12.7,
+    54.6
+   ],
+   "single": [
+    41.5,
+    -45.1,
+    149.6
+   ],
+   "multi": [
+    21.4,
+    -48.9,
+    103.5
+   ],
+   "overall": [
+    27,
+    -12.5,
+    72.3
+   ]
+  },
+  "WLT": [
+   12,
+   18,
+   0
+  ],
+  "D": 0,
+  "F_failing": 147,
+  "F_healthy": 404,
+  "safe_healthy": 1191,
+  "fast_per_window": 5.7,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 753.2,
+  "missed": 19.4,
+  "wakes_miss": 19.0,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "fade/visit": {
+  "harness": "fade",
+  "reflex": "visit",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.6,
+   "fade": 0.8,
+   "rearm": 160
+  },
+  "mean_U": 5767.1,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6359,
+   "single": 5797.8,
+   "multi": 5181.4,
+   "overall": 5779.4
+  },
+  "minus_A": {
+   "stationary": [
+    -251.1,
+    -368.5,
+    -145.3
+   ],
+   "single": [
+    -391.7,
+    -562.3,
+    -221.6
+   ],
+   "multi": [
+    -520.8,
+    -669.2,
+    -357.9
+   ],
+   "overall": [
+    -387.9,
+    -479.1,
+    -294.9
+   ]
+  },
+  "WLT": [
+   2,
+   28,
+   0
+  ],
+  "D": 0,
+  "F_failing": 373,
+  "F_healthy": 350,
+  "safe_healthy": 3601,
+  "fast_per_window": 14.6,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 267.0,
+  "missed": 192.1,
+  "wakes_miss": 192.1,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "async+fade/nextreceipt": {
+  "harness": "async-fade",
+  "reflex": "nextreceipt",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.7,
+   "fade": 0.65,
+   "rearm": 160
+  },
+  "mean_U": 6051.2,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 6599.5,
+   "single": 6061.7,
+   "multi": 5503.1,
+   "overall": 6054.8
+  },
+  "minus_A": {
+   "stationary": [
+    -10.6,
+    -67.9,
+    40.2
+   ],
+   "single": [
+    -127.8,
+    -255.5,
+    4.4
+   ],
+   "multi": [
+    -199.1,
+    -291.9,
+    -109.2
+   ],
+   "overall": [
+    -112.5,
+    -174.5,
+    -51.1
+   ]
+  },
+  "WLT": [
+   8,
+   19,
+   3
+  ],
+  "D": 0,
+  "F_failing": 257,
+  "F_healthy": 393,
+  "safe_healthy": 1561,
+  "fast_per_window": 10.0,
+  "undetected": 0,
+  "unrecovered": 0,
+  "kept": 683.8,
+  "missed": 23.3,
+  "wakes_miss": 13.9,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "contains/perjob-blocking": {
+  "harness": "contains",
+  "reflex": "perjob",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.9,
+   "epoch": 160,
+   "rearm": 160
+  },
+  "mean_U": 1601.9,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 1220.2,
+   "single": 1866.4,
+   "multi": 1594.4,
+   "overall": 1560.3
+  },
+  "minus_A": {
+   "stationary": [
+    -5389.9,
+    -5866.2,
+    -4876.3
+   ],
+   "single": [
+    -4323.1,
+    -4587.8,
+    -4068.3
+   ],
+   "multi": [
+    -4107.8,
+    -4357.7,
+    -3802.1
+   ],
+   "overall": [
+    -4606.9,
+    -4904.5,
+    -4325.4
+   ]
+  },
+  "WLT": [
+   0,
+   30,
+   0
+  ],
+  "D": 8924,
+  "F_failing": 75,
+  "F_healthy": 29,
+  "safe_healthy": 11652,
+  "fast_per_window": 2.9,
+  "undetected": 0,
+  "unrecovered": 30,
+  "kept": 19.1,
+  "missed": 31.8,
+  "wakes_miss": 31.8,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ },
+ "contains+fade+probe, one pending": {
+  "harness": "full",
+  "reflex": "perjob_blocking",
+  "n_configs": 64,
+  "params": {
+   "safe": 0.9,
+   "fade": 0.5,
+   "rearm": 160
+  },
+  "mean_U": 2960.6,
+  "per_seed": null,
+  "runner_up": null,
+  "U": {
+   "stationary": 2666,
+   "single": 2825.3,
+   "multi": 2814.7,
+   "overall": 2768.7
+  },
+  "minus_A": {
+   "stationary": [
+    -3944.1,
+    -4077.1,
+    -3804.0
+   ],
+   "single": [
+    -3364.2,
+    -3618.0,
+    -3078.4
+   ],
+   "multi": [
+    -2887.5,
+    -3102.7,
+    -2665.8
+   ],
+   "overall": [
+    -3398.6,
+    -3594.5,
+    -3198.4
+   ]
+  },
+  "WLT": [
+   0,
+   30,
+   0
+  ],
+  "D": 5567,
+  "F_failing": 54,
+  "F_healthy": 15,
+  "safe_healthy": 15430,
+  "fast_per_window": 2,
+  "undetected": 0,
+  "unrecovered": 30,
+  "kept": 12.5,
+  "missed": 20.5,
+  "wakes_miss": 20.5,
+  "wakes_empty": 0.0,
+  "wakes_error": 0.0
+ }
+}

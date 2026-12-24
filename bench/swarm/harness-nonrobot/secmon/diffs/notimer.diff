@@ -1,0 +1,56 @@
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 69c8a47..99fa15e 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -8,10 +8,11 @@ from __future__ import annotations
+ 
+ import json
+ import os
++import select
+ import signal
+ import subprocess
+ import sys
+-import threading
++import time
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -110,25 +111,25 @@ class Reflex:
+         if self._proc is None:
+             self._proc = self._start()
+         proc = self._proc
+-        timed_out = threading.Event()
+-
+-        def expire() -> None:
+-            timed_out.set()
+-            self._kill(proc)
+-
+-        timer = threading.Timer(self.timeout_s, expire)
+-        timer.daemon = True
+-        timer.start()
++        timed_out = False
++        deadline = time.monotonic() + self.timeout_s
++        line = b""
+         try:
+             proc.stdin.write((json.dumps(state) + "\n").encode("utf-8"))
+             proc.stdin.flush()
+-            line = proc.stdout.readline()
++            # Strict request/reply, so nothing can follow the newline
++            while not line.endswith(b"\n"):
++                if not select.select([proc.stdout], [], [], max(0.0, deadline - time.monotonic()))[0]:
++                    timed_out = True
++                    break
++                chunk = os.read(proc.stdout.fileno(), 1 << 16)
++                if not chunk:
++                    break
++                line += chunk
+         except OSError:
+             line = b""
+-        finally:
+-            timer.cancel()
+ 
+-        if timed_out.is_set():
++        if timed_out:
+             self.close()
+             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
+         if not line.endswith(b"\n"):

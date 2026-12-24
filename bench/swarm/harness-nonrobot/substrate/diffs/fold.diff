@@ -1,0 +1,32 @@
+diff --git a/hh/self.py b/hh/self.py
+index 80ac84b..49597da 100644
+--- a/hh/self.py
++++ b/hh/self.py
+@@ -5,13 +5,24 @@ import re
+ 
+ EVENT_NAME = re.compile(r'^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$')
+ EMPTY = {'events': 0, 'commands': {}, 'views': {}, 'intents': {}}
++FOLDS = {}  # (initial, update) -> (history, events folded, knowledge)
+ 
+ 
+ def project(history, initial, update, answer=lambda knowledge, _=(): knowledge, args=()):
+     """To know something, describe how each event changes what you know."""
+-    knowledge = initial()
+-    for event in history:
+-        knowledge = update(knowledge, event)
++    if not (hasattr(history, '__getitem__') and hasattr(history, '__len__')):
++        knowledge = initial()
++        for event in history:
++            knowledge = update(knowledge, event)
++        return answer(knowledge, args)
++    seen, done, knowledge = FOLDS.pop((initial, update), (None, 0, None))  # popped, so an error drops it
++    if seen is not history or done > len(history):
++        done, knowledge = 0, initial()
++    for i in range(done, len(history)):
++        knowledge = update(knowledge, history[i])
++    if len(FOLDS) > 15:
++        FOLDS.clear()
++    FOLDS[initial, update] = history, len(history), knowledge
+     return answer(knowledge, args)
+ 
+ 

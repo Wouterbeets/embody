@@ -1,0 +1,24 @@
+diff --git a/hh/self.py b/hh/self.py
+index 49597da..cc84036 100644
+--- a/hh/self.py
++++ b/hh/self.py
+@@ -26,11 +26,18 @@ def project(history, initial, update, answer=lambda knowledge, _=(): knowledge,
+     return answer(knowledge, args)
+ 
+ 
++def clone(x):
++    """json.loads(json.dumps(x)) without the text, for the plain values nearly every event holds."""
++    if type(x) is dict and all(type(k) is str for k in x):
++        return {k: v if type(v) in (str, int, bool) or v is None else clone(v) for k, v in x.items()}
++    return [clone(v) for v in x] if type(x) is list else json.loads(json.dumps(x))
++
++
+ def canonical(event, by, via):
+     if not isinstance(event, dict) or 'payload' not in event: raise ValueError('need name and payload')
+     name = event.get('name')
+     if not isinstance(name, str) or not EVENT_NAME.match(name): raise ValueError(f'bad event name: {name!r}')
+-    return {'by': by, 'via': via, 'name': name, 'payload': json.loads(json.dumps(event['payload']))}
++    return {'by': by, 'via': via, 'name': name, 'payload': clone(event['payload'])}
+ 
+ 
+ def evolve(state, event):

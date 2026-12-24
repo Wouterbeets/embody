@@ -1,0 +1,48 @@
+diff --git a/hh/self.py b/hh/self.py
+index 80ac84b..cc84036 100644
+--- a/hh/self.py
++++ b/hh/self.py
+@@ -5,21 +5,39 @@ import re
+ 
+ EVENT_NAME = re.compile(r'^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$')
+ EMPTY = {'events': 0, 'commands': {}, 'views': {}, 'intents': {}}
++FOLDS = {}  # (initial, update) -> (history, events folded, knowledge)
+ 
+ 
+ def project(history, initial, update, answer=lambda knowledge, _=(): knowledge, args=()):
+     """To know something, describe how each event changes what you know."""
+-    knowledge = initial()
+-    for event in history:
+-        knowledge = update(knowledge, event)
++    if not (hasattr(history, '__getitem__') and hasattr(history, '__len__')):
++        knowledge = initial()
++        for event in history:
++            knowledge = update(knowledge, event)
++        return answer(knowledge, args)
++    seen, done, knowledge = FOLDS.pop((initial, update), (None, 0, None))  # popped, so an error drops it
++    if seen is not history or done > len(history):
++        done, knowledge = 0, initial()
++    for i in range(done, len(history)):
++        knowledge = update(knowledge, history[i])
++    if len(FOLDS) > 15:
++        FOLDS.clear()
++    FOLDS[initial, update] = history, len(history), knowledge
+     return answer(knowledge, args)
+ 
+ 
++def clone(x):
++    """json.loads(json.dumps(x)) without the text, for the plain values nearly every event holds."""
++    if type(x) is dict and all(type(k) is str for k in x):
++        return {k: v if type(v) in (str, int, bool) or v is None else clone(v) for k, v in x.items()}
++    return [clone(v) for v in x] if type(x) is list else json.loads(json.dumps(x))
++
++
+ def canonical(event, by, via):
+     if not isinstance(event, dict) or 'payload' not in event: raise ValueError('need name and payload')
+     name = event.get('name')
+     if not isinstance(name, str) or not EVENT_NAME.match(name): raise ValueError(f'bad event name: {name!r}')
+-    return {'by': by, 'via': via, 'name': name, 'payload': json.loads(json.dumps(event['payload']))}
++    return {'by': by, 'via': via, 'name': name, 'payload': clone(event['payload'])}
+ 
+ 
+ def evolve(state, event):

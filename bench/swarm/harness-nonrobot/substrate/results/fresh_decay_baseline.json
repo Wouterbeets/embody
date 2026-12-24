@@ -1,0 +1,4418 @@
+{
+ "hh": "/home/user/lab/substrate/variants/decay",
+ "reflex": "baseline",
+ "seeds": "fresh",
+ "reps": 1,
+ "tasks": {
+  "regime_bandit": {
+   "contract": {
+    "ok": true,
+    "elapsed_ms": 79.8911260001205
+   },
+   "mean": 0.86985,
+   "ms_median": 11.528500000000001,
+   "episodes": [
+    {
+     "seed": 5000,
+     "score": 0.92,
+     "score_min": 0.92,
+     "ms_median": 11.55,
+     "ms_max": 11.55,
+     "error": null,
+     "metrics": {
+      "wins": 184,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       1.0,
+       0.867,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5001,
+     "score": 0.92,
+     "score_min": 0.92,
+     "ms_median": 13.584,
+     "ms_max": 13.584,
+     "error": null,
+     "metrics": {
+      "wins": 184,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.967,
+       0.833,
+       0.95
+      ]
+     }
+    },
+    {
+     "seed": 5002,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 11.895,
+     "ms_max": 11.895,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.967,
+       0.883,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5003,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 8.613,
+     "ms_max": 8.613,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.95,
+       0.867,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5004,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 12.606,
+     "ms_max": 12.606,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.95,
+       0.833,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5005,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 12.211,
+     "ms_max": 12.211,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.867,
+       0.833,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5006,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 12.926,
+     "ms_max": 12.926,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.9,
+       0.85,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5007,
+     "score": 0.91,
+     "score_min": 0.91,
+     "ms_median": 17.134,
+     "ms_max": 17.134,
+     "error": null,
+     "metrics": {
+      "wins": 182,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.95,
+       0.9,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5008,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 11.792,
+     "ms_max": 11.792,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.833,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5009,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 15.606,
+     "ms_max": 15.606,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.767,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5010,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 9.301,
+     "ms_max": 9.301,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.95,
+       0.833,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5011,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 8.717,
+     "ms_max": 8.717,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.817,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5012,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 10.808,
+     "ms_max": 10.808,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.867,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5013,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 13.968,
+     "ms_max": 13.968,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.967,
+       0.85,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5014,
+     "score": 0.765,
+     "score_min": 0.765,
+     "ms_median": 15.484,
+     "ms_max": 15.484,
+     "error": null,
+     "metrics": {
+      "wins": 153,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.783,
+       0.8,
+       0.725
+      ]
+     }
+    },
+    {
+     "seed": 5015,
+     "score": 0.83,
+     "score_min": 0.83,
+     "ms_median": 11.238,
+     "ms_max": 11.238,
+     "error": null,
+     "metrics": {
+      "wins": 166,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.833,
+       0.75,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5016,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 17.874,
+     "ms_max": 17.874,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.883,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5017,
+     "score": 0.9,
+     "score_min": 0.9,
+     "ms_median": 13.522,
+     "ms_max": 13.522,
+     "error": null,
+     "metrics": {
+      "wins": 180,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.967,
+       0.9,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5018,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 10.967,
+     "ms_max": 10.967,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.9,
+       0.867,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5019,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 14.1,
+     "ms_max": 14.1,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.9,
+       0.85,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5020,
+     "score": 0.915,
+     "score_min": 0.915,
+     "ms_median": 9.471,
+     "ms_max": 9.471,
+     "error": null,
+     "metrics": {
+      "wins": 183,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.9,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5021,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 16.471,
+     "ms_max": 16.471,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.85,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5022,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 8.865,
+     "ms_max": 8.865,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.883,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5023,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 9.587,
+     "ms_max": 9.587,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.967,
+       0.9,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5024,
+     "score": 0.82,
+     "score_min": 0.82,
+     "ms_median": 7.954,
+     "ms_max": 7.954,
+     "error": null,
+     "metrics": {
+      "wins": 164,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.8,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5025,
+     "score": 0.825,
+     "score_min": 0.825,
+     "ms_median": 14.282,
+     "ms_max": 14.282,
+     "error": null,
+     "metrics": {
+      "wins": 165,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.833,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5026,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 16.125,
+     "ms_max": 16.125,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.883,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5027,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 18.293,
+     "ms_max": 18.293,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.9,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5028,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 9.494,
+     "ms_max": 9.494,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.867,
+       0.883,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5029,
+     "score": 0.91,
+     "score_min": 0.91,
+     "ms_median": 10.49,
+     "ms_max": 10.49,
+     "error": null,
+     "metrics": {
+      "wins": 182,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.983,
+       0.867,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5030,
+     "score": 0.855,
+     "score_min": 0.855,
+     "ms_median": 11.899,
+     "ms_max": 11.899,
+     "error": null,
+     "metrics": {
+      "wins": 171,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.967,
+       0.867,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5031,
+     "score": 0.79,
+     "score_min": 0.79,
+     "ms_median": 10.704,
+     "ms_max": 10.704,
+     "error": null,
+     "metrics": {
+      "wins": 158,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.867,
+       0.783,
+       0.738
+      ]
+     }
+    },
+    {
+     "seed": 5032,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 13.821,
+     "ms_max": 13.821,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.867,
+       0.833,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5033,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 16.6,
+     "ms_max": 16.6,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.983,
+       0.817,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5034,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 15.664,
+     "ms_max": 15.664,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.85,
+       0.787
+      ]
+     }
+    },
+    {
+     "seed": 5035,
+     "score": 0.91,
+     "score_min": 0.91,
+     "ms_median": 11.815,
+     "ms_max": 11.815,
+     "error": null,
+     "metrics": {
+      "wins": 182,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.967,
+       0.9,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5036,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 9.231,
+     "ms_max": 9.231,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.883,
+       0.833,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5037,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 11.573,
+     "ms_max": 11.573,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.867,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5038,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 10.462,
+     "ms_max": 10.462,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.933,
+       0.8,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5039,
+     "score": 0.925,
+     "score_min": 0.925,
+     "ms_median": 18.661,
+     "ms_max": 18.661,
+     "error": null,
+     "metrics": {
+      "wins": 185,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.95,
+       0.9,
+       0.925
+      ]
+     }
+    },
+    {
+     "seed": 5040,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 10.243,
+     "ms_max": 10.243,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.933,
+       0.9,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5041,
+     "score": 0.825,
+     "score_min": 0.825,
+     "ms_median": 15.169,
+     "ms_max": 15.169,
+     "error": null,
+     "metrics": {
+      "wins": 165,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.85,
+       0.817,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5042,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 12.952,
+     "ms_max": 12.952,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.9,
+       0.883,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5043,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 12.552,
+     "ms_max": 12.552,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.883,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5044,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 20.422,
+     "ms_max": 20.422,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.883,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5045,
+     "score": 0.855,
+     "score_min": 0.855,
+     "ms_median": 12.755,
+     "ms_max": 12.755,
+     "error": null,
+     "metrics": {
+      "wins": 171,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.917,
+       0.817,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5046,
+     "score": 0.825,
+     "score_min": 0.825,
+     "ms_median": 11.42,
+     "ms_max": 11.42,
+     "error": null,
+     "metrics": {
+      "wins": 165,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.917,
+       0.717,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5047,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 9.264,
+     "ms_max": 9.264,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.9,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5048,
+     "score": 0.835,
+     "score_min": 0.835,
+     "ms_median": 10.506,
+     "ms_max": 10.506,
+     "error": null,
+     "metrics": {
+      "wins": 167,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.967,
+       0.75,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5049,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 10.826,
+     "ms_max": 10.826,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.8,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5050,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 8.146,
+     "ms_max": 8.146,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.85,
+       0.867,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5051,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 12.571,
+     "ms_max": 12.571,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.833,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5052,
+     "score": 0.9,
+     "score_min": 0.9,
+     "ms_median": 13.505,
+     "ms_max": 13.505,
+     "error": null,
+     "metrics": {
+      "wins": 180,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.95,
+       0.867,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5053,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 10.186,
+     "ms_max": 10.186,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.983,
+       0.85,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5054,
+     "score": 0.925,
+     "score_min": 0.925,
+     "ms_median": 13.019,
+     "ms_max": 13.019,
+     "error": null,
+     "metrics": {
+      "wins": 185,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.9,
+       0.938
+      ]
+     }
+    },
+    {
+     "seed": 5055,
+     "score": 0.835,
+     "score_min": 0.835,
+     "ms_median": 13.577,
+     "ms_max": 13.577,
+     "error": null,
+     "metrics": {
+      "wins": 167,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.867,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5056,
+     "score": 0.855,
+     "score_min": 0.855,
+     "ms_median": 12.561,
+     "ms_max": 12.561,
+     "error": null,
+     "metrics": {
+      "wins": 171,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.75,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5057,
+     "score": 0.93,
+     "score_min": 0.93,
+     "ms_median": 9.875,
+     "ms_max": 9.875,
+     "error": null,
+     "metrics": {
+      "wins": 186,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.883,
+       0.938
+      ]
+     }
+    },
+    {
+     "seed": 5058,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 9.092,
+     "ms_max": 9.092,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.917,
+       0.833,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5059,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 6.121,
+     "ms_max": 6.121,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.817,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5060,
+     "score": 0.93,
+     "score_min": 0.93,
+     "ms_median": 13.774,
+     "ms_max": 13.774,
+     "error": null,
+     "metrics": {
+      "wins": 186,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.967,
+       0.917,
+       0.912
+      ]
+     }
+    },
+    {
+     "seed": 5061,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 9.785,
+     "ms_max": 9.785,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.967,
+       0.85,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5062,
+     "score": 0.915,
+     "score_min": 0.915,
+     "ms_median": 12.061,
+     "ms_max": 12.061,
+     "error": null,
+     "metrics": {
+      "wins": 183,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.9,
+       0.912
+      ]
+     }
+    },
+    {
+     "seed": 5063,
+     "score": 0.83,
+     "score_min": 0.83,
+     "ms_median": 11.972,
+     "ms_max": 11.972,
+     "error": null,
+     "metrics": {
+      "wins": 166,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.833,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5064,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 8.274,
+     "ms_max": 8.274,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.95,
+       0.833,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5065,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 14.381,
+     "ms_max": 14.381,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.85,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5066,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 9.406,
+     "ms_max": 9.406,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.883,
+       0.75
+      ]
+     }
+    },
+    {
+     "seed": 5067,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 15.096,
+     "ms_max": 15.096,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.8,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5068,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 16.533,
+     "ms_max": 16.533,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.983,
+       0.917,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5069,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 8.909,
+     "ms_max": 8.909,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.867,
+       0.8,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5070,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 12.706,
+     "ms_max": 12.706,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.867,
+       0.817,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5071,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 11.608,
+     "ms_max": 11.608,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.867,
+       0.8,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5072,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 9.503,
+     "ms_max": 9.503,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.85,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5073,
+     "score": 0.82,
+     "score_min": 0.82,
+     "ms_median": 8.779,
+     "ms_max": 8.779,
+     "error": null,
+     "metrics": {
+      "wins": 164,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.933,
+       0.717,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5074,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 6.178,
+     "ms_max": 6.178,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.95,
+       0.867,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5075,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 17.234,
+     "ms_max": 17.234,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.867,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5076,
+     "score": 0.855,
+     "score_min": 0.855,
+     "ms_median": 13.369,
+     "ms_max": 13.369,
+     "error": null,
+     "metrics": {
+      "wins": 171,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.95,
+       0.75,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5077,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 7.423,
+     "ms_max": 7.423,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.867,
+       0.9,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5078,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 9.263,
+     "ms_max": 9.263,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.917,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5079,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 9.513,
+     "ms_max": 9.513,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.8,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5080,
+     "score": 0.835,
+     "score_min": 0.835,
+     "ms_median": 6.412,
+     "ms_max": 6.412,
+     "error": null,
+     "metrics": {
+      "wins": 167,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.883,
+       0.738
+      ]
+     }
+    },
+    {
+     "seed": 5081,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 9.975,
+     "ms_max": 9.975,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.883,
+       0.867,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5082,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 13.698,
+     "ms_max": 13.698,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.967,
+       0.867,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5083,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 7.727,
+     "ms_max": 7.727,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.917,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5084,
+     "score": 0.835,
+     "score_min": 0.835,
+     "ms_median": 11.084,
+     "ms_max": 11.084,
+     "error": null,
+     "metrics": {
+      "wins": 167,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.95,
+       0.817,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5085,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 9.86,
+     "ms_max": 9.86,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.867,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5086,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 10.059,
+     "ms_max": 10.059,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.967,
+       0.9,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5087,
+     "score": 0.93,
+     "score_min": 0.93,
+     "ms_median": 13.478,
+     "ms_max": 13.478,
+     "error": null,
+     "metrics": {
+      "wins": 186,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       1.0,
+       0.9,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5088,
+     "score": 0.78,
+     "score_min": 0.78,
+     "ms_median": 14.622,
+     "ms_max": 14.622,
+     "error": null,
+     "metrics": {
+      "wins": 156,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.867,
+       0.783,
+       0.713
+      ]
+     }
+    },
+    {
+     "seed": 5089,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 9.084,
+     "ms_max": 9.084,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.9,
+       0.833,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5090,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 9.502,
+     "ms_max": 9.502,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.933,
+       0.883,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5091,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 13.688,
+     "ms_max": 13.688,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.833,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5092,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 16.45,
+     "ms_max": 16.45,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.867,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5093,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 13.456,
+     "ms_max": 13.456,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.867,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5094,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 10.122,
+     "ms_max": 10.122,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.833,
+       0.925
+      ]
+     }
+    },
+    {
+     "seed": 5095,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 12.547,
+     "ms_max": 12.547,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.9,
+       0.833,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5096,
+     "score": 0.905,
+     "score_min": 0.905,
+     "ms_median": 9.798,
+     "ms_max": 9.798,
+     "error": null,
+     "metrics": {
+      "wins": 181,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.933,
+       0.917,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5097,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 19.921,
+     "ms_max": 19.921,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.933,
+       0.767,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5098,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 9.013,
+     "ms_max": 9.013,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.883,
+       0.817,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5099,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 12.491,
+     "ms_max": 12.491,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.9,
+       0.767,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5100,
+     "score": 0.9,
+     "score_min": 0.9,
+     "ms_median": 10.726,
+     "ms_max": 10.726,
+     "error": null,
+     "metrics": {
+      "wins": 180,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.983,
+       0.833,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5101,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 8.934,
+     "ms_max": 8.934,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.833,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5102,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 13.207,
+     "ms_max": 13.207,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.883,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5103,
+     "score": 0.835,
+     "score_min": 0.835,
+     "ms_median": 16.549,
+     "ms_max": 16.549,
+     "error": null,
+     "metrics": {
+      "wins": 167,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.8,
+       0.787
+      ]
+     }
+    },
+    {
+     "seed": 5104,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 13.833,
+     "ms_max": 13.833,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.883,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5105,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 11.048,
+     "ms_max": 11.048,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.9,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5106,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 10.602,
+     "ms_max": 10.602,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.867,
+       0.883,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5107,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 11.393,
+     "ms_max": 11.393,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.95,
+       0.917,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5108,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 9.228,
+     "ms_max": 9.228,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.883,
+       0.883,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5109,
+     "score": 0.92,
+     "score_min": 0.92,
+     "ms_median": 8.678,
+     "ms_max": 8.678,
+     "error": null,
+     "metrics": {
+      "wins": 184,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.883,
+       0.938
+      ]
+     }
+    },
+    {
+     "seed": 5110,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 9.998,
+     "ms_max": 9.998,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.883,
+       0.9,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5111,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 12.159,
+     "ms_max": 12.159,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.85,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5112,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 17.62,
+     "ms_max": 17.62,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.9,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5113,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 11.507,
+     "ms_max": 11.507,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.883,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5114,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 10.0,
+     "ms_max": 10.0,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.95,
+       0.85,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5115,
+     "score": 0.905,
+     "score_min": 0.905,
+     "ms_median": 10.924,
+     "ms_max": 10.924,
+     "error": null,
+     "metrics": {
+      "wins": 181,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.9,
+       0.883,
+       0.925
+      ]
+     }
+    },
+    {
+     "seed": 5116,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 10.135,
+     "ms_max": 10.135,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.783,
+       0.912
+      ]
+     }
+    },
+    {
+     "seed": 5117,
+     "score": 0.92,
+     "score_min": 0.92,
+     "ms_median": 13.128,
+     "ms_max": 13.128,
+     "error": null,
+     "metrics": {
+      "wins": 184,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.933,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5118,
+     "score": 0.94,
+     "score_min": 0.94,
+     "ms_median": 9.43,
+     "ms_max": 9.43,
+     "error": null,
+     "metrics": {
+      "wins": 188,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.983,
+       0.9,
+       0.938
+      ]
+     }
+    },
+    {
+     "seed": 5119,
+     "score": 0.83,
+     "score_min": 0.83,
+     "ms_median": 8.823,
+     "ms_max": 8.823,
+     "error": null,
+     "metrics": {
+      "wins": 166,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.85,
+       0.85,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5120,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 8.921,
+     "ms_max": 8.921,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.85,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5121,
+     "score": 0.92,
+     "score_min": 0.92,
+     "ms_median": 11.229,
+     "ms_max": 11.229,
+     "error": null,
+     "metrics": {
+      "wins": 184,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.95,
+       0.85,
+       0.95
+      ]
+     }
+    },
+    {
+     "seed": 5122,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 16.583,
+     "ms_max": 16.583,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.817,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5123,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 8.731,
+     "ms_max": 8.731,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.917,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5124,
+     "score": 0.91,
+     "score_min": 0.91,
+     "ms_median": 17.174,
+     "ms_max": 17.174,
+     "error": null,
+     "metrics": {
+      "wins": 182,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.95,
+       0.833,
+       0.938
+      ]
+     }
+    },
+    {
+     "seed": 5125,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 9.661,
+     "ms_max": 9.661,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.867,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5126,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 12.425,
+     "ms_max": 12.425,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.917,
+       0.9,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5127,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 14.89,
+     "ms_max": 14.89,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.967,
+       0.85,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5128,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 9.881,
+     "ms_max": 9.881,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.9,
+       0.883,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5129,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 17.777,
+     "ms_max": 17.777,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.817,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5130,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 11.02,
+     "ms_max": 11.02,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.917,
+       0.733,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5131,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 8.955,
+     "ms_max": 8.955,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.8,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5132,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 24.216,
+     "ms_max": 24.216,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.85,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5133,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 8.166,
+     "ms_max": 8.166,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.867,
+       0.85,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5134,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 13.836,
+     "ms_max": 13.836,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.883,
+       0.8,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5135,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 9.99,
+     "ms_max": 9.99,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.883,
+       0.883,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5136,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 8.903,
+     "ms_max": 8.903,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       1
+      ],
+      "phase_scores": [
+       1.0,
+       0.85,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5137,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 8.193,
+     "ms_max": 8.193,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.833,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5138,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 9.642,
+     "ms_max": 9.642,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.833,
+       0.867,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5139,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 9.137,
+     "ms_max": 9.137,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.967,
+       0.85,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5140,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 8.635,
+     "ms_max": 8.635,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.933,
+       0.767,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5141,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 9.562,
+     "ms_max": 9.562,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.883,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5142,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 12.729,
+     "ms_max": 12.729,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.9,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5143,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 8.649,
+     "ms_max": 8.649,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.933,
+       0.85,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5144,
+     "score": 0.82,
+     "score_min": 0.82,
+     "ms_median": 13.166,
+     "ms_max": 13.166,
+     "error": null,
+     "metrics": {
+      "wins": 164,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.883,
+       0.883,
+       0.725
+      ]
+     }
+    },
+    {
+     "seed": 5145,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 9.253,
+     "ms_max": 9.253,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.95,
+       0.9,
+       0.775
+      ]
+     }
+    },
+    {
+     "seed": 5146,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 13.519,
+     "ms_max": 13.519,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.917,
+       0.833,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5147,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 12.688,
+     "ms_max": 12.688,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.933,
+       0.85,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5148,
+     "score": 0.92,
+     "score_min": 0.92,
+     "ms_median": 12.324,
+     "ms_max": 12.324,
+     "error": null,
+     "metrics": {
+      "wins": 184,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.95,
+       0.85,
+       0.95
+      ]
+     }
+    },
+    {
+     "seed": 5149,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 15.155,
+     "ms_max": 15.155,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.85,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5150,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 9.345,
+     "ms_max": 9.345,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.9,
+       0.8,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5151,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 8.954,
+     "ms_max": 8.954,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       3,
+       0,
+       1
+      ],
+      "phase_scores": [
+       0.9,
+       0.9,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5152,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 19.382,
+     "ms_max": 19.382,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.967,
+       0.9,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5153,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 12.19,
+     "ms_max": 12.19,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.95,
+       0.817,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5154,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 10.027,
+     "ms_max": 10.027,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.95,
+       0.833,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5155,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 9.479,
+     "ms_max": 9.479,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.867,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5156,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 14.563,
+     "ms_max": 14.563,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.95,
+       0.883,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5157,
+     "score": 0.825,
+     "score_min": 0.825,
+     "ms_median": 9.147,
+     "ms_max": 9.147,
+     "error": null,
+     "metrics": {
+      "wins": 165,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.917,
+       0.817,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5158,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 6.248,
+     "ms_max": 6.248,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.883,
+       0.9,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5159,
+     "score": 0.82,
+     "score_min": 0.82,
+     "ms_median": 9.239,
+     "ms_max": 9.239,
+     "error": null,
+     "metrics": {
+      "wins": 164,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.917,
+       0.8,
+       0.762
+      ]
+     }
+    },
+    {
+     "seed": 5160,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 13.199,
+     "ms_max": 13.199,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       2
+      ],
+      "phase_scores": [
+       0.95,
+       0.85,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5161,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 15.844,
+     "ms_max": 15.844,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.883,
+       0.917,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5162,
+     "score": 0.9,
+     "score_min": 0.9,
+     "ms_median": 9.745,
+     "ms_max": 9.745,
+     "error": null,
+     "metrics": {
+      "wins": 180,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.95,
+       0.9,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5163,
+     "score": 0.905,
+     "score_min": 0.905,
+     "ms_median": 13.997,
+     "ms_max": 13.997,
+     "error": null,
+     "metrics": {
+      "wins": 181,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.967,
+       0.883,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5164,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 14.424,
+     "ms_max": 14.424,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.917,
+       0.833,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5165,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 14.264,
+     "ms_max": 14.264,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.967,
+       0.833,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5166,
+     "score": 0.82,
+     "score_min": 0.82,
+     "ms_median": 9.679,
+     "ms_max": 9.679,
+     "error": null,
+     "metrics": {
+      "wins": 164,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.867,
+       0.8,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5167,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 12.145,
+     "ms_max": 12.145,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.917,
+       0.883,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5168,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 15.916,
+     "ms_max": 15.916,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.967,
+       0.867,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5169,
+     "score": 0.815,
+     "score_min": 0.815,
+     "ms_median": 6.076,
+     "ms_max": 6.076,
+     "error": null,
+     "metrics": {
+      "wins": 163,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.883,
+       0.8,
+       0.775
+      ]
+     }
+    },
+    {
+     "seed": 5170,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 11.831,
+     "ms_max": 11.831,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.967,
+       0.817,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5171,
+     "score": 0.875,
+     "score_min": 0.875,
+     "ms_median": 10.428,
+     "ms_max": 10.428,
+     "error": null,
+     "metrics": {
+      "wins": 175,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.983,
+       0.833,
+       0.825
+      ]
+     }
+    },
+    {
+     "seed": 5172,
+     "score": 0.835,
+     "score_min": 0.835,
+     "ms_median": 11.028,
+     "ms_max": 11.028,
+     "error": null,
+     "metrics": {
+      "wins": 167,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.85,
+       0.775
+      ]
+     }
+    },
+    {
+     "seed": 5173,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 21.401,
+     "ms_max": 21.401,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.983,
+       0.883,
+       0.713
+      ]
+     }
+    },
+    {
+     "seed": 5174,
+     "score": 0.925,
+     "score_min": 0.925,
+     "ms_median": 11.181,
+     "ms_max": 11.181,
+     "error": null,
+     "metrics": {
+      "wins": 185,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.95,
+       0.9,
+       0.925
+      ]
+     }
+    },
+    {
+     "seed": 5175,
+     "score": 0.855,
+     "score_min": 0.855,
+     "ms_median": 12.593,
+     "ms_max": 12.593,
+     "error": null,
+     "metrics": {
+      "wins": 171,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.8,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5176,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 9.835,
+     "ms_max": 9.835,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.817,
+       0.887
+      ]
+     }
+    },
+    {
+     "seed": 5177,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 19.424,
+     "ms_max": 19.424,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.95,
+       0.883,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5178,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 12.12,
+     "ms_max": 12.12,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.95,
+       0.75,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5179,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 12.13,
+     "ms_max": 12.13,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.9,
+       0.917,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5180,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 13.047,
+     "ms_max": 13.047,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.867,
+       0.85,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5181,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 14.515,
+     "ms_max": 14.515,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.883,
+       0.875
+      ]
+     }
+    },
+    {
+     "seed": 5182,
+     "score": 0.83,
+     "score_min": 0.83,
+     "ms_median": 10.17,
+     "ms_max": 10.17,
+     "error": null,
+     "metrics": {
+      "wins": 166,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.85,
+       0.833,
+       0.812
+      ]
+     }
+    },
+    {
+     "seed": 5183,
+     "score": 0.87,
+     "score_min": 0.87,
+     "ms_median": 9.126,
+     "ms_max": 9.126,
+     "error": null,
+     "metrics": {
+      "wins": 174,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       2
+      ],
+      "phase_scores": [
+       0.983,
+       0.85,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5184,
+     "score": 0.93,
+     "score_min": 0.93,
+     "ms_median": 10.979,
+     "ms_max": 10.979,
+     "error": null,
+     "metrics": {
+      "wins": 186,
+      "horizon": 200,
+      "schedule": [
+       1,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.983,
+       0.883,
+       0.925
+      ]
+     }
+    },
+    {
+     "seed": 5185,
+     "score": 0.865,
+     "score_min": 0.865,
+     "ms_median": 14.971,
+     "ms_max": 14.971,
+     "error": null,
+     "metrics": {
+      "wins": 173,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.817,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5186,
+     "score": 0.885,
+     "score_min": 0.885,
+     "ms_median": 20.53,
+     "ms_max": 20.53,
+     "error": null,
+     "metrics": {
+      "wins": 177,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.95,
+       0.85,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5187,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 13.955,
+     "ms_max": 13.955,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       2,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.917,
+       0.833,
+       0.787
+      ]
+     }
+    },
+    {
+     "seed": 5188,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 6.815,
+     "ms_max": 6.815,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       1,
+       3,
+       0
+      ],
+      "phase_scores": [
+       0.883,
+       0.817,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5189,
+     "score": 0.88,
+     "score_min": 0.88,
+     "ms_median": 8.688,
+     "ms_max": 8.688,
+     "error": null,
+     "metrics": {
+      "wins": 176,
+      "horizon": 200,
+      "schedule": [
+       1,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.95,
+       0.867,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5190,
+     "score": 0.855,
+     "score_min": 0.855,
+     "ms_median": 15.685,
+     "ms_max": 15.685,
+     "error": null,
+     "metrics": {
+      "wins": 171,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       0
+      ],
+      "phase_scores": [
+       0.933,
+       0.867,
+       0.787
+      ]
+     }
+    },
+    {
+     "seed": 5191,
+     "score": 0.84,
+     "score_min": 0.84,
+     "ms_median": 12.823,
+     "ms_max": 12.823,
+     "error": null,
+     "metrics": {
+      "wins": 168,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.867,
+       0.817,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5192,
+     "score": 0.83,
+     "score_min": 0.83,
+     "ms_median": 17.352,
+     "ms_max": 17.352,
+     "error": null,
+     "metrics": {
+      "wins": 166,
+      "horizon": 200,
+      "schedule": [
+       3,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.783,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5193,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 8.966,
+     "ms_max": 8.966,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       0,
+       1,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.9,
+       0.85
+      ]
+     }
+    },
+    {
+     "seed": 5194,
+     "score": 0.895,
+     "score_min": 0.895,
+     "ms_median": 9.235,
+     "ms_max": 9.235,
+     "error": null,
+     "metrics": {
+      "wins": 179,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       3
+      ],
+      "phase_scores": [
+       0.933,
+       0.85,
+       0.9
+      ]
+     }
+    },
+    {
+     "seed": 5195,
+     "score": 0.86,
+     "score_min": 0.86,
+     "ms_median": 9.437,
+     "ms_max": 9.437,
+     "error": null,
+     "metrics": {
+      "wins": 172,
+      "horizon": 200,
+      "schedule": [
+       2,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.917,
+       0.883,
+       0.8
+      ]
+     }
+    },
+    {
+     "seed": 5196,
+     "score": 0.845,
+     "score_min": 0.845,
+     "ms_median": 21.775,
+     "ms_max": 21.775,
+     "error": null,
+     "metrics": {
+      "wins": 169,
+      "horizon": 200,
+      "schedule": [
+       0,
+       2,
+       1
+      ],
+      "phase_scores": [
+       0.9,
+       0.883,
+       0.775
+      ]
+     }
+    },
+    {
+     "seed": 5197,
+     "score": 0.85,
+     "score_min": 0.85,
+     "ms_median": 8.466,
+     "ms_max": 8.466,
+     "error": null,
+     "metrics": {
+      "wins": 170,
+      "horizon": 200,
+      "schedule": [
+       0,
+       3,
+       1
+      ],
+      "phase_scores": [
+       0.867,
+       0.817,
+       0.863
+      ]
+     }
+    },
+    {
+     "seed": 5198,
+     "score": 0.83,
+     "score_min": 0.83,
+     "ms_median": 11.72,
+     "ms_max": 11.72,
+     "error": null,
+     "metrics": {
+      "wins": 166,
+      "horizon": 200,
+      "schedule": [
+       2,
+       0,
+       3
+      ],
+      "phase_scores": [
+       0.833,
+       0.817,
+       0.838
+      ]
+     }
+    },
+    {
+     "seed": 5199,
+     "score": 0.89,
+     "score_min": 0.89,
+     "ms_median": 12.087,
+     "ms_max": 12.087,
+     "error": null,
+     "metrics": {
+      "wins": 178,
+      "horizon": 200,
+      "schedule": [
+       3,
+       1,
+       2
+      ],
+      "phase_scores": [
+       0.917,
+       0.883,
+       0.875
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

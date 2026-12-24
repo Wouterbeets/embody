@@ -1,0 +1,1521 @@
+{
+ "arms": {
+  "base/textbook": {
+   "harness": "base",
+   "reflex": "blocking",
+   "params": {
+    "safe": 0.6,
+    "within": 3
+   },
+   "n_configs": 0,
+   "note": "not calibrated"
+  },
+  "base/perjob-unmatchable": {
+   "harness": "base",
+   "reflex": "perjob",
+   "params": {
+    "safe": 0.6
+   },
+   "n_configs": 0,
+   "note": "not calibrated"
+  },
+  "base/smuggled-breaker": {
+   "harness": "base",
+   "reflex": "smuggled",
+   "params": {},
+   "n_configs": 0,
+   "note": "not calibrated"
+  },
+  "base/blocking-lifetime": {
+   "harness": "base",
+   "reflex": "blocking",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.5,
+    "within": 1,
+    "audit": 1
+   },
+   "mean_U": 4860.4,
+   "per_seed": [
+    6111,
+    5309,
+    5408,
+    4800,
+    2691,
+    5843,
+    5465,
+    3728,
+    4800,
+    4449
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.85,
+      "within": 1,
+      "audit": 1
+     },
+     "mean_U": 4800,
+     "per_seed": [
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "within": 1,
+      "audit": 1
+     },
+     "mean_U": 4800,
+     "per_seed": [
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.95,
+      "within": 1,
+      "audit": 1
+     },
+     "mean_U": 4800,
+     "per_seed": [
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800,
+      4800
+     ]
+    }
+   ]
+  },
+  "base/blocking-recency": {
+   "harness": "base",
+   "reflex": "blocking",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.9,
+    "within": 2,
+    "audit": 32,
+    "epoch": 240,
+    "rearm": 100
+   },
+   "mean_U": 4872.1,
+   "per_seed": [
+    6181,
+    6129,
+    6072,
+    5174,
+    4614,
+    3872,
+    4268,
+    4598,
+    4292,
+    3521
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.7,
+      "within": 2,
+      "audit": 32,
+      "epoch": 240,
+      "rearm": 100
+     },
+     "mean_U": 4854,
+     "per_seed": [
+      6202,
+      6129,
+      6072,
+      5210,
+      4614,
+      3872,
+      4236,
+      4593,
+      4292,
+      3320
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.7,
+      "within": 2,
+      "audit": 32,
+      "epoch": 120,
+      "rearm": 100
+     },
+     "mean_U": 4720.3,
+     "per_seed": [
+      5887,
+      6087,
+      5894,
+      5741,
+      3530,
+      4329,
+      3800,
+      4917,
+      3795,
+      3223
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "within": 2,
+      "audit": 32,
+      "epoch": 120,
+      "rearm": 100
+     },
+     "mean_U": 4720.3,
+     "per_seed": [
+      5887,
+      6087,
+      5894,
+      5741,
+      3530,
+      4329,
+      3800,
+      4917,
+      3795,
+      3223
+     ]
+    }
+   ]
+  },
+  "base/visit-lifetime": {
+   "harness": "base",
+   "reflex": "visit",
+   "n_configs": 8,
+   "params": {
+    "safe": 0.95
+   },
+   "mean_U": 4907.3,
+   "per_seed": [
+    6111,
+    4800,
+    5408,
+    4800,
+    2926,
+    5277,
+    5465,
+    5037,
+    4800,
+    4449
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.85
+     },
+     "mean_U": 4829.9,
+     "per_seed": [
+      6111,
+      4800,
+      6073,
+      4800,
+      1926,
+      5277,
+      5465,
+      4598,
+      4800,
+      4449
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9
+     },
+     "mean_U": 4826.5,
+     "per_seed": [
+      6111,
+      4800,
+      5408,
+      4800,
+      2336,
+      5277,
+      5465,
+      4819,
+      4800,
+      4449
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8
+     },
+     "mean_U": 4739,
+     "per_seed": [
+      6111,
+      4800,
+      6073,
+      4800,
+      2691,
+      5843,
+      4781,
+      3042,
+      4800,
+      4449
+     ]
+    }
+   ]
+  },
+  "base/visit-epoch": {
+   "harness": "base",
+   "reflex": "visit",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.6,
+    "epoch": 80
+   },
+   "mean_U": 5521.8,
+   "per_seed": [
+    6663,
+    6352,
+    6361,
+    5620,
+    4972,
+    5341,
+    5482,
+    4940,
+    4711,
+    4776
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.6,
+      "epoch": 120
+     },
+     "mean_U": 5515.9,
+     "per_seed": [
+      6581,
+      6229,
+      6289,
+      5244,
+      5608,
+      5163,
+      5701,
+      4721,
+      4941,
+      4682
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "epoch": 80
+     },
+     "mean_U": 5476.9,
+     "per_seed": [
+      6044,
+      6063,
+      5963,
+      5511,
+      5061,
+      5351,
+      5669,
+      5077,
+      5093,
+      4937
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.6,
+      "epoch": 240
+     },
+     "mean_U": 5455.6,
+     "per_seed": [
+      6750,
+      6197,
+      6061,
+      5581,
+      4802,
+      5246,
+      5282,
+      4676,
+      4632,
+      5329
+     ]
+    }
+   ]
+  },
+  "base/visit-epoch-rearm": {
+   "harness": "base",
+   "reflex": "visit",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.6,
+    "epoch": 80,
+    "rearm": 80
+   },
+   "mean_U": 5521.8,
+   "per_seed": [
+    6663,
+    6352,
+    6361,
+    5620,
+    4972,
+    5341,
+    5482,
+    4940,
+    4711,
+    4776
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.6,
+      "epoch": 80,
+      "rearm": 120
+     },
+     "mean_U": 5521.8,
+     "per_seed": [
+      6663,
+      6352,
+      6361,
+      5620,
+      4972,
+      5341,
+      5482,
+      4940,
+      4711,
+      4776
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.6,
+      "epoch": 80,
+      "rearm": 160
+     },
+     "mean_U": 5521.8,
+     "per_seed": [
+      6663,
+      6352,
+      6361,
+      5620,
+      4972,
+      5341,
+      5482,
+      4940,
+      4711,
+      4776
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "epoch": 80,
+      "rearm": 80
+     },
+     "mean_U": 5476.9,
+     "per_seed": [
+      6044,
+      6063,
+      5963,
+      5511,
+      5061,
+      5351,
+      5669,
+      5077,
+      5093,
+      4937
+     ]
+    }
+   ]
+  },
+  "async/nextreceipt-epoch-rearm": {
+   "harness": "async",
+   "reflex": "nextreceipt",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.9,
+    "epoch": 80,
+    "rearm": 80
+   },
+   "mean_U": 5862.9,
+   "per_seed": [
+    6714,
+    6500,
+    6675,
+    5828,
+    5686,
+    5417,
+    6096,
+    5285,
+    5536,
+    4892
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 80,
+      "rearm": 120
+     },
+     "mean_U": 5862.9,
+     "per_seed": [
+      6714,
+      6500,
+      6675,
+      5828,
+      5686,
+      5417,
+      6096,
+      5285,
+      5536,
+      4892
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 80,
+      "rearm": 160
+     },
+     "mean_U": 5862.9,
+     "per_seed": [
+      6714,
+      6500,
+      6675,
+      5828,
+      5686,
+      5417,
+      6096,
+      5285,
+      5536,
+      4892
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "epoch": 80,
+      "rearm": 80
+     },
+     "mean_U": 5828.3,
+     "per_seed": [
+      6714,
+      6500,
+      6675,
+      5799,
+      5497,
+      5417,
+      6096,
+      5253,
+      5536,
+      4796
+     ]
+    }
+   ]
+  },
+  "async+contains/lifetime": {
+   "harness": "async-contains",
+   "reflex": "perjob",
+   "n_configs": 8,
+   "params": {
+    "safe": 0.5
+   },
+   "mean_U": 4067.5,
+   "per_seed": [
+    6780,
+    6500,
+    6675,
+    4715,
+    3385,
+    2930,
+    3525,
+    2160,
+    1635,
+    2370
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.6
+     },
+     "mean_U": 4067.5,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      4715,
+      3385,
+      2930,
+      3525,
+      2160,
+      1635,
+      2370
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.7
+     },
+     "mean_U": 4067.5,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      4715,
+      3385,
+      2930,
+      3525,
+      2160,
+      1635,
+      2370
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.75
+     },
+     "mean_U": 4067.5,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      4715,
+      3385,
+      2930,
+      3525,
+      2160,
+      1635,
+      2370
+     ]
+    }
+   ]
+  },
+  "async+contains/epoch": {
+   "harness": "async-contains",
+   "reflex": "perjob",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.95,
+    "epoch": 80
+   },
+   "mean_U": 5911.6,
+   "per_seed": [
+    6780,
+    6500,
+    6675,
+    5924,
+    5843,
+    5457,
+    5939,
+    5235,
+    5575,
+    5188
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.95,
+      "epoch": 60
+     },
+     "mean_U": 5905.7,
+     "per_seed": [
+      6774,
+      6500,
+      6675,
+      6034,
+      5966,
+      5672,
+      5553,
+      5128,
+      5469,
+      5286
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 60
+     },
+     "mean_U": 5899.6,
+     "per_seed": [
+      6774,
+      6500,
+      6675,
+      6034,
+      5966,
+      5672,
+      5553,
+      5096,
+      5469,
+      5257
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 80
+     },
+     "mean_U": 5895.6,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      5860,
+      5779,
+      5457,
+      5939,
+      5235,
+      5575,
+      5156
+     ]
+    }
+   ]
+  },
+  "async+contains/epoch-rearm": {
+   "harness": "async-contains",
+   "reflex": "perjob",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.9,
+    "epoch": 80,
+    "rearm": 120
+   },
+   "mean_U": 5895.6,
+   "per_seed": [
+    6780,
+    6500,
+    6675,
+    5860,
+    5779,
+    5457,
+    5939,
+    5235,
+    5575,
+    5156
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 80,
+      "rearm": 160
+     },
+     "mean_U": 5895.6,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      5860,
+      5779,
+      5457,
+      5939,
+      5235,
+      5575,
+      5156
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 80,
+      "rearm": 80
+     },
+     "mean_U": 5889.2,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      5860,
+      5779,
+      5457,
+      5939,
+      5171,
+      5575,
+      5156
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 40,
+      "rearm": 40
+     },
+     "mean_U": 5847.2,
+     "per_seed": [
+      6735,
+      6500,
+      6675,
+      5700,
+      5920,
+      5749,
+      5597,
+      5125,
+      5376,
+      5095
+     ]
+    }
+   ]
+  },
+  "async+contains+fade": {
+   "harness": "async-contains-fade",
+   "reflex": "perjob",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.9,
+    "fade": 0.65,
+    "rearm": 160
+   },
+   "mean_U": 6176.2,
+   "per_seed": [
+    6780,
+    6500,
+    6675,
+    6127,
+    6184,
+    6059,
+    6232,
+    5730,
+    5694,
+    5781
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.7,
+      "fade": 0.5,
+      "rearm": 160
+     },
+     "mean_U": 6165.7,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      6022,
+      6184,
+      6059,
+      6232,
+      5730,
+      5694,
+      5781
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "fade": 0.65,
+      "rearm": 160
+     },
+     "mean_U": 6165.7,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      6022,
+      6184,
+      6059,
+      6232,
+      5730,
+      5694,
+      5781
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "fade": 0.5,
+      "rearm": 160
+     },
+     "mean_U": 6149.1,
+     "per_seed": [
+      6777,
+      6500,
+      6675,
+      6127,
+      6184,
+      5953,
+      6078,
+      5730,
+      5658,
+      5809
+     ]
+    }
+   ]
+  },
+  "async+contains+fade/no-rearm": {
+   "harness": "async-contains-fade",
+   "reflex": "perjob",
+   "n_configs": 32,
+   "params": {
+    "safe": 0.85,
+    "fade": 0.65
+   },
+   "mean_U": 6019.7,
+   "per_seed": [
+    6780,
+    6500,
+    6675,
+    6018,
+    6189,
+    5900,
+    6008,
+    5282,
+    5361,
+    5484
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.9,
+      "fade": 0.65
+     },
+     "mean_U": 6019.7,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      6018,
+      6189,
+      5900,
+      6008,
+      5282,
+      5361,
+      5484
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.7,
+      "fade": 0.5
+     },
+     "mean_U": 6010.1,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      5922,
+      6189,
+      5900,
+      6008,
+      5282,
+      5361,
+      5484
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.75,
+      "fade": 0.65
+     },
+     "mean_U": 6010.1,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      5922,
+      6189,
+      5900,
+      6008,
+      5282,
+      5361,
+      5484
+     ]
+    }
+   ]
+  },
+  "async+contains+probe": {
+   "harness": "async-contains-probe",
+   "reflex": "perjob",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.9,
+    "epoch": 160,
+    "rearm": 160,
+    "probe": true
+   },
+   "mean_U": 5978.3,
+   "per_seed": [
+    6660,
+    6445,
+    6615,
+    5947,
+    5864,
+    5911,
+    5838,
+    5325,
+    5391,
+    5787
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 80,
+      "rearm": 120,
+      "probe": true
+     },
+     "mean_U": 5962.6,
+     "per_seed": [
+      6621,
+      6438,
+      6567,
+      5845,
+      5895,
+      5650,
+      6055,
+      5449,
+      5691,
+      5415
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 80,
+      "rearm": 160,
+      "probe": true
+     },
+     "mean_U": 5962.6,
+     "per_seed": [
+      6621,
+      6438,
+      6567,
+      5845,
+      5895,
+      5650,
+      6055,
+      5449,
+      5691,
+      5415
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "epoch": 80,
+      "rearm": 120,
+      "probe": true
+     },
+     "mean_U": 5949.8,
+     "per_seed": [
+      6621,
+      6438,
+      6567,
+      5845,
+      5863,
+      5618,
+      6055,
+      5449,
+      5659,
+      5383
+     ]
+    }
+   ]
+  },
+  "full": {
+   "harness": "full",
+   "reflex": "perjob",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.9,
+    "fade": 0.65,
+    "rearm": 160,
+    "probe": true
+   },
+   "mean_U": 6173.7,
+   "per_seed": [
+    6735,
+    6449,
+    6663,
+    6128,
+    6052,
+    6163,
+    6266,
+    5810,
+    5777,
+    5694
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.8,
+      "fade": 0.5,
+      "rearm": 160,
+      "probe": true
+     },
+     "mean_U": 6168.2,
+     "per_seed": [
+      6735,
+      6449,
+      6663,
+      6128,
+      6052,
+      6195,
+      6083,
+      5845,
+      5759,
+      5773
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.7,
+      "fade": 0.5,
+      "rearm": 160,
+      "probe": true
+     },
+     "mean_U": 6168.1,
+     "per_seed": [
+      6735,
+      6449,
+      6663,
+      6128,
+      6052,
+      6163,
+      6266,
+      5810,
+      5721,
+      5694
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "fade": 0.65,
+      "rearm": 160,
+      "probe": true
+     },
+     "mean_U": 6168.1,
+     "per_seed": [
+      6735,
+      6449,
+      6663,
+      6128,
+      6052,
+      6163,
+      6266,
+      5810,
+      5721,
+      5694
+     ]
+    }
+   ]
+  },
+  "fade/visit": {
+   "harness": "fade",
+   "reflex": "visit",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.6,
+    "fade": 0.8,
+    "rearm": 160
+   },
+   "mean_U": 5767.1,
+   "per_seed": [
+    6518,
+    6250,
+    6156,
+    5747,
+    5474,
+    5533,
+    5855,
+    5498,
+    5282,
+    5358
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.7,
+      "fade": 0.9,
+      "rearm": 80
+     },
+     "mean_U": 5765.6,
+     "per_seed": [
+      6680,
+      6428,
+      6496,
+      5771,
+      5457,
+      5481,
+      5836,
+      5083,
+      5407,
+      5017
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.6,
+      "fade": 0.9,
+      "rearm": 160
+     },
+     "mean_U": 5760.4,
+     "per_seed": [
+      6780,
+      6437,
+      6675,
+      5681,
+      5487,
+      5772,
+      5701,
+      5163,
+      4949,
+      4959
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.6,
+      "fade": 0.9,
+      "rearm": 120
+     },
+     "mean_U": 5701.7,
+     "per_seed": [
+      6780,
+      6395,
+      6675,
+      5575,
+      5394,
+      5448,
+      5565,
+      5145,
+      5132,
+      4908
+     ]
+    }
+   ]
+  },
+  "async+fade/nextreceipt": {
+   "harness": "async-fade",
+   "reflex": "nextreceipt",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.7,
+    "fade": 0.65,
+    "rearm": 160
+   },
+   "mean_U": 6051.2,
+   "per_seed": [
+    6618,
+    6411,
+    6675,
+    6188,
+    5977,
+    5951,
+    6072,
+    5587,
+    5473,
+    5560
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.9,
+      "fade": 0.8,
+      "rearm": 160
+     },
+     "mean_U": 6037.5,
+     "per_seed": [
+      6618,
+      6411,
+      6675,
+      6188,
+      5910,
+      5951,
+      6072,
+      5517,
+      5473,
+      5560
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "fade": 0.8,
+      "rearm": 160
+     },
+     "mean_U": 6024.5,
+     "per_seed": [
+      6780,
+      6500,
+      6675,
+      5917,
+      5907,
+      5951,
+      6072,
+      5517,
+      5317,
+      5609
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.9,
+      "fade": 0.8,
+      "rearm": 120
+     },
+     "mean_U": 5994.1,
+     "per_seed": [
+      6648,
+      6421,
+      6675,
+      6243,
+      6080,
+      5739,
+      5907,
+      5637,
+      5221,
+      5370
+     ]
+    }
+   ]
+  },
+  "contains/perjob-blocking": {
+   "harness": "contains",
+   "reflex": "perjob",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.9,
+    "epoch": 160,
+    "rearm": 160
+   },
+   "mean_U": 1601.9,
+   "per_seed": [
+    1530,
+    1838,
+    2038,
+    765,
+    1863,
+    1499,
+    1527,
+    1955,
+    1795,
+    1209
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.9,
+      "epoch": 0,
+      "rearm": 160
+     },
+     "mean_U": 1392.1,
+     "per_seed": [
+      1293,
+      -427,
+      993,
+      2521,
+      2692,
+      1630,
+      1579,
+      1713,
+      1656,
+      271
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "epoch": 160,
+      "rearm": 160
+     },
+     "mean_U": 1050.7,
+     "per_seed": [
+      866,
+      1602,
+      1029,
+      446,
+      1004,
+      1367,
+      1145,
+      1137,
+      1879,
+      32
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.7,
+      "epoch": 160,
+      "rearm": 160
+     },
+     "mean_U": 1006.5,
+     "per_seed": [
+      866,
+      1213,
+      1029,
+      449,
+      1004,
+      1367,
+      1145,
+      1216,
+      1823,
+      -47
+     ]
+    }
+   ]
+  },
+  "contains+fade+probe, one pending": {
+   "harness": "full",
+   "reflex": "perjob_blocking",
+   "n_configs": 64,
+   "params": {
+    "safe": 0.9,
+    "fade": 0.5,
+    "rearm": 160
+   },
+   "mean_U": 2960.6,
+   "per_seed": [
+    3118,
+    2612,
+    2899,
+    3241,
+    3403,
+    2518,
+    3013,
+    3031,
+    2767,
+    3004
+   ],
+   "runner_up": [
+    {
+     "params": {
+      "safe": 0.9,
+      "fade": 0.65,
+      "rearm": 160
+     },
+     "mean_U": 2487.9,
+     "per_seed": [
+      2684,
+      1992,
+      2103,
+      2601,
+      3291,
+      2294,
+      2750,
+      2307,
+      2336,
+      2521
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "fade": 0.5,
+      "rearm": 160
+     },
+     "mean_U": 2250.8,
+     "per_seed": [
+      2419,
+      1263,
+      1966,
+      2521,
+      2790,
+      2063,
+      2744,
+      2307,
+      2336,
+      2099
+     ]
+    },
+    {
+     "params": {
+      "safe": 0.8,
+      "fade": 0.65,
+      "rearm": 160
+     },
+     "mean_U": 2236.7,
+     "per_seed": [
+      2400,
+      1169,
+      1966,
+      2521,
+      3061,
+      1936,
+      2744,
+      2307,
+      2158,
+      2105
+     ]
+    }
+   ]
+  }
+ },
+ "defaults": {
+  "blocking": {
+   "safe": 0.9,
+   "within": 2,
+   "audit": 32,
+   "epoch": 240,
+   "rearm": 100
+  },
+  "visit": {
+   "safe": 0.6,
+   "epoch": 80
+  },
+  "smuggled": {},
+  "perjob": {
+   "safe": 0.9,
+   "fade": 0.65,
+   "rearm": 160
+  },
+  "nextreceipt": {
+   "safe": 0.7,
+   "fade": 0.65,
+   "rearm": 160
+  },
+  "perjob_blocking": {
+   "safe": 0.9,
+   "fade": 0.5,
+   "rearm": 160
+  }
+ },
+ "primary": {
+  "base": "base/visit-epoch",
+  "modified": "async+contains+fade"
+ },
+ "frozen_at": "2026-12-24T11:50:38.821805+00:00",
+ "sha256": {
+  "bench/cb.py": "1f4b331bf30f45ef6affec9905c0e0f79a61e896b6e489e7789c2d65bbc10b5b",
+  "bench/referee.py": "007cc10af6c981ec417fa65b5755660531ec16964e3f2c01b0a7f8ad760f08cf",
+  "bench/sim.py": "5219c838adb4f7f218a615edf2966d60ef84988e12c40790ebf82825f5947c3b",
+  "bench/world.py": "b75239752d79f7be5bc051871cc2091564fffebbc909219c2f642d94320a8894",
+  "diffs/async-contains-fade.diff": "55034aabe92653de3c3730f1b6e04ad3f7a27d40d1930dc048de41aca61a5375",
+  "diffs/async-contains-probe.diff": "8b777c358413631466e78011835382ea013ef3e70e2fe827a85303da05a121ad",
+  "diffs/async-contains.diff": "2b7025c21ffcc2d3f70bb66e6a6890ef9c72fb5feeec8872d21d9ca347d53944",
+  "diffs/async-fade.diff": "49a3cf9ae15abb666c21c767e9b1d3b6c9b89d27f5e01de56805b6d379e66a7e",
+  "diffs/async.diff": "7fc5634d02910ce7bfa7d6f7a14d43621cc9baf158169bf90a849babcd681e53",
+  "diffs/contains.diff": "57a4e4e92fa3cb6d07d6c7bca7b549134901a36a867e1592a525363b7a0db049",
+  "diffs/fade.diff": "ae32e31513e376b7945be2bbc9f1a17489a5d4e493152d156ef632e76f77bcad",
+  "diffs/full.diff": "7c9d27dadf690c05f50d6e608eceb0ddf434d2152ca764bd14362e23903aee6b",
+  "diffs/probe.diff": "99a4a8bcf52f533cb5e9ddd0f2e1c3cee6db4ceb845edc99226f5253d060e439",
+  "evaluate.py": "459f0cd41cc9c9b2bf0b508aa3189c44aad82f1a821eb4ba85900b32192ace2d",
+  "reflexes/blocking.py": "e0f9eb782fb27a13bfb30e8b9ff9084adee76982a4d561e393a02e71728a681e",
+  "reflexes/common.py": "3875aee3f981204370a2e01ac4dd58f5c8eee66e6c6682d6263ae738aa51d2f9",
+  "reflexes/nextreceipt.py": "4cd1e048be15a509d0fa6f2158fdefaf22db5e5af07c9f09748df8a4315269a7",
+  "reflexes/perjob.py": "dcbf8e3c339e36f22806e6c6bbe93ecfc4aba1e1beaeb57e60b499de95338b8b",
+  "reflexes/perjob_blocking.py": "52b819a62ec3d9b582363d22117f7641b258f4b0fa54a3a0fe49cf4b04e19291",
+  "reflexes/smuggled.py": "09cb001bc5209a6193bae1224b3e758b2bb75de2fe98ab87f329edef623c0fe6",
+  "reflexes/visit.py": "4a4d73bd30cffa606e4f16cebadc2834547726b3f3f32b65ca459bd4a77920d6",
+  "run_bench.py": "2b39b678c6f1780b3ed4135794c9f9b512d198a922f34075f9c1ba4ecf53aea6"
+ }
+}

@@ -1,0 +1,50 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..b238f56 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -14,12 +14,23 @@ def holds(state, expect):
+                for k, v in expect.items())
+ 
+ 
++KEEP = .4  # share of an id's old evidence that survives each new settlement
++HALF = 128  # observations of a subject after which its ids' evidence counts half
++
++
+ class Loop:
+     def __init__(self):
+         self.pending = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
++        self.clock = defaultdict(int)  # observations per subject
++        self.stamp = {}  # id -> clock when its score was last written
++
++    def evidence(self, key, subject):
++        fade = .5 ** ((self.clock[subject] - self.stamp.get(key, 0)) / HALF)
++        return [1 + fade * (n - 1) for n in self.score[key]]
+ 
+     def observe(self, subject, state):
++        self.clock[subject] += 1
+         bet = self.pending.get(subject)
+         if not bet:
+             return None
+@@ -33,7 +44,11 @@ class Loop:
+         if not kept and bet['within']:
+             return None
+         del self.pending[subject]
+-        self.score[bet['id']][0 if kept else 1] += 1
++        self.score[bet['id']] = self.evidence(bet['id'], subject)
++        self.stamp[bet['id']] = self.clock[subject]
++        score = self.score[bet['id']]
++        score[:] = [1 + KEEP * (n - 1) for n in score]
++        score[0 if kept else 1] += 1
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+     def choose(self, state, proposals):
+@@ -44,7 +59,7 @@ class Loop:
+             within, want = p.get('within', 1), p.get('want', 1)
+             if type(within) is not int or within < 1 or not 0 <= want <= 1:
+                 raise ValueError(f'{key}: invalid within or want')
+-            kept, missed = self.score[key]
++            kept, missed = self.evidence(key, state.get('subject', ''))
+             value = want * kept / (kept + missed)
+             if value > best and not holds(state, p['expect']):
+                 best = value

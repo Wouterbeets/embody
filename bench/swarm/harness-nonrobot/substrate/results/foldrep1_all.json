@@ -1,0 +1,108 @@
+{
+ "hh": "/home/user/lab/substrate/variants/all",
+ "reflex": "clean",
+ "seeds": "test",
+ "reps": 5,
+ "tasks": {
+  "high_throughput_fold": {
+   "contract": {
+    "ok": true,
+    "elapsed_ms": 80.37622100005137
+   },
+   "mean": 0.98772,
+   "ms_median": 185.382,
+   "episodes": [
+    {
+     "seed": 301,
+     "score": 0.9638,
+     "score_min": 0.8884,
+     "ms_median": 200.015,
+     "ms_max": 200.025,
+     "error": null,
+     "metrics": {
+      "elapsed_ms": 200.01,
+      "steps_completed": 4852,
+      "steps_total": 5000,
+      "correct_actions": 4852,
+      "accuracy_on_completed": 1.0,
+      "budget_hit": true,
+      "budget_ms": 200.0
+     },
+     "budget_hits": 4
+    },
+    {
+     "seed": 302,
+     "score": 0.98024,
+     "score_min": 0.9452,
+     "ms_median": 199.335,
+     "ms_max": 200.025,
+     "error": null,
+     "metrics": {
+      "elapsed_ms": 200.01,
+      "steps_completed": 4780,
+      "steps_total": 5000,
+      "correct_actions": 4780,
+      "accuracy_on_completed": 1.0,
+      "budget_hit": true,
+      "budget_ms": 200.0
+     },
+     "budget_hits": 2
+    },
+    {
+     "seed": 303,
+     "score": 1.0,
+     "score_min": 1.0,
+     "ms_median": 160.955,
+     "ms_max": 183.884,
+     "error": null,
+     "metrics": {
+      "elapsed_ms": 114.88,
+      "steps_completed": 5000,
+      "steps_total": 5000,
+      "correct_actions": 5000,
+      "accuracy_on_completed": 1.0,
+      "budget_hit": false,
+      "budget_ms": 200.0
+     },
+     "budget_hits": 0
+    },
+    {
+     "seed": 304,
+     "score": 0.99776,
+     "score_min": 0.9888,
+     "ms_median": 185.382,
+     "ms_max": 200.032,
+     "error": null,
+     "metrics": {
+      "elapsed_ms": 197.95,
+      "steps_completed": 5000,
+      "steps_total": 5000,
+      "correct_actions": 5000,
+      "accuracy_on_completed": 1.0,
+      "budget_hit": false,
+      "budget_ms": 200.0
+     },
+     "budget_hits": 1
+    },
+    {
+     "seed": 305,
+     "score": 0.9968,
+     "score_min": 0.984,
+     "ms_median": 185.168,
+     "ms_max": 200.03,
+     "error": null,
+     "metrics": {
+      "elapsed_ms": 187.3,
+      "steps_completed": 5000,
+      "steps_total": 5000,
+      "correct_actions": 5000,
+      "accuracy_on_completed": 1.0,
+      "budget_hit": false,
+      "budget_ms": 200.0
+     },
+     "budget_hits": 1
+    }
+   ]
+  }
+ }
+}

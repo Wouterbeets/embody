@@ -1,0 +1,23 @@
+diff --git a/hh/store.py b/hh/store.py
+index d690867..9b4c906 100644
+--- a/hh/store.py
++++ b/hh/store.py
+@@ -37,8 +37,16 @@ class FileHistory:
+         return committed
+ 
+     def tail(self, n: int = 20) -> list[dict]:
+-        items = list(self)
+-        return items[-n:] if n > 0 else items
++        if n <= 0:
++            return list(self)
++        with self.path.open("rb") as fh:
++            pos, buf = fh.seek(0, 2), b""
++            while pos and buf.count(b"\n") <= n:
++                step = min(pos, 1 << 16)
++                pos -= step
++                fh.seek(pos)
++                buf = fh.read(step) + buf
++        return [json.loads(line) for line in buf.splitlines()[-n:] if line.strip()]
+ 
+ 
+ def open_self(state_dir: str | Path, by: str = "hh") -> tuple[Self, FileHistory]:

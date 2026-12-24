@@ -1,0 +1,97 @@
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 69c8a47..bf37f96 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -51,11 +51,13 @@ class Reflex:
+     Starts on first use and restarts after a crash or timeout.
+     """
+ 
+-    def __init__(self, body_dir: Path, *, use_bwrap: bool, timeout_s: float, stderr_path: Path | None = None):
++    def __init__(self, body_dir: Path, *, use_bwrap: bool, timeout_s: float, stderr_path: Path | None = None,
++                 past=lambda: ()):
+         self.body_dir = body_dir
+         self.use_bwrap = use_bwrap
+         self.timeout_s = timeout_s
+         self.stderr_path = stderr_path
++        self.past = past  # states a fresh process re-reads to rebuild its memory
+         self._proc: subprocess.Popen | None = None
+ 
+     def __enter__(self) -> "Reflex":
+@@ -109,6 +111,15 @@ class Reflex:
+     def propose(self, state: dict) -> dict | None:
+         if self._proc is None:
+             self._proc = self._start()
++            try:
++                for old in self.past():
++                    self._ask(old)
++            except ReflexError:  # today's code cannot re-read the log: start it cold
++                self.close()
++                self._proc = self._start()
++        return self._ask(state)
++
++    def _ask(self, state: dict) -> dict | None:
+         proc = self._proc
+         timed_out = threading.Event()
+ 
+diff --git a/hh/runner.py b/hh/runner.py
+index 4fed527..f141865 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -271,13 +271,17 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+         use_bwrap=use_bwrap,
+         timeout_s=cfg.reflex_timeout_s,
+         stderr_path=paths["history"] / "reflex.err",
++        past=lambda: [e["payload"]["state"] for e in hist
++                      if e["name"].startswith("embody.") and e["payload"].get("asked")
++                      and not e["payload"].get("error")],
+     )
++    asked = False
+     reflex_error: str | None = None
+ 
+     def propose(state: dict) -> dict | None:
+         """A broken reflex offers no bets; the runner turns `reflex_error` into a wake."""
+-        nonlocal reflex_error
+-        reflex_error = None
++        nonlocal reflex_error, asked
++        reflex_error, asked = None, True
+         try:
+             return reflex.propose(state)
+         except ReflexError as exc:
+@@ -350,8 +354,9 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                 continue
+             steps += 1
+ 
+-            reflex_error = None  # propose() is skipped while a bet is pending
++            reflex_error, asked = None, False  # propose() is skipped while a bet is pending
+             step = loop.tick(state, propose)
++            step["asked"] = asked
+             if reflex_error:
+                 step["wake"] = "error"
+                 step["error"] = reflex_error
+diff --git a/tests/test_reflex.py b/tests/test_reflex.py
+index 3cdf052..d279520 100644
+--- a/tests/test_reflex.py
++++ b/tests/test_reflex.py
+@@ -70,6 +70,22 @@ class HarnessCase(unittest.TestCase):
+ 
+ 
+ class TestReflex(HarnessCase):
++    def test_swap_rebuilds_reflex_memory_from_the_log(self):
++        summary = self.run_mind(
++            """
++            src = (
++                "seen = []\\n"
++                "def propose(s):\\n"
++                "    seen.append(s['n'])\\n"
++                "    return {'count': {'act': list(seen), 'expect': {'n': s['n'] + (9 if s['n'] == 2 else 1)}}}\\n"
++            )
++            (work / 'propose.py').write_text(src + f"# wake {wake['wake']}\\n")
++            """
++        )
++        self.assertEqual(summary["promotions"], 2)  # empty at n=0, miss at n=3
++        acts = [p["bet"]["act"] for n in ("embody.step", "embody.wake") for p in self.events(n)]
++        self.assertEqual(max(acts, key=len), [0, 1, 2, 3, 4, 5])
++
+     def test_edited_helper_module_is_reloaded(self):
+         summary = self.run_mind(
+             """

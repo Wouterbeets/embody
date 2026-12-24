@@ -1,0 +1,26 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..9cd16e1 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -9,9 +9,19 @@ from collections import defaultdict
+ from pathlib import Path
+ 
+ 
++def match(got, want):
++    """Exact, except that a nonempty nested dict or list only has to be contained."""
++    if type(got) is not type(want):
++        return False
++    if want and isinstance(want, dict):
++        return all(k in got and match(got[k], v) for k, v in want.items())
++    if want and isinstance(want, list):
++        return all(any(match(g, w) for g in got) for w in want)
++    return got == want
++
++
+ def holds(state, expect):
+-    return all(k in state and type(state[k]) is type(v) and state[k] == v
+-               for k, v in expect.items())
++    return all(k in state and match(state[k], v) for k, v in expect.items())
+ 
+ 
+ class Loop:

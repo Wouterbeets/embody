@@ -1,0 +1,25 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..bddb22e 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -14,6 +14,9 @@ def holds(state, expect):
+                for k, v in expect.items())
+ 
+ 
++KEEP = .6  # share of an id's old evidence that survives each new settlement
++
++
+ class Loop:
+     def __init__(self):
+         self.pending = {}
+@@ -33,7 +36,9 @@ class Loop:
+         if not kept and bet['within']:
+             return None
+         del self.pending[subject]
+-        self.score[bet['id']][0 if kept else 1] += 1
++        score = self.score[bet['id']]
++        score[:] = [1 + KEEP * (n - 1) for n in score]
++        score[0 if kept else 1] += 1
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+     def choose(self, state, proposals):

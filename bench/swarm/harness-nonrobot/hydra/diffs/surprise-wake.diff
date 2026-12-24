@@ -1,0 +1,48 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..2e1cc63 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -2,6 +2,7 @@
+ """One observation in, at most one action out. The log is the checkpoint."""
+ 
+ import json
++import math
+ import os
+ import subprocess
+ import sys
+@@ -14,10 +15,15 @@ def holds(state, expect):
+                for k, v in expect.items())
+ 
+ 
++BITS = 0  # surprise since an id last kept that is worth a wake; 0 = wake on every miss
++
++
+ class Loop:
+     def __init__(self):
+         self.pending = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
++        self.bits = defaultdict(float)
++        self.alarm = False
+ 
+     def observe(self, subject, state):
+         bet = self.pending.get(subject)
+@@ -33,6 +39,10 @@ class Loop:
+         if not kept and bet['within']:
+             return None
+         del self.pending[subject]
++        k, m = self.score[bet['id']]
++        bits = 0. if kept else self.bits[bet['id']] + math.log2((k + m) / m)
++        self.alarm = not kept and bits >= BITS
++        self.bits[bet['id']] = 0. if self.alarm else bits
+         self.score[bet['id']][0 if kept else 1] += 1
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+@@ -54,7 +64,7 @@ class Loop:
+     def tick(self, state, propose):
+         subject = state.get('subject', '')
+         result = self.observe(subject, state)
+-        wake = 'miss' if result and not result['kept'] else None
++        wake = 'miss' if result and not result['kept'] and self.alarm else None
+         bet = None
+         if subject not in self.pending:
+             proposals = propose(state)

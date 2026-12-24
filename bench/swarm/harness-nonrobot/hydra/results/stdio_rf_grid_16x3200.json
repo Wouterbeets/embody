@@ -1,0 +1,43 @@
+{
+ "boundaries": [
+  805,
+  1537,
+  2406
+ ],
+ "half_ticks": 48,
+ "organs": 16,
+ "phases": [
+  1,
+  0.616370513261626,
+  0.5363768851125161,
+  0.47341422806265526
+ ],
+ "recovery_ticks": 66,
+ "score": 0.6556830081100096,
+ "seed": 31,
+ "ticks": 3200,
+ "wakes": {
+  "miss": 15558
+ },
+ "kept_rate": 0.6961328125,
+ "ids": 1792,
+ "wall_s": 29.750388224999824,
+ "us_per_observation": 580.8807447867819,
+ "ms_per_tick": 9.296996320312445,
+ "log_bytes": 22595159,
+ "log_bytes_per_observation": 441.1738323961262,
+ "bwrap": true,
+ "path": "run_harness stdio+jsonl",
+ "run_dir": "/home/user/lab/hydra/runs/rf_grid_16x3200",
+ "replay_s": 0.4114401779997934,
+ "replay_equals_live": true,
+ "inproc_same": {
+  "score": true,
+  "wakes": true,
+  "kept_rate": true
+ },
+ "tag": "rf_grid_16x3200",
+ "reflex": "grid",
+ "hh": "wt/recency-forget",
+ "inproc_us_per_tick": 401.6591121802549
+}

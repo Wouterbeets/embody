@@ -1,0 +1,154 @@
+{
+ "config": {
+  "hh": "/home/user/lab/secmon/hh-mod",
+  "reflex": "stage1",
+  "mind": "evidence",
+  "builtin": "oracle",
+  "seeds": "1001-1008",
+  "sla": 5.0,
+  "steps": 5400,
+  "rate": 0,
+  "schedule": "campaigns",
+  "gap": 180.0,
+  "delay": 0,
+  "bwrap": false,
+  "jobs": 1,
+  "hh_arg": [],
+  "out": "results/builtin_long_oracle.json",
+  "loadavg": [
+   9.97216796875,
+   9.91064453125,
+   6.32275390625
+  ]
+ },
+ "mean": {
+  "score": 1816.875,
+  "f1": 0.998,
+  "neutralized": 45.5,
+  "attacks": 45.625,
+  "sla_misses": 0,
+  "lat_p50": 1.175
+ },
+ "rows": [
+  {
+   "seed": 1001,
+   "score": 1615.0,
+   "f1": 0.988,
+   "neutralized": 41,
+   "attacks": 42,
+   "ep_score": [
+    615.0,
+    560.0,
+    120.0,
+    320.0
+   ],
+   "sla_misses": 0,
+   "lat_p50": 1.2
+  },
+  {
+   "seed": 1002,
+   "score": 2000.0,
+   "f1": 1.0,
+   "neutralized": 50,
+   "attacks": 50,
+   "ep_score": [
+    440.0,
+    680.0,
+    280.0,
+    600.0
+   ],
+   "sla_misses": 0,
+   "lat_p50": 1.1
+  },
+  {
+   "seed": 1003,
+   "score": 1200.0,
+   "f1": 1.0,
+   "neutralized": 30,
+   "attacks": 30,
+   "ep_score": [
+    280.0,
+    520.0,
+    80.0,
+    320.0
+   ],
+   "sla_misses": 0,
+   "lat_p50": 1.2
+  },
+  {
+   "seed": 1004,
+   "score": 1520.0,
+   "f1": 1.0,
+   "neutralized": 38,
+   "attacks": 38,
+   "ep_score": [
+    400.0,
+    360.0,
+    280.0,
+    480.0
+   ],
+   "sla_misses": 0,
+   "lat_p50": 1.2
+  },
+  {
+   "seed": 1005,
+   "score": 2360.0,
+   "f1": 1.0,
+   "neutralized": 59,
+   "attacks": 59,
+   "ep_score": [
+    400.0,
+    720.0,
+    240.0,
+    1000.0
+   ],
+   "sla_misses": 0,
+   "lat_p50": 1.2
+  },
+  {
+   "seed": 1006,
+   "score": 1760.0,
+   "f1": 1.0,
+   "neutralized": 44,
+   "attacks": 44,
+   "ep_score": [
+    840.0,
+    480.0,
+    120.0,
+    320.0
+   ],
+   "sla_misses": 0,
+   "lat_p50": 1.1
+  },
+  {
+   "seed": 1007,
+   "score": 2320.0,
+   "f1": 1.0,
+   "neutralized": 58,
+   "attacks": 58,
+   "ep_score": [
+    520.0,
+    360.0,
+    240.0,
+    1200.0
+   ],
+   "sla_misses": 0,
+   "lat_p50": 1.2
+  },
+  {
+   "seed": 1008,
+   "score": 1760.0,
+   "f1": 1.0,
+   "neutralized": 44,
+   "attacks": 44,
+   "ep_score": [
+    360.0,
+    400.0,
+    400.0,
+    600.0
+   ],
+   "sla_misses": 0,
+   "lat_p50": 1.2
+  }
+ ]
+}

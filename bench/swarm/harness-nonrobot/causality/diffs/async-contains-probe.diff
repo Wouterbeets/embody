@@ -1,0 +1,158 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..53f16b7 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -9,32 +9,62 @@ from collections import defaultdict
+ from pathlib import Path
+ 
+ 
++def match(got, want):
++    """Exact, except that a nonempty nested dict or list only has to be contained."""
++    if type(got) is not type(want):
++        return False
++    if want and isinstance(want, dict):
++        return all(k in got and match(got[k], v) for k, v in want.items())
++    if want and isinstance(want, list):
++        return all(any(match(g, w) for g in got) for w in want)
++    return got == want
++
++
+ def holds(state, expect):
+-    return all(k in state and type(state[k]) is type(v) and state[k] == v
+-               for k, v in expect.items())
++    return all(k in state and match(state[k], v) for k, v in expect.items())
+ 
+ 
+ class Loop:
+     def __init__(self):
+         self.pending = {}
++        self.flight = []  # async bets: hold no subject, checked on every state
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
++        self.trusted = set()  # ids whose last settled bet was kept
+ 
+     def observe(self, subject, state):
+         bet = self.pending.get(subject)
+         if not bet:
+             return None
+-        if bet.get('void') and holds(state, bet['void']):
++        done, result = self.settle(bet, state)
++        if done:
+             del self.pending[subject]
+-            return None
++        return result
++
++    def land(self, state):
++        """Settle every async bet that this state decides, whatever its subject."""
++        settled = [(bet, *self.settle(bet, state)) for bet in self.flight]
++        self.flight = [bet for bet, done, _ in settled if not done]
++        return [result for _, _, result in settled if result]
++
++    def stake(self, subject, bet):
++        if bet.get('async'):
++            self.flight.append(bet.copy())
++        else:
++            self.pending[subject] = bet.copy()
++
++    def settle(self, bet, state):
++        """(done, result); a void bet is done without a result."""
++        if bet.get('void') and holds(state, bet['void']):
++            return True, None
+         if bet.get('until') and holds(state, bet['until']):
+             bet['within'] = 1
+         bet['within'] -= 1
+         kept = holds(state, bet['expect'])
+         if not kept and bet['within']:
+-            return None
+-        del self.pending[subject]
++            return False, None
+         self.score[bet['id']][0 if kept else 1] += 1
+-        return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
++        (self.trusted.add if kept else self.trusted.discard)(bet['id'])
++        return True, {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+     def choose(self, state, proposals):
+         best, winner = 0, None
+@@ -44,6 +74,8 @@ class Loop:
+             within, want = p.get('within', 1), p.get('want', 1)
+             if type(within) is not int or within < 1 or not 0 <= want <= 1:
+                 raise ValueError(f'{key}: invalid within or want')
++            if p.get('probe') and key not in self.trusted and any(b['id'] == key for b in self.flight):
++                continue  # unproven: one bet at a time until one is kept
+             kept, missed = self.score[key]
+             value = want * kept / (kept + missed)
+             if value > best and not holds(state, p['expect']):
+@@ -53,7 +85,10 @@ class Loop:
+ 
+     def tick(self, state, propose):
+         subject = state.get('subject', '')
++        landed = self.land(state)
+         result = self.observe(subject, state)
++        results = landed + ([result] if result else [])
++        result = next((r for r in results if not r['kept']), result or (landed or [None])[0])
+         wake = 'miss' if result and not result['kept'] else None
+         bet = None
+         if subject not in self.pending:
+@@ -61,10 +96,11 @@ class Loop:
+             if proposals is not None:  # null means the job is done
+                 bet = self.choose(state, proposals)
+                 if bet:
+-                    self.pending[subject] = bet.copy()
++                    self.stake(subject, bet)
+                 elif not wake:
+                     wake = 'empty'
+-        return {'state': state, 'result': result, 'bet': bet, 'wake': wake}
++        step = {'state': state, 'result': result, 'bet': bet, 'wake': wake}
++        return dict(step, results=results) if len(results) > 1 else step
+ 
+     def replay(self, events):
+         for line in events:
+@@ -73,9 +109,10 @@ class Loop:
+                 continue
+             step = event['payload']
+             subject = step['state'].get('subject', '')
++            self.land(step['state'])
+             self.observe(subject, step['state'])
+             if step['bet']:
+-                self.pending[subject] = step['bet']
++                self.stake(subject, step['bet'])
+ 
+ 
+ def propose(state):
+diff --git a/hh/runner.py b/hh/runner.py
+index 4fed527..e26d9c3 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -355,10 +355,10 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+             if reflex_error:
+                 step["wake"] = "error"
+                 step["error"] = reflex_error
+-            if step["result"]:
+-                if step["result"]["kept"]:
++            for result in step.get("results") or [step["result"]]:
++                if result and result["kept"]:
+                     kept_total += 1
+-                else:
++                elif result:
+                     missed_total += 1
+ 
+             ev_name = "embody.wake" if step["wake"] else "embody.step"
+@@ -475,14 +475,17 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         # Replace any stale bet proposed by the old reflex on this waking tick
+                         subject = state.get("subject", "")
+                         if step["bet"] is not None:
+-                            loop.pending.pop(subject, None)
++                            if step["bet"].get("async"):
++                                loop.flight.pop()  # staked last, on this tick
++                            else:
++                                loop.pending.pop(subject, None)
+                             step["bet"] = None
+                         if subject not in loop.pending:
+                             new_props = propose(state)
+                             if new_props is not None:
+                                 new_bet = loop.choose(state, new_props)
+                                 if new_bet:
+-                                    loop.pending[subject] = new_bet.copy()
++                                    loop.stake(subject, new_bet)
+                                     step["bet"] = new_bet
+                     else:
+                         rejections += 1

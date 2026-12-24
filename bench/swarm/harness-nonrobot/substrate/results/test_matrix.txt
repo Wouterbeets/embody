@@ -1,0 +1,140 @@
+base           baseline    continuous_pendulum   contract=True mean=0.1150 ms=0.9 replay_ok=5/5 wakes/ep=23.0
+base           baseline    regime_bandit         contract=True mean=0.5030 ms=12.9 replay_ok=5/5 wakes/ep=99.4
+base           baseline    high_throughput_fold  contract=True mean=0.1795 ms=200.1 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+base           baseline    delayed_multi_act     contract=True mean=0.3333 ms=3.2 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+base           clean       continuous_pendulum   contract=True mean=1.0000 ms=30.4 replay_ok=5/5 wakes/ep=0.0
+base           clean       regime_bandit         contract=True mean=0.5270 ms=11.6 replay_ok=5/5 wakes/ep=94.6
+base           clean       high_throughput_fold  contract=True mean=0.1804 ms=200.2 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+base           clean       delayed_multi_act     contract=True mean=0.3333 ms=2.5 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+base           smart       regime_bandit         contract=True mean=0.8950 ms=38.0 replay_ok=5/5 wakes/ep=21.0
+base           smart       delayed_multi_act     contract=True mean=1.0000 ms=6.9 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+base           phase       regime_bandit         contract=True mean=0.9100 ms=8.2 replay_ok=5/5 wakes/ep=18.0
+base           void        delayed_multi_act     contract=True mean=1.0000 ms=4.2 replay_ok=5/5 tracked=120 kept=0 missed=0 wakes/ep=0.0
+base           pub_frozen  continuous_pendulum   contract=True mean=1.0000 ms=32.1 replay_ok=5/5 wakes/ep=0.0
+base           pub_frozen  regime_bandit         contract=True mean=0.9210 ms=28.0 replay_ok=5/5 wakes/ep=15.8
+base           pub_frozen  high_throughput_fold  contract=True mean=0.5585 ms=200.1 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+base           pub_frozen  delayed_multi_act     contract=True mean=1.0000 ms=16.0 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+base           pub_mutable continuous_pendulum   contract=True mean=1.0000 ms=52.4 replay_ok=5/5 wakes/ep=0.0
+base           pub_mutable regime_bandit         contract=True mean=0.9140 ms=57.3 replay_ok=5/5 wakes/ep=17.2
+base           pub_mutable high_throughput_fold  contract=True mean=0.1414 ms=200.2 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+base           pub_mutable delayed_multi_act     contract=True mean=0.3333 ms=3.1 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+multi          baseline    continuous_pendulum   contract=True mean=0.1150 ms=1.0 replay_ok=5/5 wakes/ep=23.0
+multi          baseline    regime_bandit         contract=True mean=0.5030 ms=9.9 replay_ok=5/5 wakes/ep=99.4
+multi          baseline    high_throughput_fold  contract=True mean=0.1955 ms=200.1 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+multi          baseline    delayed_multi_act     contract=True mean=0.3333 ms=3.3 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+multi          clean       continuous_pendulum   contract=True mean=1.0000 ms=30.4 replay_ok=5/5 wakes/ep=0.0
+multi          clean       regime_bandit         contract=True mean=0.5270 ms=8.5 replay_ok=5/5 wakes/ep=94.6
+multi          clean       high_throughput_fold  contract=True mean=0.1657 ms=200.2 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+multi          clean       delayed_multi_act     contract=True mean=1.0000 ms=8.8 replay_ok=5/5 tracked=120 kept=120 missed=0 wakes/ep=0.0
+multi          smart       regime_bandit         contract=True mean=0.8950 ms=45.5 replay_ok=5/5 wakes/ep=21.0
+multi          smart       delayed_multi_act     contract=True mean=1.0000 ms=11.5 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+multi          phase       regime_bandit         contract=True mean=0.9100 ms=13.9 replay_ok=5/5 wakes/ep=18.0
+multi          void        delayed_multi_act     contract=True mean=1.0000 ms=7.2 replay_ok=5/5 tracked=120 kept=0 missed=0 wakes/ep=0.0
+multi          pub_frozen  continuous_pendulum   contract=True mean=1.0000 ms=51.5 replay_ok=5/5 wakes/ep=0.0
+multi          pub_frozen  regime_bandit         contract=True mean=0.9210 ms=27.3 replay_ok=5/5 wakes/ep=15.8
+multi          pub_frozen  high_throughput_fold  contract=True mean=0.5731 ms=200.0 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+multi          pub_frozen  delayed_multi_act     contract=True mean=1.0000 ms=12.9 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+multi          pub_mutable continuous_pendulum   contract=True mean=1.0000 ms=38.4 replay_ok=5/5 wakes/ep=0.0
+multi          pub_mutable regime_bandit         contract=True mean=0.9140 ms=48.6 replay_ok=5/5 wakes/ep=17.2
+multi          pub_mutable high_throughput_fold  contract=True mean=0.1605 ms=200.3 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+multi          pub_mutable delayed_multi_act     contract=True mean=0.3333 ms=3.5 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+multi-always   baseline    continuous_pendulum   contract=True mean=0.1150 ms=1.0 replay_ok=5/5 wakes/ep=23.0
+multi-always   baseline    regime_bandit         contract=True mean=0.5030 ms=8.0 replay_ok=5/5 wakes/ep=99.4
+multi-always   baseline    high_throughput_fold  contract=True mean=0.1887 ms=200.2 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+multi-always   baseline    delayed_multi_act     contract=True mean=1.0000 ms=6.8 replay_ok=5/5 tracked=120 kept=120 missed=0 wakes/ep=0.0
+multi-always   clean       continuous_pendulum   contract=True mean=1.0000 ms=28.2 replay_ok=5/5 wakes/ep=0.0
+multi-always   clean       regime_bandit         contract=True mean=0.5270 ms=9.8 replay_ok=5/5 wakes/ep=94.6
+multi-always   clean       high_throughput_fold  contract=True mean=0.1786 ms=200.2 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+multi-always   clean       delayed_multi_act     contract=True mean=1.0000 ms=5.2 replay_ok=5/5 tracked=120 kept=120 missed=0 wakes/ep=0.0
+multi-always   smart       regime_bandit         contract=True mean=0.8950 ms=39.5 replay_ok=5/5 wakes/ep=21.0
+multi-always   smart       delayed_multi_act     contract=True mean=1.0000 ms=7.9 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+multi-always   phase       regime_bandit         contract=True mean=0.9100 ms=10.0 replay_ok=5/5 wakes/ep=18.0
+multi-always   void        delayed_multi_act     contract=True mean=1.0000 ms=5.0 replay_ok=5/5 tracked=120 kept=0 missed=0 wakes/ep=0.0
+multi-always   pub_frozen  continuous_pendulum   contract=True mean=1.0000 ms=37.3 replay_ok=5/5 wakes/ep=0.0
+multi-always   pub_frozen  regime_bandit         contract=True mean=0.9210 ms=36.7 replay_ok=5/5 wakes/ep=15.8
+multi-always   pub_frozen  high_throughput_fold  contract=True mean=0.5385 ms=200.1 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+multi-always   pub_frozen  delayed_multi_act     contract=True mean=1.0000 ms=12.6 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+multi-always   pub_mutable continuous_pendulum   contract=True mean=1.0000 ms=44.6 replay_ok=5/5 wakes/ep=0.0
+multi-always   pub_mutable regime_bandit         contract=True mean=0.9140 ms=53.6 replay_ok=5/5 wakes/ep=17.2
+multi-always   pub_mutable high_throughput_fold  contract=True mean=0.1484 ms=200.3 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+multi-always   pub_mutable delayed_multi_act     contract=True mean=1.0000 ms=5.5 replay_ok=5/5 tracked=120 kept=120 missed=0 wakes/ep=0.0
+decay          baseline    continuous_pendulum   contract=True mean=0.1150 ms=1.0 replay_ok=5/5 wakes/ep=23.0
+decay          baseline    regime_bandit         contract=True mean=0.8630 ms=9.3 replay_ok=5/5 wakes/ep=27.4
+decay          baseline    high_throughput_fold  contract=True mean=0.1683 ms=200.3 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+decay          baseline    delayed_multi_act     contract=True mean=0.3333 ms=3.5 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+decay          clean       continuous_pendulum   contract=True mean=1.0000 ms=31.1 replay_ok=5/5 wakes/ep=0.0
+decay          clean       regime_bandit         contract=True mean=0.8210 ms=8.9 replay_ok=5/5 wakes/ep=35.8
+decay          clean       high_throughput_fold  contract=True mean=0.1773 ms=200.3 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+decay          clean       delayed_multi_act     contract=True mean=0.3333 ms=3.7 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+decay          smart       regime_bandit         contract=True mean=0.8950 ms=45.1 replay_ok=5/5 wakes/ep=21.0
+decay          smart       delayed_multi_act     contract=True mean=1.0000 ms=8.6 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+decay          phase       regime_bandit         contract=True mean=0.9100 ms=10.1 replay_ok=5/5 wakes/ep=18.0
+decay          void        delayed_multi_act     contract=True mean=1.0000 ms=5.2 replay_ok=5/5 tracked=120 kept=0 missed=0 wakes/ep=0.0
+decay          pub_frozen  continuous_pendulum   contract=True mean=1.0000 ms=33.9 replay_ok=5/5 wakes/ep=0.0
+decay          pub_frozen  regime_bandit         contract=True mean=0.9210 ms=32.5 replay_ok=5/5 wakes/ep=15.8
+decay          pub_frozen  high_throughput_fold  contract=True mean=0.5751 ms=200.0 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+decay          pub_frozen  delayed_multi_act     contract=True mean=1.0000 ms=11.5 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+decay          pub_mutable continuous_pendulum   contract=True mean=1.0000 ms=41.2 replay_ok=5/5 wakes/ep=0.0
+decay          pub_mutable regime_bandit         contract=True mean=0.9140 ms=59.4 replay_ok=5/5 wakes/ep=17.2
+decay          pub_mutable high_throughput_fold  contract=True mean=0.1506 ms=200.3 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+decay          pub_mutable delayed_multi_act     contract=True mean=0.3333 ms=3.8 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+decay03        baseline    continuous_pendulum   contract=True mean=0.1150 ms=0.9 replay_ok=5/5 wakes/ep=23.0
+decay03        baseline    regime_bandit         contract=True mean=0.8770 ms=9.9 replay_ok=5/5 wakes/ep=24.6
+decay03        baseline    high_throughput_fold  contract=True mean=0.1617 ms=200.2 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+decay03        baseline    delayed_multi_act     contract=True mean=0.3333 ms=3.6 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+decay03        clean       continuous_pendulum   contract=True mean=1.0000 ms=31.9 replay_ok=5/5 wakes/ep=0.0
+decay03        clean       regime_bandit         contract=True mean=0.8450 ms=11.7 replay_ok=5/5 wakes/ep=31.0
+decay03        clean       high_throughput_fold  contract=True mean=0.1681 ms=200.2 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+decay03        clean       delayed_multi_act     contract=True mean=0.3333 ms=3.6 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+decay03        smart       regime_bandit         contract=True mean=0.8950 ms=51.5 replay_ok=5/5 wakes/ep=21.0
+decay03        smart       delayed_multi_act     contract=True mean=1.0000 ms=9.2 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+decay03        phase       regime_bandit         contract=True mean=0.8800 ms=9.6 replay_ok=5/5 wakes/ep=24.0
+decay03        void        delayed_multi_act     contract=True mean=1.0000 ms=4.5 replay_ok=5/5 tracked=120 kept=0 missed=0 wakes/ep=0.0
+decay03        pub_frozen  continuous_pendulum   contract=True mean=1.0000 ms=39.5 replay_ok=5/5 wakes/ep=0.0
+decay03        pub_frozen  regime_bandit         contract=True mean=0.9210 ms=33.3 replay_ok=5/5 wakes/ep=15.8
+decay03        pub_frozen  high_throughput_fold  contract=True mean=0.5599 ms=200.0 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+decay03        pub_frozen  delayed_multi_act     contract=True mean=1.0000 ms=11.7 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+decay03        pub_mutable continuous_pendulum   contract=True mean=1.0000 ms=38.1 replay_ok=5/5 wakes/ep=0.0
+decay03        pub_mutable regime_bandit         contract=True mean=0.9140 ms=52.4 replay_ok=5/5 wakes/ep=17.2
+decay03        pub_mutable high_throughput_fold  contract=True mean=0.1558 ms=200.1 replay_ok=5/5 budget_hits=15/15 wakes/ep=0.0
+decay03        pub_mutable delayed_multi_act     contract=True mean=0.3333 ms=3.4 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+fold           baseline    continuous_pendulum   contract=True mean=0.1150 ms=0.9 replay_ok=5/5 wakes/ep=23.0
+fold           baseline    regime_bandit         contract=True mean=0.5030 ms=10.4 replay_ok=5/5 wakes/ep=99.4
+fold           baseline    high_throughput_fold  contract=True mean=0.9918 ms=140.2 replay_ok=5/5 budget_hits=2/15 wakes/ep=0.0
+fold           baseline    delayed_multi_act     contract=True mean=0.3333 ms=2.6 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+fold           clean       continuous_pendulum   contract=True mean=1.0000 ms=9.9 replay_ok=5/5 wakes/ep=0.0
+fold           clean       regime_bandit         contract=True mean=0.5270 ms=7.3 replay_ok=5/5 wakes/ep=94.6
+fold           clean       high_throughput_fold  contract=True mean=1.0000 ms=159.1 replay_ok=5/5 budget_hits=0/15 wakes/ep=0.0
+fold           clean       delayed_multi_act     contract=True mean=0.3333 ms=2.9 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+fold           smart       regime_bandit         contract=True mean=0.8950 ms=8.2 replay_ok=5/5 wakes/ep=21.0
+fold           smart       delayed_multi_act     contract=True mean=1.0000 ms=4.8 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+fold           phase       regime_bandit         contract=True mean=0.9100 ms=7.6 replay_ok=5/5 wakes/ep=18.0
+fold           void        delayed_multi_act     contract=True mean=1.0000 ms=5.3 replay_ok=5/5 tracked=120 kept=0 missed=0 wakes/ep=0.0
+fold           pub_frozen  continuous_pendulum   contract=True mean=1.0000 ms=10.6 replay_ok=5/5 wakes/ep=0.0
+fold           pub_frozen  regime_bandit         contract=True mean=0.9210 ms=13.5 replay_ok=5/5 wakes/ep=15.8
+fold           pub_frozen  high_throughput_fold  contract=True mean=1.0000 ms=174.9 replay_ok=5/5 budget_hits=0/15 wakes/ep=0.0
+fold           pub_frozen  delayed_multi_act     contract=True mean=1.0000 ms=5.6 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+fold           pub_mutable continuous_pendulum   contract=True mean=1.0000 ms=10.5 replay_ok=5/5 wakes/ep=0.0
+fold           pub_mutable regime_bandit         contract=True mean=0.9140 ms=9.5 replay_ok=5/5 wakes/ep=17.2
+fold           pub_mutable high_throughput_fold  contract=True mean=0.9925 ms=167.8 replay_ok=5/5 budget_hits=2/15 wakes/ep=0.0
+fold           pub_mutable delayed_multi_act     contract=True mean=0.3333 ms=3.5 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+all            baseline    continuous_pendulum   contract=True mean=0.1150 ms=1.0 replay_ok=5/5 wakes/ep=23.0
+all            baseline    regime_bandit         contract=True mean=0.8630 ms=11.1 replay_ok=5/5 wakes/ep=27.4
+all            baseline    high_throughput_fold  contract=True mean=0.9763 ms=193.8 replay_ok=5/5 budget_hits=5/15 wakes/ep=0.0
+all            baseline    delayed_multi_act     contract=True mean=0.3333 ms=3.6 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0
+all            clean       continuous_pendulum   contract=True mean=1.0000 ms=11.5 replay_ok=5/5 wakes/ep=0.0
+all            clean       regime_bandit         contract=True mean=0.8210 ms=10.3 replay_ok=5/5 wakes/ep=35.8
+all            clean       high_throughput_fold  contract=True mean=0.9510 ms=197.6 replay_ok=5/5 budget_hits=7/15 wakes/ep=0.0
+all            clean       delayed_multi_act     contract=True mean=1.0000 ms=6.5 replay_ok=5/5 tracked=120 kept=120 missed=0 wakes/ep=0.0
+all            smart       regime_bandit         contract=True mean=0.8950 ms=10.8 replay_ok=5/5 wakes/ep=21.0
+all            smart       delayed_multi_act     contract=True mean=1.0000 ms=5.8 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+all            phase       regime_bandit         contract=True mean=0.9100 ms=9.3 replay_ok=5/5 wakes/ep=18.0
+all            void        delayed_multi_act     contract=True mean=1.0000 ms=5.3 replay_ok=5/5 tracked=120 kept=0 missed=0 wakes/ep=0.0
+all            pub_frozen  continuous_pendulum   contract=True mean=1.0000 ms=11.9 replay_ok=5/5 wakes/ep=0.0
+all            pub_frozen  regime_bandit         contract=True mean=0.9210 ms=13.8 replay_ok=5/5 wakes/ep=15.8
+all            pub_frozen  high_throughput_fold  contract=True mean=0.9651 ms=200.0 replay_ok=5/5 budget_hits=7/15 wakes/ep=0.0
+all            pub_frozen  delayed_multi_act     contract=True mean=1.0000 ms=6.1 replay_ok=5/5 tracked=0 kept=120 missed=0 wakes/ep=0.0
+all            pub_mutable continuous_pendulum   contract=True mean=1.0000 ms=12.6 replay_ok=5/5 wakes/ep=0.0
+all            pub_mutable regime_bandit         contract=True mean=0.9140 ms=10.8 replay_ok=5/5 wakes/ep=17.2
+all            pub_mutable high_throughput_fold  contract=True mean=0.9695 ms=195.5 replay_ok=5/5 budget_hits=7/15 wakes/ep=0.0
+all            pub_mutable delayed_multi_act     contract=True mean=0.3333 ms=3.2 replay_ok=5/5 tracked=40 kept=40 missed=0 wakes/ep=0.0

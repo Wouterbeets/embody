@@ -1,0 +1,19 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index b84d584..4f4085d 100644
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -12,7 +12,13 @@ from pathlib import Path
+ def fits(x, v):
+     if type(x) in (int, float) and isinstance(v, dict) and v and v.keys() <= {'min', 'max'}:
+         return v.get('min', x) <= x <= v.get('max', x)
+-    return type(x) is type(v) and x == v
++    if type(x) is not type(v):
++        return False
++    if v and isinstance(v, dict):  # nested values only have to be contained
++        return all(k in x and fits(x[k], w) for k, w in v.items())
++    if v and isinstance(v, list):
++        return all(any(fits(y, w) for y in x) for w in v)
++    return x == v
+ 
+ 
+ def holds(state, expect):

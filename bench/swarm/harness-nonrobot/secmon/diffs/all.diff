@@ -1,0 +1,400 @@
+diff --git a/hh/cli.py b/hh/cli.py
+index 1d84598..6ea95c7 100644
+--- a/hh/cli.py
++++ b/hh/cli.py
+@@ -86,6 +86,7 @@ def _cmd_run(argv: list[str]) -> int:
+     p.add_argument("--max-wakes", type=int, default=0, help="Cap mind wakes (0 = unlimited)")
+     p.add_argument("--timeout", type=float, default=300.0, help="Per-wake mind timeout in seconds")
+     p.add_argument("--reflex-timeout", type=float, default=10.0, help="Per-call propose(state) timeout in seconds")
++    p.add_argument("--async-wake", action="store_true", help="Keep ticking on the current body while the mind works; swap when it passes the gate")
+     p.add_argument("--no-sandbox", action="store_true", help="Disable bwrap isolation (for macOS or nested containers)")
+     p.add_argument("--world-python", default=sys.executable, help="Python interpreter for world.py (supports virtualenvs)")
+     p.add_argument("--world-net", action="store_true", help="Allow network inside the world bwrap sandbox")
+@@ -119,6 +120,7 @@ def _cmd_run(argv: list[str]) -> int:
+             world_env=tuple(args.world_env),
+             expose_world=args.expose_world,
+             quiet=args.quiet,
++            async_wake=args.async_wake,
+         )
+     )
+     if args.as_json:
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 69c8a47..b4f1df7 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -8,10 +8,11 @@ from __future__ import annotations
+ 
+ import json
+ import os
++import select
+ import signal
+ import subprocess
+ import sys
+-import threading
++import time
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -86,6 +87,10 @@ class Reflex:
+             if stderr:
+                 stderr.close()
+ 
++    def start(self) -> None:
++        if self._proc is None:
++            self._proc = self._start()
++
+     @staticmethod
+     def _kill(proc: subprocess.Popen) -> None:
+         try:
+@@ -110,25 +115,25 @@ class Reflex:
+         if self._proc is None:
+             self._proc = self._start()
+         proc = self._proc
+-        timed_out = threading.Event()
+-
+-        def expire() -> None:
+-            timed_out.set()
+-            self._kill(proc)
+-
+-        timer = threading.Timer(self.timeout_s, expire)
+-        timer.daemon = True
+-        timer.start()
++        timed_out = False
++        deadline = time.monotonic() + self.timeout_s
++        line = b""
+         try:
+             proc.stdin.write((json.dumps(state) + "\n").encode("utf-8"))
+             proc.stdin.flush()
+-            line = proc.stdout.readline()
++            # Strict request/reply, so nothing can follow the newline
++            while not line.endswith(b"\n"):
++                if not select.select([proc.stdout], [], [], max(0.0, deadline - time.monotonic()))[0]:
++                    timed_out = True
++                    break
++                chunk = os.read(proc.stdout.fileno(), 1 << 16)
++                if not chunk:
++                    break
++                line += chunk
+         except OSError:
+             line = b""
+-        finally:
+-            timer.cancel()
+ 
+-        if timed_out.is_set():
++        if timed_out:
+             self.close()
+             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
+         if not line.endswith(b"\n"):
+diff --git a/hh/runner.py b/hh/runner.py
+index 4fed527..cd52d74 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -67,6 +67,7 @@ class RunConfig:
+     world_env: tuple[tuple[str, str], ...] = ()
+     expose_world: bool = False
+     quiet: bool = False
++    async_wake: bool = False
+ 
+ 
+ def _sha256(path: Path) -> str:
+@@ -266,12 +267,17 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+     with hist.path.open("r", encoding="utf-8") as fh:
+         loop.replay(fh)
+ 
+-    reflex = Reflex(
+-        paths["body"],
+-        use_bwrap=use_bwrap,
+-        timeout_s=cfg.reflex_timeout_s,
+-        stderr_path=paths["history"] / "reflex.err",
+-    )
++    def new_reflex() -> Reflex:
++        return Reflex(
++            paths["body"],
++            use_bwrap=use_bwrap,
++            timeout_s=cfg.reflex_timeout_s,
++            stderr_path=paths["history"] / "reflex.err",
++        )
++
++    reflex = new_reflex()
++    job: dict | None = None  # the wake in flight or just settled
++    owed: str | None = None  # a miss/error that struck while the mind was busy
+     reflex_error: str | None = None
+ 
+     def propose(state: dict) -> dict | None:
+@@ -285,6 +291,54 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+             log(f"reflex error: {reflex_error.splitlines()[-1]}")
+             return {}
+ 
++    def think(job: dict) -> None:
++        """Wait for the mind, then gate its edit. Off the main thread when cfg.async_wake."""
++        m_proc = job["proc"]
++        try:
++            m_out, m_err = m_proc.communicate(job["prompt"].encode("utf-8"), timeout=cfg.mind_timeout_s)
++            job["rc"] = m_proc.returncode
++        except subprocess.TimeoutExpired:
++            m_proc.kill()
++            m_out, m_err = m_proc.communicate()
++            job["rc"] = 124
++        job["dur_s"] = round(time.monotonic() - job["t0"], 2)
++        (paths["history"] / f"wake_{job['wake']:04d}.out").write_bytes(m_out or b"")
++        (paths["history"] / f"wake_{job['wake']:04d}.err").write_bytes(m_err or b"")
++        if job["rc"]:
++            err_tail = (m_err or b"").decode("utf-8", errors="replace").strip().splitlines()[-1:]
++            log(f"mind exited rc={job['rc']}: {' '.join(err_tail)}")
++        job["ok"], job["msg"] = _gate_and_promote(
++            paths["try"],
++            paths["body"],
++            job["state"],
++            reason=job["reason"],
++            embody_sha=embody_sha,
++            self_sha=self_sha,
++            use_bwrap=use_bwrap,
++            timeout_s=cfg.reflex_timeout_s,
++        )
++        if job["ok"] and cfg.async_wake:
++            job["reflex"] = new_reflex()
++            job["reflex"].start()  # boot the interpreter before the swap, not on a live tick
++
++    def settle(job: dict) -> None:
++        """Main thread only: adopt or refuse what the job produced."""
++        nonlocal reflex, revision, promotions, rejections
++        rc, dur_s = job["rc"], job["dur_s"]
++        if job["ok"]:
++            revision += 1
++            promotions += 1
++            reflex.close()  # the next propose() starts the new revision
++            reflex = job.get("reflex") or reflex
++            payload = {"wake": job["wake"], "revision": f"r{revision:03d}", "rc": rc, "dur_s": dur_s}
++            me.hear({"name": "body.promoted", "payload": payload}, via="gate")
++            log(f"promoted r{revision:03d} (mind rc={rc} in {dur_s}s)")
++        else:
++            rejections += 1
++            payload = {"wake": job["wake"], "reason": job["msg"], "rc": rc, "dur_s": dur_s}
++            me.hear({"name": "body.rejected", "payload": payload}, via="gate")
++            log(f"gate {job['msg']} (mind rc={rc} in {dur_s}s)")
++
+     # Launch world process (isolated via bwrap with --unshare-net by default)
+     if use_bwrap:
+         w_cmd, w_fds = world_sandbox(
+@@ -350,6 +404,10 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                 continue
+             steps += 1
+ 
++            if cfg.async_wake and job and not job["thread"].is_alive():
++                settle(job)
++                job = None
++
+             reflex_error = None  # propose() is skipped while a bet is pending
+             step = loop.tick(state, propose)
+             if reflex_error:
+@@ -361,9 +419,11 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                 else:
+                     missed_total += 1
+ 
+-            ev_name = "embody.wake" if step["wake"] else "embody.step"
+-
+-            if step["wake"] and cfg.mind_cmd:
++            if cfg.async_wake and job:
++                if step["wake"] in ("miss", "error"):
++                    owed = step["wake"]
++            elif (step["wake"] or owed) and cfg.mind_cmd:
++                step["wake"] = step["wake"] or owed
+                 if cfg.max_wakes and wakes >= cfg.max_wakes:
+                     log(f"max wakes ({cfg.max_wakes}) reached; continuing without waking mind")
+                 else:
+@@ -429,73 +489,28 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         )
+                         m_proc = _spawn_process(_absolute_file_args(cfg.mind_cmd), [], cwd=paths["try"], env=m_env)
+ 
+-                    try:
+-                        m_out, m_err = m_proc.communicate(prompt.encode("utf-8"), timeout=cfg.mind_timeout_s)
+-                        m_rc = m_proc.returncode
+-                    except subprocess.TimeoutExpired:
+-                        m_proc.kill()
+-                        m_out, m_err = m_proc.communicate()
+-                        m_rc = 124
+-                    dur_s = round(time.monotonic() - t0, 2)
+-
+-                    (paths["history"] / f"wake_{wakes:04d}.out").write_bytes(m_out or b"")
+-                    (paths["history"] / f"wake_{wakes:04d}.err").write_bytes(m_err or b"")
+-
+-                    if m_rc:
+-                        err_tail = (m_err or b"").decode("utf-8", errors="replace").strip().splitlines()[-1:]
+-                        log(f"mind exited rc={m_rc}: {' '.join(err_tail)}")
+-
+-                    ok, msg = _gate_and_promote(
+-                        paths["try"],
+-                        paths["body"],
+-                        state,
+-                        reason=step["wake"],
+-                        embody_sha=embody_sha,
+-                        self_sha=self_sha,
+-                        use_bwrap=use_bwrap,
+-                        timeout_s=cfg.reflex_timeout_s,
+-                    )
+-                    if ok:
+-                        revision += 1
+-                        promotions += 1
+-                        reflex.close()  # the next propose() starts the new revision
+-                        me.hear(
+-                            {
+-                                "name": "body.promoted",
+-                                "payload": {
+-                                    "wake": wakes,
+-                                    "revision": f"r{revision:03d}",
+-                                    "rc": m_rc,
+-                                    "dur_s": dur_s,
+-                                },
+-                            },
+-                            via="gate",
+-                        )
+-                        log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
+-                        # Replace any stale bet proposed by the old reflex on this waking tick
+-                        subject = state.get("subject", "")
+-                        if step["bet"] is not None:
+-                            loop.pending.pop(subject, None)
+-                            step["bet"] = None
+-                        if subject not in loop.pending:
+-                            new_props = propose(state)
+-                            if new_props is not None:
+-                                new_bet = loop.choose(state, new_props)
+-                                if new_bet:
+-                                    loop.pending[subject] = new_bet.copy()
+-                                    step["bet"] = new_bet
++                    job = {"wake": wakes, "reason": step["wake"], "state": state, "proc": m_proc, "prompt": prompt, "t0": t0,
++                           "ok": False, "msg": "REJECTED: the wake job crashed", "rc": None, "dur_s": 0.0}
++                    if cfg.async_wake:
++                        owed = None
++                        job["thread"] = threading.Thread(target=think, args=(job,), daemon=True)
++                        job["thread"].start()
+                     else:
+-                        rejections += 1
+-                        me.hear(
+-                            {
+-                                "name": "body.rejected",
+-                                "payload": {"wake": wakes, "reason": msg, "rc": m_rc, "dur_s": dur_s},
+-                            },
+-                            via="gate",
+-                        )
+-                        log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
+-
+-            me.hear({"name": ev_name, "payload": step}, via="embody")
++                        think(job)
++                        settle(job)
++                        if job["ok"]:
++                            # Replace any stale bet proposed by the old reflex on this waking tick
++                            subject = state.get("subject", "")
++                            if step["bet"] is not None:
++                                loop.pending.pop(subject, None)
++                                step["bet"] = None
++                            if subject not in loop.pending:
++                                new_props = propose(state)
++                                if new_props is not None:
++                                    new_bet = loop.choose(state, new_props)
++                                    if new_bet:
++                                        loop.pending[subject] = new_bet.copy()
++                                        step["bet"] = new_bet
+ 
+             act = step["bet"]["act"] if step["bet"] else None
+             try:
+@@ -503,10 +518,18 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                 world_proc.stdin.flush()
+             except BrokenPipeError:
+                 break
++            finally:
++                ev_name = "embody.wake" if step["wake"] else "embody.step"
++                me.hear({"name": ev_name, "payload": step}, via="embody")
+ 
+             if cfg.max_steps and steps >= cfg.max_steps:
+                 break
+     finally:
++        if cfg.async_wake and job:  # the world ended mid-thought: discard the edit
++            job["proc"].kill()
++            job["thread"].join()
++            if job.get("reflex"):
++                job["reflex"].close()
+         reflex.close()
+         for stream in (world_proc.stdin, world_proc.stdout):
+             try:
+diff --git a/hh/store.py b/hh/store.py
+index d690867..9b4c906 100644
+--- a/hh/store.py
++++ b/hh/store.py
+@@ -37,8 +37,16 @@ class FileHistory:
+         return committed
+ 
+     def tail(self, n: int = 20) -> list[dict]:
+-        items = list(self)
+-        return items[-n:] if n > 0 else items
++        if n <= 0:
++            return list(self)
++        with self.path.open("rb") as fh:
++            pos, buf = fh.seek(0, 2), b""
++            while pos and buf.count(b"\n") <= n:
++                step = min(pos, 1 << 16)
++                pos -= step
++                fh.seek(pos)
++                buf = fh.read(step) + buf
++        return [json.loads(line) for line in buf.splitlines()[-n:] if line.strip()]
+ 
+ 
+ def open_self(state_dir: str | Path, by: str = "hh") -> tuple[Self, FileHistory]:
+diff --git a/tests/test_async_wake.py b/tests/test_async_wake.py
+new file mode 100644
+index 0000000..b152d69
+--- /dev/null
++++ b/tests/test_async_wake.py
+@@ -0,0 +1,53 @@
++import json
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++from hh.runner import RunConfig, run_harness
++
++WORLD = '''import json, sys, time
++for t in range(60):
++    time.sleep(0.02)
++    print(json.dumps({"t": t, "mode": "a" if t < 10 else "b"}), flush=True)
++    sys.stdin.readline()
++'''
++BODY = '''MODES = ("a",)
++def propose(s):
++    return {"m": {"act": s["mode"], "expect": {"t": s["t"] + 1}}} if s["mode"] in MODES else {}
++'''
++MIND = '''import os, pathlib, time
++time.sleep(0.3)
++p = pathlib.Path(os.environ["HH_WORK"]) / "propose.py"
++p.write_text(p.read_text().replace('("a",)', '("a", "b")'))
++'''
++
++
++class AsyncWake(unittest.TestCase):
++    def run_it(self, async_wake):
++        with tempfile.TemporaryDirectory() as tmp:
++            d = Path(tmp)
++            (d / "world.py").write_text(WORLD)
++            (d / "mind.py").write_text(MIND)
++            (d / "run/body").mkdir(parents=True)
++            (d / "run/body/propose.py").write_text(BODY)
++            out = run_harness(RunConfig(d / "world.py", [sys.executable, str(d / "mind.py")], d / "run",
++                                        use_bwrap=False, quiet=True, async_wake=async_wake))
++            log = [json.loads(line) for line in (d / "run/state/events.jsonl").open()]
++        return out, [e["payload"] for e in log if e["name"].startswith("embody.")]
++
++    def test_ticks_continue_while_the_mind_thinks(self):
++        out, steps = self.run_it(True)
++        self.assertEqual((out["steps"], out["wakes"], out["promotions"]), (60, 1, 1))
++        uncovered = [s["state"]["t"] for s in steps if s["bet"] is None]
++        self.assertGreater(len(uncovered), 5)  # the world kept moving on the old body
++        self.assertEqual(steps[-1]["bet"]["act"], "b")  # and the new one took over
++
++    def test_default_still_blocks(self):
++        out, steps = self.run_it(False)
++        self.assertEqual((out["wakes"], out["promotions"]), (1, 1))
++        self.assertTrue(all(s["bet"] for s in steps))
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,84 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..8c0fa28 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -33,7 +33,9 @@ class Loop:
+         if not kept and bet['within']:
+             return None
+         del self.pending[subject]
+-        self.score[bet['id']][0 if kept else 1] += 1
++        fade, score = bet.get('fade', 1), self.score[bet['id']]  # fade < 1 forgets old bets
++        score[:] = [1 + (n - 1) * fade for n in score]
++        score[0 if kept else 1] += 1
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+     def choose(self, state, proposals):
+@@ -44,6 +46,8 @@ class Loop:
+             within, want = p.get('within', 1), p.get('want', 1)
+             if type(within) is not int or within < 1 or not 0 <= want <= 1:
+                 raise ValueError(f'{key}: invalid within or want')
++            if not 0 < p.get('fade', 1) <= 1:
++                raise ValueError(f'{key}: invalid fade')
+             kept, missed = self.score[key]
+             value = want * kept / (kept + missed)
+             if value > best and not holds(state, p['expect']):
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 69c8a47..a92bb6d 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -40,6 +40,9 @@ def validate_proposals(proposals: Any) -> None:
+             raise ValueError(f"{key}: invalid within={within!r}")
+         if not isinstance(want, (int, float)) or not 0 <= want <= 1:
+             raise ValueError(f"{key}: invalid want={want!r}")
++        fade = p.get("fade", 1)
++        if not isinstance(fade, (int, float)) or not 0 < fade <= 1:
++            raise ValueError(f"{key}: invalid fade={fade!r}")
+         for cond in ("until", "void"):
+             if p.get(cond) is not None and not isinstance(p[cond], dict):
+                 raise ValueError(f"{key}: `{cond}` must be a dict")
+diff --git a/hh/runner.py b/hh/runner.py
+index 4fed527..f4d45e2 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -37,6 +37,7 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+             "want": 1.0,     # optional float in [0, 1] (priority weight)
+             "until": {...},  # optional early-termination condition
+             "void": {...},   # optional withdraw-unscored condition
++            "fade": 1.0,     # optional (0, 1]: older outcomes of this id count fade**age
+         }
+     }
+ 
+@@ -193,7 +194,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
+         f"## Recent trace\n```jsonl\n{tail}\n```\n\n"
+         "## Task\n"
+         "Inspect the failure or missing coverage, then update `propose.py` in your workspace so `propose(state)` "
+-        "returns falsifiable hypotheses `{id: {act, expect, within?, want?, until?, void?}}` that handle this state "
++        "returns falsifiable hypotheses `{id: {act, expect, within?, want?, until?, void?, fade?}}` that handle this state "
+         "(or returns `None` if the goal is already satisfied). Your edits are validated and promoted atomically when you exit.\n"
+         "Under bwrap the reflex runs in its own jail: no network, `/work` read-only, scratch space in `/tmp` only.\n"
+     )
+diff --git a/tests/test_embody.py b/tests/test_embody.py
+index 3b92652..a5d364b 100644
+--- a/tests/test_embody.py
++++ b/tests/test_embody.py
+@@ -51,6 +51,20 @@ class TestEmbodyLoop(unittest.TestCase):
+         self.assertEqual(loop.score["walk"], [1, 2])
+         self.assertTrue(step(fell=True, there=True)["result"]["kept"])
+ 
++    def test_fade_forgets_old_outcomes_and_replays(self):
++        import json
++        loop, log = Loop(), []
++        for x in range(12):  # x stops rising after 6 ticks
++            s = {"x": min(x, 6)}
++            step = loop.tick(s, lambda s: {"up": dict(act="go", expect={"x": s["x"] + 1}, fade=0.5)})
++            log.append(json.dumps({"name": "embody.step", "payload": step}))
++        kept, missed = loop.score["up"]
++        self.assertLess(kept, 1.1)
++        self.assertGreater(missed, 2.9)
++        again = Loop()
++        again.replay(log)
++        self.assertEqual(again.score, loop.score)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

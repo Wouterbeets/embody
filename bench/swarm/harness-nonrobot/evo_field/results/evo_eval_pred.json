@@ -1,0 +1,502 @@
+{
+ "hh": "/home/user/lab/evo_field/wt-pred",
+ "rev": "heads/pred",
+ "minds": "scripted",
+ "runs": [
+  {
+   "bench": "evo_slot",
+   "reflex": "pred_cold",
+   "seed": 301,
+   "seconds": 3.6,
+   "would_wake": 1,
+   "wakes": [
+    {
+     "reason": "miss",
+     "t": 363,
+     "bet": "serve",
+     "error": null
+    }
+   ],
+   "gates": [
+    "ok"
+   ],
+   "kept": 508,
+   "missed": 1,
+   "null_acts": [],
+   "scores": {
+    "serve": [
+     479,
+     2
+    ],
+    "recovers": [
+     31,
+     1
+    ]
+   },
+   "overall": {
+    "offered": 179508,
+    "score": 0.8865733003543017,
+    "misses": 20361,
+    "rejected": 9220,
+    "errors": 1604,
+    "p95_ms": 38
+   },
+   "phases": [
+    {
+     "offered": 39742,
+     "score": 0.9904131649136934,
+     "misses": 381,
+     "rejected": 87,
+     "errors": 0,
+     "p95_ms": 25,
+     "recovery": 0
+    },
+    {
+     "offered": 41406,
+     "score": 0.9900739023329952,
+     "misses": 411,
+     "rejected": 157,
+     "errors": 0,
+     "p95_ms": 26,
+     "recovery": 0
+    },
+    {
+     "offered": 49145,
+     "score": 0.7912910774239496,
+     "misses": 10257,
+     "rejected": 5201,
+     "errors": 0,
+     "p95_ms": 39,
+     "recovery": 37
+    },
+    {
+     "offered": 49215,
+     "score": 0.8107893934775983,
+     "misses": 9312,
+     "rejected": 3775,
+     "errors": 1604,
+     "p95_ms": 39,
+     "recovery": 13
+    }
+   ],
+   "tuned": 480,
+   "repair": 9
+  },
+  {
+   "bench": "evo_slot",
+   "reflex": "pred_cold",
+   "seed": 302,
+   "seconds": 4.1,
+   "would_wake": 2,
+   "wakes": [
+    {
+     "reason": "miss",
+     "t": 256,
+     "bet": "recovers",
+     "error": null
+    },
+    {
+     "reason": "miss",
+     "t": 363,
+     "bet": "serve",
+     "error": null
+    }
+   ],
+   "gates": [
+    "ok",
+    "ok"
+   ],
+   "kept": 491,
+   "missed": 2,
+   "null_acts": [],
+   "scores": {
+    "serve": [
+     479,
+     2
+    ],
+    "recovers": [
+     14,
+     2
+    ]
+   },
+   "overall": {
+    "offered": 179983,
+    "score": 0.8902896384658551,
+    "misses": 19746,
+    "rejected": 9345,
+    "errors": 1098,
+    "p95_ms": 38
+   },
+   "phases": [
+    {
+     "offered": 39797,
+     "score": 0.9918084277709375,
+     "misses": 326,
+     "rejected": 69,
+     "errors": 0,
+     "p95_ms": 21,
+     "recovery": 0
+    },
+    {
+     "offered": 41260,
+     "score": 0.9911051866214251,
+     "misses": 367,
+     "rejected": 130,
+     "errors": 0,
+     "p95_ms": 28,
+     "recovery": 0
+    },
+    {
+     "offered": 49657,
+     "score": 0.7970276094004873,
+     "misses": 10079,
+     "rejected": 4997,
+     "errors": 0,
+     "p95_ms": 39,
+     "recovery": 21
+    },
+    {
+     "offered": 49269,
+     "score": 0.8178570703687917,
+     "misses": 8974,
+     "rejected": 4149,
+     "errors": 1098,
+     "p95_ms": 39,
+     "recovery": 9
+    }
+   ],
+   "tuned": 480,
+   "repair": 9
+  },
+  {
+   "bench": "evo_slot",
+   "reflex": "pred_cold",
+   "seed": 303,
+   "seconds": 3.6,
+   "would_wake": 1,
+   "wakes": [
+    {
+     "reason": "miss",
+     "t": 363,
+     "bet": "serve",
+     "error": null
+    }
+   ],
+   "gates": [
+    "ok"
+   ],
+   "kept": 509,
+   "missed": 1,
+   "null_acts": [],
+   "scores": {
+    "serve": [
+     479,
+     2
+    ],
+    "recovers": [
+     32,
+     1
+    ]
+   },
+   "overall": {
+    "offered": 179358,
+    "score": 0.8886026829023517,
+    "misses": 19980,
+    "rejected": 8828,
+    "errors": 962,
+    "p95_ms": 38
+   },
+   "phases": [
+    {
+     "offered": 39690,
+     "score": 0.9824640967498111,
+     "misses": 696,
+     "rejected": 138,
+     "errors": 0,
+     "p95_ms": 30,
+     "recovery": 0
+    },
+    {
+     "offered": 41519,
+     "score": 0.9953033550904405,
+     "misses": 195,
+     "rejected": 77,
+     "errors": 0,
+     "p95_ms": 22,
+     "recovery": 0
+    },
+    {
+     "offered": 49104,
+     "score": 0.8035394265232975,
+     "misses": 9647,
+     "rejected": 4801,
+     "errors": 0,
+     "p95_ms": 39,
+     "recovery": 24
+    },
+    {
+     "offered": 49045,
+     "score": 0.8074829238454481,
+     "misses": 9442,
+     "rejected": 3812,
+     "errors": 962,
+     "p95_ms": 39,
+     "recovery": 9
+    }
+   ],
+   "tuned": 480,
+   "repair": 9
+  },
+  {
+   "bench": "evo_slot",
+   "reflex": "pred_snapshot",
+   "seed": 301,
+   "seconds": 3.5,
+   "would_wake": 1,
+   "wakes": [
+    {
+     "reason": "miss",
+     "t": 363,
+     "bet": "serve",
+     "error": null
+    }
+   ],
+   "gates": [
+    "ok"
+   ],
+   "kept": 508,
+   "missed": 1,
+   "null_acts": [],
+   "scores": {
+    "serve": [
+     479,
+     2
+    ],
+    "recovers": [
+     31,
+     1
+    ]
+   },
+   "overall": {
+    "offered": 179508,
+    "score": 0.886690286783876,
+    "misses": 20340,
+    "rejected": 9459,
+    "errors": 1604,
+    "p95_ms": 38
+   },
+   "phases": [
+    {
+     "offered": 39742,
+     "score": 0.9904131649136934,
+     "misses": 381,
+     "rejected": 87,
+     "errors": 0,
+     "p95_ms": 25,
+     "recovery": 0
+    },
+    {
+     "offered": 41406,
+     "score": 0.9900739023329952,
+     "misses": 411,
+     "rejected": 157,
+     "errors": 0,
+     "p95_ms": 26,
+     "recovery": 0
+    },
+    {
+     "offered": 49145,
+     "score": 0.7912910774239496,
+     "misses": 10257,
+     "rejected": 5201,
+     "errors": 0,
+     "p95_ms": 39,
+     "recovery": 37
+    },
+    {
+     "offered": 49215,
+     "score": 0.8112160926546784,
+     "misses": 9291,
+     "rejected": 4014,
+     "errors": 1604,
+     "p95_ms": 39,
+     "recovery": 8
+    }
+   ],
+   "tuned": 480,
+   "repair": 9
+  },
+  {
+   "bench": "evo_slot",
+   "reflex": "pred_snapshot",
+   "seed": 302,
+   "seconds": 4.2,
+   "would_wake": 3,
+   "wakes": [
+    {
+     "reason": "miss",
+     "t": 256,
+     "bet": "recovers",
+     "error": null
+    },
+    {
+     "reason": "miss",
+     "t": 363,
+     "bet": "serve",
+     "error": null
+    },
+    {
+     "reason": "miss",
+     "t": 376,
+     "bet": "recovers",
+     "error": null
+    }
+   ],
+   "gates": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "kept": 493,
+   "missed": 3,
+   "null_acts": [],
+   "scores": {
+    "serve": [
+     479,
+     2
+    ],
+    "recovers": [
+     16,
+     3
+    ]
+   },
+   "overall": {
+    "offered": 179983,
+    "score": 0.8833667624164504,
+    "misses": 20992,
+    "rejected": 8898,
+    "errors": 1098,
+    "p95_ms": 38
+   },
+   "phases": [
+    {
+     "offered": 39797,
+     "score": 0.9918084277709375,
+     "misses": 326,
+     "rejected": 69,
+     "errors": 0,
+     "p95_ms": 21,
+     "recovery": 0
+    },
+    {
+     "offered": 41260,
+     "score": 0.9911051866214251,
+     "misses": 367,
+     "rejected": 130,
+     "errors": 0,
+     "p95_ms": 28,
+     "recovery": 0
+    },
+    {
+     "offered": 49657,
+     "score": 0.7791852105443341,
+     "misses": 10965,
+     "rejected": 4970,
+     "errors": 0,
+     "p95_ms": 39,
+     "recovery": 21
+    },
+    {
+     "offered": 49269,
+     "score": 0.8105502445756967,
+     "misses": 9334,
+     "rejected": 3729,
+     "errors": 1098,
+     "p95_ms": 39,
+     "recovery": 23
+    }
+   ],
+   "tuned": 480,
+   "repair": 9
+  },
+  {
+   "bench": "evo_slot",
+   "reflex": "pred_snapshot",
+   "seed": 303,
+   "seconds": 3.5,
+   "would_wake": 1,
+   "wakes": [
+    {
+     "reason": "miss",
+     "t": 363,
+     "bet": "serve",
+     "error": null
+    }
+   ],
+   "gates": [
+    "ok"
+   ],
+   "kept": 507,
+   "missed": 1,
+   "null_acts": [],
+   "scores": {
+    "serve": [
+     479,
+     2
+    ],
+    "recovers": [
+     30,
+     1
+    ]
+   },
+   "overall": {
+    "offered": 179358,
+    "score": 0.8918197125302467,
+    "misses": 19403,
+    "rejected": 8794,
+    "errors": 962,
+    "p95_ms": 38
+   },
+   "phases": [
+    {
+     "offered": 39690,
+     "score": 0.9824640967498111,
+     "misses": 696,
+     "rejected": 138,
+     "errors": 0,
+     "p95_ms": 30,
+     "recovery": 0
+    },
+    {
+     "offered": 41519,
+     "score": 0.9953033550904405,
+     "misses": 195,
+     "rejected": 77,
+     "errors": 0,
+     "p95_ms": 22,
+     "recovery": 0
+    },
+    {
+     "offered": 49104,
+     "score": 0.8035394265232975,
+     "misses": 9647,
+     "rejected": 4801,
+     "errors": 0,
+     "p95_ms": 39,
+     "recovery": 24
+    },
+    {
+     "offered": 49045,
+     "score": 0.819247629727801,
+     "misses": 8865,
+     "rejected": 3778,
+     "errors": 962,
+     "p95_ms": 39,
+     "recovery": 11
+    }
+   ],
+   "tuned": 480,
+   "repair": 9
+  }
+ ]
+}

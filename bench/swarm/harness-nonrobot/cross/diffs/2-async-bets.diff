@@ -1,0 +1,163 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 4f4085d..56e9666 100644
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -31,6 +31,7 @@ MEMORY = 0.8  # weight an outcome keeps after each newer one: about the last 5 c
+ class Loop:
+     def __init__(self):
+         self.pending = {}
++        self.flight = []  # (subject, bet) of `async` bets: they hold no subject, every state is checked
+         self.last = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+         self.tried = defaultdict(set)  # subject -> ids
+@@ -40,23 +41,46 @@ class Loop:
+         bet = self.pending.get(subject)
+         if not bet:
+             return None
+-        if bet.get('void') and holds(state, bet['void']):
++        done, result = self.settle(subject, bet, state)
++        if done:
+             del self.pending[subject]
+-            return None
++        return result
++
++    def land(self, state):
++        """Settle every async bet this state decides, whatever its subject: [(result, had missed before)]."""
++        open_bets, self.flight, out = self.flight, [], []
++        for subject, bet in open_bets:
++            known = self.score.get(bet['id'], (1, 1))[1] > 1.05
++            done, result = self.settle(subject, bet, state)
++            if not done:
++                self.flight.append((subject, bet))
++            elif result:
++                out.append((result, known))
++        return out
++
++    def stake(self, subject, bet):
++        if bet.get('async'):
++            self.flight.append((subject, bet.copy()))
++        else:
++            self.pending[subject] = bet.copy()
++
++    def settle(self, subject, bet, state):
++        """(done, result). A void bet is done without a result."""
++        if bet.get('void') and holds(state, bet['void']):
++            return True, None
+         if bet.get('until') and holds(state, bet['until']):
+             bet['within'] = 1
+         bet['within'] -= 1
+         kept = holds(state, bet['expect'])
+         if bet['within'] and kept == bool(bet.get('hold')):  # `hold` needs every step, others any one
+-            return None
++            return False, None
+         self.health = [0.95 * n + (i != kept) for i, n in enumerate(self.health)]
+-        del self.pending[subject]
+         self.tried[subject].add(bet['id'])
+         for key in self.tried[subject]:  # a bet not tried again drifts back to even odds
+             self.score[key] = [1 + MEMORY * (n - 1) for n in self.score[key]]
+         self.score[bet['id']][0 if kept else 1] += 1
+         self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+-        return self.last[subject]
++        return True, self.last[subject]
+ 
+     def choose(self, state, proposals):
+         best, winner = 0, None
+@@ -77,7 +101,11 @@ class Loop:
+         subject = state.get('subject', '')
+         due = self.pending.get(subject)
+         known = due and self.score.get(due['id'], (1, 1))[1] > 1.05  # it has missed before, not long ago
++        landed = self.land(state)
+         result = self.observe(subject, state)
++        results = [r for r, _ in landed] + ([result] if result else [])
++        new = [r for r, seen in landed if not r['kept'] and not seen]  # async misses out of character
++        result = next((r for r in results if not r['kept']), results[-1] if results else None)
+         wake = 'miss' if result and not result['kept'] else None
+         bet = steer = None
+         if subject in self.pending:
+@@ -89,28 +117,32 @@ class Loop:
+                 bet = self.choose(state, proposals)
+                 kept, missed = self.score.get(bet['id'], (1, 1)) if bet else (0, 1)
+                 if 1.25 * kept >= missed:  # near even will do
+-                    if (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
++                    if (known or due and bet['id'] != due['id'] or landed and not due) and not new and self.health[0] >= 2 * self.health[1]:
+                         wake = None  # an ordinary miss, and the body still has a bet worth trying
+                 if bet:
+-                    self.pending[subject] = bet.copy()
++                    self.stake(subject, bet)
+                 elif not wake:
+                     wake = 'empty'
+-        return {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
++        step = {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
++        return dict(step, results=results) if len(results) > 1 else step
+ 
+     def replay(self, events):
+         for line in events:
+             event = json.loads(line)
+             if event['name'] == 'run.started':  # nobody saw how the open bets ended
+                 self.pending.clear()
++                self.flight.clear()
+             if event['name'] not in ('embody.step', 'embody.wake'):
+                 continue
+             step = event['payload']
+             subject = step['state'].get('subject', '')
++            self.land(step['state'])
+             self.observe(subject, step['state'])
+             if step.get('promoted'):  # open bets belonged to the old body
+                 self.pending.clear()
++                self.flight.clear()
+             if step['bet']:
+-                self.pending[subject] = step['bet']
++                self.stake(subject, step['bet'])
+ 
+ 
+ def propose(state):
+diff --git a/hh/runner.py b/hh/runner.py
+index a816723..625913a 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -39,6 +39,8 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+                              # a number can be a range: {"temp": {"min": 19, "max": 21}},
+                              # one side is enough; also works in until and void
+             "within": 1,     # optional int >= 1 (steps before falsification)
++            "async": True,   # optional: keep betting on this subject while this bet is open;
++                             # it is checked on every state, whatever its subject
+             "steer": True,   # optional: while this bet is open, call propose(state) every step
+                              # and send the `act` it gives under the same id
+                              # (without it, `act` is sent once and then null until the bet closes)
+@@ -406,6 +408,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+     with hist.path.open("r", encoding="utf-8") as fh:
+         loop.replay(fh)
+     me.hear({"name": "run.started", "payload": {}}, via="hh")
++    loop.flight.clear()
+     loop.pending.clear()  # nobody saw how a bet left open by the last run ended: void, not missed
+ 
+     reflex = Reflex(
+@@ -505,10 +508,10 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+             if reflex_error:
+                 step["wake"] = "error"
+                 step["error"] = reflex_error
+-            if step["result"]:
+-                if step["result"]["kept"]:
++            for result in step.get("results") or [step["result"]]:
++                if result and result["kept"]:
+                     kept_total += 1
+-                else:
++                elif result:
+                     missed_total += 1
+ 
+             ev_name = "embody.wake" if step["wake"] else "embody.step"
+@@ -564,12 +567,13 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
+                         # Open bets belonged to the old body; ask the new one about this state
+                         loop.pending.clear()
++                        loop.flight.clear()
+                         step.update(bet=None, steer=None, promoted=True)
+                         new_props = propose(state)
+                         if new_props is not None:
+                             step["bet"] = loop.choose(state, new_props)
+                             if step["bet"]:
+-                                loop.pending[state.get("subject", "")] = step["bet"].copy()
++                                loop.stake(state.get("subject", ""), step["bet"])
+                     else:
+                         rejections += 1
+                         me.hear(

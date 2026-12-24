@@ -1,0 +1,84 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..6678317 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -20,21 +20,25 @@ class Loop:
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+ 
+     def observe(self, subject, state):
+-        bet = self.pending.get(subject)
+-        if not bet:
+-            return None
+-        if bet.get('void') and holds(state, bet['void']):
+-            del self.pending[subject]
+-            return None
+-        if bet.get('until') and holds(state, bet['until']):
+-            bet['within'] = 1
+-        bet['within'] -= 1
+-        kept = holds(state, bet['expect'])
+-        if not kept and bet['within']:
+-            return None
+-        del self.pending[subject]
+-        self.score[bet['id']][0 if kept else 1] += 1
+-        return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
++        results, waiting = [], []
++        for bet in self.pending.pop(subject, []):
++            if bet.get('void') and holds(state, bet['void']):
++                continue
++            if bet.get('until') and holds(state, bet['until']):
++                bet['within'] = 1
++            bet['within'] -= 1
++            kept = holds(state, bet['expect'])
++            if not kept and bet['within']:
++                waiting.append(bet)
++                continue
++            self.score[bet['id']][0 if kept else 1] += 1
++            results.append({'id': bet['id'], 'expect': bet['expect'], 'kept': kept})
++        if waiting:
++            self.pending[subject] = waiting
++        return min(results, key=lambda r: r['kept'], default=None)  # a miss outranks a hit
++
++    def free(self, subject):
++        return all(b.get('parallel') for b in self.pending.get(subject, []))
+ 
+     def choose(self, state, proposals):
+         best, winner = 0, None
+@@ -56,13 +60,13 @@ class Loop:
+         result = self.observe(subject, state)
+         wake = 'miss' if result and not result['kept'] else None
+         bet = None
+-        if subject not in self.pending:
++        if self.free(subject):
+             proposals = propose(state)
+             if proposals is not None:  # null means the job is done
+                 bet = self.choose(state, proposals)
+                 if bet:
+-                    self.pending[subject] = bet.copy()
+-                elif not wake:
++                    self.pending.setdefault(subject, []).append(bet.copy())
++                elif not wake and subject not in self.pending:
+                     wake = 'empty'
+         return {'state': state, 'result': result, 'bet': bet, 'wake': wake}
+ 
+@@ -75,7 +79,7 @@ class Loop:
+             subject = step['state'].get('subject', '')
+             self.observe(subject, step['state'])
+             if step['bet']:
+-                self.pending[subject] = step['bet']
++                self.pending.setdefault(subject, []).append(step['bet'])
+ 
+ 
+ def propose(state):
+diff --git a/hh/runner.py b/hh/runner.py
+index 4fed527..c3520e7 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -482,7 +482,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                             if new_props is not None:
+                                 new_bet = loop.choose(state, new_props)
+                                 if new_bet:
+-                                    loop.pending[subject] = new_bet.copy()
++                                    loop.pending[subject] = [new_bet.copy()]
+                                     step["bet"] = new_bet
+                     else:
+                         rejections += 1

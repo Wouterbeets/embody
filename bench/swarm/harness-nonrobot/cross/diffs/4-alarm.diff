@@ -1,0 +1,61 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 56e9666..ccd0826 100644
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -50,7 +50,7 @@ class Loop:
+         """Settle every async bet this state decides, whatever its subject: [(result, had missed before)]."""
+         open_bets, self.flight, out = self.flight, [], []
+         for subject, bet in open_bets:
+-            known = self.score.get(bet['id'], (1, 1))[1] > 1.05
++            known = self.score.get(bet['id'], (1, 1))[1] > 1.05 and not bet.get('alarm')
+             done, result = self.settle(subject, bet, state)
+             if not done:
+                 self.flight.append((subject, bet))
+@@ -101,6 +101,7 @@ class Loop:
+         subject = state.get('subject', '')
+         due = self.pending.get(subject)
+         known = due and self.score.get(due['id'], (1, 1))[1] > 1.05  # it has missed before, not long ago
++        alarm = due and due.get('alarm')  # this bet's misses always wake
+         landed = self.land(state)
+         result = self.observe(subject, state)
+         results = [r for r, _ in landed] + ([result] if result else [])
+@@ -117,7 +118,7 @@ class Loop:
+                 bet = self.choose(state, proposals)
+                 kept, missed = self.score.get(bet['id'], (1, 1)) if bet else (0, 1)
+                 if 1.25 * kept >= missed:  # near even will do
+-                    if (known or due and bet['id'] != due['id'] or landed and not due) and not new and self.health[0] >= 2 * self.health[1]:
++                    if (known or due and bet['id'] != due['id'] or landed and not due) and not new and not alarm and self.health[0] >= 2 * self.health[1]:
+                         wake = None  # an ordinary miss, and the body still has a bet worth trying
+                 if bet:
+                     self.stake(subject, bet)
+diff --git a/hh/runner.py b/hh/runner.py
+index 625913a..de1a444 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -41,6 +41,7 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+             "within": 1,     # optional int >= 1 (steps before falsification)
+             "async": True,   # optional: keep betting on this subject while this bet is open;
+                              # it is checked on every state, whatever its subject
++            "alarm": True,   # optional: every miss of this bet wakes the mind, familiar or not
+             "steer": True,   # optional: while this bet is open, call propose(state) every step
+                              # and send the `act` it gives under the same id
+                              # (without it, `act` is sent once and then null until the bet closes)
+diff --git a/tests/test_flight.py b/tests/test_flight.py
+index 0a17d94..80a9506 100644
+--- a/tests/test_flight.py
++++ b/tests/test_flight.py
+@@ -46,6 +46,14 @@ class TestFlight(unittest.TestCase):
+         loop.tick({"x": 0}, lambda s: {"a": {"act": 1, "expect": {"d": {"k": 1}}}})
+         self.assertTrue(loop.tick({"d": {"k": 1, "z": 2}}, lambda s: {})["result"]["kept"])
+ 
++    def test_alarm_wakes_on_every_miss(self):
++        def wakes(**extra):
++            loop = Loop()
++            f = lambda s: {"a": {"act": 1, "expect": {"t": s["t"] + (2 if s["t"] in (20, 22) else 1)}, **extra}}
++            return [t for t in range(30) if loop.tick({"t": t}, f)["wake"]]
++        self.assertEqual(wakes(alarm=True), [21, 23])
++        self.assertEqual(wakes(), [21])
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

@@ -1,0 +1,68 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..f0f5660 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -2,6 +2,7 @@
+ """One observation in, at most one action out. The log is the checkpoint."""
+ 
+ import json
++import math
+ import os
+ import subprocess
+ import sys
+@@ -14,12 +15,37 @@ def holds(state, expect):
+                for k, v in expect.items())
+ 
+ 
++class Book:
++    """The older kernel's ledger for one id: 9/10 prior, 10-bit withdrawal, exponential rearm, five strikes."""
++    kept = missed = strikes = until = 0
++    bits, probing = 0., False
++
++    def precision(self):
++        return (self.kept + 9) / (self.kept + self.missed + 10)
++
++    def value(self, now):
++        return 0 if self.strikes >= 5 or now < self.until else self.precision() * 2 ** (-self.bits / 10)
++
++    def settle(self, now, kept):
++        if kept:
++            self.kept, self.bits, self.strikes, self.probing = self.kept + 1, 0., max(0, self.strikes - 1), False
++            return
++        self.bits -= math.log2(1 - self.precision())
++        self.missed += 1
++        if self.bits >= 10 or self.probing:
++            self.until, self.bits, self.probing = now + (10 << self.strikes), 0., True
++            self.strikes += 1
++
++
+ class Loop:
+     def __init__(self):
+         self.pending = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
++        self.book = defaultdict(Book)
++        self.clock = defaultdict(int)  # observations per subject
+ 
+     def observe(self, subject, state):
++        self.clock[subject] += 1
+         bet = self.pending.get(subject)
+         if not bet:
+             return None
+@@ -34,6 +60,7 @@ class Loop:
+             return None
+         del self.pending[subject]
+         self.score[bet['id']][0 if kept else 1] += 1
++        self.book[bet['id']].settle(self.clock[subject], kept)
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+     def choose(self, state, proposals):
+@@ -44,8 +71,7 @@ class Loop:
+             within, want = p.get('within', 1), p.get('want', 1)
+             if type(within) is not int or within < 1 or not 0 <= want <= 1:
+                 raise ValueError(f'{key}: invalid within or want')
+-            kept, missed = self.score[key]
+-            value = want * kept / (kept + missed)
++            value = want * self.book[key].value(self.clock[state.get('subject', '')])
+             if value > best and not holds(state, p['expect']):
+                 best = value
+                 winner = dict(p, id=key, within=within)

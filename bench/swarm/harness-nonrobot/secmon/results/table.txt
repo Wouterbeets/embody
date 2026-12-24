@@ -1,0 +1,144 @@
+fix_actfirst_evidence_sla0.5: n=12 score 1866 [1842,1888] = 93% oracle; vs oracle -146 [-162,-130]; beats naive 12/12; f1 0.976 min_score 1780
+    ep_score [440, 426, 210, 790] sla/ep [0, 1, 4.3, 16.7] wakes/ep [0, 1.2, 4.3, 1.8] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 7.2 promo 5.8
+    lat p50 246 p99 535 (max 651) ep4 249/574 us quarters [236, 259, 249, 249] wake_tick 101 ms log 2 MB load 0.9
+fix_base_evidence_sla0.5: n=12 score 1861 [1836,1885] = 92% oracle; vs oracle -152 [-168,-135]; beats naive 12/12; f1 0.975 min_score 1780
+    ep_score [440, 426, 210, 785] sla/ep [0, 1, 4.3, 37.8] wakes/ep [0, 1.2, 4.3, 1.9] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 7.4 promo 5.9
+    lat p50 302 p99 614 (max 808) ep4 308/640 us quarters [294, 301, 300, 308] wake_tick 101 ms log 2 MB load 0.9
+fix_base_evidence_sla5_bwrap: n=12 score 1866 [1842,1888] = 93% oracle; vs oracle -146 [-162,-130]; beats naive 12/12; f1 0.976 min_score 1780
+    ep_score [440, 426, 210, 790] sla/ep [0, 1, 4.3, 1] wakes/ep [0, 1.2, 4.3, 1] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 6.5 promo 5.1
+    lat p50 298 p99 598 (max 801) ep4 314/651 us quarters [294, 298, 295, 314] wake_tick 109 ms log 2 MB load 0.9
+fix_fast_evidence_sla0.5: n=12 score 1866 [1842,1888] = 93% oracle; vs oracle -146 [-162,-130]; beats naive 12/12; f1 0.976 min_score 1780
+    ep_score [440, 426, 210, 790] sla/ep [0, 1, 4.1, 1.6] wakes/ep [0, 1.2, 4.2, 1] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 6.4 promo 5.0
+    lat p50 119 p99 238 (max 292) ep4 113/202 us quarters [114, 109, 126, 113] wake_tick 88 ms log 2 MB load 0.9
+fix_notimer_evidence_sla0.5: n=12 score 1866 [1842,1888] = 93% oracle; vs oracle -146 [-162,-130]; beats naive 12/12; f1 0.976 min_score 1780
+    ep_score [440, 426, 210, 790] sla/ep [0, 1, 4.3, 2.9] wakes/ep [0, 1.2, 4.3, 1.2] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 6.7 promo 5.2
+    lat p50 146 p99 347 (max 423) ep4 152/308 us quarters [142, 148, 146, 152] wake_tick 99 ms log 2 MB load 0.9
+latency_actfirst_stage4-noreissue: n=8 score 1960 [1929,1991] = 97% oracle; vs oracle -57 [-81,-32]; beats naive 8/8; f1 0.990 min_score 1870
+    ep_score [440, 427, 360, 733] sla/ep [0, 0, 0, 38.4] wakes/ep [0, 0.1, 0, 1.9] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 311 p99 1124 (max 2412) ep4 316/704 us quarters [296, 310, 310, 316] wake_tick None ms log 2 MB load 3.7
+latency_actfirst_stage4-noreissue_bwrap: n=8 score 1960 [1918,2001] = 97% oracle; vs oracle -57 [-89,-24]; beats naive 8/8; f1 0.990 min_score 1870
+    ep_score [440, 427, 360, 733] sla/ep [0, 0, 0, 41.2] wakes/ep [0, 0.1, 0, 1.9] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 312 p99 964 (max 1303) ep4 326/757 us quarters [306, 306, 320, 326] wake_tick None ms log 2 MB load 3.7
+latency_actfirst_stage4: n=8 score 1992 [1960,2027] = 99% oracle; vs oracle -24 [-49,-8]; beats naive 8/8; f1 0.995 min_score 1935
+    ep_score [440, 427, 360, 766] sla/ep [0, 0, 0, 48.4] wakes/ep [0, 0.1, 0, 1.4] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 309 p99 974 (max 1421) ep4 318/886 us quarters [305, 308, 310, 318] wake_tick None ms log 2 MB load 3.7
+latency_actfirst_stage4_bwrap: n=8 score 2009 [1982,2032] = 100% oracle; vs oracle -8 [-24,0]; beats naive 8/8; f1 0.998 min_score 1935
+    ep_score [440, 427, 360, 782] sla/ep [0, 0, 0, 44.9] wakes/ep [0, 0.1, 0, 1.1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 304 p99 1010 (max 1525) ep4 320/1135 us quarters [292, 309, 322, 320] wake_tick None ms log 2 MB load 3.7
+latency_base_stage4-noreissue: n=8 score 1887 [1796,1970] = 94% oracle; vs oracle -130 [-203,-65]; beats naive 8/8; f1 0.978 min_score 1675
+    ep_score [440, 427, 360, 660] sla/ep [0, 0, 0, 65.9] wakes/ep [0, 0.1, 0, 3] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 355 p99 896 (max 1747) ep4 363/779 us quarters [322, 367, 360, 363] wake_tick None ms log 2 MB load 3.7
+latency_base_stage4-noreissue_bwrap: n=8 score 1911 [1849,1971] = 95% oracle; vs oracle -106 [-171,-41]; beats naive 8/8; f1 0.982 min_score 1740
+    ep_score [440, 427, 360, 684] sla/ep [0, 0, 0, 79.8] wakes/ep [0, 0.1, 0, 2.6] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 356 p99 1111 (max 1674) ep4 375/1388 us quarters [330, 350, 356, 375] wake_tick None ms log 2 MB load 3.7
+latency_base_stage4: n=8 score 2009 [1974,2035] = 100% oracle; vs oracle -8 [-24,0]; beats naive 8/8; f1 0.998 min_score 1935
+    ep_score [440, 427, 360, 782] sla/ep [0, 0, 0, 66.5] wakes/ep [0, 0.1, 0, 1.1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 358 p99 800 (max 1536) ep4 352/787 us quarters [352, 364, 362, 352] wake_tick None ms log 2 MB load 3.6
+latency_base_stage4_bwrap: n=8 score 2017 [1991,2035] = 100% oracle; vs oracle 0 [0,0]; beats naive 8/8; f1 0.999 min_score 1935
+    ep_score [440, 427, 360, 790] sla/ep [0, 0, 0, 57.4] wakes/ep [0, 0.1, 0, 1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 352 p99 1186 (max 1796) ep4 341/690 us quarters [343, 357, 364, 341] wake_tick None ms log 2 MB load 3.7
+latency_fast_stage4-noreissue: n=8 score 2017 [1991,2035] = 100% oracle; vs oracle 0 [0,0]; beats naive 8/8; f1 0.999 min_score 1935
+    ep_score [440, 427, 360, 790] sla/ep [0, 0, 0, 1.8] wakes/ep [0, 0.1, 0, 1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 133 p99 267 (max 410) ep4 136/252 us quarters [132, 132, 135, 136] wake_tick None ms log 2 MB load 3.7
+latency_fast_stage4-noreissue_bwrap: n=8 score 2017 [1991,2035] = 100% oracle; vs oracle 0 [0,0]; beats naive 8/8; f1 0.999 min_score 1935
+    ep_score [440, 427, 360, 790] sla/ep [0, 0, 0, 0.6] wakes/ep [0, 0.1, 0, 1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 136 p99 267 (max 485) ep4 145/250 us quarters [128, 142, 134, 145] wake_tick None ms log 2 MB load 3.7
+latency_fast_stage4: n=8 score 2017 [1991,2035] = 100% oracle; vs oracle 0 [0,0]; beats naive 8/8; f1 0.999 min_score 1935
+    ep_score [440, 427, 360, 790] sla/ep [0, 0, 0, 1.9] wakes/ep [0, 0.1, 0, 1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 137 p99 260 (max 378) ep4 146/240 us quarters [122, 132, 133, 146] wake_tick None ms log 2 MB load 3.7
+latency_fast_stage4_bwrap: n=8 score 2017 [1991,2035] = 100% oracle; vs oracle 0 [0,0]; beats naive 8/8; f1 0.999 min_score 1935
+    ep_score [440, 427, 360, 790] sla/ep [0, 0, 0, 0.4] wakes/ep [0, 0.1, 0, 1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 138 p99 241 (max 298) ep4 138/232 us quarters [133, 142, 136, 138] wake_tick None ms log 2 MB load 3.7
+latency_notimer_stage4-noreissue: n=8 score 2009 [1982,2032] = 100% oracle; vs oracle -8 [-24,0]; beats naive 8/8; f1 0.998 min_score 1935
+    ep_score [440, 427, 360, 782] sla/ep [0, 0, 0, 2.2] wakes/ep [0, 0.1, 0, 1.1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 161 p99 332 (max 437) ep4 172/310 us quarters [154, 164, 158, 172] wake_tick None ms log 2 MB load 3.7
+latency_notimer_stage4-noreissue_bwrap: n=8 score 2001 [1958,2030] = 99% oracle; vs oracle -16 [-41,0]; beats naive 8/8; f1 0.996 min_score 1870
+    ep_score [440, 427, 360, 774] sla/ep [0, 0, 0, 3.8] wakes/ep [0, 0.1, 0, 1.2] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 164 p99 315 (max 377) ep4 166/290 us quarters [158, 166, 172, 166] wake_tick None ms log 2 MB load 3.7
+latency_notimer_stage4: n=8 score 2017 [1991,2035] = 100% oracle; vs oracle 0 [0,0]; beats naive 8/8; f1 0.999 min_score 1935
+    ep_score [440, 427, 360, 790] sla/ep [0, 0, 0, 1.4] wakes/ep [0, 0.1, 0, 1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 168 p99 318 (max 372) ep4 171/300 us quarters [161, 172, 160, 171] wake_tick None ms log 2 MB load 3.7
+latency_notimer_stage4_bwrap: n=8 score 2017 [1991,2035] = 100% oracle; vs oracle 0 [0,0]; beats naive 8/8; f1 0.999 min_score 1935
+    ep_score [440, 427, 360, 790] sla/ep [0, 0, 0, 1.5] wakes/ep [0, 0.1, 0, 1] first-wake lag med/max [None, (445, 445, 1), None, (0, 0, 8)] mind 0.0 promo 0.0
+    lat p50 162 p99 304 (max 536) ep4 159/282 us quarters [150, 150, 162, 159] wake_tick None ms log 2 MB load 3.7
+long_all: n=8 score 1692 [1442,1947] = 93% oracle; vs oracle -125 [-130,-115]; beats naive 8/8; f1 0.977 min_score 1070
+    ep_score [482, 510, 103, 597] sla/ep [0.1, 1, 3.9, 1.1] wakes/ep [0.1, 1, 3.9, 1.1] first-wake lag med/max [(4219, 4219, 1), (0, 0, 8), (2, 10, 8), (0, 0, 8)] mind 6.1 promo 5.0
+    lat p50 120 p99 194 (max 207) ep4 124/196 us quarters [111, 108, 124, 124] wake_tick 164 ms log 14 MB load 1.0
+long_base: n=8 score 1692 [1442,1947] = 93% oracle; vs oracle -125 [-130,-115]; beats naive 8/8; f1 0.977 min_score 1070
+    ep_score [482, 510, 103, 597] sla/ep [0.1, 1, 3.9, 1.1] wakes/ep [0.1, 1, 3.9, 1.1] first-wake lag med/max [(4219, 4219, 1), (0, 0, 8), (2, 10, 8), (0, 0, 8)] mind 6.1 promo 5.0
+    lat p50 300 p99 598 (max 645) ep4 304/593 us quarters [294, 296, 304, 304] wake_tick 273 ms log 14 MB load 0.9
+long_tail: n=8 score 1692 [1442,1947] = 93% oracle; vs oracle -125 [-130,-115]; beats naive 8/8; f1 0.977 min_score 1070
+    ep_score [482, 510, 103, 597] sla/ep [0.1, 1, 3.9, 1.1] wakes/ep [0.1, 1, 3.9, 1.1] first-wake lag med/max [(4219, 4219, 1), (0, 0, 8), (2, 10, 8), (0, 0, 8)] mind 6.1 promo 5.0
+    lat p50 300 p99 602 (max 659) ep4 298/563 us quarters [298, 300, 306, 298] wake_tick 166 ms log 14 MB load 1.0
+paced_async_stage1-lagsafe: n=8 score 1489 [1411,1576] = 74% oracle; vs oracle -528 [-618,-431]; beats naive 8/8; f1 0.911 min_score 1325
+    ep_score [440, 151, 108, 790] sla/ep [0, 0, 0, 6] wakes/ep [0, 310.1, 76.9, 1.4] first-wake lag med/max [None, (0, 0, 8), (8, 16, 8), (0, 0, 8)] mind 4.6 promo 2.2
+    lat p50 790 p99 3232 (max 5849) ep4 798/3048 us quarters [799, 770, 788, 798] wake_tick 1 ms log 2 MB load 1.6
+paced_async_stage1: n=8 score 1489 [1411,1576] = 74% oracle; vs oracle -528 [-618,-431]; beats naive 8/8; f1 0.911 min_score 1325
+    ep_score [440, 151, 108, 790] sla/ep [0, 0, 0, 12] wakes/ep [0, 310.2, 77, 5.9] first-wake lag med/max [None, (0, 0, 8), (8, 16, 8), (0, 0, 8)] mind 6.4 promo 2.2
+    lat p50 790 p99 4808 (max 6204) ep4 821/8237 us quarters [757, 761, 786, 821] wake_tick 1 ms log 2 MB load 1.5
+paced_base_stage1-lagsafe: n=8 score 506 [255,676] = 25% oracle; vs oracle -1511 [-1739,-1357]; beats naive 8/8; f1 0.694 min_score -275
+    ep_score [440, 118, -225, 172] sla/ep [0, 363.2, 658, 366.6] wakes/ep [0, 1.1, 2.1, 1] first-wake lag med/max [None, (0, 0, 8), (8, 16, 8), (0, 0, 8)] mind 4.2 promo 4.0
+    lat p50 970 p99 5864710 (max 5945655) ep4 995/3071205 us quarters [714, 994, 2435748, 995] wake_tick 3142 ms log 2 MB load 1.7
+paced_base_stage1: n=8 score -551 [-557,-541] = -27% oracle; vs oracle -2568 [-2592,-2535]; beats naive 0/8; f1 0.357 min_score -560
+    ep_score [440, -272, -225, -494] sla/ep [0, 800, 800, 800] wakes/ep [0, 12.9, 11, 20.5] first-wake lag med/max [None, (0, 0, 8), (8, 16, 8), (0, 0, 8)] mind 44.4 promo 6.0
+    lat p50 32813746 p99 113724812 (max 117040783) ep4 88617336/114921788 us quarters [748, 19823298, 49484256, 88617336] wake_tick 56284 ms log 2 MB load 1.4
+unpaced_sla0.5_stage1-ignore_none: n=12 score -550 [-556,-543] = -27% oracle; vs oracle -2562 [-2584,-2540]; beats naive 0/12; f1 0.357 min_score -560
+    ep_score [440, -273, -223, -494] sla/ep [0, 0, 0, 205.8] wakes/ep [0, 10.8, 8.9, 30.2] first-wake lag med/max [None, (136, 250, 12), (130, 304, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 360 p99 1336 (max 6848) ep4 369/890 us quarters [348, 377, 356, 369] wake_tick None ms log 2 MB load 5.9
+unpaced_sla0.5_stage1-once_none: n=12 score -550 [-556,-543] = -27% oracle; vs oracle -2562 [-2584,-2540]; beats naive 0/12; f1 0.357 min_score -560
+    ep_score [440, -273, -223, -494] sla/ep [0, 0, 0, 225] wakes/ep [0, 12.8, 12.9, 30.4] first-wake lag med/max [None, (0, 0, 12), (0, 0, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 355 p99 1384 (max 7176) ep4 376/1477 us quarters [336, 344, 364, 376] wake_tick None ms log 2 MB load 6.0
+unpaced_sla0.5_stage1_eager: n=12 score 1945 [1840,2023] = 97% oracle; vs oracle -67 [-161,0]; beats naive 12/12; f1 0.988 min_score 1455
+    ep_score [440, 426, 357, 723] sla/ep [0, 1.2, 2, 138.5] wakes/ep [0, 1.2, 2, 3] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 6.2 promo 4.0
+    lat p50 330 p99 1008 (max 6584) ep4 336/1157 us quarters [326, 335, 338, 336] wake_tick 122 ms log 2 MB load 5.9
+unpaced_sla0.5_stage1_evidence-noledger: n=12 score 1752 [1614,1860] = 87% oracle; vs oracle -260 [-390,-157]; beats naive 12/12; f1 0.956 min_score 1155
+    ep_score [440, 426, 210, 676] sla/ep [0.1, 1.1, 4.8, 161] wakes/ep [0, 1.2, 4.8, 3.7] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 9.7 promo 6.0
+    lat p50 345 p99 1386 (max 7007) ep4 344/1798 us quarters [344, 342, 334, 344] wake_tick 121 ms log 2 MB load 5.8
+unpaced_sla0.5_stage1_evidence: n=12 score 1790 [1694,1874] = 89% oracle; vs oracle -222 [-314,-146]; beats naive 12/12; f1 0.963 min_score 1455
+    ep_score [440, 426, 210, 714] sla/ep [0, 1.1, 4.3, 160.5] wakes/ep [0, 1.2, 4.3, 3.1] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 8.6 promo 6.0
+    lat p50 341 p99 1407 (max 6544) ep4 342/1526 us quarters [340, 338, 340, 342] wake_tick 131 ms log 2 MB load 5.9
+unpaced_sla0.5_stage1_none: n=12 score -550 [-556,-543] = -27% oracle; vs oracle -2562 [-2584,-2540]; beats naive 0/12; f1 0.357 min_score -560
+    ep_score [440, -273, -223, -494] sla/ep [0, 0, 0, 187.8] wakes/ep [0, 800, 800, 800] first-wake lag med/max [None, (0, 0, 12), (0, 0, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 330 p99 1980 (max 7838) ep4 328/1054 us quarters [330, 326, 331, 328] wake_tick None ms log 1 MB load 6.0
+unpaced_sla0.5_stage2-once_none: n=12 score 815 [756,865] = 41% oracle; vs oracle -1197 [-1251,-1148]; beats naive 12/12; f1 0.775 min_score 570
+    ep_score [440, 426, -223, 172] sla/ep [0, 0, 0, 203.6] wakes/ep [0, 0.2, 10.9, 19.8] first-wake lag med/max [None, (296, 445, 2), (7, 16, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 354 p99 1916 (max 6633) ep4 368/2669 us quarters [337, 352, 362, 368] wake_tick None ms log 2 MB load 5.9
+unpaced_sla0.5_stage3_none: n=12 score 1877 [1738,2000] = 93% oracle; vs oracle -135 [-276,-11]; beats naive 12/12; f1 0.976 min_score 1390
+    ep_score [440, 426, 357, 655] sla/ep [0.1, 0, 0, 214.6] wakes/ep [0, 0.2, 0, 11.9] first-wake lag med/max [None, (296, 445, 2), None, (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 355 p99 1239 (max 7107) ep4 350/2042 us quarters [349, 362, 344, 350] wake_tick None ms log 2 MB load 5.9
+unpaced_sla5_stage1-ignore_none: n=12 score -550 [-556,-543] = -27% oracle; vs oracle -2562 [-2584,-2540]; beats naive 0/12; f1 0.357 min_score -560
+    ep_score [440, -273, -223, -494] sla/ep [0, 0, 0, 6] wakes/ep [0, 10.8, 8.9, 21] first-wake lag med/max [None, (136, 250, 12), (130, 304, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 352 p99 1290 (max 7752) ep4 364/1334 us quarters [356, 347, 354, 364] wake_tick None ms log 2 MB load 6.1
+unpaced_sla5_stage1-once_none: n=12 score -550 [-556,-543] = -27% oracle; vs oracle -2562 [-2584,-2540]; beats naive 0/12; f1 0.357 min_score -560
+    ep_score [440, -273, -223, -494] sla/ep [0, 0, 0, 4.8] wakes/ep [0, 12.8, 12.9, 20.8] first-wake lag med/max [None, (0, 0, 12), (0, 0, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 338 p99 2208 (max 6221) ep4 342/1758 us quarters [345, 337, 332, 342] wake_tick None ms log 2 MB load 6.2
+unpaced_sla5_stage1_eager: n=12 score 2012 [1993,2030] = 100% oracle; vs oracle 0 [0,0]; beats naive 12/12; f1 0.998 min_score 1935
+    ep_score [440, 426, 357, 790] sla/ep [0, 1.2, 2, 6.9] wakes/ep [0, 1.2, 2, 1.2] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 4.3 promo 3.2
+    lat p50 364 p99 1720 (max 6974) ep4 382/1307 us quarters [337, 364, 356, 382] wake_tick 137 ms log 2 MB load 6.1
+unpaced_sla5_stage1_evidence-noledger: n=12 score 1866 [1842,1888] = 93% oracle; vs oracle -146 [-162,-130]; beats naive 12/12; f1 0.976 min_score 1780
+    ep_score [440, 426, 210, 790] sla/ep [0.1, 1.2, 4.8, 5.6] wakes/ep [0, 1.2, 4.8, 1.2] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 7.2 promo 5.2
+    lat p50 350 p99 1238 (max 6858) ep4 354/1498 us quarters [356, 348, 360, 354] wake_tick 128 ms log 2 MB load 6.0
+unpaced_sla5_stage1_evidence: n=12 score 1866 [1842,1888] = 93% oracle; vs oracle -146 [-162,-130]; beats naive 12/12; f1 0.976 min_score 1780
+    ep_score [440, 426, 210, 790] sla/ep [0, 1.1, 4.3, 3.5] wakes/ep [0, 1.2, 4.3, 1.2] first-wake lag med/max [None, (0, 0, 12), (7, 16, 12), (0, 0, 12)] mind 6.7 promo 5.2
+    lat p50 338 p99 1402 (max 6757) ep4 342/1678 us quarters [336, 351, 342, 342] wake_tick 135 ms log 2 MB load 6.0
+unpaced_sla5_stage1_none: n=12 score -550 [-556,-543] = -27% oracle; vs oracle -2562 [-2584,-2540]; beats naive 0/12; f1 0.357 min_score -560
+    ep_score [440, -273, -223, -494] sla/ep [0, 0, 0, 3.7] wakes/ep [0, 800, 800, 800] first-wake lag med/max [None, (0, 0, 12), (0, 0, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 321 p99 1782 (max 6541) ep4 312/1576 us quarters [321, 313, 332, 312] wake_tick None ms log 1 MB load 6.2
+unpaced_sla5_stage2-once_none: n=12 score 864 [848,878] = 43% oracle; vs oracle -1148 [-1165,-1132]; beats naive 12/12; f1 0.786 min_score 805
+    ep_score [440, 426, -223, 221] sla/ep [0, 0, 0, 5.4] wakes/ep [0, 0.2, 10.9, 10.4] first-wake lag med/max [None, (296, 445, 2), (7, 16, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 340 p99 1282 (max 6955) ep4 340/1200 us quarters [332, 350, 350, 340] wake_tick None ms log 2 MB load 6.1
+unpaced_sla5_stage3_none: n=12 score 2012 [1993,2030] = 100% oracle; vs oracle 0 [0,0]; beats naive 12/12; f1 0.998 min_score 1935
+    ep_score [440, 426, 357, 790] sla/ep [0, 0, 0, 4] wakes/ep [0, 0.2, 0, 1.3] first-wake lag med/max [None, (296, 445, 2), None, (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 332 p99 1204 (max 6570) ep4 344/1326 us quarters [312, 328, 339, 344] wake_tick None ms log 2 MB load 6.1
+unpaced_sla5_stage4-compete_none: n=12 score -1265 [-1271,-1258] = -63% oracle; vs oracle -3277 [-3299,-3255]; beats naive 0/12; f1 0.000 min_score -1275
+    ep_score [-275, -273, -223, -494] sla/ep [0, 0, 0, 1.7] wakes/ep [11, 10.8, 8.9, 20.5] first-wake lag med/max [(87, 256, 12), (136, 250, 12), (130, 304, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 344 p99 1638 (max 6479) ep4 343/1512 us quarters [340, 336, 355, 343] wake_tick None ms log 2 MB load 5.7
+unpaced_sla5_stage4-competewant_none: n=12 score 2012 [1993,2030] = 100% oracle; vs oracle 0 [0,0]; beats naive 12/12; f1 0.998 min_score 1935
+    ep_score [440, 426, 357, 790] sla/ep [0, 0, 0, 2.2] wakes/ep [0, 0.2, 0, 1] first-wake lag med/max [None, (296, 445, 2), None, (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 352 p99 1005 (max 5925) ep4 360/997 us quarters [312, 352, 348, 360] wake_tick None ms log 2 MB load 5.6
+unpaced_sla5_stage4-naive_none: n=12 score 2012 [1993,2030] = 100% oracle; vs oracle 0 [0,0]; beats naive 12/12; f1 0.998 min_score 1935
+    ep_score [440, 426, 357, 790] sla/ep [0, 0, 0, 3.2] wakes/ep [758, 759.4, 749.5, 709.9] first-wake lag med/max [(0, 0, 12), (0, 0, 12), (0, 0, 12), (0, 0, 12)] mind 0.0 promo 0.0
+    lat p50 334 p99 814 (max 6793) ep4 314/1592 us quarters [319, 326, 318, 314] wake_tick None ms log 1 MB load 5.7
+unpaced_sla5_stage4-none_none: n=12 score 2012 [1993,2030] = 100% oracle; vs oracle 0 [0,0]; beats naive 12/12; f1 0.998 min_score 1935
+    ep_score [440, 426, 357, 790] sla/ep [0, 0, 0, 3.7] wakes/ep [0, 0, 0, 0] first-wake lag med/max [None, None, None, None] mind 0.0 promo 0.0
+    lat p50 311 p99 1684 (max 7205) ep4 312/1304 us quarters [308, 308, 320, 312] wake_tick None ms log 1 MB load 5.7

@@ -1,0 +1,118 @@
+{
+ "fade harness - unmodified (visit-epoch)": [
+  681.0,
+  542.3,
+  818.5,
+  30,
+  0,
+  0
+ ],
+ "fade - lifetime (per job, async)": [
+  2053.8,
+  1481.2,
+  2608.0,
+  20,
+  0,
+  10
+ ],
+ "fade - epoch ids (per job, async)": [
+  238.6,
+  159.9,
+  322.1,
+  23,
+  1,
+  6
+ ],
+ "rearm - no rearm (fade)": [
+  158.6,
+  103.6,
+  218.5,
+  21,
+  0,
+  9
+ ],
+ "contains (per job - next receipt, async+fade)": [
+  121.3,
+  74.7,
+  171.8,
+  22,
+  2,
+  6
+ ],
+ "async (fade per job - fade visit)": [
+  396.7,
+  304.1,
+  486.0,
+  28,
+  2,
+  0
+ ],
+ "async (full - same, one pending)": [
+  3425.6,
+  3240.3,
+  3610.3,
+  30,
+  0,
+  0
+ ],
+ "probe (full - fade)": [
+  18.2,
+  0.5,
+  36.5,
+  19,
+  11,
+  0
+ ],
+ "epoch ids - lifetime (base visit)": [
+  772.9,
+  509.7,
+  1031.8,
+  25,
+  5,
+  0
+ ],
+ "fade - embody C primary": [
+  348.0,
+  251.6,
+  443.9,
+  23,
+  0,
+  7
+ ],
+ "fade - embody C settle": [
+  14.1,
+  -15.1,
+  46.3,
+  11,
+  11,
+  8
+ ],
+ "fade - A extended grid (post-hoc A)": [
+  -13.2,
+  -32.9,
+  3.7,
+  10,
+  10,
+  10
+ ],
+ "full - A extended grid (post-hoc A)": [
+  4.9,
+  -16.1,
+  25.3,
+  12,
+  18,
+  0
+ ],
+ "why base/blocking": {
+  "dropped jobs": 4834,
+  "kept": 3880,
+  "missed: receipt lost": 574,
+  "missed: accepted, but late or jumped over": 270,
+  "missed: job was wrong": 412
+ },
+ "why async-contains-fade/perjob": {
+  "receipt lost, void (unscored)": 1026,
+  "kept": 7705,
+  "missed: job was wrong": 216
+ }
+}

@@ -1,0 +1,25 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..e6830e5 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -9,6 +9,9 @@ from collections import defaultdict
+ from pathlib import Path
+ 
+ 
++DECAY = 0.8  # weight kept by old evidence each time the same id resolves
++
++
+ def holds(state, expect):
+     return all(k in state and type(state[k]) is type(v) and state[k] == v
+                for k, v in expect.items())
+@@ -33,7 +36,9 @@ class Loop:
+         if not kept and bet['within']:
+             return None
+         del self.pending[subject]
+-        self.score[bet['id']][0 if kept else 1] += 1
++        score = self.score[bet['id']]
++        score[:] = [1 + DECAY * (n - 1) for n in score]  # forget toward the [1, 1] prior
++        score[0 if kept else 1] += 1
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 
+     def choose(self, state, proposals):

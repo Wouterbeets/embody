@@ -1,0 +1,63 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..6ab23a3 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -6,12 +6,24 @@ import os
+ import subprocess
+ import sys
+ from collections import defaultdict
++from operator import ge, gt, le, lt
+ from pathlib import Path
+ 
+ 
++COMPARE = {'<': lt, '<=': le, '>': gt, '>=': ge}
++
++
++def meets(seen, want):
++    """A dict of comparisons is a threshold, any other dict a subset; the rest is exact."""
++    if isinstance(want, dict) and want and want.keys() <= COMPARE.keys():
++        return type(seen) in (int, float) and all(COMPARE[op](seen, x) for op, x in want.items())
++    if isinstance(want, dict) and isinstance(seen, dict):
++        return holds(seen, want)
++    return type(seen) is type(want) and seen == want
++
++
+ def holds(state, expect):
+-    return all(k in state and type(state[k]) is type(v) and state[k] == v
+-               for k, v in expect.items())
++    return all(k in state and meets(state[k], v) for k, v in expect.items())
+ 
+ 
+ class Loop:
+diff --git a/hh/runner.py b/hh/runner.py
+index 4fed527..7d38e3d 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -33,6 +33,7 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+         "hypothesis_id": {
+             "act": <JSON-serializable action sent to world.py>,
+             "expect": {<state keys and exact values expected to hold>},
++                             # a value may be {">=": 0.78} (<, <=, >, >=) or a nested subset
+             "within": 1,     # optional int >= 1 (steps before falsification)
+             "want": 1.0,     # optional float in [0, 1] (priority weight)
+             "until": {...},  # optional early-termination condition
+diff --git a/tests/test_embody.py b/tests/test_embody.py
+index 3b92652..de133c1 100644
+--- a/tests/test_embody.py
++++ b/tests/test_embody.py
+@@ -51,6 +51,15 @@ class TestEmbodyLoop(unittest.TestCase):
+         self.assertEqual(loop.score["walk"], [1, 2])
+         self.assertTrue(step(fell=True, there=True)["result"]["kept"])
+ 
++    def test_thresholds_and_nested_subsets(self):
++        from hh.embody import holds
++        s = {"echo": {"score": 0.8, "errors": 0, "ok": True}, "none": None}
++        self.assertTrue(holds(s, {"echo": {"score": {">=": 0.78, "<": 0.9}, "errors": 0}}))
++        self.assertFalse(holds(s, {"echo": {"score": {">": 0.8}}}))
++        for bad in ({"echo": {"ok": {">=": 0}}}, {"none": {">=": 0}}, {"none": {"errors": 0}},
++                    {"echo": {"errors": False}}, {"gone": {"<": 1}}):
++            self.assertFalse(holds(s, bad))
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
