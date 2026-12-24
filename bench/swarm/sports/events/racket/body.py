@@ -3,38 +3,72 @@
 A skill looks at the ball's fitted flight, picks where and when to meet it, works out the blade angle and speed that send
 it to the target, and runs waist and arm there. The legs shuffle sideways so the ball passes on the good side.
 """
+import sys
+from pathlib import Path
+
 import mujoco
 import numpy as np
 
+sys.path.append(str(Path(__file__).resolve().parents[2] / "kit"))
 from arm import ARM, Arm, along, quintic
 from flight import Flight, Tracker, racket_for, shot
 from legs import Legs
 from rig import DT, SERVO
 
+HERE = Path(__file__).resolve().parent
 STEP = DT * SERVO
 HOME = np.array([-.45, 0.0])
 #           ready pose of waist yaw + arm                             face  pelvis is this far left of the ball
 STROKES = {"forehand": (np.array([.05, -.55, -.35, -.85, .35, -.15, .2, -.6]), 1, .43),
            "backhand": (np.array([.05, -.54, -.40, .97, .15, .75, -.4, .64]), -1, -.13)}
+KP_ARM, KD_ARM = np.array([120, 90, 90, 90, 90, 60, 40, 40.]), np.array([5, 3, 3, 3, 3, 1.5, 1.2, 1.2])
+
+
+
+
+def servo(kp, kd):
+    """Joint gains for hitting: a stiff arm and trunk, ankles as in Unitree's own walking examples."""
+    kp, kd = np.array(kp, float), np.array(kd, float)
+    kp[ARM], kd[ARM] = KP_ARM, KD_ARM
+    kp[[13, 14]], kd[[13, 14]] = 120, 5
+    kp[[4, 5, 10, 11]], kd[[4, 5, 10, 11]] = 40, 2
+    return kp, kd
+
+
+class Base:
+    """The learned lower body of base.py: legs, waist roll and pitch."""
+
+    def __init__(self, path):
+        import base
+        from ppo import Policy
+        self.b, self.pi, self.last = base, Policy(path), np.zeros((1, len(base.LOW)))
+
+    def __call__(self, s, goal, ttc, arm_q, arm_dq, plan_q, plan_dq):
+        row = lambda v: np.asarray(v, float)[None]
+        o = self.b.observe(row(s["pos"] - [HOME[0], 0, 0]), row(s["quat"]), row(s["vel"]), row(s["gyro"]), row(s["q"]), row(s["dq"]), self.last,
+                           row(goal) - [HOME[0], 0], row(ttc), row(arm_q), row(arm_dq), row(plan_q), row(plan_dq))
+        self.last[:] = np.clip(self.pi(o), -3, 3)
+        q = self.b.Q0.copy()
+        q[self.b.LOW] += self.b.SCALE * self.last[0]
+        return q
 
 
 class Player:
     x_hit = -.20
-    kp_arm = np.array([120, 90, 90, 90, 90, 60, 40, 40.])
-    kd_arm = np.array([5, 3, 3, 3, 3, 1.5, 1.2, 1.2])
     aim_fix = None                             # learned correction of the landing, see learn.py
 
-    def __init__(self, rig):
+    def __init__(self, rig, base=str(HERE / "base.npz")):
         self.rig, self.arm, self.legs, self.flight = rig, Arm(rig), Legs(), Flight()
         self.tr = Tracker(self.flight)
-        kp, kd = rig.kp.copy(), rig.kd.copy()
-        kp[ARM], kd[ARM] = self.kp_arm, self.kd_arm
-        rig.set_gains(kp, kd)
+        self.base = Base(base) if base else None
+        rig.set_gains(*(servo(rig.kp, rig.kd) if base else (np.where(np.isin(np.arange(29), ARM), servo(rig.kp, rig.kd)[i], g) for i, g in enumerate((rig.kp, rig.kd)))))
         self.dyn = mujoco.MjData(rig.m)
         self.reset()
 
     def reset(self):
         self.legs.reset()
+        if self.base:
+            self.base.last[:] = 0
         self.k, self.q = 0, self.rig.q0.copy()
         self.path = [(0.0, 9.0, quintic(self.q[ARM], np.zeros(8), np.zeros(8), STROKES["forehand"][0], np.zeros(8), np.zeros(8), 1.0), 1.0)]
         self.stroke, self.plan, self.target, self.goal_y = None, None, None, 0.0
@@ -66,9 +100,14 @@ class Player:
         i = on[0]; f = (o[i, 0] - self.x_hit) / (o[i, 0] - o[i + 1, 0])
         return ts[i] + f * (ts[1] - ts[0]), o[i] * (1 - f) + o[i + 1] * f
 
-    def options(self, s, meet):
-        """How far the pelvis would have to go for each stroke."""
-        return {k: abs(meet[1][1] + v[2] - s["pos"][1]) for k, v in STROKES.items()}
+    def wants(self, s, meet):
+        """How much each stroke wants this ball: less the further the pelvis would have to go."""
+        return {k: float(np.exp(-abs(meet[1][1] + v[2] - s["pos"][1]) / .3)) for k, v in STROKES.items()}
+
+    @staticmethod
+    def arbiter(wants):
+        """The referee puts the betting loop here."""
+        return max(wants, key=wants.get)
 
     def pose_at(self, s, left):
         """Pelvis pose expected `left` seconds from now. Close to contact it coasts; before that it reaches its goal."""
@@ -118,15 +157,19 @@ class Player:
         if fresh and waiting and len(self.tr.T) >= 8 and len(self.tr.T) % 3 == 0 and not (self.plan and self.plan["t"] - t < .04):
             meet = self.look(s)
             if meet is not None and meet[0] > t + .03:
-                if self.stroke is None or meet[0] - t > .45:
-                    o = self.options(s, meet); self.stroke = min(o, key=o.get)
+                if self.stroke is None:
+                    self.stroke = self.arbiter(self.wants(s, meet))
                 self.think(s, meet)
         if waiting and self.plan and self.k % 5 == 0 and self.plan["t"] - t > .012:
             self.swing(s)
         if self.plan and self.hit_at is None and t > self.plan["t"] + .02:
             self.hit_at, self.goal_y = t, 0.0
         r = self.ref(t)
-        if self.k % 10 == 0:
+        if self.k % 10 == 0 and self.base:
+            pl = self.plan if self.hit_at is None or t < self.plan["t"] + .6 else None
+            ttc = pl["t"] - t if pl else -.6
+            self.q = self.base(s, [HOME[0], self.goal_y], ttc, r[0], r[1], pl["q"] if pl and "dq" in pl else r[0], pl["dq"] if pl and "dq" in pl else 0 * r[1])
+        elif self.k % 10 == 0:
             w, x, y, z = s["quat"]
             yaw = np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
             e = np.array([HOME[0] - s["pos"][0], self.goal_y - s["pos"][1]])

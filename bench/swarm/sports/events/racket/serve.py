@@ -25,5 +25,6 @@ def serve(rng, flight=Flight()):
         if o[k, 2] < TABLE["z"] + TABLE["net_z"] + .05:
             continue
         k = np.argmax(o[:, 0] < -.2)
-        if k and .88 < o[k, 2] < 1.25 and abs(o[k, 1]) < .55:
+        bounces = ((o[1:k + 1, 5] > 0) & (o[:k, 5] < 0)).sum()
+        if k and bounces == 1 and .88 < o[k, 2] < 1.25 and abs(o[k, 1]) < .55:
             return p, v, w, np.array([rng.uniform(1.8, 2.5), rng.uniform(-.5, .5)])

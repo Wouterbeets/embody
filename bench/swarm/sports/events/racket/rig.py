@@ -33,7 +33,8 @@ def cross(a, b):
     return np.array([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]])
 
 
-def build(tool="racket", ball="pong", meshes=None):
+def build(tool="racket", ball="pong", meshes=None, bare=False):
+    """bare: robot, tool and floor only, for training the legs."""
     if meshes:
         from build_body import make
         s = make(meshes, True)
@@ -47,7 +48,7 @@ def build(tool="racket", ball="pong", meshes=None):
     mat.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = "tiles"
     w.add_light(pos=[1, -2, 5], dir=[0, .3, -1], directional=True, castshadow=True)
     w.add_geom(name="floor", type=G.mjGEOM_PLANE, size=[60, 60, 1], contype=1, conaffinity=0, material="tiles")
-    if ball == "pong":
+    if ball == "pong" and not bare:
         cx = TABLE["net_x"]
         w.add_geom(name="table", type=G.mjGEOM_BOX, size=[1.37, TABLE["y"], .06], pos=[cx, 0, TABLE["z"] - .06], contype=1, conaffinity=0, rgba=[.05, .25, .50, 1])
         w.add_geom(name="net", type=G.mjGEOM_BOX, size=[.004, .915, TABLE["net_z"] / 2], pos=[cx, 0, TABLE["z"] + TABLE["net_z"] / 2],
@@ -70,6 +71,8 @@ def build(tool="racket", ball="pong", meshes=None):
         t.add_geom(name="bat", type=G.mjGEOM_CAPSULE, size=[.0285, .15, 0], pos=[0, 0, .42], mass=.36, rgba=[.8, .6, .35, 1], **bits)
         t.add_geom(name="handle", type=G.mjGEOM_CAPSULE, size=[.014, .15, 0], pos=[0, 0, .10], mass=.14, rgba=[.6, .45, .25, 1], **bits)
         t.add_site(name="sweet", pos=[0, 0, .45], quat=[1, 0, 0, 0])
+    if bare:
+        return s.compile()
     mass, r, k, _, _ = BALLS[ball]
     b = w.add_body(name="ball", pos=[0, 0, 5])
     b.add_freejoint(name="ball")

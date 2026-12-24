@@ -22,7 +22,9 @@ def along(c, t):
 
 
 class Arm:
-    def __init__(self, rig):
+    def __init__(self, rig, col=1):
+        """col: which axis of the tool is aimed. 1, the blade's normal; 2, the length of the bat."""
+        self.col = col
         self.m, self.d = rig.m, mujoco.MjData(rig.m)
         self.qa, self.va, self.site = rig.qa, rig.va, rig.sweet
         self.lo, self.hi, self.vmax, self.cap = rig.lo[ARM] + .03, rig.hi[ARM] - .03, .8 * rig.rated[ARM], rig.cap[ARM]
@@ -34,16 +36,16 @@ class Arm:
         self.d.qpos[:3], self.d.qpos[3:7], self.d.qpos[self.qa] = pos, quat, q
 
     def fk(self, qa, jac=False):
-        """Blade centre, blade normal (out of the palm) and their Jacobians."""
+        """Sweet spot, aimed axis and their Jacobians."""
         m, d = self.m, self.d
         d.qpos[self.qa[ARM]] = qa
         mujoco.mj_kinematics(m, d)
         R = d.site_xmat[self.site].reshape(3, 3)
         if not jac:
-            return d.site_xpos[self.site].copy(), R[:, 1].copy()
+            return d.site_xpos[self.site].copy(), R[:, self.col].copy()
         mujoco.mj_comPos(m, d)
         mujoco.mj_jacSite(m, d, self.jp, self.jr, self.site)
-        n = R[:, 1].copy()
+        n = R[:, self.col].copy()
         Jp, Jr = self.jp[:, self.va[ARM]], self.jr[:, self.va[ARM]]
         Jn = -np.array([[0, -n[2], n[1]], [n[2], 0, -n[0]], [-n[1], n[0], 0]]) @ Jr
         return d.site_xpos[self.site].copy(), n, Jp.copy(), Jn
