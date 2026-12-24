@@ -11,6 +11,7 @@ Sensor tiers, chosen by the caller and recorded in every score:
   hinges=True   object joint angles go through the camera tier too (2 deg or 3 mm bias). Off by default, and then
                 obs['hinges'] is EXACT AND CURRENT IN EVERY TIER: say so if your body reads it (DexJoCo only)
   touch=True    contact force in newtons on each fingertip and palm; None when off
+  every=n       pixels only: a set of pictures every n ticks of 20 ms. Fewer is harder for the body and much faster to run
   blur=k        multiplies the camera tier's bias and jitter, to find where a body breaks
 Only 'pixels' is vision, which is what the published policies mostly work from.
 """
@@ -94,7 +95,7 @@ def forces(model, data, groups):
 
 
 class World:
-    dt, blur, hinge_noise = 0.02, 1.0, False
+    dt, blur, hinge_noise, every = 0.02, 1.0, False, 6
 
     def __init__(self, eyes='exact', touch=False):
         self.tier, self.touch = eyes, touch
@@ -104,7 +105,7 @@ class World:
         if self.tier == 'pixels':
             if getattr(self, 'eyes', None) is None:
                 from pixels import PixelEyes
-                self.eyes = PixelEyes(self)
+                self.eyes = PixelEyes(self, self.every)
             self.eyes.begin()
             return
         self.eyes = Eyes(self.tier, self.dt, seed, self.blur)
@@ -402,9 +403,9 @@ class Aloha(World):
         return self.look(raw), win or self.t >= self.limit, win
 
 
-def make(task, eyes='exact', touch=False, dynamics=False, hold=False, blur=1.0, hinges=False):
+def make(task, eyes='exact', touch=False, dynamics=False, hold=False, blur=1.0, hinges=False, every=6):
     world = pick(task, eyes, touch, dynamics, hold)
-    world.blur, world.hinge_noise = blur, hinges
+    world.blur, world.hinge_noise, world.every = blur, hinges, every
     return world
 
 
