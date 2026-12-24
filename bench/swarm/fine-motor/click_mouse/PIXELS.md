@@ -24,6 +24,6 @@ Error over 12 practice episodes, median and 95th percentile: mouse 0.6 and 1.5 m
 - The success rule is loose: any 1 mm nudge of the button on the pad counts (see [REPORT.md](REPORT.md)).
 - Lighting, table texture and camera position stay at the `rand-obj` setting. None of them was varied, so expect trouble if they change.
 
-**Touch** added nothing again. The eye had the mouse in sight in every picture of the 12 checked episodes, so there was
+**Touch** added nothing again. The eye had the mouse in sight in every picture of the 12 checked episodes, so touch had no gap to fill.
 
-`clip-pixels.mp4`: three of the scored scenes through the left, right and wrist cameras, with the eye's estimate drawn as dots (green mouse body, orange left button).
+`clip-pixels.mp4`: three of the scored scenes through the left, right and wrist cameras, with the eye's estimate drawn as dots (green mouse body, orange left button). The dots trail a moving mouse because the eye reports 0.08 to 0.2 s late.
