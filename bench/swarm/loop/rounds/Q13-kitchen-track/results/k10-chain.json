@@ -1,0 +1,106 @@
+{
+ "id": "k10-chain",
+ "body": "body",
+ "task": "",
+ "kitchen": 10,
+ "scene": 42,
+ "cap_s": 900,
+ "score": 0.0,
+ "guards": {
+  "falls": 0,
+  "invalid": 0
+ },
+ "held_s": null,
+ "sim_s": 547.6,
+ "real_s": 2445.9,
+ "load_s": 10.4,
+ "reason": "all_held",
+ "total_s": 2459.0,
+ "receipt": {
+  "floor": "fixed",
+  "layout": 10,
+  "style": 10,
+  "seed": 42,
+  "body_sha": "adb6b651bc3bcc73",
+  "reason": "all_held",
+  "tasks": [
+   "OpenDrawer",
+   "CloseDrawer",
+   "TurnOnSinkFaucet",
+   "StartCoffeeMachine",
+   "OpenMicrowave",
+   "TurnOnMicrowave",
+   "OpenCabinet",
+   "PickPlaceCounterToSink"
+  ],
+  "held": 8,
+  "holds": {
+   "OpenDrawer": {
+    "tick": 6892,
+    "ep": 1,
+    "wall": 13.782,
+    "took_s": 13.8
+   },
+   "CloseDrawer": {
+    "tick": 12632,
+    "ep": 2,
+    "wall": 25.262,
+    "took_s": 11.5
+   },
+   "TurnOnSinkFaucet": {
+    "tick": 118826,
+    "ep": 3,
+    "wall": 237.65,
+    "took_s": 212.4
+   },
+   "StartCoffeeMachine": {
+    "tick": 183975,
+    "ep": 4,
+    "wall": 367.948,
+    "took_s": 130.3
+   },
+   "OpenMicrowave": {
+    "tick": 205118,
+    "ep": 5,
+    "wall": 410.234,
+    "took_s": 42.3
+   },
+   "TurnOnMicrowave": {
+    "tick": 218787,
+    "ep": 6,
+    "wall": 437.572,
+    "took_s": 27.3
+   },
+   "OpenCabinet": {
+    "tick": 257568,
+    "ep": 7,
+    "wall": 515.134,
+    "took_s": 77.6
+   },
+   "PickPlaceCounterToSink": {
+    "tick": 273823,
+    "ep": 8,
+    "wall": 547.644,
+    "took_s": 32.5
+   }
+  },
+  "first_true": [
+   "OpenDrawer",
+   "CloseDrawer",
+   "TurnOnSinkFaucet",
+   "StartCoffeeMachine",
+   "OpenMicrowave",
+   "TurnOnMicrowave",
+   "OpenCabinet",
+   "PickPlaceCounterToSink"
+  ],
+  "falls": 0,
+  "falls_by_task": {},
+  "invalid": 0,
+  "stuck_on": null,
+  "sim_s": 547.6,
+  "real_s": 2445.9,
+  "load_s": 10.4,
+  "sim_hz": 112
+ }
+}
