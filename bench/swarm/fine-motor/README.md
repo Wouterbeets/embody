@@ -45,7 +45,22 @@ ALOHA, from camera images, 3 x 50 episodes ([ACT paper](https://arxiv.org/abs/23
 | transfer_cube | 86 / 50 | 27 / 1 | 1 / 0 | 2 / 0 | 3 / 0 | 95.9 / 78.1 ([DIC](https://arxiv.org/abs/2507.11296)) | [100](transfer_cube/REPORT.md) |
 | insertion | 32 / 20 | 3 / 0 | 1 / 0 | 1 / 0 | 1 / 0 | 83.2 / 30.2 (same) | [100](insertion/REPORT.md) |
 
-Adroit: whoever takes it looks up the published table and cites it here.
+Adroit (Sparse-v2, 200 steps), only results reached without human demonstrations. All were trained on a dense reward.
+
+| task | best published | by | also |
+|---|---:|---|---|
+| door | reaches 90 | DAPG paper, reinforcement learning from scratch, from state | |
+| hammer | 99.0 | State-to-Visual DAgger, from images | reaches 90 from state (DAPG paper); image RL 76.2 |
+| pen | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 83.7; image RL 10.5 |
+| relocate | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 48.8; image RL 0 |
+
+Sources: [DAPG](https://arxiv.org/abs/1709.10087) Table I gives the training time to 90 % success, not a final score.
+[State-to-Visual DAgger](https://arxiv.org/abs/2412.13662) Table 7 gives percentages; its teacher is trained by reinforcement learning.
+With a sparse reward and no demonstrations, DAPG's baseline never learned door, hammer or relocate.
+These papers may count success differently from the environment, so `run.py` prints two scores for Adroit: `success_pct`
+(the goal was met at any step) and the stricter `held_pct` (met for more than 25 of the 200 steps, 20 for the pen).
+
+Results are in [adroit/](adroit/README.md).
 
 ## Things to know about the scorers
 

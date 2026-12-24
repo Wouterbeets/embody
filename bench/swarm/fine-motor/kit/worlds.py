@@ -184,38 +184,116 @@ class DexJoCo(World):
 
 class Gym(World):
     """Gymnasium-Robotics Shadow Hand ('HandManipulateBlock...') and Adroit ('AdroitHandDoorSparse-v2').
-    obs['raw'] is the benchmark's own observation. The camera tier is not applied to these: it raises.
+    obs['raw'] is the benchmark's own observation. For Adroit the camera tier blurs the object part of it
+    and touch gives newtons on fingertips and palm. Neither is wired for the Shadow Hand (use its own touch tasks).
     Shadow Hand success is read at the last step, as in the papers. For Adroit it is any step, as in the env."""
 
     def __init__(self, task, eyes='exact', touch=False):
         super().__init__(eyes, touch)
-        if eyes != 'exact':
-            raise ValueError('camera tier is only wired for DexJoCo and ALOHA')
+        self.adroit = task[10:].split('Sparse')[0].split('-')[0] if task.startswith('Adroit') else None
+        if eyes != 'exact' and not (self.adroit and eyes == 'camera'):
+            raise ValueError(f'the {eyes} tier is not wired for {task}')
         import gymnasium
         import gymnasium_robotics
         gymnasium.register_envs(gymnasium_robotics)
         self.env = gymnasium.make(task)
         self.limit, self.task = self.env.spec.max_episode_steps, task
-        self.dt, self.camera = float(self.env.unwrapped.dt), -1
+        self.dt, self.camera = float(self.env.unwrapped.dt), 'fixed' if self.adroit else -1
         self.last = task.startswith('HandManipulate')
+        self.feel = {}
+        if self.adroit:
+            m = self.sim()[0]
+            for b in range(m.nbody):
+                name = m.body(b).name
+                if name[:2] in FINGERS + ('lf',) and name.endswith('distal'):
+                    self.feel[b] = name[:2]
+                elif name in ('palm', 'lfmetacarpal'):
+                    self.feel[b] = 'palm'
 
     def sim(self):
         return self.env.unwrapped.model, self.env.unwrapped.data
+
+    def look(self, raw):
+        obs = {'t': self.t, 'time': self.t * self.dt, 'raw': raw}
+        if self.adroit:
+            if self.tier == 'camera':
+                obs['raw'] = self.through_camera(raw.copy())
+            obs['touch'] = forces(*self.sim(), self.feel) if self.touch else None
+        return obs
+
+    def through_camera(self, raw):
+        """Adroit's own observation with everything about the objects replaced by what the camera tier saw.
+        The hand's joints and palm position stay exact. Goals and fixtures get the same kind of bias, jitter and lag."""
+        m, d = self.sim()
+        still = np.array([1., 0, 0, 0])
+
+        def pose(b):
+            return d.body(b).xpos.copy(), d.body(b).xquat.copy()
+
+        def site(s):
+            return d.site(s).xpos.copy(), still
+
+        def hinge(j):
+            return np.zeros(3), Rotation.from_rotvec([0, 0, d.joint(j).qpos[0]]).as_quat(scalar_first=True)
+
+        def angle(p):
+            return Rotation.from_quat(p[1], scalar_first=True).as_rotvec()[2]
+
+        def axis(p):
+            return Rotation.from_quat(p[1], scalar_first=True).as_matrix()[:, 2]
+
+        if self.adroit == 'Door':
+            s = self.eyes({'handle': site('S_handle'), 'door': hinge('door_hinge'), 'latch': hinge('latch')})
+            raw[27], raw[28], raw[32:35] = angle(s['latch']), angle(s['door']), s['handle'][0]
+            raw[35:38], raw[38] = raw[29:32] - raw[32:35], 1. if raw[28] > 1 else -1.
+        elif self.adroit == 'Hammer':
+            from gymnasium_robotics.utils.rotations import quat2euler
+            slide = np.array([0, 0, d.joint('nail_dir').qpos[0]]), still
+            s = self.eyes({'hammer': pose('Object'), 'nail': site('S_target'), 'slide': slide})
+            raw[26], raw[27:33] = s['slide'][0][2], self.speed(s['hammer'])
+            raw[36:39], raw[39:42], raw[42:45] = s['hammer'][0], quat2euler(s['hammer'][1]), s['nail'][0]
+        elif self.adroit == 'Pen':
+            s = self.eyes({'pen': pose('Object'), 'goal': pose('target')})
+            raw[24:27], raw[27:33], raw[33:36] = s['pen'][0], self.speed(s['pen']), axis(s['pen'])
+            raw[36:39] = axis(s['goal'])
+            raw[39:42], raw[42:45] = raw[24:27] - d.site('eps_ball').xpos, raw[33:36] - raw[36:39]
+        else:
+            s = self.eyes({'ball': pose('Object'), 'goal': site('target')})
+            palm = d.site('S_grasp').xpos
+            raw[30:33], raw[33:36] = palm - s['ball'][0], palm - s['goal'][0]
+            raw[36:39] = s['ball'][0] - s['goal'][0]
+        return raw
+
+    def speed(self, pose):
+        """Object velocity from the last two camera frames, world axes."""
+        if self.t == 0:
+            self.seen = pose, np.zeros(6)
+        if pose is not self.seen[0]:
+            old = self.seen[0]
+            turn = Rotation.from_quat(pose[1], scalar_first=True) * Rotation.from_quat(old[1], scalar_first=True).inv()
+            self.seen = pose, np.r_[pose[0] - old[0], turn.as_rotvec()] / (self.eyes.period * self.dt)
+        return self.seen[1]
 
     def reset(self, seed):
         self.begin(seed)
         self.env.action_space.seed(seed)
         raw, _ = self.env.reset(seed=seed)
-        return {'t': 0, 'time': 0.0, 'raw': raw}
+        self.goal_steps, self.first_win = 0, -1
+        return self.look(raw)
 
     def step(self, action):
         raw, _, end, cut, self.info = self.env.step(np.asarray(action, self.env.action_space.dtype))
         self.t += 1
         done = bool(end or cut)
         win = bool(self.info.get('is_success', self.info.get('success', False)))
+        if self.adroit:  # runs to the end, so the score can also say how long the goal was held. The body is not told.
+            self.goal_steps += win
+            self.first_win = self.t if win and self.first_win < 0 else self.first_win
+            self.info = {'goal_steps': self.goal_steps, 'first_win': self.first_win}
+            return self.look(raw), done, win
         if self.last:
             win = win and done
-        return {'t': self.t, 'time': self.t * self.dt, 'raw': raw}, done or win, win
+        return self.look(raw), done or win, win
 
 
 class Aloha(World):

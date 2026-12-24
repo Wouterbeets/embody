@@ -1,0 +1,85 @@
+"""Adroit relocate: come down over the ball, close the hand, carry it to the target and keep it there."""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from hand import Hand  # noqa: E402
+
+ARM = ['ARTx', 'ARTy', 'ARTz', 'ARRx', 'ARRy', 'ARRz']
+KP, KD = np.array([1100, 1100, 1100, 420, 420, 700.]), np.array([90, 90, 90, 8, 8, 0.])
+LIFT = np.array([0, 55, 0, -20, 0, 0.])
+P = dict(px=0., py=-.05, pz=.085, high=.05, low=.0, yaw=0., roll=0., rise=.12, a=.9, b=.9, c=.6, th4=.6, th3=.9, th1=0., th0=-.4,
+         o3=.0, close=14, lead=1.)
+
+
+class Body:
+    def reset(self, obs, world):
+        self.hand = Hand('relocate')
+        self.goal = np.zeros(30)
+        self.act, self.shut, self.grip = None, 0, None
+
+    def read(self, obs):
+        r = obs['raw']
+        self.q = r[:30].copy()
+        self.f = self.hand.fk(self.q)
+        palm = self.f['S_grasp']
+        self.ball, self.target = palm - r[30:33], palm - r[33:36]
+        self.touch = obs['touch']
+
+    def cup(self, f):
+        """The hollow of the hand, where the ball should sit."""
+        p, R = f['palm']
+        return p + R @ np.array([P['px'], P['py'], P['pz']])
+
+    def sense(self, obs):
+        self.read(obs)
+        gap = self.ball - self.cup(self.f)
+        return {'subject': 'hand', 'over': bool(np.hypot(*gap[:2]) < .02 and gap[2] < 0),
+                'in': bool(np.linalg.norm(gap) < .025), 'shut': self.shut >= P['close'], 'up': bool(self.ball[2] > .06),
+                'there': bool(np.linalg.norm(self.ball - self.target) < .05), 'end': False}
+
+    def propose(self, s):
+        if s['there']:
+            return {'hold': {'act': 'carry', 'expect': {'there': False}, 'within': 500}}
+        if s['up']:
+            return {'carry': {'act': 'carry', 'expect': {'there': True}, 'within': 70}}
+        if s['in'] and s['shut']:
+            return {'lift': {'act': 'carry', 'expect': {'up': True}, 'within': 25}}
+        if s['in']:
+            return {'close': {'act': 'close', 'expect': {'shut': True, 'in': True}, 'within': 40}}
+        if s['over']:
+            return {'down': {'act': 'down', 'expect': {'in': True}, 'within': 40}}
+        return {'reach': {'act': 'reach', 'expect': {'over': True}, 'within': 50}}
+
+    def place(self, where, rise=0.):
+        q = self.goal.copy()
+        q[1], q[4], q[5] = rise, P['yaw'], P['roll']
+        self.goal[:6] = self.hand.reach(q, [(self.cup, where, 1.)], ['ARTx', 'ARTz', 'ARRx'], steps=4, upto=3)[:6]
+
+    def fingers(self, shut):
+        g = self.goal
+        for f in ('FF', 'MF', 'RF', 'LF'):
+            for j, v in zip((2, 1, 0), (P['a'], P['b'], P['c'])):
+                g[self.hand.at[f'{f}J{j}']] = v if shut else P['o3']
+        for j, v in ((4, P['th4']), (3, P['th3']), (1, P['th1']), (0, P['th0'])):
+            g[self.hand.at[f'THJ{j}']] = v if shut else (v if j == 4 else 0)
+
+    def move(self, obs, bet):
+        act = self.act = bet['act'] if bet else 'reach'
+        self.fingers(act in ('close', 'carry'))
+        self.shut = self.shut + 1 if act in ('close', 'carry') else 0
+        if act == 'reach':
+            self.place(self.ball + [0, 0, P['high']])
+        elif act in ('down', 'close'):
+            self.place(self.ball + [0, 0, P['low']])
+        else:
+            self.place(self.target + P['lead'] * (self.cup(self.f) - self.ball), P['rise'])
+        return self.hand.drive(self.q, self.goal, KP, KD, LIFT)
+
+    def gauge(self):
+        return 1 - min(1, np.linalg.norm(self.ball - self.target))
+
+    def note(self):
+        return f'ball {self.ball.round(3)} cup {self.cup(self.f).round(3)} target {self.target.round(2)}'

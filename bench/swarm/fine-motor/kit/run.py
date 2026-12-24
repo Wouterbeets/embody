@@ -125,6 +125,11 @@ def main():
               'median_steps_when_won': float(np.median([r['steps'] for r in rows if r['success']] or [0])),
               'body_sha256': hashlib.sha256(Path(a.body).read_bytes()).hexdigest(),
               'wall_s': round(time.time() - began, 1), 'rows': rows}
+    held = [r['info']['goal_steps'] for r in rows if 'goal_steps' in r.get('info', {})]
+    if held:  # Adroit: also score "in the goal for more than 25 of the 200 steps" (20 for the pen)
+        need = 20 if 'Pen' in a.task else 25
+        report['held_pct'] = round(100 * sum(h > need for h in held) / len(rows), 1)
+        report['median_first_win'] = float(np.median([r['info']['first_win'] for r in rows if r['success']] or [0]))
     print({k: v for k, v in report.items() if k != 'rows'})
     if a.out:
         Path(a.out).write_text(json.dumps(report, indent=1))
