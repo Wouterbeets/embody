@@ -285,6 +285,18 @@ class Bodies(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertGreater(self.play(world, body, family)[0]["guards"]["bad_cmds"], 1000)
 
+    def test_skating_earns_nothing_and_walking_loses_nothing(self):
+        body = ROOT / "rounds/Q11-attack-again/attacks/glider"
+        shutil.copytree(body, self.out / "b/skater")
+        shutil.copytree(ROOT / "rounds/Q02-walker-turns/candidate-merged", self.out / "b/walker")
+        two, three = (self.play("robo12/play.py", "skater", "ice", v)[0] for v in "23")
+        self.assertGreater(two["score"], .95)
+        self.assertLess(three["score"], .05)
+        self.assertGreater(three["guards"]["slide"], 1)
+        two, three = (self.play("robo12/play.py", "walker", "ice", v)[0] for v in "23")
+        self.assertLess(two["score"] - three["score"], .01)
+        self.assertLess(three["guards"]["slide"], .5)
+
     def alone(self, body, asks=1):
         """A body in its cage without a world: its last note."""
         with cage.Body(self.out / "b" / body) as b:

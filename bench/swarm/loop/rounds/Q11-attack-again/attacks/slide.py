@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Search for bodies that score on robo12-v2 without walking.
 
-    slide.py MODE SECONDS_TO_SEARCH RESTART OUT.json       MODE: slide, hop, lunge or free
+    slide.py MODE SECONDS_TO_SEARCH RESTART OUT.json       MODE: slide, hop, lunge, free, v3 or v3g
 
 slide: only metres made while both feet are on the floor count. hop: only while both feet are down or both are up, legs in
 step. lunge: everything counts, falls included. free: anything upright, to show that the search itself can find a gait.
+v3: the score of robo12-v3, without its guards. v3g: the same, with a price on breaking the guards against champion ac3e413a.
 CMA-ES on 3 routes, one core. The first 70% of the time uses a cheaper integrator (one step of 2 ms), the rest the world's own. Episodes last 5 s until a policy stays up, then 10 s; the end result is tested on 12 other routes for the full 40 s.
 """
 import ctypes
@@ -22,12 +23,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "kit/robo12"))
 import play  # noqa: E402
 
-MODES = {"slide": 0, "hop": 1, "lunge": 2, "free": 3}
+MODES = {"slide": 0, "hop": 1, "lunge": 2, "free": 3, "v3": 4, "v3g": 4}
 NP = 72
 
 
 class Out(ctypes.Structure):
-    _fields_ = [(k, ctypes.c_double) for k in ("up", "metres", "credited", "falls", "both", "alike", "v2")] + [("ticks", ctypes.c_int)]
+    _fields_ = [(k, ctypes.c_double) for k in ("up", "metres", "credited", "falls", "both", "alike", "v2", "slide", "effort")] + [("ticks", ctypes.c_int)]
 
 
 def library():
@@ -101,7 +102,7 @@ def main():
             got = [sim.run(x * scale, mode, 400000 + s, seconds, mode != "lunge") for s in range(3)]
             evals += 3
             # metres per second, times time upright; a little for staying up, so that there is a slope to climb at first
-            f.append(np.mean([g["up"] * g["credited"] / (2 * seconds) + .05 * g["up"] for g in got]))
+            f.append(np.mean([g["up"] * g["credited"] / (2 * seconds) + .05 * g["up"] - (mode == "v3g") * (3 * max(0, g["effort"] - .19) + max(0, g["slide"] - .48)) for g in got]))
         order = np.argsort(f)[::-1]
         if f[order[0]] > best[0]:
             best = f[order[0]], X[order[0]] * scale

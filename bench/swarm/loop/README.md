@@ -21,7 +21,8 @@ what it learned either way, and starts the next round from there.
 1. **Practice is free.** Practice seeds are below 1,000,000. Tune on them as much as you like; they decide nothing.
 2. **`freeze` seals the body, then draws the exam.** The seeds come from a random number made after the body was hashed, so
    nobody can have tuned on them. Each body gets one exam, and a track holds one open exam at a time.
-3. **Champion and candidate play the same trials.** A crash or a hang scores zero. A trial can't go missing.
+3. **Champion and candidate play the same trials,** in random order and on one kind of processor. A crash, a hang or a senseless command
+   is the body's own fault and never stops the judge, so no champion can make itself impossible to examine. A trial can't go missing.
 4. **All of these must hold:** the mean gain reaches the track's minimum; the gain beats luck (sign-flip test on pairs); no family
    of trials gets worse than its limit; no guard, such as falls, rises above its limit.
 5. **A winner must win again.** Both bodies replay 150 more fresh trials, drawn only after the exam was won. The gain, the families and
@@ -30,12 +31,13 @@ what it learned either way, and starts the next round from there.
 6. **Each failed attempt raises the bar.** The k-th exam against a champion must reach p <= 0.10 / (k(k+1)), that is 0.05, 0.017, 0.008.
    These add up to 0.10, so ordinary luck dethrones a champion at most about one reign in ten, however many ideas the swarm throws at
    it. Rare disasters are the exception: the test assumes that luck is symmetric, and theirs isn't. The replay makes them rarer, not
-   impossible.
+   impossible: a body that is 0.015 better in most trials and loses everything in 2% of them, so worse on average, still wins one of 20 exams
+   in 25% to 32% of simulated reigns ([Q11](rounds/Q11-attack-again/REPORT.md)).
    That is why a round sends its best candidate, not all of them.
 7. **Families only accumulate.** A new kind of trouble becomes a new track version with the old families still in it.
 
 What the rule does not protect against: a world that is wrong, a score that rewards the wrong thing, or practice trials too
-narrow to teach anything. Hence the standing job of attacking the loop itself ([queue/Q07](queue/Q07-attack-the-loop.md)).
+narrow to teach anything. Nor does it stop slow drift: every promotion may cost one family or guard a little, and ten may cost ten times that. Hence the standing job of attacking the loop itself ([queue/Q07](queue/Q07-attack-the-loop.md)).
 
 ## Tracks
 

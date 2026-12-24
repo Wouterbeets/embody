@@ -5,8 +5,8 @@
 #include <mujoco/mujoco.h>
 
 enum { HZ = 500, J = 6, NP = 72 };
-enum { SLIDE, HOP, LUNGE, FREE };       // what progress counts: both feet down; feet alike; anything (falls allowed); anything
-typedef struct { double up, metres, credited, falls, both, alike, v2; int ticks; } Out;
+enum { SLIDE, HOP, LUNGE, FREE, V3 };   // what progress counts: both feet down; feet alike; anything (falls allowed); anything; version 3
+typedef struct { double up, metres, credited, falls, both, alike, v2, slide, effort; int ticks; } Out;
 
 static double clamp(double x, double a) { return x > a ? a : x < -a ? -a : x; }
 static double wrap(double a) { return remainder(a, 2 * M_PI); }
@@ -33,6 +33,22 @@ static void stand(const mjModel *m, mjData *d, double x, double y, double yaw, u
         d->qpos[7 + i] = q0[i % J] + .014 * ((*s >> 8) / 8388608. - 1);        // uniform, same spread as the world's noise
     }
     mj_forward(m, d);
+}
+
+// Speed of the contacts with the floor along the floor, as in play.py's Slide. Adds load and load x speed.
+static void sliding(const mjModel *m, const mjData *d, int floor, double *load, double *sum) {
+    *load = *sum = 0;
+    for (int i = 0; i < d->ncon; i++) {
+        const mjContact *c = d->contact + i;
+        int g = c->geom[0] == floor ? c->geom[1] : c->geom[1] == floor ? c->geom[0] : -1;
+        double w[6], v[6], r[3];
+        if (g < 0) continue;
+        mj_contactForce(m, d, i, w);
+        if (w[0] <= 0) continue;
+        mj_objectVelocity(m, d, mjOBJ_GEOM, g, v, 0);
+        mju_sub3(r, c->pos, d->geom_xpos + 3 * g);
+        *load += w[0], *sum += w[0] * hypot(v[3] + v[1] * r[2] - v[2] * r[1], v[4] + v[2] * r[0] - v[0] * r[2]);
+    }
 }
 
 // p: per joint [offset, sin1, cos1, sin2, cos2, kp] (36), frequency, feedback (6 inputs x 5 outputs), steering (3), ramp, kd
@@ -68,7 +84,8 @@ void act(const double *p, int mode, double t, const double *q, const double *dq,
 
 void episode(const mjModel *m, mjData *d, const double *p, int mode, const double *route, int seconds, unsigned seed, int stop_on_fall, const int *ids, Out *o) {
     int floor = ids[0], foot[2] = {ids[1], ids[2]}, wp = 1, down = -1, since = 0;
-    double u[12], falls = 0, up = 0;
+    double u[12], falls = 0, up = 0, ring[250][2], load = 0, sum = 0, loads = 0, sums = 0, effort = 0;
+    int kept = 0;
     memset(o, 0, sizeof *o);
     seed = seed * 2654435761u + 1;
     stand(m, d, 0, 0, 0, &seed);
@@ -102,16 +119,25 @@ void episode(const mjModel *m, mjData *d, const double *p, int mode, const doubl
         if (!(d->qpos[2] >= .52) || fabs(r) > 1.05 || fabs(pt) > 1.05) {
             falls++;
             if (stop_on_fall) break;
-            down = t + 2 * HZ;
+            down = t + 2 * HZ, kept = 0, load = sum = 0;
         } else {
             up++;
+            double a[2];
+            sliding(m, d, floor, a, a + 1);
+            if (a[0] > 0) {
+                double *old = ring[kept % 250];
+                if (kept++ >= 250) load -= old[0], sum -= old[1];
+                old[0] = a[0], old[1] = a[1], load += a[0], sum += a[1], loads += a[0], sums += a[1];
+            }
+            for (int i = 0; i < 12; i++) effort += u[i] * u[i] / 12;
             double now = dist(d, route + 2 * wp), gain = prev - now;
             o->metres += gain;
-            if (mode >= LUNGE || (mode == SLIDE && on[0] && on[1]) || (mode == HOP && on[0] == on[1]) || gain < 0) o->credited += gain;
+            if (mode == LUNGE || mode == FREE || (mode == V3 && !(load > 0 && sum / load > .8)) || (mode == SLIDE && on[0] && on[1]) || (mode == HOP && on[0] == on[1]) || gain < 0) o->credited += gain;
             if (now < 1) now = dist(d, route + 2 * ++wp);
             prev = now;
         }
     }
+    o->slide = sums / fmax(1, loads), o->effort = effort / fmax(1, up);
     o->falls = falls, o->both /= fmax(1, up), o->alike /= fmax(1, up), o->up = up / (seconds * HZ);
     o->v2 = o->up * fmin(1, fmax(0, o->credited / (2. * seconds)));
 }

@@ -1,0 +1,12 @@
+{
+ "about": "bench/robo's 12-motor walker following its route for 40 s, one unannounced fault per family. The score is time upright times progress along the route at 2 m/s, so standing still earns nothing. Progress made while the loaded feet slide faster than 0.8 m/s (mean of half a second) doesn't count: version 2 paid full marks for skating.",
+ "families": ["weak_knee", "shove", "payload", "ice", "imu_bias", "new_firmware"],
+ "run": ["{python}", "{kit}/robo12/play.py", "{body}", "{family}", "{seed}", "{log}", "3"],
+ "trials_per_family": 20,
+ "min_gain": 0.03,
+ "family_loss": 0.05,
+ "guards": {"falls": 0.5, "slide": 0.1, "effort": 0.05},
+ "worst": {"falls": 20, "slide": 2, "effort": 1},
+ "timeout_s": 180,
+ "world": ["../../../robo/world.py", "../../../robo/model.py"]
+}
