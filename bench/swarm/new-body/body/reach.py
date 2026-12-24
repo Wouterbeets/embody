@@ -19,7 +19,7 @@ TUCK = (0.45, 0.16, 0.0, 1.15, 0.0, 0.0, 0.0)               # hanging beside the
 BEND = (1.05, 0.30, 0.0, -0.95, 0.0, -0.6, 0.0)             # elbow behind, forearm level: the hand stays short of the edge
 FOLD = (0.0, 0.30, 0.0, -1.0, 0.0, -0.6, 0.0)               # then fingers up before the shoulder: 15 cm short of the edge, well over the worktop
 REST = np.array((0.0, 0.0, 0.05, 0.1, 0.35, 0.0, 0.6, 0.0, 0.0, 0.0))
-FLAT = (0.0, 0.35, 0.0, 0.0, 0.0, 0.0, 0.0)                 # fingers straight, thumb aside
+FLAT = (0.0, 0.35, 0.0, 0.0, 0.0, 0.0, 0.0)                 # fingers straight; the thumb stands out and keeps things from slipping off on the wrist side
 MIRROR = np.array((1, -1, -1, 1, -1, 1, -1.0))
 
 

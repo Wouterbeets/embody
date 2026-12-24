@@ -80,3 +80,28 @@ I read the kit (including the old body's event log that was added to it), `senso
 1. Fetch things from behind the basin, by grasping with the hands grower's part or dragging back. This is what bananas need.
 2. Plug in the senses grower's position estimate, with its lidar work on a thread.
 3. The next task family.
+
+## Real RoboCasa rooms (from 15:05 UTC)
+
+Counter to sink in the kit's own rooms (`kit/kitchen/`), floor to 500-tick hold, seed 777, 60 s. `bench/bench_rooms.py` runs the scoring runner's world in-process. Lidar on.
+**The eye is a stand-in** (true places with noise, only what the head camera has in view, 15 % of sightings lost). Position comes from the state dict.
+Rooms 6, 12, 18 ... 60 were never opened; the bench refuses them.
+
+| Clock | Rooms | Held | Falls after standing | Median |
+|---|---|---|---|---|
+| 15:40 | 13-17, 19-23, not used before, older code | 4 of 10 | 0 | 15.5 s |
+| **16:15** | **25-29, 31-35, not used before, this code** | **9 of 10** | **0** | **12.0 s** |
+
+The bar (8 of 10) is met with the stand-in eye. One seed per room, so 9 of 10 has a wide margin of error. Missed: 28 (peach swept off the counter, first and second try).
+Rooms 13, 14, 15 and 20 were used for the fixes and hold now (4 of 4). Rooms 21 and 23, missed at 15:40, were not run again.
+
+What changed on the way:
+- **The standing body sank** (hips 1 to 5 cm in 60 s, feet creeping apart by up to 24 cm in 30 s) because the feet pushed each other outward. Each leg now carries its load straight down (`stance.carry`). Height steady to 3 mm over 60 s, 8 of 8 (`bench/t_still.py`). Body v3 and v4 do not have this.
+- **Laid down sideways to its task.** The body took the way it lay for the way the counter faces. It now takes it from the side the sink faces, and starts its map of the counter again when that differs (event `task.turned`).
+- **Counter edge** followed the raised arms after a fall; it now takes the longest unbroken strip and does not believe jumps.
+- **Idle after a miss.** If it is not sure of the thing from where it stands, it looks from another place first. A goal nearly reached counts as reached after four tries.
+- Tried without gain, first sweeps only (24 starts): thumb folded along the fingers 10 to 17, hand 5 or 9 cm deeper on its way 17 and 17, turning late 17, against 16. The 5 cm were kept, but one more of 24 proves nothing. Things that slip off along the fingers need a real pick-up.
+
+Same code elsewhere: plain practice kitchen (seeds 20-31, 60-69, 98) 20 of 23, no falls (missed bananas 21, 61 and carton 98); walking and getup bench 37 of 37; restarts 3 of 3.
+
+**Seal:** the old body's code was not seen. Read from the kit: the runner's world, floor, spawn, clutter and tracking files, and on the publisher's request `champion_event_log.md` and parts of `engineers_board.md`.

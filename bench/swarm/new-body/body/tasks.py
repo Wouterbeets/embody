@@ -30,6 +30,7 @@ class Counter:
 
     def __init__(self):
         self.frames, self.rays, self.top, self.front, self.source = deque(maxlen=15), deque(maxlen=15), 0.92, None, "guess"
+        self.odd = 0
 
     def look(self, ctx, axis):
         s, room = ctx.s, ctx.modules["room"]
@@ -61,12 +62,18 @@ class Counter:
         h, e = np.histogram(y, bins=np.arange(y.min() - 0.1, y.max() + 0.1, 0.01))
         h = np.convolve(h, np.ones(3) / 3, "same")
         level = np.median(np.sort(h)[-25:])                     # the plateau: how dense a full strip of worktop is
-        first = int(np.argmax(h > 0.5 * level))
+        full = np.flatnonzero(h > 0.5 * level)
+        first = int(max(np.split(full, np.flatnonzero(np.diff(full) > 3) + 1), key=len)[0])     # the longest strip: own arms and small things are short
         a, b = h[max(0, first - 1)], h[first]
-        self.top, self.front, self.source = top, float(e[first] + 0.005 - 0.01 * (b - 0.5 * level) / max(1e-6, b - a)), "lidar"
+        front = float(e[first] + 0.005 - 0.01 * (b - 0.5 * level) / max(1e-6, b - a))
+        far = self.source == "lidar" and (abs(front - self.front) > 0.05 or abs(top - self.top) > 0.03)
+        self.odd = self.odd + 1 if far else 0
+        if not far or self.odd > 60:                             # worktops do not move: another edge must be seen for 6 s on end
+            self.top, self.front, self.source = top, front, "lidar"
 
 
 # ---- motions: scene -> [segments]. A segment is ("joints", shape) or ("line", point, turn, dip, metres per second)
+DRIFT = 0.05                                # m the hand reaches deeper on its way: things slide outward along it
 BEYOND = 0.14                               # the hand comes down this far outside the middle of the thing
 
 
@@ -84,7 +91,7 @@ def sweep(o, sink, top, side, reach=0.0, beyond=0.0, dip=0.2, stop=0.15):
     low = top + 0.034 + 0.07 * math.sin(dip) - PRESS
     p = lambda xy, z: (float(xy[0]), float(xy[1]), z)
     return [("joints", BEND), ("joints", FOLD), ("line", p((a[0], 0.0), top + 0.14), 0.5 * turn, 0.1, 0.8),
-            ("line", p(a, low), turn, dip, 0.35), ("line", p(end, low), turn, dip, 0.22)]
+            ("line", p(a, low), turn, dip, 0.35), ("line", p(end + (0.0, DRIFT), low), turn, dip, 0.22)]
 
 
 MOTIONS = {
@@ -158,7 +165,7 @@ class Tasks:
     def scene(self):
         self.phase, self.axis, self.counter, self.hand, self.last, self.tries, self.misses = "look", None, Counter(), None, None, 0, 0
         self.since, self.stance_at, self.plan, self.looks, self.tips, self.over, self.quiet, self.rev = None, None, None, 0, 0, None, 0, None
-        self.spot, self.known = None, None
+        self.spot, self.known, self.stale = None, None, False
 
     def facts(self, ctx):
         return {"folded": self.phase != "fold"}
@@ -178,7 +185,19 @@ class Tasks:
             self.axis = round(s.yaw / (math.pi / 2)) * math.pi / 2
             self.origin = math.sin(self.axis) * s.pos[0] - math.cos(self.axis) * s.pos[1]
             self.since = s.tick
-        ctx.modules["eye"].table = self.counter.top
+        eye = ctx.modules["eye"]
+        if not self.tries and self.phase in ("look", "go") and s.tick % 25 == 0:
+            faces = eye.facing("sink")                           # where there was no floor to lie on it may lie sideways to its task
+            if faces is not None:
+                axis = core.wrap(round((faces + math.pi) / (math.pi / 2)) * math.pi / 2)
+                if abs(core.wrap(axis - self.axis)) > 0.1:
+                    ctx.tell("task.turned", was=round(self.axis, 2), now=round(axis, 2))
+                    p = next(p for p, *_ in eye.find("sink"))
+                    self.axis, self.origin = axis, math.sin(axis) * p[0] - math.cos(axis) * p[1]
+                    self.counter, self.known, self.plan, self.spot = Counter(), None, None, None
+                    ctx.modules["nav"].drop()
+                    self._enter("look", s)
+        eye.table = self.counter.top
         if s.down:
             if self.phase in ("act", "fold"):
                 self.hand = None
@@ -206,11 +225,12 @@ class Tasks:
         if sink:
             loose = [f for f in loose if not (abs(f[0][0] - sink[0][0]) < BASIN[0] - 0.03 and abs(f[0][1] - sink[0][1]) < BASIN[1])]
         if self.tries and self.plan:                                    # it was touched: it lies somewhere along the way it was pushed
-            target = min(loose, key=lambda f: off_path(f[0][:2], self.plan["o"], self.plan["sink"]), default=None)
+            wrong = self.misses >= 2 and self.misses % 4 > 1            # missed twice: perhaps it is the other thing
+            target = (max if wrong else min)(loose, key=lambda f: off_path(f[0][:2], self.plan["o"], self.plan["sink"]), default=None)
         else:
             target = min(loose, key=lambda f: f[0][1], default=None)   # the one to move lies nearer the front than the decoy
-        if target and target[0][1] > 0.40 and not self.tries and self.looks < 4:
-            target = None                                              # only the decoy is in view: look elsewhere first
+        if target and not self.tries and self.looks < 4 and target[0][1] > (0.40 if len(loose) > 1 else 0.30):
+            target = None                                              # a single thing this deep may be the decoy: look elsewhere first
         return target if target and target[1] < sure else None, sink
 
     # ---- what to do
@@ -231,15 +251,15 @@ class Tasks:
             return []
         target, sink = self.things(ctx, ROUGH)
         waited = s.tick - self.since
-        if target and sink and waited > 250:
+        if target and sink and waited > 250 and not self.stale:
             self.plan = self._choose(target[0], sink[0])
             self._enter("go", s)
             return []
         if self.spot is not None:                                 # on the way to another view
             if nav.state in ("aligned", "blocked", "none"):
-                self.spot, self.since = None, s.tick
+                self.spot, self.since, self.stale = None, s.tick, False
             return []
-        if waited > 1250:
+        if waited > 1250 or self.stale:
             views = ((0.0, -0.50, 0.0), (-0.35, -0.45, -0.3), (0.35, -0.45, 0.3), (0.0, -0.9, 0.0), (-0.8, -0.5, 0.0), (0.8, -0.5, 0.0))
             x, y, turn = views[self.looks % len(views)]
             self.looks += 1
@@ -292,7 +312,8 @@ class Tasks:
             target, sink = self.things(ctx)
             if self.quiet < 100 or not target or not sink:
                 if s.tick - self.since > 2000:
-                    self._enter("look", s)                        # not sure enough from here, or never still
+                    self.stale = not target or not sink           # not sure enough from here: see it from another place first. Or never still
+                    self._enter("look", s)
                 return []
             self.plan.update(o=[float(v) for v in target[0][:2]], sink=[float(v) for v in sink[0][:2]])
         fail, h = None, self.hand

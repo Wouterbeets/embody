@@ -15,6 +15,7 @@ LEG_KD = np.array([6, 6, 4, 6, 4, 3.0])
 WAIST_KP, WAIST_KD = np.array([150, 150, 180.0]), np.array([4, 4, 5.0])
 HEIGHT = 0.74                                         # pelvis over the sole, a slightly bent knee
 KX, KV, KI = 0.8, 0.3, 0.5                            # metres of pelvis shift per metre of error, per m/s, per metre-second
+CARRY = 1.0                                           # share of its load each leg carries straight down by torque; without it the feet creep apart
 KC = 2.5                                              # the pressure point leads the capture point by this share of its error
 
 
@@ -79,7 +80,7 @@ class Stance:
         c, n = math.cos(self.yaw), math.sin(self.yaw)
         dx, dy = s.pos[0] - s.com[0], s.pos[1] - s.com[1]
         self.offset = [c * dx + n * dy, c * dy - n * dx]                 # pelvis relative to the centre of mass, feet frame
-        self.sum, self.age = [0.0, 0.0], 0
+        self.sum, self.age, self.load = [0.0, 0.0], 0, [max(0.0, min(500.0, f)) for f in s.fn]
         self.tilt0 = (s.R, s.yaw)
         self.q = [list(s.q[0:6]), list(s.q[6:12])]
 
@@ -139,6 +140,16 @@ class Stance:
             out[6 * i + 1] += 0.5 * roll + 0.03 * s.gyro[0]
         return out
 
+    def carry(self, s):
+        """12 torques that hold each leg and pass its load straight down through the ankle, with no push outward."""
+        down, out = s.down_in_pelvis(), []
+        for i in (0, 1):
+            self.load[i] += 0.04 * (max(0.0, min(500.0, s.fn[i])) - self.load[i])
+            joints = range(6 * i, 6 * i + 6)
+            J = s.pose.jacobian(core.FOOT[i], (0.0, 0.0, 0.0), joints)[:3]
+            out += [CARRY * (g + self.load[i] * float(a)) for g, a in zip(s.pose.gravity(down, joints), np.array(down) @ J)]
+        return out
+
     def command(self, s, upper=None):
         """upper: {"q": 31, "tau": 31, "kp": 31, "kd": 31} for waist, arms and hands; without it they rest."""
         q, kp, kd, tau = np.array(core.STAND, float), self.spec.kp.copy(), self.spec.kd.copy(), np.zeros(core.N)
@@ -147,7 +158,9 @@ class Stance:
         kd[:6] = kd[6:12] = LEG_KD
         kp[12:15], kd[12:15] = WAIST_KP, WAIST_KD
         q[14] = self.now_bow
-        tau[[4, 10]], tau[[5, 11]] = self.ankle[0], self.ankle[1]
+        tau[:12] = self.carry(s)
+        tau[[4, 10]] += self.ankle[0]
+        tau[[5, 11]] += self.ankle[1]
         if upper:
             for k, a in (("q", q), ("kp", kp), ("kd", kd), ("tau", tau)):
                 a[12:] = upper[k]

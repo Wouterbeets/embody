@@ -18,6 +18,7 @@ ALONG, ACROSS, STEP = 0.15, 0.014, 0.04               # share of depth, rad, met
 class Track:
     def __init__(self, cls):
         self.cls, self.L, self.b, self.votes, self.views, self.seen = cls, np.zeros((3, 3)), np.zeros(3), 0.0, [], 0
+        self.normal = np.zeros(3)                                  # world, towards the user, summed over sightings
 
     def add(self, eye, L, p, conf, tick):
         """Views from the same place share their errors: each counts for less than the one before."""
@@ -70,15 +71,15 @@ class Eye:
 
     def _frame(self, dets, R, eye, tick):
         fresh = []
-        for cls, conf, u, v, depth, *_ in dets:
+        for cls, conf, u, v, depth, normal, *_ in dets:
             name = CLASSES[cls]
             q = np.array(((u - W / 2) / FOCAL, (H / 2 - v) / FOCAL, -1.0)) * (depth / SHORT.get(name, 1.0))
             d = np.linalg.norm(q)
             ray, p = R @ q / d, eye + R @ q
             along, across = 1 / (ALONG * d) ** 2, 1 / (ACROSS * d + 0.004) ** 2
-            fresh.append((name, conf, p, across * np.eye(3) + (along - across) * np.outer(ray, ray)))
+            fresh.append((name, conf, p, across * np.eye(3) + (along - across) * np.outer(ray, ray), R @ np.asarray(normal, float)))
         pairs = []
-        for i, (name, _, p, L) in enumerate(fresh):
+        for i, (name, _, p, L, _) in enumerate(fresh):
             for k, t in enumerate(self.tracks):
                 if t.cls == name:
                     m, C = t.place(self._height(name))
@@ -88,12 +89,14 @@ class Eye:
         for dist, i, k in sorted(pairs):
             if dist < 14 and i not in used_i and k not in used_k:
                 used_i.add(i); used_k.add(k)
-                name, conf, p, L = fresh[i]
+                name, conf, p, L, normal = fresh[i]
                 self.tracks[k].add(eye, L, p, conf, tick)
-        for i, (name, conf, p, L) in enumerate(fresh):
+                self.tracks[k].normal += conf * normal
+        for i, (name, conf, p, L, normal) in enumerate(fresh):
             if i not in used_i:
                 t = Track(name)
                 t.add(eye, L, p, conf, tick)
+                t.normal += conf * normal
                 self.tracks.append(t)
         self.tracks = [t for t in self.tracks if tick - t.seen < 1000 or t.votes > 6 and len(t.views) > 1 or t.votes > 12]
 
@@ -103,6 +106,13 @@ class Eye:
             return None
         up, tight = (0.05, 0.035) if name == "object" else (0.0, 0.01)
         return np.array((0, 0, self.table + up)), np.diag((0, 0, 1 / tight ** 2))
+
+    def facing(self, cls, votes=2.5):
+        """Heading (rad, world) in which the best thing of this class faces its user, or None while the sightings are few or disagree."""
+        t = max((t for t in self.tracks if t.cls == cls and t.votes >= votes), key=lambda t: t.votes, default=None)
+        if t is None or math.hypot(*t.normal[:2]) < 0.7 * t.votes:
+            return None
+        return math.atan2(t.normal[1], t.normal[0])
 
     def find(self, cls, votes=1.5):
         """-> [(point, doubt in metres on the floor plan, votes, last seen)], best first."""

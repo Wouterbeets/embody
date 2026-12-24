@@ -251,6 +251,7 @@ class Navigator:
 
     def _fresh(self):
         self.path, self.route, self.sum, self.best, self.best_at, self.quiet, self.stop_at, self.why = None, None, [0.0, 0.0, 0.0], 1e9, None, 0, None, ""
+        self.stops = 0
 
     # ---- goals
     def go(self, x, y, yaw, **how):
@@ -308,8 +309,9 @@ class Navigator:
                 c, n = math.cos(s.yaw), math.sin(s.yaw)
                 for k, e in enumerate((ex, ey)):               # what the body still moves while stopping, aimed off next time
                     self.shift[k] = max(-0.06, min(0.06, self.shift[k] - 0.3 * e))
-                if ok:
-                    self.state = "aligned"
+                self.stops += 1
+                if ok or self.stops > 3 and abs(ea) < 1.6 * g.tol_yaw and d < 1.6 * g.tol + 0.01:
+                    self.state = "aligned"                         # after some tries near enough is good enough
                 else:
                     self.stop_at, self.quiet = None, 0
             return
@@ -332,6 +334,8 @@ class Navigator:
     # ---- velocity
     def velocity(self, ctx):
         s, g = ctx.s, self.goal
+        if g is None:                                          # dropped after this step was chosen
+            return (0.0, 0.0, 0.0)
         pose = self._mean()
         ex, ey, ea = self.error(pose)
         d = math.hypot(ex, ey)

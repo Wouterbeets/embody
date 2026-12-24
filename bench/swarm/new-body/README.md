@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 4 gets up, walks to the counter and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 5 gets up, walks to the counter and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -88,3 +88,19 @@ Two growers trained getting up separately. The second one to finish is better, a
 Bench 49/49, median 1.46 s. In the same eight real kitchens it sank back in none (version 3: one), with no invalid ticks. Wedged starts stay the weak spot. Joints peak at 1.1 to 1.5 times their rated speed, which the simulator allows and a real robot would not.
 
 Counter to sink on plain-kitchen seeds 90-99, the same ones version 3 ran: 8/10 against 9/10, no falls, median 12.9 s against 17.2 s. A banana and a carton are missed.
+
+## Version 5: the sink task in real RoboCasa rooms, with a stand-in eye
+
+New: planted legs that no longer sink (3 mm over 60 s), turning to face the sink, a steadier counter edge, and no idling after a miss. Getup and walk are unchanged; bench 49/49.
+
+Counter to sink, floor to 500-tick hold, seed 777, 60 s, one visit per room, none of them used before that run:
+
+| Rooms | Run by | Held | Falls after standing | Median |
+|---|---|---:|---:|---:|
+| 13-17, 19-23, older code | grower | 4/10 | 0 | 15.5 s |
+| 25-29, 31-35 | grower | 9/10 | 0 | 12.0 s |
+| 37-41, 43-47 | recheck on another machine | 7/10 | 0 | 11.7 s |
+
+So the present code held 16 of 20. The recheck's misses: 37 (a beer, swept twice, ends beside the basin), 41 (a tangerine that ends 0.8 m along the counter), 43 (an ice cube; the body kept walking to new goals and never swept, 14 invalid ticks).
+
+**The eye is still a stand-in** that is told true places in view, with noise and lost sightings, and the pelvis position is the simulator's. Without a detector this body holds nothing in the judged runner. These numbers are not comparable with the previous body's kitchen score.
