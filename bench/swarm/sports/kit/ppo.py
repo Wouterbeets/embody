@@ -120,7 +120,7 @@ def main():
         def norm(self, o):
             return ((o - self.mean) / (self.var + 1e-6).sqrt()).clamp(-8, 8)
 
-    ac, lr = AC(), 3e-4
+    ac, lr = AC(), a.lr
     if a.init:
         old, new = warm(a.init, torch), ac.state_dict()
         for k, v in old.items():                     # inputs may have been appended since: old inputs keep their weights
