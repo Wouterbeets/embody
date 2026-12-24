@@ -51,9 +51,12 @@ class Body:
         a, h = self.r.inv().apply(hp - self.p), self.r.inv().apply(self.hr.apply([0, 0, 1]))
         cross = a - h * a[1] / (h[1] if abs(h[1]) > .3 else .3)
         inside = abs(h[1]) > .7 and .0 < cross[0] < .125 and .05 < cross[2] < .125
-        held = self.closed > 48 and inside and (self.stall[:3] > .3).sum() >= 2
-        if obs['touch']:                    # skin beats guessing from how far the fingers lag
-            held = held and sum(obs['touch']['R' + f] > .5 for f in ('ff', 'mf', 'rf', 'th', 'palm')) >= 2
+        # An empty fist reaches its target, so any lag left over is something in the hand. With skin, ask the skin instead.
+        if obs['touch']:
+            grips = sum(obs['touch']['R' + f] > .3 for f in ('ff', 'mf', 'rf', 'th', 'palm')) >= 2
+        else:
+            grips = np.maximum(self.stall, 0).sum() > .45
+        held = self.closed > 48 and inside and grips
         if held:
             rel = self.r.inv().apply(hp - self.p), self.r.inv() * self.hr
             if self.inhand is None:
