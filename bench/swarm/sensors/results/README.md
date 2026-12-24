@@ -1,4 +1,26 @@
-# Results so far
+# What each sense adds
+
+The K54 champion's sink task, 90 simulated seconds, on 40 fresh kitchens (seeds 300 to 339) of `plain_kitchen.py`. The rules were written down first ([COMPARISON-PREREG.md](../COMPARISON-PREREG.md)). Not RoboCasa scores: a stand-in replaces the trained eye.
+
+| What the body gets | Finished | At the first try | Median time | Won / lost against nothing | p |
+|---|---:|---:|---:|---:|---:|
+| nothing extra | 29 of 40 | 23 | 22.8 s | | |
+| lidar and IMU, **no exact position** | 33 | 26 | 23.0 s | 6 / 2 | 0.29 |
+| wrist cameras | 38 | 37 | 22.0 s | 10 / 1 | 0.012 |
+| the new grasp, no touch (`notouch`) | 39 | 37 | 23.7 s | 10 / 0 | 0.002 |
+| the new grasp with touch | 38 | 38 | 23.6 s | 11 / 2 | 0.022 |
+| everything | **40** | **40** | 23.3 s | 11 / 0 | 0.001 |
+
+No falls in any arm.
+
+- **Lidar passes its bar.** The body works out its own position and does no worse than with the simulator's.
+- **Wrist cameras pass.** So does touch by the rule written down, but the gain comes from the grasp that came with it: without the cells the same grasp does as well.
+- **Everything together** is the only arm without a miss. It is not shown to beat the best single sense (2 kitchens differ, p = 0.5): there is no room left above 38 of 40.
+- `final_*.jsonl`: one line per kitchen.
+
+`real/`: visits in real RoboCasa kitchens. A planned comparison of 15 of them is running ([rules](../real_kitchens/README.md)).
+
+## Earlier runs, on the kitchen before its repairs
 
 **These `dev_` runs were made with the head camera and lidar 10 mm too low** (fixed since in `plain_kitchen.py`, `rev_1_0_waist`). They are being repeated; do not compare them with newer runs.
 
