@@ -1,0 +1,2999 @@
+{
+ "task": "AdroitHandPenSparse-v2",
+ "sensors": {
+  "eyes": "exact",
+  "touch": true
+ },
+ "kind": "confirm",
+ "episodes": 150,
+ "success_pct": 100.0,
+ "block_std": 0.0,
+ "errors": 0,
+ "median_steps_when_won": 200.0,
+ "body_sha256": "5175b5c4cede33c222cfc687180c09463d5a063337415b495c7c064fc93a703b",
+ "wall_s": 8.8,
+ "rows": [
+  {
+   "seed": 1000000,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 54,
+    "first_win": 147
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000001,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 142,
+    "first_win": 34
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 191,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 193,
+     "why": "miss",
+     "bet": {
+      "id": "close 2",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1,
+    "close 2:missed": 1
+   }
+  },
+  {
+   "seed": 1000002,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 133,
+    "first_win": 40
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 3,
+    "stays:kept": 3
+   }
+  },
+  {
+   "seed": 1000003,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 20,
+    "first_win": 120
+   },
+   "steps": 200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1
+   }
+  },
+  {
+   "seed": 1000004,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 34,
+    "first_win": 167
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000005,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 109,
+    "first_win": 88
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000006,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 85,
+    "first_win": 116
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000007,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 116,
+    "first_win": 34
+   },
+   "steps": 200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 193,
+     "why": "miss",
+     "bet": {
+      "id": "turn it",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 2,
+    "turn it:missed": 1
+   }
+  },
+  {
+   "seed": 1000008,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 55,
+    "first_win": 139
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000009,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 73,
+    "first_win": 128
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000010,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 117,
+    "first_win": 80
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000011,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 69,
+    "first_win": 132
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000012,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 108,
+    "first_win": 45
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000013,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 25,
+    "first_win": 176
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000014,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 39,
+    "first_win": 160
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000015,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 70,
+    "first_win": 131
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000016,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 77,
+    "first_win": 124
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000017,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 84,
+    "first_win": 117
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000018,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 61,
+    "first_win": 140
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000019,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 23,
+    "first_win": 170
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000020,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 23,
+    "first_win": 178
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000021,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 34,
+    "first_win": 145
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 2
+   }
+  },
+  {
+   "seed": 1000022,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 30,
+    "first_win": 171
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000023,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 84,
+    "first_win": 117
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000024,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 61,
+    "first_win": 140
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000025,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 34,
+    "first_win": 167
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000026,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 66,
+    "first_win": 135
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000027,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 78,
+    "first_win": 47
+   },
+   "steps": 200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 140,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 2,
+    "close 1:missed": 1
+   }
+  },
+  {
+   "seed": 1000028,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 63,
+    "first_win": 138
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000029,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 106,
+    "first_win": 47
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000030,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 41,
+    "first_win": 160
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000031,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 46,
+    "first_win": 155
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000032,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 48,
+    "first_win": 153
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000033,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 24,
+    "first_win": 177
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000034,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 75,
+    "first_win": 126
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000035,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 65,
+    "first_win": 136
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000036,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 54,
+    "first_win": 147
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000037,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 123,
+    "first_win": 78
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000038,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 76,
+    "first_win": 125
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000039,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 171,
+    "first_win": 30
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000040,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 108,
+    "first_win": 39
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 160,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 164,
+     "why": "miss",
+     "bet": {
+      "id": "close 2",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1,
+    "close 2:missed": 1
+   }
+  },
+  {
+   "seed": 1000041,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 128,
+    "first_win": 36
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 179,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 180,
+     "why": "miss",
+     "bet": {
+      "id": "close 2",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1,
+    "close 2:missed": 1
+   }
+  },
+  {
+   "seed": 1000042,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 55,
+    "first_win": 146
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000043,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 61,
+    "first_win": 140
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000044,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 79,
+    "first_win": 122
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000045,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 73,
+    "first_win": 128
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000046,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 111,
+    "first_win": 86
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 1000047,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 40,
+    "first_win": 161
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000048,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 69,
+    "first_win": 132
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 1000049,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 35,
+    "first_win": 166
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000000,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 25,
+    "first_win": 176
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000001,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 72,
+    "first_win": 129
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000002,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 150,
+    "first_win": 32
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 2
+   }
+  },
+  {
+   "seed": 2000003,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 57,
+    "first_win": 144
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000004,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 65,
+    "first_win": 136
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000005,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 110,
+    "first_win": 44
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 2000006,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 58,
+    "first_win": 143
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000007,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 54,
+    "first_win": 147
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000008,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 35,
+    "first_win": 166
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000009,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 49,
+    "first_win": 145
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 2000010,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 66,
+    "first_win": 135
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000011,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 28,
+    "first_win": 173
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000012,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 130,
+    "first_win": 38
+   },
+   "steps": 200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 181,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1
+   }
+  },
+  {
+   "seed": 2000013,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 16,
+    "first_win": 160
+   },
+   "steps": 200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 184,
+     "why": "miss",
+     "bet": {
+      "id": "turn it",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "turn it:missed": 1
+   }
+  },
+  {
+   "seed": 2000014,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 34,
+    "first_win": 167
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000015,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 118,
+    "first_win": 44
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 3,
+    "stays:kept": 3
+   }
+  },
+  {
+   "seed": 2000016,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 67,
+    "first_win": 134
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000017,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 14,
+    "first_win": 164
+   },
+   "steps": 200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 182,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1
+   }
+  },
+  {
+   "seed": 2000018,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 85,
+    "first_win": 116
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000019,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 86,
+    "first_win": 115
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000020,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 126,
+    "first_win": 38
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 179,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 180,
+     "why": "miss",
+     "bet": {
+      "id": "close 2",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 2,
+    "close 1:missed": 1,
+    "close 2:missed": 1
+   }
+  },
+  {
+   "seed": 2000021,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 103,
+    "first_win": 98
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000022,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 50,
+    "first_win": 151
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000023,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 39,
+    "first_win": 162
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000024,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 77,
+    "first_win": 124
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000025,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 39,
+    "first_win": 162
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000026,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 73,
+    "first_win": 128
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000027,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 40,
+    "first_win": 161
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000028,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 50,
+    "first_win": 151
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000029,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 72,
+    "first_win": 129
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000030,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 47,
+    "first_win": 154
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000031,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 73,
+    "first_win": 128
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000032,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 129,
+    "first_win": 35
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 178,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 180,
+     "why": "miss",
+     "bet": {
+      "id": "close 2",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1,
+    "close 2:missed": 1
+   }
+  },
+  {
+   "seed": 2000033,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 127,
+    "first_win": 33
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 178,
+     "why": "miss",
+     "bet": {
+      "id": "turn it",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 179,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "turn it:missed": 1,
+    "close 1:missed": 1
+   }
+  },
+  {
+   "seed": 2000034,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 43,
+    "first_win": 145
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 2000035,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 75,
+    "first_win": 126
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000036,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 55,
+    "first_win": 139
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 2000037,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 74,
+    "first_win": 127
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000038,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 63,
+    "first_win": 138
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000039,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 56,
+    "first_win": 145
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000040,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 51,
+    "first_win": 143
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 2000041,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 43,
+    "first_win": 158
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000042,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 62,
+    "first_win": 139
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000043,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 36,
+    "first_win": 165
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000044,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 78,
+    "first_win": 123
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 2000045,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 66,
+    "first_win": 135
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000046,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 72,
+    "first_win": 129
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 2000047,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 47,
+    "first_win": 154
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 2000048,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 39,
+    "first_win": 160
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 2000049,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 50,
+    "first_win": 151
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000000,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 71,
+    "first_win": 130
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000001,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 116,
+    "first_win": 81
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000002,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 69,
+    "first_win": 132
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000003,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 50,
+    "first_win": 144
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 2
+   }
+  },
+  {
+   "seed": 3000004,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 52,
+    "first_win": 142
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000005,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 57,
+    "first_win": 144
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000006,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 99,
+    "first_win": 102
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000007,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 89,
+    "first_win": 41
+   },
+   "steps": 200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 140,
+     "why": "miss",
+     "bet": {
+      "id": "turn it",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "turn it:missed": 1
+   }
+  },
+  {
+   "seed": 3000008,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 85,
+    "first_win": 116
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000009,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 50,
+    "first_win": 151
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000010,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 64,
+    "first_win": 137
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000011,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 61,
+    "first_win": 140
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000012,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 70,
+    "first_win": 131
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000013,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 134,
+    "first_win": 44
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 191,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 193,
+     "why": "miss",
+     "bet": {
+      "id": "close 2",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 2,
+    "close 1:missed": 1,
+    "close 2:missed": 1
+   }
+  },
+  {
+   "seed": 3000014,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 49,
+    "first_win": 152
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000015,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 73,
+    "first_win": 128
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000016,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 111,
+    "first_win": 37
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 157,
+     "why": "miss",
+     "bet": {
+      "id": "turn it",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 160,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "turn it:missed": 1,
+    "close 1:missed": 1
+   }
+  },
+  {
+   "seed": 3000017,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 29,
+    "first_win": 170
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000018,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 74,
+    "first_win": 127
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000019,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 46,
+    "first_win": 155
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000020,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 31,
+    "first_win": 170
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000021,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 67,
+    "first_win": 131
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000022,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 59,
+    "first_win": 142
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000023,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 98,
+    "first_win": 83
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000024,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 44,
+    "first_win": 155
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000025,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 53,
+    "first_win": 148
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000026,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 76,
+    "first_win": 125
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000027,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 141,
+    "first_win": 34
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 190,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 193,
+     "why": "miss",
+     "bet": {
+      "id": "close 2",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1,
+    "close 2:missed": 1
+   }
+  },
+  {
+   "seed": 3000028,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 94,
+    "first_win": 98
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000029,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 95,
+    "first_win": 99
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000030,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 46,
+    "first_win": 155
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000031,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 68,
+    "first_win": 133
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000032,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 50,
+    "first_win": 144
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1
+   }
+  },
+  {
+   "seed": 3000033,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 78,
+    "first_win": 23
+   },
+   "steps": 200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 103,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": false
+     }
+    },
+    {
+     "t": 132,
+     "why": "miss",
+     "bet": {
+      "id": "close 3",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1,
+    "close 2:missed": 1,
+    "close 3:missed": 1
+   }
+  },
+  {
+   "seed": 3000034,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 39,
+    "first_win": 162
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000035,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 72,
+    "first_win": 129
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000036,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 84,
+    "first_win": 91
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 3,
+    "stays:kept": 2
+   }
+  },
+  {
+   "seed": 3000037,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 28,
+    "first_win": 173
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000038,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 29,
+    "first_win": 172
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000039,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 171,
+    "first_win": 30
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000040,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 46,
+    "first_win": 155
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000041,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 65,
+    "first_win": 136
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000042,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 134,
+    "first_win": 34
+   },
+   "steps": 200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 181,
+     "why": "miss",
+     "bet": {
+      "id": "close 1",
+      "expect": {
+       "right": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "pen",
+      "right": false,
+      "played": true,
+      "fell": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1,
+    "stays:kept": 1,
+    "close 1:missed": 1
+   }
+  },
+  {
+   "seed": 3000043,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 85,
+    "first_win": 116
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000044,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 70,
+    "first_win": 131
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000045,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 76,
+    "first_win": 118
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 2,
+    "stays:kept": 2,
+    "close 1:kept": 1
+   }
+  },
+  {
+   "seed": 3000046,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 40,
+    "first_win": 161
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000047,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 50,
+    "first_win": 151
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000048,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 37,
+    "first_win": 164
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  },
+  {
+   "seed": 3000049,
+   "success": true,
+   "error": null,
+   "info": {
+    "goal_steps": 73,
+    "first_win": 128
+   },
+   "steps": 200,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "turn it:kept": 1
+   }
+  }
+ ],
+ "held_pct": 98.0,
+ "median_first_win": 135.0
+}
