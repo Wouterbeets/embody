@@ -19,7 +19,7 @@ for v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS'):
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-G, KEEP, LAST = 21, 2, 185
+G, LAST, QPOS = 21, 185, 1            # QPOS: a saved state is the clock, then the joint angles
 A, B = (g.ravel() for g in np.meshgrid(np.linspace(-1, 1, G), np.linspace(-1, 1, G), indexing='ij'))
 CENTRE = np.array([0, -.2, .25])
 
@@ -88,35 +88,44 @@ def climb(job):
         if Path(f).exists():
             c, b, n = pickle.loads(Path(f).read_bytes())
             for k, v in c.items():
-                cells[k] = sorted(cells.get(k, []) + v, key=lambda x: x[-1])[:KEEP]
+                cells[k] = sorted(cells.get(k, []) + v, key=lambda x: x[-1])[:1]
             for k, v in b.items():
                 if v[0] > best.get(k, (0,))[0]:
                     best[k] = v
             tries += n if f == file else 0
     if not cells:
-        cells[(int(np.argmax(ALL @ [1, 0, 0])), 0, -8, 10)] = [(table.save(), table.rest, 0, np.zeros(len(A), np.float32), [], 0.)]
+        cells[(int(np.argmax(ALL @ [1, 0, 0])), 0, -8, 10, 'quick')] = [(table.save(), table.rest, 0, np.zeros(len(A), np.float32), [], 0.)]
     while time.time() - began < limit:
         have = np.array([best.get(k, (0,))[0] for k in range(len(A))])
         poor = np.exp(-have / 15)
         names, spread = list(cells), rng.choice([.03, .1, .25])
         pointing = ALL[[c[0] for c in names]]
+        cost = np.array([cells[c][0][-1] for c in names]) * rng.choice([.03, .1, .3])      # calm and early places first
         for _ in range(100):
-            if rng.random() < .3:
+            want = rng.choice(len(A), p=poor / poor.sum())
+            if rng.random() < .15:
                 cell = names[rng.integers(len(names))]
             else:                                       # work near a goal that is badly served
-                want = rng.choice(len(A), p=poor / poor.sum())
                 near = pointing @ table.goals[want]
-                cell = names[int(np.argmax(near + rng.gumbel(0, spread, len(names))))]
+                cell = names[int(np.argmax(near - cost + rng.gumbel(0, spread, len(names))))]
             node = cells[cell][rng.integers(len(cells[cell]))]
             state, start, t, score, moves, _ = node
             if t > LAST - 8:
                 continue
             posture = start.copy()
-            if rng.random() > .12:                      # else: just hold still
+            how = rng.random()
+            if how < .25:                               # borrow part of a posture that worked in a place like the goal
+                other = cells[names[int(np.argmax(pointing @ table.goals[want] + rng.gumbel(0, .06, len(names))))]][0][1]
+                who = rng.random(24) < rng.choice([.3, .6, 1.])
+                posture[who] = other[who]
+            elif how < .33:                             # freeze: ask for the joint angles the hand has right now
+                angle = np.zeros(24) + state[QPOS:QPOS + 24]
+                posture = np.clip((angle - table.env.act_mean) / table.env.act_rng, -1, 1).astype(np.float32)
+            if how > .4 or how < .12:                   # and change a few joints
                 who = rng.random(24) < rng.choice([.08, .2, .5])
                 posture[who] += rng.normal(0, rng.choice([.1, .3, .7]), who.sum())
                 posture = np.clip(posture, -1, 1)
-            ticks = min(int(rng.integers(6, 26)), LAST - t)
+            ticks = min(int(rng.integers(3, 22)), LAST - t)
             table.load(state)
             score = score.copy()
             tries += 1
@@ -129,19 +138,19 @@ def climb(job):
                 best[int(k)], have[k] = (float(score[k]), line), score[k]
             k = int(np.argmax(dot))
             name = (int(np.argmax(ALL @ axis)), *(int(v) for v in np.floor(place / .025)))         # where the pen is and points
-            rank = speed + .004 * (t + ticks) + .01 * len(line) - .01 * min(score[k], 30) * (dot[k] > .95)      # calm, early, short
-            here = cells.setdefault(name, [])
-            if len(here) < KEEP or rank < here[-1][-1]:
-                here.append((table.save(), posture, t + ticks, score, line, rank))
-                here.sort(key=lambda x: x[-1])
-                del here[KEEP:]
+            # two memories per place: the calmest way to be there, and the quickest. The clock is what runs out first
+            node = (table.save(), posture, t + ticks, score, line)
+            calm = speed + .002 * (t + ticks) - .01 * min(score[k], 30) * (dot[k] > .95)
+            for slot, rank in ((name + ('calm',), calm), (name + ('quick',), .01 * (t + ticks) + .3 * speed)):
+                if slot not in cells or rank < cells[slot][0][-1]:
+                    cells[slot] = [(*node, rank)]
     tmp = str(file) + '.tmp'
     Path(tmp).write_bytes(pickle.dumps((cells, best, tries)))
     os.replace(tmp, file)
     return tries
 
 
-ALL = sphere()
+ALL, TABLE = sphere(), None
 
 
 def export(files):
@@ -154,6 +163,24 @@ def export(files):
     return best
 
 
+def replay(job):
+    """Play a whole move from the start. Returns the pen's direction at each of the 200 ticks, zero where it is out of place."""
+    global TABLE
+    if TABLE is None:
+        TABLE = Table()
+    e, d, path = TABLE.env, TABLE.d, np.zeros((200, 3))
+    e.reset(seed=0)
+    line = [(TABLE.rest.astype(float), 0)] + [(k.astype(float), n) for k, n in zip(*job) if n]
+    script = [a + (b - a) * i / n for (a, _), (b, n) in zip(line, line[1:]) for i in range(1, n + 1)]
+    for t in range(200):
+        a = np.clip(np.float32(script[min(t, len(script) - 1)]), -1, 1)
+        e.do_simulation(e.act_mean + a * e.act_rng, e.frame_skip)
+        axis = d.site_xpos[e.obj_t_site_id] - d.site_xpos[e.obj_b_site_id]
+        if np.linalg.norm(d.xpos[e.obj_body_id] - CENTRE) < .072:
+            path[t] = axis / np.linalg.norm(axis)
+    return path
+
+
 def main():
     limit, jobs = float(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 4
     files, began = [str(HERE / f'holds-{i}.pkl') for i in range(jobs)], time.time()
@@ -164,12 +191,16 @@ def main():
             held = np.array([best.get(k, (0,))[0] for k in range(len(A))])
             places = len(set().union(*(pickle.loads(Path(f).read_bytes())[0] for f in files)))
             print(f'{time.time() - began:5.0f}s places {places} tries {sum(tries)} goals held >25 {np.mean(held > 25):.2f} any {np.mean(held > 1):.2f} mean {held.mean():.0f}', flush=True)
+    best = export(files)
+    held = np.array([best.get(k, (0,))[0] for k in range(len(A))])
     longest = max(len(v[1]) for v in best.values())
     keys, ticks = np.zeros((len(A), longest, 24), np.float32), np.zeros((len(A), longest), np.int16)
     for k, (_, line) in best.items():
         for i, (posture, n) in enumerate(line):
             keys[k, i], ticks[k, i] = posture, n
-    np.savez_compressed(HERE / 'moves.npz', keys=keys, ticks=ticks, held=held.astype(np.float32), goals=goals(), rest=Table().rest)
+    with get_context('spawn').Pool(jobs) as pool:                 # what the pen did, tick by tick, from the very start
+        path = np.array(pool.map(replay, [(keys[k], ticks[k]) for k in range(len(A))]))
+    np.savez_compressed(HERE / 'moves.npz', keys=keys, ticks=ticks, path=path.astype(np.float16), rest=Table().rest)
     print(np.array2string(held.reshape(G, G).astype(int), max_line_width=200))
 
 
