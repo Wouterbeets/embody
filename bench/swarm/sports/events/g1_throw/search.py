@@ -38,6 +38,7 @@ STYLES = {
 RELEASE = {"over": (-math.pi / 2, -1.6), "side": (0, 0), "under": (math.pi / 2, -1), "javelin": (-math.pi / 2, -1.2), "sling": (math.pi / 2, -.8)}  # which way the hand turns, and where
 STANCE = eval(os.environ.get("THROW_STANCE", "(.30, -.30, .65)"))
 TIP = int(os.environ.get("THROW_TIP", -1))
+QUICK = float(os.environ.get("THROW_QUICK", 0))      # or this long after the release, landing point by ballistics (ball only)
 AFTER = float(os.environ.get("THROW_AFTER", 0))      # judge until this long after landing, as the rules do
 END = float(os.environ.get("THROW_END", 2.8))
 
@@ -66,7 +67,7 @@ def start(kind):
 
 
 def one(a):
-    return score(T.play(a[0], seed=a[1], end=6 if AFTER else END, after=AFTER))
+    return score(T.play(a[0], seed=a[1], end=6 if AFTER else END, after=AFTER, quick=QUICK))
 
 
 if __name__ == "__main__":

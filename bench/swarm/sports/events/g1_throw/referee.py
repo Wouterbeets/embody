@@ -26,22 +26,26 @@ TICK = 20                               # one decision every 20 ms
 SPEED, ANGLE, NEAR = .5, 5., dict(distance=.5, aim=.25, javelin=.5)
 
 
-def film(T, frames, target, every):
+def film(T, frames, target):
     m, d = T.m, T.d
     R = mujoco.Renderer(m, 540, 960)
-    cam = mujoco.MjvCamera(); cam.azimuth, cam.elevation, cam.distance = 118, -12, 5.2
+    cam = mujoco.MjvCamera(); cam.elevation = -9
+    look = [None]
 
-    def shot():
-        x = max(1.0, d.qpos[T.g.oq] * .5)
-        cam.lookat[:] = [x, 0, .8]; cam.distance = 3.4 + 1.0 * x
+    def shot(out):
+        # side on, close to the robot until the release, then wide enough for robot and object, still once it has landed
+        far = 0.0 if not out.out else max(0.0, d.qpos[T.g.oq] if not out.landed else out.land[0])
+        want = np.array([-.2 + .5 * far, 2.6 + 1.02 * far, 115 - 1.2 * min(far, 15)])
+        look[0] = want if look[0] is None else look[0] + .12 * (want - look[0])
+        cam.lookat[:] = [look[0][0], 0, .85 + .05 * look[0][1]]; cam.distance, cam.azimuth = look[0][1:]
         R.update_scene(d, cam)
-        s = R.scene
+        s = R.scene; s.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = 0
         marks = [(mujoco.mjtGeom.mjGEOM_BOX, [.015, 3, .002], [0, 0, .002], [1, 1, 1, 1])]
         if target is not None:
             marks += [(mujoco.mjtGeom.mjGEOM_CYLINDER, [r, .002, 0], [*target, h], c) for r, h, c in
                       ((.5, .002, [1, 1, 1, 1]), (.25, .004, [.85, .2, .2, 1]), (.1, .006, [1, 1, 1, 1]))]
         else:
-            marks += [(mujoco.mjtGeom.mjGEOM_BOX, [.01, k * SECTOR, .002], [k, 0, .002], [1, 1, 1, .8]) for k in range(1, 16)]
+            marks += [(mujoco.mjtGeom.mjGEOM_BOX, [.02 if k % 5 else .05, k * SECTOR, .002], [k, 0, .002], [1, 1, 1, .8]) for k in range(1, 25)]
         for ty, size, pos, c in marks:
             if s.ngeom < s.maxgeom:
                 mujoco.mjv_initGeom(s.geoms[s.ngeom], ty, np.array(size, float), np.array(pos, float), np.eye(3).ravel(), np.array(c, float))
@@ -61,7 +65,7 @@ def episode(a):
         target = None if goal is None else np.array([goal[0] * math.cos(goal[1]), goal[0] * math.sin(goal[1])])
         x, kw = body.plan(target)
         want, state, count = body.want, {}, [0]
-        shot = film(T, frames, target, 1) if video else None
+        shot = film(T, frames, target) if video else None
 
         def facts(out, t):
             w, a, b, c = d.qpos[g.root + 3:g.root + 7]
@@ -99,7 +103,7 @@ def episode(a):
                         wakes.append(dict(seed=seed, **row, facts=s, want={q: np.round(z, 2).tolist() for q, z in want.items()},
                                           release_v=np.round(v, 2).tolist(), call=np.round(state.get("call", [0, 0]), 2).tolist(),
                                           landed=np.round(out.land[:2], 2).tolist() if out.landed else None))
-            if shot and i % 25 == 0: shot()
+            if shot and i % 25 == 0: shot(out)
 
         r = T.play(x, seed=seed, throw=n, end=6, hook=hook, after=2.0, **kw)
         L = r["land"] if r["land"] is not None else np.array([0., 0., 0.])

@@ -9,23 +9,9 @@ from pathlib import Path
 import numpy as np
 
 from aim import command
-from rig import BALL
+from swing import flight
 
 HERE = Path(__file__).parent
-
-
-def flight(p, v, z=BALL["radius"], cd=.5, dt=.005):
-    """Where a ball released at p with velocity v first reaches height z."""
-    k = .5 * 1.2 * cd * math.pi * BALL["radius"] ** 2 / BALL["mass"]
-    p, v = np.array(p, float), np.array(v, float)
-    while p[2] > z or v[2] > 0:
-        a = -k * np.linalg.norm(v) * v - [0, 0, 9.81]
-        q = p + v * dt + .5 * a * dt * dt
-        v = v + a * dt
-        if q[2] <= z:
-            return (p + (q - p) * (p[2] - z) / (p[2] - q[2]))[:2]
-        p = q
-    return p[:2]
 
 
 class Body:

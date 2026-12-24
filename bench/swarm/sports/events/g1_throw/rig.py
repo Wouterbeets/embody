@@ -52,10 +52,13 @@ def build(obj="ball", friction=0.9):
     s.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     s.option.impratio = 10
     s.option.iterations, s.option.ls_iterations = 30, 20
+    s.visual.headlight.ambient, s.visual.headlight.diffuse, s.stat.extent = [.4] * 3, [.45] * 3, 12
     s.visual.global_.offwidth, s.visual.global_.offheight = 960, 540
     s.worldbody.add_light(pos=[0, 0, 6], dir=[0, 0, -1], type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL)
     s.add_texture(name="grass", type=mujoco.mjtTexture.mjTEXTURE_2D, builtin=mujoco.mjtBuiltin.mjBUILTIN_CHECKER,
                   rgb1=[.32, .45, .30], rgb2=[.36, .50, .33], width=256, height=256)
+    s.add_texture(name="sky", type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
+                  rgb1=[.55, .72, .88], rgb2=[.92, .95, .98], width=128, height=768)
     mat = s.add_material(name="grass", texrepeat=[1, 1], texuniform=True)
     mat.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = "grass"
     s.worldbody.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[60, 60, 1], material="grass",

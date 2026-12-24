@@ -11,7 +11,7 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from legs import Legs
-from rig import ARM, DT, FINGERS, G1, LEG, LIB
+from rig import ARM, BALL, DT, FINGERS, G1, LEG, LIB
 
 UP = ["waist_yaw", "waist_roll", "waist_pitch"] + ["right_" + a for a in ARM]
 LEFT = ["left_" + a for a in ARM[:4]]
@@ -29,6 +29,20 @@ def split(x):
     for k, shape in (("up", (len(UPK), len(UP))), ("legs", (len(LEGK), len(LEGS))), ("left", (3, len(LEFT))), ("misc", (12,))):
         n = int(np.prod(shape)); a[k] = x[i:i + n].reshape(shape); i += n
     return a
+
+
+def flight(p, v, z=BALL["radius"], cd=.5, dt=.005):
+    """Where a ball released at p with velocity v first reaches height z."""
+    k = .5 * 1.2 * cd * math.pi * BALL["radius"] ** 2 / BALL["mass"]
+    p, v = np.array(p, float), np.array(v, float)
+    while p[2] > z or v[2] > 0:
+        a = -k * np.linalg.norm(v) * v - [0, 0, 9.81]
+        q = p + v * dt + .5 * a * dt * dt
+        v = v + a * dt
+        if q[2] <= z:
+            return (p + (q - p) * (p[2] - z) / (p[2] - q[2]))[:2]
+        p = q
+    return p[:2]
 
 
 def load(event, folder):
@@ -142,7 +156,7 @@ class Thrower:
         t = np.arange(int(TIMES[-1] / DT) + 1) * DT
         return np.stack([np.interp(t, TIMES, K[:, j]) for j in range(43)], 1), a["misc"]
 
-    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0, step_in=.05):
+    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0, step_in=.05, quick=0.0):
         """One throw. Returns the measurements the rules need. `after` ends it that long after landing instead of at `end`.
         `hook(self, t, ctx)` runs after every step. `step_in` seconds after release a stepping policy takes over."""
         g, d, c = self.g, self.d, self.g.c
@@ -164,6 +178,10 @@ class Thrower:
                 self.walker.act()
             n = 1 if hook else tick - c.i % tick
             if not LIB.run(*args, n, end, after): break
+            if quick and c.out and not c.landed and c.i * DT > c.last_t + quick:      # for searches: the rest is ballistics
+                p = flight(d.qpos[g.oq:g.oq + 3], d.qvel[g.ov:g.ov + 3])
+                c.land[:], c.landed, c.t_land = (*p, BALL["radius"]), 1, c.i * DT
+                break
             if hook: hook(self, c.i * DT, c)
         ok = not c.broken
         return dict(land=np.array(c.land) if c.landed and ok else None, t_land=c.t_land, axis=np.array(c.axis), rel=c.rel,

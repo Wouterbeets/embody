@@ -17,6 +17,7 @@ import numpy as np
 
 from swing import N, Thrower, split
 
+QUICK = float(os.environ.get("THROW_QUICK", 0))      # or this long after the release, landing point by ballistics (ball only)
 AFTER = float(os.environ.get("THROW_AFTER", 0))
 END = float(os.environ.get("THROW_END", 2.8))
 STANCE = eval(os.environ.get("THROW_STANCE", "(.30, -.30, .65)"))
@@ -27,9 +28,9 @@ def command(z, dist, bearing):
     """Search vector and target to the arguments of Thrower.play."""
     u, x, e = (dist - 5.5) / 2.5, z[:N] + .3 * (dist - 5.5) / 2.5 * z[N:2 * N], z[2 * N:]
     x = x.copy()
-    split(x)["misc"][7] += .5 * (e[6] * u + e[7] * u * u)
-    stretch = 1.25 + .3 * e[0] - (.3 + .2 * e[1]) * u + .1 * e[2] * u * u
-    return x, dict(stretch=max(.8, stretch), yaw=.2 * e[3] + .1 * e[4] * u + bearing * (1 + .5 * e[5]))
+    split(x)["misc"][7] += .5 * ((.6 + e[6]) * u + e[7] * u * u)
+    stretch = 1.5 + .2 * e[0] - (.1 + .1 * e[1]) * u + .1 * e[2] * u * u
+    return x, dict(stretch=max(.8, stretch), yaw=-.15 + .2 * e[3] + .1 * e[4] * u + bearing * (1 + .5 * e[5]))
 
 
 def targets(rng):
@@ -58,7 +59,7 @@ def start():
 def one(a):
     z, dist, bearing, seed = a
     x, kw = command(z, dist, bearing)
-    r = T.play(x, seed=seed, end=6 if AFTER else END, after=AFTER, **kw)
+    r = T.play(x, seed=seed, end=6 if AFTER else END, after=AFTER, quick=QUICK, **kw)
     return score(r, dist, bearing), error(r, dist, bearing), r["fall"] or r["foul"]
 
 

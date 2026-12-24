@@ -13,8 +13,8 @@ from pathlib import Path
 import numpy as np
 
 from aim import command
-from body import Body, features, flight
-from swing import load
+from body import features
+from swing import flight, load
 
 HERE = Path(__file__).parent
 
