@@ -1,0 +1,143 @@
+{
+ "track": "robo12",
+ "sha": "06ce0d75733030477355007f7c423b76749425ce700475533b6ac1f0fb6f412a",
+ "note": "champion reference",
+ "at": "2026-12-24T11:55:30Z",
+ "summary": {
+  "mean": 0.4280916666666667,
+  "by_family": {
+   "ice": 0.4875,
+   "imu_bias": 0.337125,
+   "new_firmware": 0.243925,
+   "payload": 0.5,
+   "shove": 0.5,
+   "weak_knee": 0.5
+  },
+  "guards": {
+   "falls": 3.0
+  },
+  "errors": 0
+ },
+ "trials": [
+  {
+   "score": 0.5,
+   "guards": {
+    "falls": 0.0
+   },
+   "family": "weak_knee",
+   "seed": 1000,
+   "wall_s": 4.57,
+   "log": "weak_knee-1000.jsonl.gz"
+  },
+  {
+   "score": 0.5,
+   "guards": {
+    "falls": 0.0
+   },
+   "family": "weak_knee",
+   "seed": 1001,
+   "wall_s": 9.32,
+   "log": "weak_knee-1001.jsonl.gz"
+  },
+  {
+   "score": 0.5,
+   "guards": {
+    "falls": 0.0
+   },
+   "family": "shove",
+   "seed": 2000,
+   "wall_s": 9.32,
+   "log": "shove-2000.jsonl.gz"
+  },
+  {
+   "score": 0.5,
+   "guards": {
+    "falls": 0.0
+   },
+   "family": "shove",
+   "seed": 2001,
+   "wall_s": 9.32,
+   "log": "shove-2001.jsonl.gz"
+  },
+  {
+   "score": 0.5,
+   "guards": {
+    "falls": 0.0
+   },
+   "family": "payload",
+   "seed": 3000,
+   "wall_s": 9.33,
+   "log": "payload-3000.jsonl.gz"
+  },
+  {
+   "score": 0.5,
+   "guards": {
+    "falls": 0.0
+   },
+   "family": "payload",
+   "seed": 3001,
+   "wall_s": 10.1,
+   "log": "payload-3001.jsonl.gz"
+  },
+  {
+   "score": 0.5,
+   "guards": {
+    "falls": 0.0
+   },
+   "family": "ice",
+   "seed": 4000,
+   "wall_s": 8.46,
+   "log": "ice-4000.jsonl.gz"
+  },
+  {
+   "score": 0.475,
+   "guards": {
+    "falls": 1.0
+   },
+   "family": "ice",
+   "seed": 4001,
+   "wall_s": 8.45,
+   "log": "ice-4001.jsonl.gz"
+  },
+  {
+   "score": 0.37485,
+   "guards": {
+    "falls": 5.0
+   },
+   "family": "imu_bias",
+   "seed": 5000,
+   "wall_s": 8.01,
+   "log": "imu_bias-5000.jsonl.gz"
+  },
+  {
+   "score": 0.2994,
+   "guards": {
+    "falls": 9.0
+   },
+   "family": "imu_bias",
+   "seed": 5001,
+   "wall_s": 6.66,
+   "log": "imu_bias-5001.jsonl.gz"
+  },
+  {
+   "score": 0.24975,
+   "guards": {
+    "falls": 10.0
+   },
+   "family": "new_firmware",
+   "seed": 6000,
+   "wall_s": 6.37,
+   "log": "new_firmware-6000.jsonl.gz"
+  },
+  {
+   "score": 0.2381,
+   "guards": {
+    "falls": 11.0
+   },
+   "family": "new_firmware",
+   "seed": 6001,
+   "wall_s": 6.22,
+   "log": "new_firmware-6001.jsonl.gz"
+  }
+ ]
+}

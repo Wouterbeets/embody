@@ -1,0 +1,29 @@
+{
+ "about": "bench/robo's 12-motor walker following its route for 40 s, one unannounced fault per family. Half the score is time upright, half is progress along the route.",
+ "families": [
+  "weak_knee",
+  "shove",
+  "payload",
+  "ice",
+  "imu_bias",
+  "new_firmware"
+ ],
+ "run": [
+  "{python}",
+  "{kit}/robo12/play.py",
+  "{body}",
+  "{family}",
+  "{seed}",
+  "{log}"
+ ],
+ "trials_per_family": 12,
+ "min_gain": 0.03,
+ "family_loss": 0.05,
+ "guards": {
+  "falls": 0.5
+ },
+ "worst": {
+  "falls": 20
+ },
+ "timeout_s": 180
+}

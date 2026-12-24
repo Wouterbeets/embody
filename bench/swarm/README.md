@@ -1,0 +1,17 @@
+# Swarm
+
+Many agents working on one robot at once, each in its own folder, each on its own small machine. Everything runs in simulation, on CPUs.
+
+| Folder | What it asks |
+|---|---|
+| [loop](loop/) | How do results make the next round better? Board, lessons, exam rule, experiment queue |
+| harness-control | Does the hypothesis harness hold up on the older control benches? |
+| harness-nonrobot | And on the benches without robots? |
+| harness-variants | Which harness changes help, as code diffs? |
+| [sensors](sensors/) | What are hand touch, wrist cameras, lidar and an IMU worth to the kitchen champion? |
+| [new-body](new-body/) | Can a new body be regrown from the champion's notes, with better sensors? |
+| [sports](sports/) | How far does the humanoid get at athletic tasks? |
+| [fine-motor](fine-motor/) | Can the same recipe do precise hand work? |
+
+A folder without a link has not been published yet. Champions and exam results across folders: [loop/state/BOARD.md](loop/state/BOARD.md).
+Start with [loop/README.md](loop/README.md) to see how a result becomes a champion.

@@ -1,0 +1,32 @@
+{
+ "about": "43-motor G1 on a bare floor: get up from a random lying pose in 7 s, then follow five random walking commands. Families change what the controller is never told: a shove, 4 to 9 kg on the torso, a slippery floor, one weak leg.",
+ "families": [
+  "plain",
+  "push",
+  "payload",
+  "slippery",
+  "weak_leg"
+ ],
+ "run": [
+  "{python}",
+  "{kit}/g1floor/world.py",
+  "{body}",
+  "{family}",
+  "{seed}",
+  "{log}"
+ ],
+ "trials_per_family": 12,
+ "min_gain": 0.01,
+ "family_loss": 0.02,
+ "guards": {
+  "falls": 0.1,
+  "effort": 0.004,
+  "stand_s": 0.5
+ },
+ "worst": {
+  "falls": 5,
+  "effort": 1,
+  "stand_s": 22
+ },
+ "timeout_s": 300
+}

@@ -1,0 +1,456 @@
+#!/usr/bin/env python3
+"""The self-improvement loop: what was tried, what it taught, and what may replace the champion.
+
+    loop.py init TRACK SPEC.json CHAMPION_DIR      start a track
+    loop.py seeds TRACK [N]                        practice trials (never used for judging)
+    loop.py run TRACK BODY [--dev N]            score one body on practice trials, keeping every event log
+    loop.py compare A.json B.json                  paired practice comparison; decides nothing
+    loop.py freeze TRACK BODY --note "..."         spend one exam: seal the body, then draw fresh trials
+    loop.py judge EXAM                             run what is missing, apply the rule, promote or reject
+    loop.py lesson FILE.md | digest TRACK          file a lesson card | print a track's cards for a new mind
+    loop.py distill LOG...                         squeeze raw event logs into facts to write cards from
+    loop.py board                                  rebuild BOARD.md from the records
+
+Records are one file each and are never rewritten, so many machines can add to one shared folder.
+State lives in $LOOP_HOME (default: ./state). Standard library only.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import math
+import os
+import random
+import re
+import secrets
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+HOME = Path(os.environ.get("LOOP_HOME", HERE / "state")).resolve()
+REIGN_ALPHA = 0.10          # chance that luck alone dethrones a champion, over its whole reign
+DEV_LIMIT = 1_000_000       # practice seeds sit below this, exam seeds at or above it
+FLIPS = 20_000
+NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}\Z")
+
+
+# ---------------------------------------------------------------- the rule ---
+
+def exam_alpha(k):
+    """Error budget of a reign's k-th exam. Summed over k = 1, 2, 3, ... it is exactly REIGN_ALPHA."""
+    return REIGN_ALPHA / (k * (k + 1))
+
+
+def sign_flip_p(diffs, seed=0, flips=FLIPS):
+    """One-sided p-value that the mean paired gain is above zero, by flipping signs of whole pairs."""
+    if not any(diffs):
+        return 1.0
+    target, rng, hits = sum(diffs) - 1e-12, random.Random(seed), 0
+    for _ in range(flips):
+        bits = rng.getrandbits(len(diffs))
+        hits += sum(d if bits >> i & 1 else -d for i, d in enumerate(diffs)) >= target
+    return (hits + 1) / (flips + 1)
+
+
+def decide(spec, champion, candidate, k, seed=0):
+    """Apply a track's rule to two complete score lists. Returns the verdict and every reason against."""
+    a, b = ({(t["family"], t["seed"]): t for t in x} for x in (champion, candidate))
+    if set(a) != set(b) or len(a) != len(champion) or len(b) != len(candidate):
+        raise ValueError("both bodies must have been scored exactly once on the same trials")
+    keys = sorted(a)
+    fams = {f: [b[x]["score"] - a[x]["score"] for x in keys if x[0] == f] for f in spec["families"]}
+    if any(not v for v in fams.values()) or sum(map(len, fams.values())) != len(keys):
+        raise ValueError("every family of the track must be tried, and no other")
+    if len({len(v) for v in fams.values()}) != 1:
+        raise ValueError("families must have equal numbers of trials")
+    diffs = [d for v in fams.values() for d in v]
+    alpha, n = exam_alpha(k), max(FLIPS, math.ceil(20 / exam_alpha(k)))
+    gain, p = statistics.fmean(diffs), sign_flip_p(diffs, seed, n)
+    by_family = {f: statistics.fmean(v) for f, v in fams.items()}
+    guards = {}
+    for name, limit in spec.get("guards", {}).items():
+        guards[name] = {"harm": statistics.fmean(b[x]["guards"][name] - a[x]["guards"][name] for x in keys), "limit": limit}
+    against = []
+    if gain < spec["min_gain"]:
+        against.append(f"gain {gain:+.4f} is below the track's minimum {spec['min_gain']}")
+    if p > alpha:
+        against.append(f"p = {p:.4f} does not beat {alpha:.4f}, the bar for exam {k} of this reign")
+    against += [f"{f} got worse by {-g:.4f} (limit {spec['family_loss']})" for f, g in by_family.items() if -g > spec["family_loss"]]
+    against += [f"guard {n} rose by {g['harm']:.4f} (limit {g['limit']})" for n, g in guards.items() if g["harm"] > g["limit"]]
+    return {"promote": not against, "against": against, "gain": gain, "p": p, "alpha": alpha, "exam_of_reign": k,
+            "trials": len(diffs), "champion": statistics.fmean(t["score"] for t in champion),
+            "candidate": statistics.fmean(t["score"] for t in candidate), "by_family": by_family, "guards": guards}
+
+
+# ------------------------------------------------------------- the records ---
+
+def slug(x):
+    if not NAME.match(x):
+        raise SystemExit(f"bad name {x!r}: use lower-case letters, digits, dots, dashes")
+    return x
+
+
+def read(p):
+    return json.loads(Path(p).read_text())
+
+
+def create(path, obj):
+    """Write a record that must not exist yet."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x") as fh:
+        fh.write(obj if isinstance(obj, str) else json.dumps(obj, indent=1) + "\n")
+    return path
+
+
+def files_of(root):
+    root = Path(root)
+    skip = {"__pycache__", ".git"}
+    out = []
+    for p in sorted(root.rglob("*")):
+        rel = p.relative_to(root)
+        if skip & set(rel.parts) or p.suffix in (".pyc", ".so"):     # built on the machine that runs it
+            continue
+        if p.is_symlink():
+            raise SystemExit(f"{rel}: symlinks are not allowed in a body")
+        if p.is_file():
+            out.append(rel)
+    return out
+
+
+def digest_of(root):
+    h = hashlib.sha256()
+    for rel in files_of(root):
+        h.update(f"{rel.as_posix()}\0".encode() + hashlib.sha256((Path(root) / rel).read_bytes()).digest())
+    return h.hexdigest()
+
+
+def seal(track, body):
+    """Copy a body into the store under its own hash and return the hash."""
+    sha = digest_of(body)
+    if not files_of(body):
+        raise SystemExit(f"{body} is empty")
+    dst = HOME / track / "bodies" / sha[:16]
+    if not dst.exists():
+        tmp = dst.with_name(f".{sha[:16]}-{secrets.token_hex(4)}")
+        for rel in files_of(body):
+            (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(body) / rel, tmp / rel)
+        try:
+            tmp.rename(dst)
+        except OSError:                 # another machine sealed the same body first
+            shutil.rmtree(tmp)
+    if digest_of(dst) != sha:
+        raise SystemExit(f"sealed copy {dst} does not match its hash")
+    return sha
+
+
+def spec_of(track):
+    return read(HOME / slug(track) / "track.json")
+
+
+def reigns(track):
+    return [read(p) for p in sorted((HOME / track / "champions").glob("*.json"))]
+
+
+def exams(track):
+    return [read(p) for p in sorted((HOME / track / "exams").glob("*/exam.json"))]
+
+
+# ------------------------------------------------------------- the running ---
+
+def trial(spec, body, family, seed, log):
+    """One episode through the track's own command. A body that crashes or hangs scores zero, not 'missing'."""
+    log.parent.mkdir(parents=True, exist_ok=True)
+    fill = {"kit": str(HERE / "kit"), "python": sys.executable, "body": str(body), "family": family, "seed": seed, "log": str(log)}
+    cmd = [part.format(**fill) for part in spec["run"]]
+    start = time.monotonic()
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=spec.get("timeout_s", 300),
+                           env=dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1"))
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        score = float(out["score"])
+        if not (r.returncode == 0 and 0 <= score <= 1):
+            raise ValueError(f"exit {r.returncode}, score {score}")
+        out = {"score": score, "guards": {g: float(out["guards"][g]) for g in spec.get("guards", {})}}
+    except subprocess.TimeoutExpired:
+        out = {"score": 0.0, "guards": dict(spec.get("worst", {})), "error": "timeout"}
+    except (ValueError, KeyError, IndexError, TypeError) as err:
+        out = {"score": 0.0, "guards": dict(spec.get("worst", {})), "error": f"{err}: {r.stderr[-300:]}"}
+    if log.exists():                    # raw logs are kept for distilling, but not at full size
+        with gzip.open(f"{log}.gz", "wb") as fh:
+            fh.write(log.read_bytes())
+        log.unlink()
+        log = Path(f"{log}.gz")
+    return dict(out, family=family, seed=seed, wall_s=round(time.monotonic() - start, 2), log=log.name)
+
+
+def run_all(spec, body, trials, logs, workers):
+    local = Path(tempfile.mkdtemp(prefix="body-")) / "body"     # build and import on local disk
+    shutil.copytree(body, local, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.so"))
+    try:
+        first = trial(spec, local, *trials[0], logs / f"{trials[0][0]}-{trials[0][1]}.jsonl")   # compiles once
+        with ThreadPoolExecutor(workers) as ex:
+            return [first] + list(ex.map(lambda t: trial(spec, local, *t, logs / f"{t[0]}-{t[1]}.jsonl"), trials[1:]))
+    finally:
+        shutil.rmtree(local.parent, ignore_errors=True)
+
+
+def dev_trials(spec, n):
+    return [(f, 1000 * i + s) for i, f in enumerate(spec["families"], 1) for s in range(n)]
+
+
+def summary(trials):
+    fams = sorted({t["family"] for t in trials})
+    out = {"mean": statistics.fmean(t["score"] for t in trials),
+           "by_family": {f: statistics.fmean(t["score"] for t in trials if t["family"] == f) for f in fams}}
+    out["guards"] = {g: statistics.fmean(t["guards"].get(g, 0) for t in trials) for g in trials[0]["guards"]}
+    out["errors"] = sum("error" in t for t in trials)
+    return out
+
+
+# ------------------------------------------------------------ the commands ---
+
+def cmd_init(a):
+    spec = read(a.spec)
+    for key in ("about", "families", "run", "min_gain", "family_loss", "trials_per_family"):
+        if key not in spec:
+            raise SystemExit(f"track spec needs {key!r}")
+    track = slug(a.track)
+    create(HOME / track / "track.json", spec)
+    sha = seal(track, a.body)
+    create(HOME / track / "champions" / "000.json", {"reign": 0, "sha": sha, "note": a.note, "exam": None, "at": stamp()})
+    print(f"{track}: champion 0 is {sha[:16]}")
+
+
+def stamp():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def cmd_seeds(a):
+    for f, s in dev_trials(spec_of(a.track), a.n):
+        print(f, s)
+
+
+def cmd_run(a):
+    spec = spec_of(a.track)
+    trials = dev_trials(spec, a.dev)
+    sha = digest_of(a.body)
+    out = Path(a.out or HOME / a.track / "practice" / f"{time.strftime('%m%d-%H%M%S', time.gmtime())}-{sha[:8]}")
+    got = run_all(spec, a.body, trials, out / "logs", a.workers)
+    rec = {"track": a.track, "sha": sha, "note": a.note, "at": stamp(), "summary": summary(got), "trials": got}
+    create(out / "practice.json", rec)
+    print(json.dumps(rec["summary"], indent=1))
+    print(out / "practice.json")
+
+
+def cmd_compare(a):
+    x, y = read(a.a), read(a.b)
+    spec = spec_of(x["track"])
+    v = decide(spec, x["trials"], y["trials"], 1)
+    print(f"practice only: gain {v['gain']:+.4f}, p {v['p']:.4f}; " + ("would pass a first exam" if v["promote"] else "; ".join(v["against"])))
+    print(json.dumps({"by_family": v["by_family"], "guards": v["guards"]}, indent=1))
+
+
+def cmd_freeze(a):
+    spec, track = spec_of(a.track), a.track
+    king = reigns(track)[-1]
+    done = exams(track)
+    waiting = [e["id"] for e in done if not (HOME / track / "exams" / e["id"] / "verdict.json").exists()]
+    if waiting:
+        raise SystemExit(f"judge {waiting[0]} first: a track holds one open exam at a time")
+    sha = seal(track, a.body)
+    if sha == king["sha"]:
+        raise SystemExit("that is the champion itself")
+    if any(e["candidate"] == sha for e in done):
+        raise SystemExit("this exact body already had its exam")
+    k = 1 + sum(e["reign"] == king["reign"] for e in done)
+    nonce = secrets.token_hex(16)
+    n = spec["trials_per_family"]
+    trials = [(f, DEV_LIMIT + int.from_bytes(hashlib.sha256(f"{nonce}:{f}:{i}".encode()).digest()[:4], "big"))
+              for f in spec["families"] for i in range(n)]
+    eid = f"{len(done) + 1:03d}"
+    create(HOME / track / "exams" / eid / "exam.json",
+           {"id": eid, "track": track, "reign": king["reign"], "exam_of_reign": k, "champion": king["sha"], "candidate": sha,
+            "note": a.note, "nonce": nonce, "trials": trials, "at": stamp()})
+    print(f"{track}/{eid}: exam {k} of reign {king['reign']}, {len(trials)} fresh trials, needs p <= {exam_alpha(k):.4f}")
+
+
+def cmd_judge(a):
+    track, eid = a.exam.split("/")
+    spec, d = spec_of(track), HOME / track / "exams" / eid
+    if (d / "verdict.json").exists():
+        raise SystemExit(f"already judged: {d / 'verdict.json'}")
+    exam = read(d / "exam.json")
+    got = {}
+    for who in ("champion", "candidate"):
+        path, body = d / f"{who}.json", HOME / track / "bodies" / exam[who][:16]
+        if digest_of(body) != exam[who]:
+            raise SystemExit(f"the sealed {who} was changed after the freeze")
+        if not path.exists():
+            create(path, run_all(spec, body, [tuple(t) for t in exam["trials"]], d / "logs" / who, a.workers))
+        got[who] = read(path)
+        if sorted((t["family"], t["seed"]) for t in got[who]) != sorted(tuple(t) for t in exam["trials"]):
+            raise SystemExit(f"{path} does not hold exactly the frozen trials")
+    v = decide(spec, got["champion"], got["candidate"], exam["exam_of_reign"], seed=int(exam["nonce"][:8], 16))
+    v.update(id=eid, track=track, candidate_sha=exam["candidate"], note=exam["note"], at=stamp())
+    if v["promote"]:
+        reign = exam["reign"] + 1
+        create(HOME / track / "champions" / f"{reign:03d}.json",
+               {"reign": reign, "sha": exam["candidate"], "note": exam["note"], "exam": eid, "at": stamp()})
+    create(d / "verdict.json", v)
+    print(json.dumps(v, indent=1))
+
+
+CARD = ("track", "claim", "status", "evidence", "breaks")
+
+
+def parse_card(text):
+    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    if not m:
+        raise SystemExit("a lesson starts with a --- header ---")
+    head = dict(line.split(":", 1) for line in m[1].splitlines() if ":" in line)
+    head = {k.strip(): v.strip() for k, v in head.items()}
+    missing = [k for k in CARD if not head.get(k)]
+    if missing:
+        raise SystemExit(f"lesson header lacks {missing}: a claim needs its evidence and the case where it breaks")
+    if head["status"] not in ("confirmed", "practice", "refuted", "inherited"):
+        raise SystemExit("status is confirmed (passed an exam), practice, refuted or inherited")
+    return head, text[m.end():].strip()
+
+
+def cmd_lesson(a):
+    text = Path(a.file).read_text()
+    head, _ = parse_card(text)
+    p = create(HOME / "lessons" / slug(head["track"]) / f"{slug(Path(a.file).stem)}.md", text)
+    print(p)
+
+
+def cards(track):
+    for t in dict.fromkeys((track, "all")):
+        for p in sorted((HOME / "lessons" / t).glob("*.md")):
+            yield p, *parse_card(p.read_text())
+
+
+def cmd_digest(a):
+    order = ("confirmed", "inherited", "practice", "refuted")
+    got = sorted(cards(a.track), key=lambda c: (c[1]["track"] == "all", order.index(c[1]["status"])))
+    print(f"# What earlier rounds learned about {a.track}\n")
+    print("`confirmed` passed an exam on fresh trials. `practice` is a lead, not a fact. `refuted` was tried and failed: don't repeat it unchanged.\n")
+    for p, h, body in got:
+        print(f"## [{h['status']}] {h['claim']}\n\nEvidence: {h['evidence']}\n\nBreaks when: {h['breaks']}\n\n{body}\n")
+
+
+def cmd_distill(a):
+    for path in a.logs:
+        print(json.dumps(distill(path), indent=1))
+
+
+def distill(path):
+    """Counts only. Handles hh / embody logs and any track log that ends in a result line."""
+    bets, wakes, promoted, rejected, steps, result, last = {}, [], 0, 0, 0, None, None
+    switches, note = [], None
+    for line in (gzip.open if str(path).endswith(".gz") else open)(path, "rt"):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        name, p = e.get("name"), e.get("payload") or {}
+        if name in ("embody.step", "embody.wake"):
+            steps += 1
+            r = p.get("result")
+            if r:
+                b = bets.setdefault(r["id"], {"kept": 0, "missed": 0, "missed_when": []})
+                b["kept" if r["kept"] else "missed"] += 1
+                if not r["kept"] and len(b["missed_when"]) < 3:
+                    b["missed_when"].append({"expected": r["expect"], "saw": {k: p["state"].get(k) for k in r["expect"]}, "before": last})
+            if p.get("wake"):
+                wakes.append({"step": steps, "why": p["wake"]})
+            last = p.get("state")
+        elif name == "body.promoted":
+            promoted += 1
+        elif name == "body.rejected":
+            rejected += 1
+        elif "result" in e:
+            result = e["result"]
+        elif "t" in e and e.get("note") != note:
+            note = e.get("note")
+            switches.append([e["t"], note])
+    out = {"log": str(path)}
+    if steps:
+        out.update(steps=steps, bets=bets, wakes=len(wakes), wake_list=wakes[:20], promoted=promoted, rejected=rejected)
+    if result:
+        out.update(result=result, modes=switches[:40])
+    return out
+
+
+def cmd_board(a):
+    text = board()
+    tmp = HOME / ".BOARD.tmp"
+    tmp.write_text(text)
+    tmp.replace(HOME / "BOARD.md")
+    print(text)
+
+
+def board():
+    out = ["# Board", "", f"Rebuilt {stamp()} from the records by `loop.py board`. Don't edit it by hand.", ""]
+    for d in sorted(p.parent for p in HOME.glob("*/track.json")):
+        track, spec, kings = d.name, read(d / "track.json"), reigns(d.name)
+        out += [f"## {track}", "", spec["about"], "", f"**Champion:** reign {kings[-1]['reign']}, `{kings[-1]['sha'][:16]}`, {kings[-1]['note']}", ""]
+        rows = []
+        for e in exams(track):
+            v = d / "exams" / e["id"] / "verdict.json"
+            if not v.exists():
+                rows.append(f"| {e['id']} | {e['note']} | | | | open |")
+                continue
+            v = read(v)
+            rows.append(f"| {e['id']} | {e['note']} | {v['champion']:.3f} | {v['candidate']:.3f} | {v['gain']:+.3f} (p {max(v['p'], .0001):.4f}, bar {v['alpha']:.4f}) | "
+                        + ("**promoted**" if v["promote"] else "rejected: " + "; ".join(v["against"])) + " |")
+        if rows:
+            out += ["| Exam | Candidate | Champion score | Candidate score | Gain | Verdict |", "|---|---|---:|---:|---|---|", *rows, ""]
+        got = [read(p) for p in sorted(d.glob("practice/*/practice.json"))]
+        if got:
+            best = sorted(got, key=lambda r: -r["summary"]["mean"])[:5]
+            out += [f"Practice runs: {len(got)}. Best five, on practice trials only:", "",
+                    *(f"- {r['summary']['mean']:.3f} `{r['sha'][:8]}` {r['note']}" for r in best), ""]
+    all_cards = [(p.parent.name, parse_card(p.read_text())[0]) for p in sorted((HOME / "lessons").glob("*/*.md"))]
+    if all_cards:
+        out += ["## Lessons", "", "| Track | Status | Claim | Breaks when |", "|---|---|---|---|"]
+        out += [f"| {t} | {h['status']} | {h['claim']} | {h['breaks']} |" for t, h in all_cards]
+    return "\n".join(out) + "\n"
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True)
+    def add(name, fn, *args):
+        q = s.add_parser(name)
+        q.set_defaults(fn=fn)
+        for names, kw in args:
+            q.add_argument(*names, **kw)
+    note = (("--note",), {"default": ""})
+    workers = (("--workers",), {"type": int, "default": os.cpu_count() or 1})
+    add("init", cmd_init, (("track",), {}), (("spec",), {}), (("body",), {}), note)
+    add("seeds", cmd_seeds, (("track",), {}), (("n",), {"type": int, "nargs": "?", "default": 4}))
+    add("run", cmd_run, (("track",), {}), (("body",), {}), (("--dev",), {"type": int, "default": 4}), (("--out",), {}), note, workers)
+    add("compare", cmd_compare, (("a",), {}), (("b",), {}))
+    add("freeze", cmd_freeze, (("track",), {}), (("body",), {}), (("--note",), {"required": True}))
+    add("judge", cmd_judge, (("exam",), {}), workers)
+    add("lesson", cmd_lesson, (("file",), {}))
+    add("digest", cmd_digest, (("track",), {}))
+    add("distill", cmd_distill, (("logs",), {"nargs": "+"}))
+    add("board", cmd_board)
+    a = p.parse_args(argv)
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()
