@@ -1,5 +1,16 @@
 # Basketball
 
+| Robot | Seeds 1000 to 1009, official referee | Baskets | Learned throw alone, no rehearsal |
+|---|---:|---:|---:|
+| with hands (`h1hand`, the published body) | **1318.7** (sd 6.1, lowest 1305.6) | **10 of 10** | 644.9, 25 of 80 baskets (dev seeds 268 to 347) |
+| without hands (`h1`) | **1230.4** (sd 292.7, lowest 352.4) | 9 of 10 | about 14 in 100 throws |
+
+Pass mark 1200, best published average 42. **Both final scores use rehearsal**: before throwing, the body tries throws in
+its own copy of the simulator and picks one that goes in reliably. The published learners had no such copy, saw only the
+benchmark's reward, and were not taught in stages. Balls trapped, carried and thrown: 10 of 10 for both robots.
+
+![The ball in the hoop, robot still on its feet](h1hand/basket.png)
+
 HumanoidBench `h1-basketball-v0` (robot without hands), then `h1hand-basketball-v0`. A ball comes in at 7.5 m/s from a
 random side within 83 degrees and reaches the robot about 0.17 s after the start. The hoop is 5.9 m away, 2.25 m high.
 No human motion data is used.
@@ -59,3 +70,17 @@ to 3. No throw goes in, not even in rehearsal, because the hands change the rele
 | h6 | throw retrained 14 min on states from both carries | seeds 188 to 267: **78 of 80, mean 1286.7**. Every throw scored; two balls dropped while starting to walk. The throw without rehearsal scores 15 in 100 |
 
 Lesson: a chain of learned skills breaks downstream when one link is retrained. Rebank the end states and retrain what follows.
+
+| final, with hands | frozen after h6 (`h1hand/result.json`) | seeds 1000 to 1009: **10 of 10 baskets, mean 1318.7**, no falls. 6 to 194 rehearsed throws each |
+
+Allow for luck in that 10 of 10: on dev seeds the same version scored 78 of 80. The final `h1` score was made at commit
+`68f7b80`; the current code scores 40 of 40, mean 1329.6, with that robot on dev seeds 100 to 139.
+
+## Files and commands
+
+`event.py` catch, `stages.py` carry, throw and land, `bank.py` saves the states each skill ends in for the next one to start
+from, `body.py` facts, bets and rehearsal. `aim.py` is an attempt to learn the aim from landing points; it did not help
+(a 1 mm change in the joints moves the landing 2 to 8 cm), and nothing uses it.
+
+    python kit/referee.py events/basketball/body.py --env h1hand-basketball-v0 --seeds 0:8 --out /tmp/res/b.json
+    REHEARSE=0 python kit/referee.py ...      # the learned throw on its own
