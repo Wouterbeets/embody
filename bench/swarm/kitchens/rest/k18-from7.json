@@ -1,0 +1,40 @@
+{
+ "floor": "fixed",
+ "layout": 18,
+ "style": 18,
+ "seed": 1377,
+ "body": "/home/user/embody/bench/kitchen60/runs/2-unknown-k54/body",
+ "body_sha": "3724213addd4b468",
+ "reason": "all_held",
+ "tasks": [
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 2,
+ "holds": {
+  "OpenCabinet": {
+   "tick": 30040,
+   "ep": 1,
+   "wall": 60.078,
+   "took_s": 60.1
+  },
+  "PickPlaceCounterToSink": {
+   "tick": 39118,
+   "ep": 2,
+   "wall": 78.234,
+   "took_s": 18.2
+  }
+ },
+ "first_true": [
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": null,
+ "sim_s": 78.2,
+ "real_s": 466.0,
+ "load_s": 16.2,
+ "sim_hz": 84
+}

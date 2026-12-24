@@ -8,7 +8,9 @@ Each kitchen gets one visit: 8 tasks in a fixed order, each starting with the ro
 
 ## Results
 
-Kitchen 42 is still running. This is one visit per kitchen, and visits vary: a second visit to Kitchen 54 was still at 6 tasks after 300 seconds, where the one below had finished.
+**54 of 80 tasks held: 16 of 16 in the two kitchens it had been in before, 38 of 64 in the eight new ones.** Four kitchens were cleared completely, two of them new (36 and 48). There were 4 falls in all.
+
+This is one visit per kitchen, and visits vary: a second visit to Kitchen 54 was still at 6 tasks after 300 seconds, where the one below had finished.
 
 | Kitchen | Visited before | Held | Falls | Invalid ticks | Simulated time | Ended because | Slowest task held | Stopped at |
 |---:|---|---:|---:|---:|---:|---|---|---|
@@ -18,13 +20,14 @@ Kitchen 42 is still running. This is one visit per kitchen, and visits vary: a s
 | 24 | no | 6/8 | 0 | 13 | 900 s | cap | TurnOnSinkFaucet, 39 s | OpenCabinet |
 | 30 | no | 6/8 | 0 | 0 | 900 s | cap | OpenMicrowave, 42 s | OpenCabinet |
 | 36 | no | 8/8 | 1 | 40 | 834 s | all_held | TurnOnSinkFaucet, 551 s |  |
+| 42 | no | 0/8 | 0 | 0 | 900 s | cap |  | OpenDrawer |
 | 48 | no | 8/8 | 2 | 8 | 859 s | all_held | TurnOnSinkFaucet, 482 s |  |
 | 54 | yes, twice | 8/8 | 0 | 7 | 197 s | all_held | OpenCabinet, 47 s |  |
 | 60 | no | 6/8 | 0 | 11 | 900 s | cap | TurnOnSinkFaucet, 45 s | OpenCabinet |
 
-**Kitchen 12** went wrong at the first task: the body spent the whole visit pulling the drawer next to the right one. See [k12-drawer](k12-drawer/).
+**Kitchens 12 and 42** score 0 because the first drawer never opened, which says nothing about their other seven tasks. In Kitchen 42 the body was at the right drawer, aiming within about 5 cm of a small round knob, and missed 58 times. In Kitchen 12 the body spent the whole visit pulling the drawer next to the right one. See [k12-drawer](k12-drawer/).
 
-**Kitchen 18** ended early for an odd reason. For the two microwave tasks the robot starts on the floor in front of a doorway. It stumbled back through the doorway while getting up, and the simulator has no floor on the other side, so it could not return. Nearly all its invalid ticks come from after that. The same happened in both unscored retries in [rest](rest/), one for each microwave task.
+**Kitchen 18** ended early for an odd reason. For the two microwave tasks the robot starts on the floor in front of a doorway. It stumbled back through the doorway while getting up, and the simulator has no floor on the other side, so it could not return. Nearly all its invalid ticks come from after that. The same happened in both unscored retries in [rest](rest/), one for each microwave task. Started directly at the last two tasks, it held both.
 
 **Kitchens 24, 30 and 60** stopped at the cabinet. See [k24-k30-cabinet](k24-k30-cabinet/) and [k48-k60](k48-k60/).
 
