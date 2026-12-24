@@ -23,7 +23,7 @@ class Body:
         self.h, self.held = Hand(obs), Held()
         self.bet, self.clock, self.t0, self.swings, self.aims = None, 0, 0, 0, 0
         self.gripped = self.above = self.around = self.aimed = False
-        self.near = 0
+        self.near = self.fumbles = 0
         self.nail0 = obs['things']['nail'][0][2]
         self.table = obs['table_z']
         self.low = None
@@ -38,7 +38,7 @@ class Body:
         inhand = h.rot.T @ (ham[0] - h.pos) - MID
         axis = h.rot.T @ ax[:, 2]
         inside = abs(inhand[0]) < .035 and abs(inhand[1]) < .035 and abs(inhand @ [0, 0, 1]) < .13
-        pinch = h.force['thumb'] > 3 and h.force['index'] + h.force['middle'] > 3
+        pinch = any(f['thumb'] > 3 and f['index'] + f['middle'] > 3 for f in (h.force, h.motor))     # a bar can miss the cells
         self.gripped = bool(inside and pinch and h.ang[3] < 1.45)
         up = ham[0][2] - self.table
         state = {'subject': 'hand', 'settled': obs['t'] >= 25, 'gripped': self.gripped, 'up': bool(up > .15 and self.gripped),
@@ -73,12 +73,12 @@ class Body:
     def move(self, obs, bet):
         h, ham, nail = self.h, self.things['hammer_body'], self.things['nail']
         act = bet['act'] if bet else None
-        fresh = bet is not None and (self.bet is None or bet['id'] != self.bet or self.clock - self.seen > 1)
+        fresh = bet is not None and (bet['id'] != self.bet or bet['within'] > self.left)      # also the same bet again
         name, arg = act if isinstance(act, tuple) else (act, None)
         if fresh:
             self.near = 0
             self.start(name, arg, ham, nail)
-        self.bet, self.seen = (bet['id'] if bet else None), self.clock
+        self.bet, self.left = (bet['id'], bet['within']) if bet else (None, 0)
         self.above &= name in ('over', 'down', 'close')
         self.around &= name in ('down', 'close')
         self.aimed &= name in ('aim', 'hit')
@@ -144,6 +144,10 @@ class Body:
                 R = frame(y=down, z=-H[:, 2])
             grip = (arg or 5) / 100
             self.grasp = ham[0] + H[:, 2] * grip - R @ MID, R
+        if name == 'close':
+            self.fumbles += 1
+            if self.fumbles % 3 == 0:                                  # closed on nothing: go up and look again
+                self.above = self.around = False
         if name == 'aim':
             self.yaw, self.aimed = arg, False
             if self.held.p is not None and not self.gripped:

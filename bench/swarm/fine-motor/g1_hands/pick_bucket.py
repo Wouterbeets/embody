@@ -164,7 +164,7 @@ class Body:
                 R = R @ np.array([[np.cos(tilt), np.sin(tilt), 0], [-np.sin(tilt), np.cos(tilt), 0], [0, 0, 1]])
                 h.to(self.bar(lead) - R @ here, R, v=.12 if self.theta < .35 else .25, w=1.5)
             else:
-                h.to(self.p0 + [0, 0, .30], self.R0, v=.25)
+                h.to(self.pull, self.R0, v=.25)
         return h.action()
 
     def wall(self, side=0.0):
@@ -185,6 +185,9 @@ class Body:
             R = frame(y=[0, 0, -1], x=x * [1, 1, 0])
             self.box = np.array([.102, max(HALF[top] + .017, .107 - HALF[top]), 0])
             self.goal = p - R @ self.box - [0, 0, .008 if name == 'down-low' else 0], R
+        if name == 'hoist' or name == 'lift' and self.bet != 'hoist':  # one target for the whole way up: a new one each time
+            self.pull = np.array([-.38, -.13, self.table + .60])       # climbs out of the arm's reach. In towards the shoulder,
+                                                                       # where a palm-down wrist can go 5 cm higher
         if name == 'close':
             self.fumbles += 1
             if self.fumbles % 3 == 0:            # twice closed on nothing: go up and look again

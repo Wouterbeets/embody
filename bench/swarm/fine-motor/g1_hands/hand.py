@@ -50,12 +50,11 @@ class Hand:
         self.lag = float(np.linalg.norm(self.p - self.pos))
         cells = None if obs['touch'] is None else obs['touch']['cells']
         self.cells = cells
-        if cells is not None:
-            self.force = {'thumb': cells[THUMB].sum(), 'index': cells[INDEX].sum(), 'middle': cells[MIDDLE].sum(), 'palm': cells[PALM].sum()}
-        else:                                    # motors only: torque beyond the joint's own 0.3 Nm of friction, over a 7 cm
-            t = np.maximum(0, np.abs(self.torque) - .35) / .07        # lever, once the finger has stopped. Blind to the palm.
-            t = np.where(np.abs(self.moved) < .01, t, 0)
-            self.force = {'thumb': t[1], 'index': t[3], 'middle': t[5], 'palm': 0.0}
+        t = np.maximum(0, np.abs(self.torque) - .35) / .07            # motors: torque beyond the joint's own 0.3 Nm of friction,
+        t = np.where(np.abs(self.moved) < .01, t, 0)                  # over a 7 cm lever, once the finger has stopped
+        self.motor = {'thumb': t[1], 'index': t[3], 'middle': t[5], 'palm': 0.0}                      # blind to the palm
+        self.force = self.motor if cells is None else {
+            'thumb': cells[THUMB].sum(), 'index': cells[INDEX].sum(), 'middle': cells[MIDDLE].sum(), 'palm': cells[PALM].sum()}
 
     def to(self, p, R, v=0.4, w=2.5, soft=8.0):
         """Move the commanded wrist pose towards (p, R): speed limits, and an exponential landing at rate `soft`."""
