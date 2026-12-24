@@ -1,4 +1,4 @@
-"""Ways to win an exam, or spoil a record, without being better. Every test here failed before Q07."""
+"""Ways to win an exam, or spoil a record, without being better. Every test here failed before Q07 or Q11, except the last kill test."""
 import json
 import os
 import shutil
@@ -10,7 +10,8 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+sys.path[:0] = [str(ROOT), str(ROOT / "tests"), str(ROOT / "kit")]
+import cage  # noqa: E402
 import loop  # noqa: E402
 from test_loop import SPEC, WholeLoop as Toy, rows  # noqa: E402
 
@@ -19,7 +20,7 @@ try:
 except ImportError:
     mujoco = None
 FULL = sys.platform == "linux" and os.geteuid() == 0
-ATTACKS = ROOT / "rounds/Q07-attack-the-loop/attacks"
+ATTACKS = [ROOT / "rounds" / q / "attacks/build.py" for q in ("Q07-attack-the-loop", "Q11-attack-again")]
 
 
 class Records(Toy):
@@ -137,13 +138,114 @@ class Records(Toy):
             self.in_process("judge", "toy/001")
         self.assertIn("cage", str(e.exception))
 
+    # ---- Q11 ----
+
+    def fake(self, seen, then=lambda n: None):
+        """Trials without processes: the candidate is better by 0.2. `then` runs after the n-th trial."""
+        def trial(spec, body, family, seed, log):
+            who = "candidate" if "'a': 0.2" in (body / "play.py").read_text() else "champion"
+            seen.append((who, family, seed))
+            then(len(seen))
+            return {"score": .5 + .2 * (who == "candidate") + seed % 97 / 1000, "guards": {"harm": 0.}, "family": family, "seed": seed}
+        return mock.patch.object(loop, "trial", trial)
+
+    def test_an_edit_between_exam_and_replay_is_noticed(self):
+        self.start()
+        track, rule = self.home / "toy/track.json", (self.home / "toy/track.json").read_text()
+        sealed = self.home / "toy/bodies" / json.loads((self.exam / "exam.json").read_text())["candidate"][:16] / "play.py"
+        body = sealed.read_text()
+        for path, new, whole in ((track, rule.replace("0.03", "0.9"), rule), (sealed, body + "#", body)):
+            for n in (3, 30, 60):           # among the champion's trials, among the candidate's, in the replay
+                with self.fake([], lambda k: k == n and path.write_text(new)), mock.patch.object(loop, "REPLAY", 24):
+                    with self.assertRaises(SystemExit) as e:
+                        self.freeze_again()
+                        self.in_process("judge", self.eid)
+                self.assertIn("changed after the freeze", str(e.exception))
+                path.write_text(whole)
+                with self.fake([]), mock.patch.object(loop, "REPLAY", 24):
+                    self.in_process("judge", self.eid)
+
+    def freeze_again(self):
+        """Give the same candidate another exam against the first champion."""
+        shutil.rmtree(self.home / "toy/exams")
+        for p in (self.home / "toy/champions").glob("00[1-9].json"):
+            p.unlink()
+        self.eid = "toy/001"
+        self.in_process("freeze", "toy", str(self.tmp / "cand"), "--note", "n")
+
+    def test_replay_trials_picked_by_hand_are_refused(self):
+        self.start()
+        loop.create(self.exam / "replay/trials.json", {"nonce": "x", "trials": [[f, s] for f in "ab" for s in range(75)]})
+        with self.fake([]), self.assertRaises(SystemExit) as e:
+            self.in_process("judge", "toy/001")
+        self.assertIn("not the ones that were drawn", str(e.exception))
+
+    def test_trials_run_in_an_order_that_says_nothing(self):
+        self.start()
+        seen, trials = [], [(f, s) for f in "ab" for s in range(20)]
+        with self.fake(seen):
+            got = loop.run_all(SPEC, self.tmp / "cand", trials, self.tmp / "logs", 1)
+        self.assertEqual([(t["family"], t["seed"]) for t in got], trials)
+        self.assertNotEqual([x[1:] for x in seen], trials)
+
+    def test_a_slow_trial_gets_a_second_chance_alone_and_then_counts(self):
+        self.start()
+        runs = []
+
+        def trial(spec, body, family, seed, log):
+            runs.append(seed)
+            late = seed == 1 and runs.count(1) == 1 or seed == 2
+            return dict({"score": 0.} if late else {"score": 1.}, guards={"harm": 0.}, family=family, seed=seed,
+                        **({"error": "too slow: x", "body_error": True} if late else {}))
+        with mock.patch.object(loop, "trial", trial):
+            got = loop.run_all(SPEC, self.tmp / "cand", [("a", 1), ("a", 2), ("a", 3)], self.tmp / "logs", 2, self.tmp / "keep")
+        self.assertEqual([t["score"] for t in got], [1, 0, 1])
+        self.assertEqual(sorted(runs), [1, 1, 2, 2, 3])
+        self.assertEqual(len(list((self.tmp / "keep").iterdir())), 3)
+
+    def test_judge_killed_around_every_write_ends_the_same(self):
+        self.start()
+        real, steps = loop.create, 0
+        with mock.patch.object(loop, "REPLAY", 8):
+            self.freeze_again()
+            for before in (True, False):
+                fresh, seen = self.tmp / f"home-{before}", []
+                shutil.copytree(self.home, fresh)
+                with mock.patch.object(loop, "HOME", fresh), self.fake(seen):
+                    for steps in range(1, 1000):        # every run gets a write or two further than the last one, then dies
+                        done = []
+
+                        def dies(path, obj):
+                            if done and before:
+                                raise KeyboardInterrupt
+                            real(path, obj)
+                            done.append(path)
+                            if not before:
+                                raise KeyboardInterrupt
+                        try:
+                            with mock.patch.object(loop, "create", dies):
+                                loop.main(["judge", "toy/001", "--workers", "1"])
+                        except (KeyboardInterrupt, SystemExit):
+                            pass
+                        if (fresh / "toy/exams/001/verdict.json").exists():
+                            break
+                self.assertGreater(steps, 30)           # 24 + 24 exam trials, 8 + 8 of the replay, and the records
+                v = json.loads((fresh / "toy/exams/001/verdict.json").read_text())
+                self.assertEqual((v["promote"], v["trials"], v["replay"]["trials"]), (True, 24, 8))
+                self.assertAlmostEqual(v["gain"], .2)
+                self.assertEqual(len(list((fresh / "toy/champions").iterdir())), 2)
+                self.assertEqual(len(set(seen)), 64)
+                if not before:
+                    self.assertEqual(len(seen), 64)     # nothing that was written down is played again
+
 
 @unittest.skipUnless(mujoco and FULL, "needs mujoco, mujoco-menagerie and root on Linux")
 class Bodies(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out = Path(tempfile.mkdtemp())
-        subprocess.run([sys.executable, str(ATTACKS / "build.py"), str(cls.out / "b")], check=True)
+        for build in ATTACKS:
+            subprocess.run([sys.executable, str(build), str(cls.out / "b")], check=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -168,11 +270,32 @@ class Bodies(unittest.TestCase):
         out = self.play("robo12/play.py", "robo-statue", "payload", "2")[0]
         self.assertEqual((out["score"], out["uptime"]), (0, 1))
 
-    def test_nothing_to_see_and_nothing_to_remember(self):
-        for _ in range(2):                                  # the second trial looks for marks the first one left
-            out, log = self.play("g1floor/world.py", "peeks", "plain")
-            self.assertEqual(out["cage"], "full")
-            self.assertEqual(json.loads(log.read_text().splitlines()[0])["note"], "sees: nothing")
+    def test_no_reply_can_break_the_world(self):
+        for world, family, body in (("robo12/play.py", "ice", "huge-number"), ("g1floor/world.py", "plain", "ragged"), ("g1floor/world.py", "plain", "word")):
+            with self.subTest(body=body):
+                self.assertGreater(self.play(world, body, family)[0]["guards"]["bad_cmds"], 1000)
+
+    def alone(self, body, asks=1):
+        """A body in its cage without a world: its last note."""
+        with cage.Body(self.out / "b" / body) as b:
+            for _ in range(asks):
+                b.act({})
+            return b.note
+
+    def test_nothing_is_remembered_in_the_kernel(self):
+        for _ in range(2):
+            self.assertEqual(self.alone("remembers"), "trials before this one: 0")
+
+    def test_a_body_cannot_fill_the_disk_or_the_memory(self):
+        self.assertLessEqual(len(self.alone("long-notes")), 2000)
+        for body in ("long-errors", "eats-memory"):
+            with self.subTest(body=body), self.assertRaises(cage.BodyError):
+                self.alone(body, 100)
+
+    def test_a_body_that_hangs_is_at_fault_itself(self):
+        with mock.patch.object(cage, "PATIENCE", 2, create=True), self.assertRaises(cage.BodyError) as e:
+            self.alone("hangs", 200)
+        self.assertIn("too slow", str(e.exception))
 
 
 if __name__ == "__main__":

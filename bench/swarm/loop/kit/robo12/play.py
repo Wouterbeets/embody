@@ -41,7 +41,10 @@ def run(body, family, seed, log=None, scoring=1):
             s = w.obs()
             u = c.act(s)
             if u is not None:
-                w.command(u, t / HZ)
+                try:
+                    w.command(u, t / HZ)
+                except OverflowError:           # a number too large for a float: the body's fault, not the world's
+                    w.stats["bad_cmds"] += 1
             if fh and t % 50 == 0:
                 fh.write(json.dumps({"t": round(t / HZ, 2), "note": c.note, "state": s}) + "\n")
             w.tick(t / HZ, True)

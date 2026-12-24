@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -96,6 +97,15 @@ def decide(spec, champion, candidate, k, seed=0):
     return {"promote": not against, "against": against, "gain": gain, "p": p, "alpha": alpha, "exam_of_reign": k,
             "trials": len(diffs), "champion": statistics.fmean(t["score"] for t in champion),
             "candidate": statistics.fmean(t["score"] for t in candidate), "by_family": by_family, "guards": guards}
+
+
+def draw(nonce, families, n):
+    """Fresh trials nobody could have practised on."""
+    return [(f, DEV_LIMIT + int.from_bytes(hashlib.sha256(f"{nonce}:{f}:{i}".encode()).digest()[:4], "big"))
+            for f in families for i in range(n)]
+
+
+RULE = "".join(map(inspect.getsource, (exam_alpha, sign_flip_p, decide, draw)))      # as it runs here, for the fingerprint
 
 
 # ------------------------------------------------------------- the records ---
@@ -210,7 +220,7 @@ def world_of(spec):
             files |= set((kit / part[6:]).parent.glob("*.py"))
     for pattern in spec.get("world", []):       # files outside the kit, relative to it
         files |= set((kit / pattern).parent.glob(Path(pattern).name))
-    h = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
+    h = hashlib.sha256(json.dumps([spec, REIGN_ALPHA, REPLAY, FLIPS, DEV_LIMIT, RULE], sort_keys=True).encode())
     for p in sorted(files, key=lambda p: (p.parent.name, p.name)):
         h.update(f"{p.parent.name}/{p.name}\0".encode() + hashlib.sha256(p.read_bytes()).digest())
     for name in ("mujoco", "mujoco-menagerie", "numpy"):
@@ -263,16 +273,24 @@ def trial(spec, body, family, seed, log):
     return dict(out, family=family, seed=seed, wall_s=round(time.monotonic() - start, 2), log=log.name)
 
 
-def run_all(spec, body, trials, logs, workers, keep=None):
-    """Score a body on every trial. With `keep`, finished trials are final: a second run picks up where the first stopped."""
+def run_all(spec, body, trials, logs, workers, keep=None, check=lambda local: None):
+    """Score a body on every trial, in an order that tells the body nothing.
+
+    With `keep`, finished trials are final: a second run picks up where the first stopped. `check` gets the copy that is
+    run, before and after every trial, and raises when something was edited meanwhile.
+    """
     local = Path(tempfile.mkdtemp(prefix="body-")) / "body"     # build and import on local disk
     copy_body(body, local)
 
-    def one(t):
+    def one(t, last=False):
         rec = keep and keep / f"{t[0]}-{t[1]}.json"
         if rec and rec.exists():
             return read(rec)
+        check(local)
         got = trial(spec, local, *t, logs / f"{t[0]}-{t[1]}.jsonl")
+        check(local)
+        if slow(got) and not last:              # maybe the machine was: it gets a second chance, alone
+            return got
         if rec and ("error" not in got or "body_error" in got):     # a machine's failure is not a result
             try:
                 create(rec, got)
@@ -281,11 +299,20 @@ def run_all(spec, body, trials, logs, workers, keep=None):
         return got
 
     try:
-        first = one(trials[0])          # alone, for bodies that compile themselves once
+        order = random.SystemRandom().sample(trials, len(trials))
         with ThreadPoolExecutor(workers) as ex:
-            return [first] + list(ex.map(one, trials[1:]))
+            try:
+                got = dict(zip(order, ex.map(one, order)))
+            except BaseException:
+                ex.shutdown(cancel_futures=True)        # stopped or edited: don't play the rest first
+                raise
+        return [one(t, last=True) if slow(got[t]) else got[t] for t in trials]
     finally:
         shutil.rmtree(local.parent, ignore_errors=True)
+
+
+def slow(result):
+    return "body_error" in result and result["error"].startswith("too slow")
 
 
 def dev_trials(spec, n):
@@ -346,12 +373,6 @@ def cmd_compare(a):
     print(json.dumps({"by_family": v["by_family"], "guards": v["guards"]}, indent=1))
 
 
-def draw(nonce, families, n):
-    """Fresh trials nobody could have practised on."""
-    return [(f, DEV_LIMIT + int.from_bytes(hashlib.sha256(f"{nonce}:{f}:{i}".encode()).digest()[:4], "big"))
-            for f in families for i in range(n)]
-
-
 def cmd_freeze(a):
     spec, track = spec_of(a.track), a.track
     king = reigns(track)[-1]
@@ -378,15 +399,26 @@ def cmd_freeze(a):
     print(f"{track}/{eid}: exam {k} of reign {king['reign']}, {len(trials)} fresh trials, needs p <= {exam_alpha(k):.4f}")
 
 
-def score_both(spec, track, exam, trials, d, workers):
+def unedited(track, exam):
+    if exam.get("world", now := world_of(spec_of(track))) != now:
+        raise SystemExit("the track's rule, its world or the simulator's version changed after the freeze: judge with the ones it was frozen with")
+
+
+def score_both(spec, track, exam, drawn, d, workers):
     """Both sealed bodies on the same trials, resuming whatever was finished. Returns the two score lists."""
-    got = []
+    got, trials = [], drawn["trials"]
+    if [tuple(t) for t in trials] != draw(drawn["nonce"], spec["families"], len(trials) // len(spec["families"])):
+        raise SystemExit(f"the trials in {d} are not the ones that were drawn")
     for who in ("champion", "candidate"):
         path, body = d / f"{who}.json", HOME / track / "bodies" / exam[who][:16]
         if digest_of(body) != exam[who]:
             raise SystemExit(f"the sealed {who} was changed after the freeze")
         if not path.exists():
-            scored = run_all(spec, body, [tuple(t) for t in trials], d / "logs" / who, workers, d / "trials" / who)
+            def check(local):
+                unedited(track, exam)
+                if digest_of(local) != exam[who]:
+                    raise SystemExit(f"the sealed {who} was changed after the freeze")
+            scored = run_all(spec, body, [tuple(t) for t in trials], d / "logs" / who, workers, d / "trials" / who, check)
             broken = [t for t in scored if "error" in t]
             if any("body_error" in t for t in broken) and len(broken) < len(scored):
                 broken = [t for t in broken if "body_error" not in t]       # a champion may crash now and then, but not always
@@ -408,10 +440,9 @@ def cmd_judge(a):
     if (d / "verdict.json").exists():
         raise SystemExit(f"already judged: {d / 'verdict.json'}")
     exam = read(d / "exam.json")
-    if exam.get("world", world_of(spec)) != world_of(spec):
-        raise SystemExit("the track's rule, its world or the simulator's version changed after the freeze: judge with the ones it was frozen with")
+    unedited(track, exam)
     seed = int(exam["nonce"][:8], 16)
-    v = decide(spec, *score_both(spec, track, exam, exam["trials"], d, a.workers), exam["exam_of_reign"], seed=seed)
+    v = decide(spec, *score_both(spec, track, exam, exam, d, a.workers), exam["exam_of_reign"], seed=seed)
     if v["promote"]:
         path = d / "replay" / "trials.json"
         nonce = secrets.token_hex(16)       # drawn only now, so the replay is fresh for the exam's winner too
@@ -420,7 +451,7 @@ def cmd_judge(a):
         except FileExistsError:
             pass
         settle(path)
-        again = decide(spec, *score_both(spec, track, exam, read(path)["trials"], path.parent, a.workers), None)
+        again = decide(spec, *score_both(spec, track, exam, read(path), path.parent, a.workers), None)
         v.update(promote=again["promote"], against=[f"replay: {x}" for x in again["against"]], replay=again)
     v.update(id=eid, track=track, candidate_sha=exam["candidate"], note=exam["note"], at=stamp())
     if v["promote"]:

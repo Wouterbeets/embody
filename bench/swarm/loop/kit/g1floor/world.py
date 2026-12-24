@@ -168,7 +168,10 @@ class G1Floor:
                 v = cmd.get(k)
                 if v is None:
                     continue
-                v = np.asarray(v, float)
+                try:
+                    v = np.asarray(v, float)
+                except (TypeError, ValueError, OverflowError):      # words, ragged lists, numbers too large for a float
+                    v = np.empty(0)
                 if v.shape != (N,) or not np.isfinite(v).all():
                     self.bad += 1
                     continue

@@ -7,23 +7,36 @@ Inside, the body is an unprivileged user in an empty file system: the system's l
 the simulator, a private /tmp, and a fresh copy of its folder at /body. It can't see other processes, the network, the
 world, the trial's name, or anything an earlier trial left behind. All of it disappears with the trial.
 
+Whatever a body does wrong ends as its own BodyError: it may keep the world waiting for PATIENCE seconds in all, and it is
+the first to go when the machine runs out of memory. A champion that could break the world instead could never be judged.
+
 This needs root on Linux. Without that the body still gets its own process, but `body.cage` says "process" instead of
 "full", and `loop.py judge` won't accept such a trial.
 """
 import ctypes
+import errno
 import importlib.util
 import json
 import os
+import platform
+import resource
+import secrets
 import shutil
 import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 HIDDEN = ("mujoco", "mujoco_menagerie")         # the worlds' simulator is not a body's to use
-NOBODY = 65534
 LINE = 1 << 20                                  # a reply longer than this is a broken body
+NOTE = 2000                                     # characters of a remark that reach the log
+PATIENCE = 120                                  # seconds a body may think in one trial; every track's timeout must be longer
+SLOW = "too slow"                               # how the error of a body that used them up begins
+LIMITS = {resource.RLIMIT_AS: 1 << 32, resource.RLIMIT_FSIZE: 1 << 26, resource.RLIMIT_NPROC: 256, resource.RLIMIT_CORE: 0}    # FSIZE also bounds stderr
+KEYCTL = {"x86_64": 250, "aarch64": 219}        # system call numbers
 RDONLY, NOSUID, REMOUNT, BIND, REC, PRIVATE = 1, 2, 32, 4096, 16384, 1 << 18
 
 
@@ -44,6 +57,8 @@ class Body:
         os.close(up)
         self._out, self._in = os.fdopen(self._up, "wb"), os.fdopen(self._down, "rb")
         self.note = None
+        self._waited, self._since, self._slow, self._closed = 0., None, False, threading.Event()
+        threading.Thread(target=self._watch, daemon=True).start()
         try:
             self.cage = self._ask(None)["cage"]     # said by the cage before any of the body's code runs
             self._ask(args)
@@ -51,7 +66,26 @@ class Body:
             self.close()
             raise
 
+    def _watch(self):
+        while not self._closed.wait(.5):
+            since = self._since
+            if since is not None and self._waited + time.monotonic() - since > PATIENCE:
+                self._slow = True
+                self._proc.kill()               # ends the read or write that is waiting for it
+                return
+
     def _ask(self, message):
+        self._since = time.monotonic()
+        try:
+            return self._answer(message)
+        except BodyError:
+            if self._slow:
+                raise BodyError(f"{SLOW}: over {PATIENCE} s in one trial") from None
+            raise
+        finally:
+            self._waited, self._since = self._waited + time.monotonic() - self._since, None
+
+    def _answer(self, message):
         try:
             if message is not None:
                 self._out.write(json.dumps(message).encode() + b"\n")
@@ -70,10 +104,14 @@ class Body:
 
     def act(self, state):
         got = self._ask(state)
-        self.note = got.get("note")
+        note = got.get("note")
+        if len(note if isinstance(note, str) else json.dumps(note)) > NOTE:
+            note = str(note)[:NOTE]
+        self.note = note
         return got.get("u")
 
     def close(self):
+        self._closed.set()
         self._proc.kill()           # takes everything the body started with it
         self._proc.wait()
         for f in (self._out, self._in, self._err):
@@ -126,7 +164,7 @@ def show(path, root):
             mount(None, there, flags=BIND | REMOUNT | RDONLY | NOSUID)
 
 
-def build(folder):
+def build(folder, user):
     """An empty file system with a body in it. Runs in private namespaces, so the machine never sees these mounts."""
     mount(None, "/", flags=REC | PRIVATE)
     hide = [p for name in HIDDEN if (s := importlib.util.find_spec(name)) for p in s.submodule_search_locations or ()]
@@ -142,7 +180,7 @@ def build(folder):
     (root / "proc").mkdir()
     shutil.copytree(folder, root / "body", ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.so", ".git"))
     for p in (root / "body", *(root / "body").rglob("*")):
-        os.chown(p, NOBODY, NOBODY, follow_symlinks=False)
+        os.chown(p, user, user, follow_symlinks=False)
     os.chroot(root)
     os.chdir("/body")
 
@@ -152,6 +190,8 @@ def enclose(folder):
     try:
         if os.geteuid():
             raise PermissionError("not root")
+        if platform.machine() not in KEYCTL:
+            raise OSError("unknown kind of machine")
         os.unshare(os.CLONE_NEWNS | os.CLONE_NEWPID | os.CLONE_NEWNET | os.CLONE_NEWIPC | os.CLONE_NEWUTS)
     except (AttributeError, OSError) as err:
         print(f"cage: no full cage here ({err})", file=sys.stderr)
@@ -159,15 +199,22 @@ def enclose(folder):
         shutil.copytree(folder, copy, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.so", ".git"))
         os.chdir(copy)
         return "process"
-    build(folder)
+    # A user of its own for every trial: the kernel keeps keys and counts per user, and they would outlive the cage.
+    user = 1 << 20 | secrets.randbits(30)
+    build(folder, user)
     pid = os.fork()                             # the first child is process 1 of its own world
     if pid:
         os.waitpid(pid, 0)
         os._exit(0)
     mount("proc", "/proc", "proc", NOSUID)
+    Path("/proc/self/oom_score_adj").write_text("1000")
+    for what, most in LIMITS.items():
+        resource.setrlimit(what, (most, most))
     os.setgroups([])
-    os.setgid(NOBODY)
-    os.setuid(NOBODY)
+    os.setgid(user)
+    os.setuid(user)
+    if LIBC.syscall(KEYCTL[platform.machine()], 1, None) < 0 and ctypes.get_errno() != errno.ENOSYS:     # a new session key ring
+        raise OSError(ctypes.get_errno(), "no key ring of its own")
     check(LIBC.prctl(38, 1, 0, 0, 0))           # no new privileges, ever
     return "full"
 
