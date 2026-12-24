@@ -1,0 +1,313 @@
+{
+ "summary": {
+  "held": "13/14",
+  "median_s": 17.3,
+  "falls": 0,
+  "errors": 0,
+  "options": {
+   "senses": "lidar",
+   "seconds": 60.0,
+   "puppet": false,
+   "stand": false,
+   "first": false,
+   "set": "nav.FINE=0.25",
+   "near": false,
+   "restart": ""
+  }
+ },
+ "trials": [
+  {
+   "seed": 200,
+   "target": "apple",
+   "held": true,
+   "held_s": 18.3,
+   "first_true_s": 17.3,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    0.22,
+    0.48,
+    0.81
+   ],
+   "tick_ms_mean": 0.988,
+   "tick_ms_p99": 3.909,
+   "errors": 0,
+   "error": null,
+   "wall_s": 27.0
+  },
+  {
+   "seed": 201,
+   "target": "can",
+   "held": true,
+   "held_s": 53.4,
+   "first_true_s": 52.4,
+   "falls": 0,
+   "tries": 3,
+   "misses": [
+    "tasks.sweep@21.5: motion over, nothing in the sink",
+    "tasks.sweep_wide@40.4: motion over, nothing in the sink"
+   ],
+   "object": [
+    0.19,
+    0.48,
+    0.83
+   ],
+   "tick_ms_mean": 1.044,
+   "tick_ms_p99": 3.511,
+   "errors": 0,
+   "error": null,
+   "wall_s": 79.6
+  },
+  {
+   "seed": 202,
+   "target": "carton",
+   "held": true,
+   "held_s": 32.3,
+   "first_true_s": 31.3,
+   "falls": 0,
+   "tries": 2,
+   "misses": [
+    "tasks.sweep@20.1: motion over, nothing in the sink"
+   ],
+   "object": [
+    -0.13,
+    0.38,
+    0.81
+   ],
+   "tick_ms_mean": 1.06,
+   "tick_ms_p99": 3.524,
+   "errors": 0,
+   "error": null,
+   "wall_s": 50.3
+  },
+  {
+   "seed": 203,
+   "target": "sponge",
+   "held": true,
+   "held_s": 35.8,
+   "first_true_s": 34.8,
+   "falls": 0,
+   "tries": 2,
+   "misses": [
+    "walk.goal@6.9: no headway for 4 s, 0.14 m and 0.01 rad short",
+    "tasks.sweep@23.7: motion over, nothing in the sink"
+   ],
+   "object": [
+    0.17,
+    0.43,
+    0.82
+   ],
+   "tick_ms_mean": 1.033,
+   "tick_ms_p99": 3.673,
+   "errors": 0,
+   "error": null,
+   "wall_s": 53.8
+  },
+  {
+   "seed": 204,
+   "target": "potato",
+   "held": true,
+   "held_s": 14.6,
+   "first_true_s": 13.6,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    0.01,
+    0.48,
+    0.8
+   ],
+   "tick_ms_mean": 0.964,
+   "tick_ms_p99": 3.642,
+   "errors": 0,
+   "error": null,
+   "wall_s": 21.3
+  },
+  {
+   "seed": 205,
+   "target": "banana",
+   "held": true,
+   "held_s": 17.3,
+   "first_true_s": 16.3,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    0.15,
+    0.24,
+    0.79
+   ],
+   "tick_ms_mean": 0.963,
+   "tick_ms_p99": 3.453,
+   "errors": 0,
+   "error": null,
+   "wall_s": 24.3
+  },
+  {
+   "seed": 206,
+   "target": "bottle",
+   "held": true,
+   "held_s": 16.3,
+   "first_true_s": 15.3,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    -0.05,
+    0.42,
+    0.8
+   ],
+   "tick_ms_mean": 0.962,
+   "tick_ms_p99": 3.596,
+   "errors": 0,
+   "error": null,
+   "wall_s": 23.1
+  },
+  {
+   "seed": 207,
+   "target": "cup",
+   "held": true,
+   "held_s": 15.3,
+   "first_true_s": 14.3,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    0.08,
+    0.27,
+    0.8
+   ],
+   "tick_ms_mean": 0.972,
+   "tick_ms_p99": 3.421,
+   "errors": 0,
+   "error": null,
+   "wall_s": 22.2
+  },
+  {
+   "seed": 208,
+   "target": "apple",
+   "held": true,
+   "held_s": 15.4,
+   "first_true_s": 14.4,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    0.14,
+    0.46,
+    0.81
+   ],
+   "tick_ms_mean": 0.945,
+   "tick_ms_p99": 3.619,
+   "errors": 0,
+   "error": null,
+   "wall_s": 22.4
+  },
+  {
+   "seed": 209,
+   "target": "can",
+   "held": true,
+   "held_s": 18.0,
+   "first_true_s": 17.0,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    0.17,
+    0.25,
+    0.8
+   ],
+   "tick_ms_mean": 0.997,
+   "tick_ms_p99": 3.539,
+   "errors": 0,
+   "error": null,
+   "wall_s": 25.9
+  },
+  {
+   "seed": 210,
+   "target": "carton",
+   "held": true,
+   "held_s": 16.1,
+   "first_true_s": 15.1,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    -0.16,
+    0.33,
+    0.81
+   ],
+   "tick_ms_mean": 0.991,
+   "tick_ms_p99": 3.438,
+   "errors": 0,
+   "error": null,
+   "wall_s": 24.1
+  },
+  {
+   "seed": 211,
+   "target": "sponge",
+   "held": true,
+   "held_s": 17.3,
+   "first_true_s": 16.3,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    0.22,
+    0.39,
+    0.8
+   ],
+   "tick_ms_mean": 0.988,
+   "tick_ms_p99": 3.576,
+   "errors": 0,
+   "error": null,
+   "wall_s": 24.9
+  },
+  {
+   "seed": 212,
+   "target": "potato",
+   "held": true,
+   "held_s": 20.9,
+   "first_true_s": 19.9,
+   "falls": 0,
+   "tries": 1,
+   "misses": [
+    "walk.goal@8.2: no headway for 4 s, 0.15 m and 0.03 rad short"
+   ],
+   "object": [
+    -0.14,
+    0.48,
+    0.8
+   ],
+   "tick_ms_mean": 0.801,
+   "tick_ms_p99": 3.804,
+   "errors": 0,
+   "error": null,
+   "wall_s": 25.9
+  },
+  {
+   "seed": 213,
+   "target": "banana",
+   "held": false,
+   "held_s": null,
+   "first_true_s": null,
+   "falls": 0,
+   "tries": 2,
+   "misses": [
+    "tasks.sweep@21.4: motion over, nothing in the sink",
+    "tasks.sweep_wide@49.1: motion over, nothing in the sink"
+   ],
+   "object": [
+    -0.67,
+    0.46,
+    0.94
+   ],
+   "tick_ms_mean": 0.767,
+   "tick_ms_p99": 3.156,
+   "errors": 0,
+   "error": null,
+   "wall_s": 69.3
+  }
+ ]
+}

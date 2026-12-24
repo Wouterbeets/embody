@@ -147,7 +147,7 @@ In the eight real kitchens used for every getup version it rose without sinking 
 | Stands on a wanted spot within 1 cm and 1 degree | not built | 61/64 | not built |
 | Stops still after walking | no, steps on the spot | 24/24 | not tested |
 
-walk-c was tried in body version 5: bench 48/49 against 49/49, and counter to sink on 14 new plain kitchens 11 against 13. That is no real difference, so walk-a stays. walk-b is weak against shoves but lands its feet where they are wanted, so it is a candidate for the last metre before a task. It has not been tried with reaching arms.
+walk-c was tried in body version 5: bench 48/49 against 49/49, and counter to sink on 14 new plain kitchens 11 against 13. That is no real difference, so walk-a stays. walk-b is weak against shoves but lands its feet where they are wanted, so it is a candidate for the last metre before a task. It was then tried in body version 5 for the last half metre (`grow/walk-b/in-body/`). The feet landed far more exactly: sideways error 0.2 cm instead of about 4, turn 0.4 degrees instead of about 4 at worst. Counter to sink did not gain: 25 of 28 against 26 of 28, and 1 to 2 s slower, no falls. So it is not merged. A task that needs exact feet, such as a button, is untested.
 
 ## The final comparison, fixed before the new body's first visit
 

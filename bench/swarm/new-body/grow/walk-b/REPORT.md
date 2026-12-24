@@ -46,3 +46,7 @@ Use: `w.tick(state, vel)` or `w.tick(state, stance=[x, y, yaw])`, where the stan
 Train with someone else's arm targets, then test inside the current body. Shorten the correcting steps.
 
 Trainer: `train.py` (PPO, 1,024 robots), `env.py` (reward, contacts, forces), `cma.py` (stepper constants). Reward terms, curriculum and run history: `walk.json`. Judges: `judge.py`, `judge_stance.py`, `judge_stop.py`.
+
+## Inside the full body
+
+Tested on a copy of body-v5: far more exact feet, but no gain on counter to sink (25 of 28 against 26) and slower, so not merged. Weights that accept someone else's arms, and all results: [in-body/REPORT.md](in-body/REPORT.md).

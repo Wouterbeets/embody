@@ -56,5 +56,8 @@ The runtime also fades driving torque from 83% to 94% of rated joint speed. Impa
 - **Shaking loose.** Half a second of random push after 2 s stuck: 117 of 120 against 116. Left out.
 - **The mirror trick** cannot work here, because this policy is symmetric.
 
+## After hand-over (reported by the publishing thread, 17:41 UTC)
+v6 is in body version 6. It rose without sinking back in all eight real kitchens, with no invalid ticks. On 200 starts new to both threads (`eval_world.py`, seed 700000) it was clean 190 times: open, counter and front 40/40 each, wedged 31/40, limp 39/40. One wedged and one limp start never got up.
+
 ## Next, if wanted
-The wedged starts that still sink back (4 of 40), and a trial in real kitchens, which v6 has not had.
+Starts wedged 23 to 32 cm from a counter: 36/40 clean on one set, 31/40 on the other.
