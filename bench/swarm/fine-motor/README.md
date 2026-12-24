@@ -8,9 +8,9 @@ Every bench here is somebody else's, runs in MuJoCo on a CPU, and is scored by i
 ## Read this before comparing numbers
 
 - **No human demonstrations.** The published DexJoCo and ALOHA policies learned from them. We do not open those files.
-- **Our bodies are given object poses. The published policies mostly work from camera images.** That is a large
+- **In the first column our bodies are given object poses. The published policies mostly work from camera images.** That is a large
   advantage, so our scores are not a like-for-like win over theirs. The `camera` tier (15 Hz, 66 ms late, 3 mm and
-  2 deg bias, jitter) narrows the gap but is still not vision.
+  2 deg bias, jitter) narrows the gap but is still not vision. The second column is vision.
 - **No simulator inside the body.** Planning by copying the simulator's state is a different claim. If a bench needs it,
   report it separately, labelled `planner`.
 
@@ -26,7 +26,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 
 | task | ours, told the positions | ours, from images | best published | by | DP-T | DP-C | ACT | pi0.5 | GR00T N1.5 |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | - | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
+| hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | [100](hammer_nail/PIXELS.md) | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
 | click_mouse | [100 (100)](click_mouse/REPORT.md) | - | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
 | pick_bucket | [100 (100)](pick_bucket/REPORT.md) | - | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
 | pinch_tongs | [99.3 (100)](pinch_tongs/REPORT.md) | - | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
