@@ -30,6 +30,7 @@ class Director:
         self.steps, self.step, self.mode, self.turn = [], None, "idle", 0
         self.t = self.held = self.stuck = 0
         self.events, self.tick = [], 0
+        self.said = []                              # the same, spoken aloud: goes out with the next command
         self.goal_id, self.over = None, False       # over: a story was told and nothing of it is left to do
 
     def lesson(self, name):
@@ -48,6 +49,7 @@ class Director:
 
     def _say(self, name, **k):
         self.events.append({"name": name, "payload": {"tick": self.tick, **k}})
+        self.said.append({"what": name, "tick": self.tick, **k})
 
     def _mode(self, mode):
         self.mode, self.turn, self.held = mode, self.turn + 1, 0

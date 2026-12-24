@@ -33,7 +33,8 @@ class Body(kitchen_motor.Body):
         super().after_step(step, mem)
         d = self.ctx.director
         if d is not None and step.get("bet"):           # for the log and the film: which job this is for
-            step["bet"] = {**step["bet"], "doing": d.step and d.step["do"], "mode": d.mode, "ended": d.over}
+            step["bet"] = {**step["bet"], "doing": d.step and d.step["do"], "mode": d.mode, "ended": d.over, "said": d.said}
+            d.said = []
 
 
 def ORDER(body, keep):

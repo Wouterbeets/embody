@@ -25,7 +25,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--layout", type=int, required=True); ap.add_argument("--style", type=int); ap.add_argument("--seed", type=int, default=777)
 ap.add_argument("--out", required=True); ap.add_argument("--story"); ap.add_argument("--lessons", default="go,withdraw,map,later")
 ap.add_argument("--cap-s", type=float, default=900., help="simulated seconds")
-ap.add_argument("--mind", action="store_true", help="wait for plans in OUT/state/inbox instead of sending the story ourselves")
+ap.add_argument("--mind", action="store_true", help="a mind plans: letters go to OUT/mind/letter-N.md, its answer is awaited in OUT/mind/plan-N.json (the world stands still meanwhile)")
+ap.add_argument("--say", help="with --mind: what the robot is told, in plain words")
 a = ap.parse_args()
 os.environ.setdefault("MUJOCO_GL", "egl")
 HERE = Path(__file__).resolve().parent
@@ -54,7 +55,7 @@ import world
 import house
 
 
-s_doing = None                                  # the job the body says it is on
+s_doing = s_mode = None                         # the job the body says it is on, and whether it is walking there
 
 
 class Clock:                                    # the world's clock is simulated time
@@ -73,8 +74,8 @@ import observe_world as ow
 ow.time = clock
 
 
-def head_only(self):                            # the body reads no other panel, and while it throws not even that one: no picture then
-    if s_doing == "Shoot":
+def head_only(self):                            # the body reads no other panel, and forgets what it saw on a walk or at the hoop: no new picture then
+    if s_doing == "Shoot" or s_mode == "go":
         return self.retina.publish(self.last_frame)
     self._renderer.update_scene(self.env.sim.data._data, camera=self.head_cam, scene_option=self._vopt)
     f = np.zeros((self.panel_h, self.panel_w * self.n_panels, 3), np.uint8); f[:, :self.panel_w] = self._renderer.render()
@@ -130,6 +131,50 @@ class Referee:
         s["jobs"], s["ball"] = dict(self.now), dict(pos=[round(float(c), 4) for c in p], made=self.made)
 
 
+REPERTOIRE = dict(
+    Shoot="shoot at the hoop; \"n\" is how many baskets to make", PickPlaceCounterToSink="put the food that lies on the counter into the sink",
+    TurnOnSinkFaucet="turn on the tap", TurnOnMicrowave="start the microwave (a meal is already in it; its door must be closed)", StartCoffeeMachine="start the coffee machine (a mug is under it)",
+    OpenCabinet="open the wall cabinet", OpenDrawer="open the top drawer", CloseDrawer="close the top drawer", OpenMicrowave="open the microwave door (this also stops it)")
+
+
+class Mind:
+    """The slow loop: whoever answers the letters. It sees words and outcomes, never motors."""
+    def __init__(self):
+        self.n, self.diary, self.words = 0, [], []
+        (OUT / "mind").mkdir(exist_ok=True)
+
+    def ask(self, why, s):
+        self.n += 1
+        jobs = [j for j, on in ref.now.items() if on]
+        letter = f"""# You are the mind of a humanoid robot in a kitchen that also has a basketball hoop.
+
+You were told: "{a.say or STORY['say']}"
+
+Why you are awake: {why}
+Time so far: {w.total_ticks * .002:.0f} s of {a.cap_s:.0f}. Baskets made: {ref.made} of {ref.shots} throws. True right now: {', '.join(jobs) or 'nothing yet'}.
+
+What your body can do (nothing else; each step walks there by itself and tries several ways):
+""" + "\n".join(f"- {k}: {v}" for k, v in REPERTOIRE.items()) + f"""
+
+What happened so far:
+""" + ("\n".join("- " + json.dumps(e) for e in self.diary) or "- nothing, you just got up") + f"""
+
+Answer with JSON in plan-{self.n}.json: {{"say": "what you tell the person", "steps": [{{"do": "...", "n": 5}}, ...]}}
+The steps replace what was left of the old plan. An empty list ends the outing.
+"""
+        (OUT / f"mind/letter-{self.n}.md").write_text(letter); print(f"mind: letter {self.n} ({why})", flush=True)
+        f = OUT / f"mind/plan-{self.n}.json"
+        for _ in range(7200):
+            if f.exists(): break
+            time.sleep(.5)
+        else: raise TimeoutError("the mind did not answer")
+        time.sleep(.2); got = json.loads(f.read_text())
+        self.words.append(dict(tick=s["tick"], why=why, say=got.get("say", ""), steps=got["steps"])); print("mind says:", got.get("say"), flush=True)
+        if got["steps"]:
+            (OUT / f"state/inbox/plan-{self.n}.jsonl").write_text(json.dumps(dict(name="story.plan", payload=dict(steps=plan(got, ref.env.places), now=True))) + "\n")
+        return bool(got["steps"])
+
+
 def plan(story, places):
     """The story's steps with the floor plan filled in."""
     lang = w.lang
@@ -147,6 +192,7 @@ box = ["bwrap", "--unshare-all", "--die-with-parent", "--ro-bind", "/usr", "/usr
 servo = subprocess.Popen(box, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open("private/servo.err", "wb"))
 (OUT / "plan.json").write_text(json.dumps(dict(story=STORY["say"], steps=plan(STORY, ref.env.places), places=ref.env.places, site=SITE), indent=1))
 t0, film, bets, bet, ended, falls_in = time.time(), [], [], None, False, {}
+steps, mind, waiting = [], Mind() if a.mind else None, False
 
 
 def receipt(reason):
@@ -155,7 +201,7 @@ def receipt(reason):
     got = [j for j in jobs if j in ref.held]
     r = dict(layout=a.layout, seed=a.seed, lessons=a.lessons, body_sha=SHA, reason=reason, baskets=ref.made, baskets_wanted=n, shots=ref.shots, jobs_held=len(got), jobs=len(jobs),
              missing=[j for j in jobs if j not in got], whole_story=ref.made >= n and len(got) == len(jobs), falls=w.fall_count, falls_in=falls_in, invalid=w.invalid_ticks,
-             sim_s=round(w.total_ticks * .002, 1), real_s=round(time.time() - t0), hz=round(w.total_ticks / max(1e-6, time.time() - t0)), log=ref.log)
+             sim_s=round(w.total_ticks * .002, 1), real_s=round(time.time() - t0), hz=round(w.total_ticks / max(1e-6, time.time() - t0)), log=ref.log, steps=steps, mind=mind and mind.words)
     Path("receipt.json").write_text(json.dumps(r, indent=1)); return r
 
 
@@ -177,7 +223,17 @@ try:
         servo.stdin.write((json.dumps(s, separators=(",", ":")) + "\n").encode()); servo.stdin.flush()
         line = servo.stdout.readline()
         if not line: reason = "servo_died"; break
-        out = json.loads(line); b = out.get("bet") or {}; bet, s_doing = b.get("id"), b.get("doing")
+        out = json.loads(line); b = out.get("bet") or {}; bet, s_doing, s_mode = b.get("id"), b.get("doing"), b.get("mode")
+        said = b.get("said") or []; steps += said
+        for e in said: print("body:", json.dumps(e), flush=True)
+        if mind:
+            mind.diary += said
+            waiting = waiting and not any(e["what"] == "story.start" for e in said)       # a new plan takes up to a second to arrive
+            bad = [e for e in said if e.get("outcome") in ("later", "failed")]
+            if clock.ticks == 600 or not waiting and (bad or b.get("ended")):
+                why = "you have just been spoken to" if clock.ticks == 600 else f"{bad[0]['do']} did not work" if bad else "every step of the plan is done"
+                if not mind.ask(why, s): reason = "the mind is satisfied"; break
+                waiting = True
         if b.get("ended"): ended = ended or w.total_ticks
         if bet != (bets[-1][1] if bets else None): bets.append((w.total_ticks, bet, s_doing))
         if b.get("act"): w.apply_command(b["act"])
