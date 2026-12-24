@@ -1,0 +1,121 @@
+"""Hammer a nail with a Panda arm and an Allegro hand. Every stage is a bet that can fail; a miss sends the hand back a stage."""
+import numpy as np
+from scipy.spatial.transform import Rotation as R
+
+FACE = np.array([0.097, 0, 0.158])   # centre of the striking face, in the hammer's frame; it looks along +x
+OPEN = np.array([0, 0, 0, 0] * 3 + [1.35, 0, 0, 0], float)
+FIST = np.array([0, .55, 1.45, 1.0] * 3 + [1.35, .45, 1.0, 1.0], float)
+NAIL_TOP = 0.009
+
+
+def quat(q):
+    return R.from_quat(q, scalar_first=True)
+
+
+class Body:
+    # where the handle's centre line sits in the flange frame, and how far along the handle (from its middle, to the head) the palm goes
+    GRIPS = {'near_head': (0.085, 0.080, 0.045), 'middle': (0.085, 0.080, 0.0), 'deep': (0.075, 0.074, 0.03)}
+
+    def reset(self, obs, world):
+        self.grip, self.closed, self.inhand, self.since = 'near_head', 0, None, 0
+        self.ready = None
+        self.nail0 = obs['things']['nail'][0][2]
+        self.fingers = OPEN.copy()
+        self.rest = None
+
+    # ---- senses -> facts -------------------------------------------------
+    def sense(self, obs):
+        self.obs = obs
+        arm, (hp, hq), (nail, _) = obs['R'], obs['things']['hammer_body'], obs['things']['nail']
+        self.p, self.r = arm['pos'], quat(arm['quat'])
+        self.hp, self.hr, self.nail = hp, quat(hq), nail
+        lag = self.fingers - arm['fingers']
+        self.stall = np.array([lag[4 * i + 1:4 * i + 4].sum() for i in range(4)])
+        held = self.closed > 12 and (self.stall[:3] > .3).sum() >= 2 and self.stall[3] > .2
+        if held:
+            rel = self.r.inv().apply(hp - self.p), self.r.inv() * self.hr
+            if self.inhand is None:
+                self.inhand = rel
+            slip = np.linalg.norm(rel[0] - self.inhand[0])
+            self.inhand = .9 * self.inhand[0] + .1 * rel[0], self.inhand[1] * R.from_rotvec(.1 * (self.inhand[1].inv() * rel[1]).as_rotvec())
+        else:
+            slip = 0
+        gp, gr = self.grasp()
+        near = np.linalg.norm((self.p - gp)[:2]) < .012 and (self.r.inv() * gr).magnitude() < .08
+        face = self.hp + self.hr.apply(FACE)
+        top = nail + [0, 0, NAIL_TOP]
+        lean = np.degrees(np.arccos(np.clip(-self.hr.apply([1, 0, 0])[2], -1, 1)))
+        self.face, self.top = face, top
+        self.depth = self.nail0 - nail[2]
+        off = np.linalg.norm((face - top)[:2])
+        return {'subject': 'hand', 'over': bool(near and self.p[2] - gp[2] < .13), 'down': bool(near and self.p[2] - gp[2] < .012),
+                'held': bool(held), 'open': self.closed == 0, 'up': bool(held and hp[2] - obs['table_z'] > .16),
+                'aimed': bool(held and off < .012 and lean < 12 and .02 < face[2] - top[2] < .09),
+                'hits': int(self.depth / .0079), 'slipped': bool(slip > .02),
+                'dbg': [round(float(x), 3) for x in (off, lean, face[2] - top[2], *self.stall, *(self.p - gp), self.depth)]}
+
+    def grasp(self):
+        x, z, along = self.GRIPS[self.grip]
+        hz = self.hr.apply([0, 0, 1])
+        hz[2] = np.clip(hz[2], -.5, .5)
+        y = -hz / np.linalg.norm(hz)
+        down = np.array([0, 0, -1.]) + y[2] * y
+        down /= np.linalg.norm(down)
+        rot = R.from_matrix(np.column_stack([np.cross(y, down), y, down]))
+        return self.hp + self.hr.apply([0, 0, along]) - rot.apply([x, 0, z]), rot
+
+    # ---- facts -> bets ---------------------------------------------------
+    def propose(self, s):
+        if not s['held']:
+            if not s['open'] and self.closed > 40:
+                return {'let_go': dict(act=['release'], expect={'open': True, 'over': True}, within=80)}
+            if s['down']:
+                return {'close': dict(act=['close'], expect={'held': True}, within=60)}
+            if s['over']:
+                return {f'lower:{g}': dict(act=['lower', g], expect={'down': True}, within=100) for g in self.GRIPS}
+            return {'reach': dict(act=['reach'], expect={'over': True}, within=200)}
+        if s['aimed']:
+            return {'strike': dict(act=['strike'], expect={'hits': s['hits'] + 1}, until={'hits': s['hits'] + 1}, within=40)}
+        if not s['up'] and s['hits'] == 0 and self.p[0] < 9 and not self.lifted():
+            return {'lift': dict(act=['lift'], expect={'up': True}, within=100)}
+        return {'aim': dict(act=['aim'], expect={'aimed': True}, within=200)}
+
+    def lifted(self):
+        return self.hp[2] - self.obs['table_z'] > .14
+
+    # ---- bet -> motion ---------------------------------------------------
+    def move(self, obs, bet):
+        act = bet['act'] if bet else ['stay']
+        kind = act[0]
+        pos, rot = self.p, self.r
+        if kind == 'lower':
+            self.grip = act[1]
+        gp, gr = self.grasp()
+        if kind == 'reach':
+            self.closed, self.fingers, pos, rot = 0, OPEN.copy(), gp + [0, 0, .10], gr
+        elif kind == 'lower':
+            pos, rot = gp, gr
+        elif kind == 'close':
+            self.closed += 1
+            if self.closed == 1:
+                self.rest = gp, gr
+            pos, rot = self.rest
+            self.fingers = OPEN + (FIST - OPEN) * min(1, self.closed / 25)
+        elif kind == 'release':
+            self.closed, self.inhand, self.fingers, pos, rot = 0, None, OPEN.copy(), gp + [0, 0, .10], gr
+        elif kind == 'lift':
+            pos, rot = self.rest[0] + [0, 0, .25], self.rest[1]
+        elif kind in ('aim', 'strike'):
+            back, turn = self.inhand
+            hz = self.hr.apply([0, 0, 1])
+            yaw = np.arctan2(hz[1], hz[0])
+            want = R.from_matrix(np.column_stack([[0, 0, -1], [np.sin(yaw), -np.cos(yaw), 0], [np.cos(yaw), np.sin(yaw), 0]]))
+            rot = want * turn.inv()
+            face = self.top + [0, 0, .055 if kind == 'aim' else -.25]
+            pos = face - want.apply(FACE) - rot.apply(back)
+        if kind not in ('close', 'reach', 'release', 'lower'):
+            self.closed += self.closed > 0
+        step = pos - self.p
+        n = np.linalg.norm(step)
+        pos = self.p + step * min(1, .28 / max(n, 1e-9))
+        return np.r_[pos, rot.as_quat(scalar_first=True), self.fingers]

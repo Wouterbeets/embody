@@ -89,7 +89,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument('body')
     a.add_argument('task')
-    a.add_argument('--eyes', default='exact', choices=['exact', 'camera'])
+    a.add_argument('--eyes', default='exact', choices=['exact', 'camera', 'covered'])
     a.add_argument('--touch', action='store_true')
     a.add_argument('--dynamics', action='store_true', help='DexJoCo rand-dynamics')
     a.add_argument('--confirm', action='store_true')

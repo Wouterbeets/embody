@@ -4,8 +4,10 @@ Sensor tiers, chosen by the caller and recorded in every score:
   eyes='exact'  object poses straight from the simulator, every tick
   eyes='camera' the same poses as a camera tracker might give them: 15 Hz, 66 ms late,
                 a per-episode bias (3 mm, 2 deg) and per-frame jitter (1 mm, 0.5 deg)
+  eyes='covered' as camera, but an object whose origin is within 9 cm of a palm or fingertip cannot be seen:
+                its last seen pose is repeated and obs['seen'][name] is False (DexJoCo only)
   touch=True    contact force in newtons on each fingertip and palm; None when off
-Neither eyes tier is vision. Policies published for these benchmarks mostly work from pixels.
+No eyes tier is vision. Policies published for these benchmarks mostly work from pixels.
 """
 import importlib
 import os
@@ -50,6 +52,12 @@ class Eyes:
             self.shown = self.queue.popleft()[1]
         self.tick += 1
         return self.shown
+
+    def cover(self, poses, hidden):
+        """Keep the last sight of every hidden object."""
+        fresh = self(poses)
+        self.kept = {k: self.kept[k] if k in hidden and k in getattr(self, 'kept', {}) else v for k, v in fresh.items()}
+        return self.kept
 
 
 def forces(model, data, groups):
@@ -131,7 +139,13 @@ class DexJoCo(World):
             obs[side] = {'pos': p[:3], 'quat': p[3:7], 'fingers': p[7:],
                          'tips': {f: d.xpos[self.tips[side + f]].copy() for f in FINGERS if side + f in self.tips},
                          'wrist_force': d.sensor('panda/wrist_force' + self.sides[side]).data.copy()}
-        obs['things'] = self.eyes({m.body(b).name: (d.xpos[b].copy(), d.xquat[b].copy()) for b in self.things})
+        poses = {m.body(b).name: (d.xpos[b].copy(), d.xquat[b].copy()) for b in self.things}
+        hidden = set()
+        if self.tier == 'covered':
+            hand = np.array([d.xpos[b] for b in self.feel if b in self.tips.values() or 'palm' in m.body(b).name])
+            hidden = {k for k, (x, _) in poses.items() if np.linalg.norm(hand - x, axis=1).min() < .09}
+        obs['things'] = self.eyes.cover(poses, hidden) if self.tier == 'covered' else self.eyes(poses)
+        obs['seen'] = {k: k not in hidden for k in poses}
         obs['hinges'] = {m.joint(j).name: float(d.qpos[m.jnt_qposadr[j]]) for j in self.hinges}
         obs['table_z'] = float(d.site('table_top').xpos[2])
         if self.touch:
@@ -192,6 +206,8 @@ class Aloha(World):
 
     def __init__(self, task, eyes='exact', touch=False):
         super().__init__(eyes, touch)
+        if eyes == 'covered':
+            raise ValueError('the covered tier is only wired for DexJoCo')
         from gym_aloha.env import AlohaEnv
         self.env, self.task, self.camera = AlohaEnv(task), task, 'angle'
         self.env._format_raw_obs = lambda raw: raw
