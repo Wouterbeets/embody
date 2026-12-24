@@ -1,6 +1,8 @@
 # Powerlift (`h1hand-powerlift-v0`)
 
-No human motion data. **The robot does not lift the bar.** The score below comes from standing still beside it.
+No human motion data. **The robot does not lift the bar.** The score comes from standing still beside it.
+
+**Final: 346.8 on seeds 1000 to 1009** (346.7 to 346.8 on every seed, no falls, bar at 0.20 m throughout). It is a reward loophole, not a lift.
 
 The reward is 0.2 x standing + 0.8 x a smooth function of the bar's height that already pays 0.19 for a bar lying on
 the floor. A robot that only stands therefore gets about 347 of 1000, more than the best published final average

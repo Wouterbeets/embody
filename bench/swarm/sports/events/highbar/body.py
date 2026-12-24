@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 import bar
-from event import SIGN, Body
+from event import FIST, SIGN, TIGHT, Body
 from ppo import Policy
 
 HERE = Path(__file__).parent
@@ -34,11 +34,13 @@ class Skills:
     def act(self, command):
         q = self.ev.ctrl(self.pi(self.ev.obs()))[0]
         out = self.ev.rest.copy()
+        if self.ev.t[0] >= 100:
+            out[out == FIST] = TIGHT
         out[self.ev.act_id] = q * SIGN
         return out
 
     def camera(self, cam):
-        cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (0.31, 0, 2.8), 5.2, 115, -3
+        cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (0.31, 0, 2.95), 6.6, 115, -3
 
     def after(self):
         e = self.ev

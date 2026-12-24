@@ -12,7 +12,7 @@ from h1 import DT, tolerance
 JOINTS = ("shoulder_pitch", "shoulder_roll", "elbow", "hip_pitch", "knee", "ankle", "hip_roll")
 Q0 = np.array([0.0, 3.05, 1.6, -0.1, 0.1, 0.0, 0.0])
 SCALE = np.array([0.5, 0.1, 0.15, 0.8, 0.5, 0.2, 0.2])                  # nearly straight arms: a bent arm twists the hand off the bar
-FIST = 2.8                                                       # looser slips more, tighter drags more on the bar
+FIST, TIGHT = 2.8, 2.95                                          # tight holds through the fast swings; in the first second it squeezes the hand off the bar
 SMOOTH = 0.35                                                    # share of a new command that gets through each 20 ms
 J = len(JOINTS)
 SIGN = np.array([[1, 1, 1, 1, 1, 1, 1], [1, -1, 1, 1, 1, 1, -1.0]])   # rolls on the right mirror those on the left
@@ -25,7 +25,7 @@ class Body:
         self.fast = model is None and self.FAST
         self.m = m = model or (bar.fast() if self.FAST else bar.official())
         if model is None and not self.FAST:
-            m.opt.timestep = self.STEP                               # real fingers at 4 ms: same swing, half the cost
+            m.opt.timestep = self.STEP                               # 0.004 swings the same at half the cost, but forgives a loose grip
         self.d = datas or [mujoco.MjData(m) for _ in range(count)]
         self.k, self.rng, self.train = len(self.d), np.random.default_rng(seed), train
         self.substeps = round(DT / m.opt.timestep)
@@ -63,7 +63,7 @@ class Body:
             for i in range(k):
                 self.reset(i)
 
-    FAST, STEP = True, 0.004
+    FAST, STEP = True, 0.002
 
     # ---- state -------------------------------------------------------------------------------------------
     def begin(self, i):
