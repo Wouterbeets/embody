@@ -1,6 +1,6 @@
 # Queue
 
-One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13 needs the kitchen files.
+One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13 and Q15 need the kitchen files.
 
 | Brief | Question | Track |
 |---|---|---|
@@ -17,6 +17,8 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q11](Q11-attack-again.md) | Can a bad body still win, now that winners must win twice? | the loop itself |
 | [Q12](Q12-faster-gait.md) | Can the walker go 2 m/s without falling? | robo12-v2 |
 | [Q13](Q13-kitchen-track.md) | Can the real kitchens become a fair, affordable track? | new, kitchens |
+| [Q14](Q14-tune-the-getup.md) | Can the same cheap search fix the G1's get-up? | g1-floor |
+| [Q15](Q15-tuned-legs-in-the-kitchen.md) | Do the tuned legs help in a real kitchen? | kitchens |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without (needs Q03); a longer lineage on the winning
 recipe (Q03); better hands for the two weakest kitchen tasks (Q13).
