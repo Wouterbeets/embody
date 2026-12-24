@@ -1,0 +1,63 @@
+--- a/tasks.py
++++ b/tasks.py
+@@ -59,6 +59,7 @@
+ WIDEST = 0.32               # a one-door cabinet's handle sits at most this far from its middle
+ OUT = 0.05                  # an open drawer's handle stands at least this far (m) in front of the other handles on its wall
+ CLEAR = 0.45                # m to step back from the spawn when turning to look for an open drawer
++GLANCE, STRAY, NUDGE = 0.60, 0.05, 0.10     # late look: from this share of the way to the thing on, m it may have moved since the first look, m/s the hand is steered with
+ NEAREST, FARTHEST = 0.2, 1.5  # furniture this far from the spawn is what the task is about; beyond is open floor
+ DIP = "rim_sweep"           # the stroke that tips what leans on the basin wall after a sweep
+ OWN = 0.70                  # m a cabinet's handle may sit beside the spawn's middle line (K2 s49: laid down .55 off, handles at .50 and .59); the next cabinet's were seen at .79
+@@ -142,7 +143,7 @@
+     def on_result(self, r):
+         if r.get("role") != "attempt" or not self._is_mine(r["id"]):
+             return
+-        off = self.servo.offset
++        off = [a - b for a, b in zip(self.servo.offset, (*self.nudge, 0.0))]        # what the hand felt, without what the eye added
+         self.acting = None
+         if r["kept"]:
+             return
+@@ -619,9 +620,35 @@
+             self.born = {**self.born, "fixed": [f.x, f.y, f.z, f.yaw], "door": self.door, "tried": self.tried}
+         self.acting, self.after, self.skill, self.yaw0 = s["id"], 0, s, state["derived"]["yaw"]
+         self.pace, self.stalled, self.faults = [], False, 0
++        self.nudge, self.want_nudge = [0.0, 0.0], (0.0, 0.0)
+         self.servo.start(s, self.frame, state, self.ctx.senses.kin)
+         self._to("ACT")
+ 
++    def _glance(self, state):
++        """Look again while the hand is on its way to a loose thing, and steer it by what has changed. Once it goes down beside the thing, the aim stands."""
++        servo, probe = self.servo, next((i for i, x in enumerate(self.servo.skill["steps"]) if "probe" in x), 0)
++        if self.name != SWEEP or not self.scene or not self.scene["seen"] or not 0 < servo.i < probe:
++            return
++        if servo.i == probe - 1 and servo.t >= (2 * GLANCE - 1) * servo.seg["t"] and state.get("tick", 0) % 25 == 0:
++            seen = self._seen(state)
++            if seen and seen[1] <= self.doubt:
++                x, y, _ = self.frame.into((seen[0].x, seen[0].y, self.frame.z))
++                if math.hypot(x, y) < STRAY:
++                    self.want_nudge = (x, y)
++        gap = [a - b for a, b in zip(self.want_nudge, self.nudge)]
++        far = math.hypot(*gap)
++        if far < 1e-6:
++            return
++        k = min(1.0, NUDGE * DT / far)
++        steps = list(servo.skill["steps"])
++        for i, g in enumerate(gap):
++            self.nudge[i] += k * g
++            servo.offset[i] += k * g
++        if "by" in steps[probe + 1]:                        # the stroke still ends where it would have
++            b = steps[probe + 1]["by"]
++            steps[probe + 1] = dict(steps[probe + 1], by=[b[0] - k * gap[0], b[1] - k * gap[1], b[2]])
++            servo.skill = dict(servo.skill, steps=steps)
++
+     def _withdraw(self, state):
+         """A missed reach ends with the arm folded, on feet that stay put. Tipping, the learned legs may step to catch it."""
+         if self.leaving == "due":
+@@ -639,6 +666,7 @@
+             self.servo.freeze(state)
+         elif self.held == 0:
+             self.servo.thaw()               # it slipped back: finish the motion instead of guarding a loss
++        self._glance(state)
+         cmd = self.servo.step(state, self.ctx.senses.kin)
+         self.after = self.after + 1 if self.servo.done else 0
+         act = self._with_legs(state, cmd)

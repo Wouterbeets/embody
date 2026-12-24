@@ -88,3 +88,43 @@
 | on the counter | 20 | 0.65 | 0.60 | 0.85 | 0.85 | 0.55 | 0.45 | 0.60 | 0.80 | 0.80 |
 | 7 cm up | 20 | 0.50 | 0.50 | 0.70 | 0.75 | 0.30 | 0.55 | 0.55 | 0.70 | 0.85 |
 | 14 cm up | 20 | 0.35 | 0.40 | 0.40 | 0.50 | 0.50 | 0.25 | 0.30 | 0.50 | 0.65 |
+
+## small_errors: 60 paired trials, 0 rows without a result []
+
+| Arm | Hits | Touch within 15 mm | Never touched | Objects upset | Falls | Median miss (mm) | Time to touch (s) | Clock error (ms) |
+|---|---|---|---|---|---|---|---|---|
+| early | 43 (0.72) | 43 | 1 | 1 | 0 | 8.4 | 1.66 | 77 |
+| late_fixed | 41 (0.68) | 41 | 2 | 0 | 0 | 8.4 | 2.14 | 79 |
+| late_estimated | 50 (0.83) | 50 | 1 | 0 | 0 | 7.5 | 2.14 | 11 |
+| late_stamped | 49 (0.82) | 49 | 1 | 0 | 0 | 8.2 | 2.14 | 0 |
+| late_blank | 47 (0.78) | 47 | 1 | 0 | 0 | 9.0 | 2.11 | 0 |
+| late_no_hand | 47 (0.78) | 47 | 1 | 0 | 0 | 7.1 | 2.13 | 0 |
+| rival_fixed | 45 (0.75) | 45 | 1 | 0 | 0 | 9.4 | 1.69 | 78 |
+| rival_estimated | 45 (0.75) | 45 | 1 | 0 | 0 | 8.1 | 1.67 | 13 |
+| rival_stamped | 44 (0.73) | 44 | 1 | 1 | 0 | 7.5 | 1.69 | 0 |
+
+| Comparison | Hits | Won, lost |
+|---|---|---|
+| late_stamped - early | +0.10 [-0.02, +0.22] | 9, 3 |
+| late_fixed - early | -0.03 [-0.15, +0.08] | 6, 8 |
+| late_estimated - early | +0.12 [+0.02, +0.22] | 9, 2 |
+| late_no_hand - early | +0.07 [-0.05, +0.18] | 9, 5 |
+| late_stamped - late_blank | +0.03 [-0.05, +0.13] | 5, 3 |
+| late_estimated - late_fixed | +0.15 [+0.03, +0.27] | 12, 3 |
+| rival_estimated - rival_fixed | +0.00 [-0.05, +0.05] | 1, 1 |
+| rival_stamped - rival_fixed | -0.02 [-0.08, +0.05] | 2, 3 |
+| rival_stamped - early | +0.02 [-0.03, +0.08] | 2, 1 |
+| rival_fixed - early | +0.03 [-0.03, +0.10] | 3, 1 |
+| rival_stamped - late_stamped | -0.08 [-0.18, +0.02] | 3, 8 |
+| rival_fixed - late_fixed | +0.07 [-0.03, +0.17] | 7, 3 |
+| rival_estimated - late_estimated | -0.08 [-0.18, +0.02] | 3, 8 |
+
+| Part of the set | n | early | late_fixed | late_estimated | late_stamped | late_blank | late_no_hand | rival_fixed | rival_estimated | rival_stamped |
+|---|---|---|---|---|---|---|---|---|---|---|
+| error factor under 1 | 60 | 0.72 | 0.68 | 0.83 | 0.82 | 0.78 | 0.78 | 0.75 | 0.75 | 0.73 |
+| delay under 120 ms | 21 | 0.71 | 0.62 | 0.81 | 0.81 | 0.76 | 0.81 | 0.71 | 0.67 | 0.67 |
+| delay 120 to 210 ms | 10 | 0.70 | 0.90 | 1.00 | 1.00 | 0.90 | 0.90 | 0.90 | 0.90 | 0.80 |
+| delay over 210 ms | 29 | 0.72 | 0.66 | 0.79 | 0.76 | 0.76 | 0.72 | 0.72 | 0.76 | 0.76 |
+| on the counter | 20 | 0.90 | 0.85 | 0.90 | 0.90 | 0.85 | 0.85 | 0.95 | 0.95 | 0.90 |
+| 7 cm up | 20 | 0.80 | 0.80 | 0.90 | 0.80 | 0.90 | 0.85 | 0.85 | 0.80 | 0.85 |
+| 14 cm up | 20 | 0.45 | 0.40 | 0.70 | 0.75 | 0.60 | 0.65 | 0.45 | 0.50 | 0.45 |

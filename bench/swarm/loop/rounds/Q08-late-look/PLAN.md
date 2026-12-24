@@ -72,3 +72,7 @@ from 510,000, 610,000 and 710,000. That second run is the result; the first is k
 Rules, thresholds and predictions stay. Three arms are added, chosen after seeing the first run, so they only explain:
 `early_no_hand` (is it blindness to the hand or the schedule that hurts?), `late_measured` and `rival_measured` (one delay measured beforehand: is a clock per frame needed?).
 The slow-camera and small-error sets leave these three out, and the kitchen run starts after them.
+
+While the second run was under way, `plain_kitchen.py` was repaired upstream by moving the waist joints. `reach.py` builds its own scene and gives identical rows with either
+version. The kitchen run uses the repaired file. That version put the camera inside the head's shell, so an unfinished kitchen run was thrown away unread
+and `kitchen.py` now hides the shell from the eye.

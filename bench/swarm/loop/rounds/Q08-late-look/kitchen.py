@@ -17,11 +17,30 @@ BENCH = next(p for p in Path(__file__).resolve().parents if (p / "kitchen60").is
 sys.path.insert(0, str(BENCH / "swarm/sensors"))
 
 
+def clear_lens(w):
+    """The head's shell may enclose the camera, depending on the version of plain_kitchen. Hide from the eye whatever robot part sits right before the lens."""
+    import mujoco
+    import numpy as np
+    m, d, g, hidden = w.m, w.d, np.zeros(1, np.int32), []
+    torso = m.body("torso_link").id
+    from plain_kitchen import CAM_POS, CAM_QUAT, VISIBLE, quat_mat
+    T = d.xmat[torso].reshape(3, 3)
+    R, C = T @ quat_mat(CAM_QUAT), d.xpos[torso] + T @ np.array(CAM_POS)
+    for x in np.linspace(-1.2, 1.2, 13):
+        for y in np.linspace(-0.9, 0.9, 11):
+            ray = R @ (np.array([x, y, -1.0]) / np.linalg.norm([x, y, 1.0]))
+            while 0 <= mujoco.mj_ray(m, d, C, ray, VISIBLE, 1, -1, g) < 0.05 and m.geom_bodyid[g[0]] == torso:
+                m.geom_group[g[0]] = 5
+                hidden.append(int(g[0]))
+    return hidden
+
+
 def play(job):
     """In a fresh process, because the two bodies share their module names."""
     name, body, seed, seconds = job
     import plain_kitchen as pk
     w = pk.PlainKitchen(seed)
+    hidden = clear_lens(w)
     p = pk.Player(w, body, seed)
     task, aim, last = p.body.ctx.modules["task"], [], [None, None]
 
@@ -35,7 +54,7 @@ def play(job):
         last[:] = now
     out = p.run(seconds, watch)
     w.close()
-    return {"body": name, "seed": seed, **out, "aim": aim, "missed": [e[2]["id"] for e in p.log if e[1] == "task.miss"]}
+    return {"body": name, "seed": seed, **out, "aim": aim, "hidden": len(hidden), "missed": [e[2]["id"] for e in p.log if e[1] == "task.miss"]}
 
 
 def main():
