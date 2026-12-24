@@ -27,8 +27,11 @@ what it learned either way, and starts the next round from there.
    of trials gets worse than its limit; no guard, such as falls, rises above its limit. Guards compare with the
    reigning champion; a ceiling, such as how much feet may slide, never moves, so harm can't creep up reign by reign.
 5. **A winner must win again.** Both bodies replay 150 more fresh trials, drawn only after the exam was won. The gain, the families and
-   the guards must all hold again. This is there for rare disasters: a body that is a little better almost always and loses everything in 2%
-   of its trials passes a 60-trial exam 30% of the time, and exam plus replay 6% (simulated, for its first exam).
+   the guards must all hold again. So must the running total: what all promotions since the track began cost a
+   family or a guard, summed over their replays, stays within the limit for a single one, so small losses can't pile up.
+   The replay itself is there for rare disasters: a body that is a little better almost always and loses everything in 2% of its trials
+   passes a 60-trial exam 30% of the time, and exam plus replay 6% (simulated, for its first exam). A track can ask for a longer one
+   (`"replay": 300`), which pays where scores are high and one lost trial outweighs many small gains.
 6. **Each failed attempt raises the bar.** The k-th exam against a champion must reach p <= 0.10 / (k(k+1)), that is 0.05, 0.017, 0.008.
    These add up to 0.10, so ordinary luck dethrones a champion at most about one reign in ten, however many ideas the swarm throws at
    it. Rare disasters are the exception: the test assumes that luck is symmetric, and theirs isn't. The replay makes them rarer, not
@@ -38,7 +41,7 @@ what it learned either way, and starts the next round from there.
 7. **Families only accumulate.** A new kind of trouble becomes a new track version with the old families still in it.
 
 What the rule does not protect against: a world that is wrong, a score that rewards the wrong thing, or practice trials too
-narrow to teach anything. Nor does it stop slow drift: every promotion may cost one family or guard a little, and ten may cost ten times that. Hence the standing job of attacking the loop itself ([queue/Q07](queue/Q07-attack-the-loop.md)).
+narrow to teach anything. Hence the standing job of attacking the loop itself ([queue/Q07](queue/Q07-attack-the-loop.md)).
 
 ## Tracks
 

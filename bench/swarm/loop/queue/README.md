@@ -22,6 +22,7 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q16](Q16-teach-what-it-cant-guess.md) | Is a person's showing and telling worth more than a model alone? | new, G1 |
 | [Q17](Q17-harder-floor.md) | Do the G1's gains survive noise, surprise commands and exact stops? | g1-floor-v2 |
 | [Q18](Q18-open-the-cabinet.md) | Can the kitchen champion open every wall cabinet? | kitchens |
+| [Q19](Q19-late-motors.md) | Can the walker live with motors and senses that lag? | robo12, a new version |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without (needs Q03); a longer lineage on the winning
 recipe (Q03); better hands for the two weakest kitchen tasks (Q13).

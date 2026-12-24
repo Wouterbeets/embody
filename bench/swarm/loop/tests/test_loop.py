@@ -68,6 +68,13 @@ class Rule(unittest.TestCase):
         self.assertTrue(loop.decide(spec, *short, 1)["promote"])
         self.assertFalse(loop.decide(spec, rows(base), rows(cand), None)["promote"])
 
+    def test_small_losses_may_not_pile_up(self):
+        step = {"by_family": {"a": .1, "b": -.02}, "guards": {"harm": {"harm": .06}}}
+        self.assertEqual(loop.drift(SPEC, [], step), [])
+        self.assertEqual(len(loop.drift(SPEC, [step], step)), 2)        # b by .04 of .03, harm by .12 of .1
+        repaid = {"by_family": {"a": 0, "b": .05}, "guards": {"harm": {"harm": -.1}}}
+        self.assertEqual(loop.drift(SPEC, [step, repaid], step), [])
+
     def test_missing_or_foreign_trials_are_refused(self):
         good = rows(self.base)
         for bad in (good[:-1], good + good[:1], [dict(t, seed=t["seed"] + 1) for t in good]):
@@ -146,6 +153,17 @@ class WholeLoop(unittest.TestCase):
         self.assertTrue(all(x.startswith("replay: ") for x in v["against"]))
         self.assertEqual(len(list((self.tmp / "home/toy/champions").iterdir())), 1)
         self.assertIn("exam 2 of reign 0", self.cli("freeze", "toy", self.body("n", {"a": .1, "b": .1}), "--note", "next"))
+
+    def test_the_judge_adds_up_earlier_promotions(self):
+        (self.tmp / "spec.json").write_text(json.dumps(dict(SPEC, replay=200)))
+        self.cli("init", "toy", str(self.tmp / "spec.json"), self.body("c", {"a": 0, "b": 0}))
+        for i, (a, b, ok) in enumerate(((.15, -.02, True), (.3, -.04, False), (.3, 0, True)), 1):
+            self.cli("freeze", "toy", self.body(f"n{i}", {"a": a, "b": b}), "--note", "step")
+            v = json.loads(self.cli("judge", f"toy/{i:03d}"))
+            self.assertEqual((v["promote"], v["replay"]["trials"]), (ok, 200), v["against"])
+        v = json.loads((self.tmp / "home/toy/exams/002/verdict.json").read_text())
+        self.assertEqual(len(v["against"]), 1)
+        self.assertIn("b would be", v["against"][0])
 
     def test_tampering_after_freeze_is_caught(self):
         self.cli("init", "toy", str(self.tmp / "spec.json"), self.body("c", {"a": 0, "b": 0}))

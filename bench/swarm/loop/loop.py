@@ -40,7 +40,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 HOME = Path(os.environ.get("LOOP_HOME", HERE / "state")).resolve()
 REIGN_ALPHA = 0.10          # chance that luck alone dethrones a champion, over its whole reign
-REPLAY = 150                # fresh trials a winner must hold its gain on: 60 can't show a disaster that strikes 2% of trials
+REPLAY = 150                # fresh trials a winner must hold its gain on, unless its track asks for more: 60 can't show a disaster in 2% of them
 DEV_LIMIT = 1_000_000       # practice seeds sit below this, exam seeds at or above it
 FLIPS = 20_000
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}\Z")
@@ -108,7 +108,21 @@ def draw(nonce, families, n):
             for f in families for i in range(n)]
 
 
-RULE = "".join(map(inspect.getsource, (exam_alpha, sign_flip_p, decide, draw)))      # as it runs here, for the fingerprint
+def drift(spec, earlier, latest):
+    """What promotion after promotion gave away. Each may cost a family a little, so the sum since the track began has the same limit."""
+    against = []
+    for f in spec["families"]:
+        total = sum(v["by_family"][f] for v in (*earlier, latest))
+        if total < -spec["family_loss"]:
+            against.append(f"{f} would be {-total:.4f} worse than when the track began (limit {spec['family_loss']})")
+    for n, limit in spec.get("guards", {}).items():
+        total = sum(v["guards"][n]["harm"] for v in (*earlier, latest))
+        if total > limit:
+            against.append(f"guard {n} would be {total:.4f} higher than when the track began (limit {limit})")
+    return against
+
+
+RULE = "".join(map(inspect.getsource, (exam_alpha, sign_flip_p, decide, draw, drift)))      # as it runs here, for the fingerprint
 
 
 # ------------------------------------------------------------- the records ---
@@ -466,11 +480,14 @@ def cmd_judge(a):
         path = d / "replay" / "trials.json"
         nonce = secrets.token_hex(16)       # drawn only now, so the replay is fresh for the exam's winner too
         try:
-            create(path, {"nonce": nonce, "trials": draw(nonce, spec["families"], math.ceil(REPLAY / len(spec["families"])))})
+            create(path, {"nonce": nonce, "trials": draw(nonce, spec["families"], math.ceil(spec.get("replay", REPLAY) / len(spec["families"])))})
         except FileExistsError:
             pass
         settle(path)
         again = decide(spec, *score_both(spec, track, exam, read(path), path.parent, a.workers), None)
+        won = [read(p) for p in sorted((HOME / track / "exams").glob("*/verdict.json"))]
+        again["against"] += drift(spec, [w.get("replay") or w for w in won if w["promote"]], again)
+        again["promote"] = not again["against"]
         v.update(promote=again["promote"], against=[f"replay: {x}" for x in again["against"]], replay=again)
     v.update(id=eid, track=track, candidate_sha=exam["candidate"], note=exam["note"], at=stamp())
     if v["promote"]:
