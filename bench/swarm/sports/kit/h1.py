@@ -55,6 +55,7 @@ class Event:
     SYMMETRIC = True         # the second half of each stride is the mirror image of the first
     NOISE = 0.01             # HumanoidBench's own reset noise
     FAST = True              # training only: 4 ms physics and no self-collision, 3x faster. Finish with --set FAST=false
+    SELF = False             # training only: with FAST, keep the robot's collisions with itself (needed for fast arm swings)
     TOUCH = ("ankle",)       # training only: robot bodies (name parts) that still collide with the world
 
     def __init__(self, count=1, seed=0, model=None, datas=None, train=True):
@@ -110,6 +111,8 @@ class Event:
     def speed_up(self):
         m, root = self.m, self.m.body("pelvis").id
         m.opt.timestep, self.substeps = 0.004, 5
+        if self.SELF:
+            return
         for g in np.flatnonzero(m.geom_contype | m.geom_conaffinity):
             robot = m.body_rootid[m.geom_bodyid[g]] == root
             keep = not robot or any(t in m.body(m.geom_bodyid[g]).name for t in self.TOUCH)

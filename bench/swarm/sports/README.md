@@ -11,11 +11,14 @@ unless an event's own README says so in its first paragraph.
 **Published.** [HumanoidBench](https://arxiv.org/abs/2403.10506) (Unitree H1, MuJoCo) at a pinned commit, with its
 own environments, rewards, terminations and episode lengths. `kit/referee.py` calls the official `step()`.
 Published numbers are the averages in Table V of the paper (robot with hands, 10M steps for DreamerV3 and SAC,
-2M for TD-MPC2) .
+2M for TD-MPC2). Compare with care: those learners saw only the benchmark's reward, while ours also use shaping
+rewards, a stride clock and left-right symmetry, and about 7 million practice steps for the sprint.
 
 | Event | Pass mark | DreamerV3 | TD-MPC2 | SAC | Here |
 |---|---:|---:|---:|---:|---:|
-| run (5 m/s for 20 s) | 700 | 634 | 93 | 5 | in progress |
+| run (5 m/s for 20 s) | 700 | 634 | 93 | 5 | **931** |
+| walk (1 m/s for 20 s) | 700 | 800 | 782 | 32 | **966** |
+| stand (20 s) | 800 | 623 | 809 | 208 | **976** |
 | hurdle (ten 37.5 cm bars) | 700 | 126 | 46 | 13 | |
 | basketball (catch and shoot) | 1200 | 19 | 42 | 22 | |
 | balance_simple (wobble board) | 800 | 20 | 41 | 62 | |
@@ -25,6 +28,8 @@ Published numbers are the averages in Table V of the paper (robot with hands, 10
 | pole | 700 | 658 | 226 | 46 | |
 | maze | 1200 | 272 | 244 | 145 | |
 | powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | |
+
+"Here" is the robot with hands on seeds 1000 to 1009; each event's `result-*.json` has every run and the robot without hands.
 
 **Ours.** Unitree G1 events that HumanoidBench lacks: jumping, kicking, throwing, hitting a moving ball. No published
 score exists for them, so each needs a written rule, a simple baseline and a limit on joint speed and torque.

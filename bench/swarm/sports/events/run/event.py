@@ -12,6 +12,7 @@ class Body(Event):
 
 
 class Train(Body):
+    SELF = True              # without it the arms learn to swing through the legs
     def setup(self):
         self.carry_hands((self.seed - 1) % 4 / 3)          # one share per training process
 
