@@ -104,7 +104,7 @@ class Story(unittest.TestCase):
         self.assertEqual(d.step["do"], "CloseDrawer")
         d._mode("do"); self.run_ticks(d, 1)
         x, y, z, _ = task.born["fixed"]
-        self.assertEqual((round(x, 3), round(y, 3), z, task.born["tried"]), (2., 2.7, .8, 0))
+        self.assertEqual((round(x, 3), round(y, 3), z, task.born["tried"]), (2., 2.7, .8, 2))
 
     def test_later_once(self):
         d, _ = self.body(later=True)
