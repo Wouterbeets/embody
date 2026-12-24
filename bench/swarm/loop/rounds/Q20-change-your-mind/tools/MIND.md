@@ -10,7 +10,7 @@ Answer with **one change** that you think gives the next attempts the best chanc
 
 with exactly one of these keys next to `why`:
 
-- `aim` [dx, dy, dz], m: shift where the hand goes. At most 0.06 each.
+- `aim` [dx, dy, dz], m: shift where the hand goes. At most 0.06 each. The drawer motions feel their way forward until they touch, so dy changes little for them.
 - `stance` [dx, dy], m: shift where the feet stand. At most 0.12 each.
 - `order` [motion, ...]: use only these motions from `motions`, and strike the others. `_m` is the same motion with the other (left) hand.
 - `target` [x, y, z], m in the room's frame: this is the wrong thing, work at that place instead. It must be within 1.2 m of `aim_world`.

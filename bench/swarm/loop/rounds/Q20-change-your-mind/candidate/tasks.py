@@ -157,6 +157,7 @@ class TaskRung:
         if self.scene and self.scene["seen"] and not self.home:
             self.home = 1 if self.scene["gap"] > 0 else -1     # what stood nearest the front, where the target is laid down
         self.leaving, self.toppling = "due", self.tip >= TIPPING[1]
+        knew = self.think.goal
         came = self.think.miss(self.ledger.judge(r, self.servo, self.toppling, self.tick), self.frame)
         if self.think.on:
             self.events.append({"name": "task.trace", "payload": {"id": r["id"], "trace": self.ledger.trace}})
@@ -204,7 +205,9 @@ class TaskRung:
         if came:                                # reach for it where the hand lost it; hundreds of old sightings of the shut drawer would say otherwise
             if hasattr(self.ctx.eye, "drawer_moved"):
                 self.ctx.eye.drawer_moved((self.frame.x, self.frame.y, self.frame.z))
-            self.frame, self.doubt, void, dry, self.tried = came, 0.03, False, False, 0
+            self.frame, self.doubt, void, dry, self.wary, self.tried = came, 0.03, False, False, False, 1
+        if knew and not came:
+            void = self.wary = True             # it isn't where the hand left it: look
         if came:
             self.touch = 0.0                    # that is in the pull already
         elif "touch" in felt:
@@ -230,7 +233,7 @@ class TaskRung:
         """Everything a mind needs to suggest one change: the attempts, what the eye reports around, and what the body can do."""
         f = self.think.first or self.frame
         rel = lambda p: [round(v, 3) for v in f.into(p)]
-        return {"tick": self.tick, "lang": self.lang, "aim_world": [round(v, 3) for v in (f.x, f.y, f.z)], "tries": [{k: v for k, v in t.items() if k not in ("was", "log", "words", "touch0")} for t in self.think.tries],
+        return {"tick": self.tick, "lang": self.lang, "aim_world": [round(v, 3) for v in (f.x, f.y, f.z)], "yaw": round(f.yaw, 3), "tries": [{k: v for k, v in t.items() if k not in ("was", "log", "words", "touch0")} for t in self.think.tries],
                 "straight_ahead": rel(self._straight()), "seen": [[t["cls"], *rel((t["x"], t["y"], t["z"])), round(t["votes"], 1), t["doubt"]] for t in (self.ctx.eye.find(("drawer", "door", "faucet", "spout", "sink"), votes=2.0) if self.ctx.eye else ())
                                                                     if math.dist((t["x"], t["y"], t["z"]), (f.x, f.y, f.z)) < 1.3],
                 "struck": self.think.struck, "motions": [s["id"] for s in self.pool[self.name]], "aim": self.think.aim, "stance": self.think.stance}
@@ -676,7 +679,7 @@ class TaskRung:
             self.born = {**self.born, "fixed": [f.x, f.y, f.z, f.yaw], "door": self.door, "tried": self.tried}
         self.acting, self.after, self.skill, self.yaw0 = s["id"], 0, s, state["derived"]["yaw"]
         self.pace, self.stalled, self.faults = [], False, 0
-        self.servo.start(s, self.think.nudged(self.frame) if self.think.on else self.frame, state, self.ctx.senses.kin)
+        self.servo.start(self.think.eased(s), self.think.nudged(self.frame) if self.think.on else self.frame, state, self.ctx.senses.kin)
         self.ledger.begin(s, self.frame, self.tick)
         self._to("ACT")
 

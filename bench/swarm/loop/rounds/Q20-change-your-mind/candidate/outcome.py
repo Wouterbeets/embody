@@ -17,6 +17,7 @@ PULL = -0.15        # m toward us a step must ask for to be a pull
 GRIP = 4.5          # N on the hand, along the pull or down on the finger: it has hold of something (an empty hand shows up to 3)
 SMOOTH = 0.02       # per tick: the load is judged over about 0.1 s
 MOVED = 0.03        # m the thing must come along to count
+LAG = 60            # ticks the smoothed load takes to drop after a slip: the hand let go that much earlier
 GONE = 200          # ticks without a load after a grip: it has slipped off
 
 
@@ -29,7 +30,7 @@ class Ledger:
 
     def begin(self, skill, frame, tick):
         self.now = {"id": skill["id"], "at": [round(v, 3) for v in (frame.x, frame.y, frame.z)], "tick": tick}
-        self.load, self.top, self.start, self.grip, self.lost, self.ticks, self.trace = 0.0, 0.0, None, None, 0, 0, []
+        self.load, self.top, self.start, self.grip, self.lost, self.ticks, self.trace, self.way = 0.0, 0.0, None, None, 0, 0, [], []
 
     def tick(self, servo):
         """Once per tick of the reach: how the hand fares while it is meant to take something along."""
@@ -48,9 +49,10 @@ class Ledger:
         y = servo.meas[1]
         if self.start is None:
             self.start = y
+        self.way = [*self.way[-LAG:], y]
         self.top = max(self.top, self.load)
         if self.load > max(GRIP, 0.6 * self.top):
-            self.grip, self.lost = y, 0
+            self.grip, self.lost = self.way[0], 0
         else:
             self.lost += 1
 

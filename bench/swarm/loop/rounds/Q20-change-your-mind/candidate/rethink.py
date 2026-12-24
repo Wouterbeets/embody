@@ -17,6 +17,7 @@ from robot_core import Frame
 TASKS = ("OpenDrawer", "TurnOnSinkFaucet")
 SAME = 0.16             # m: a sighting this close to the side of the last aim is the same thing
 WIDE_OPEN = 0.20        # m out: another pull that adds nothing means this drawer is open and it was not the one
+FRONT = {"drawer_hook": -0.017, "drawer_pinch": -0.03}      # m before the handle where the hand of each motion stands when it touches
 DULL = 2                # attempts on one thing without progress before the aim moves
 AIMS = {"OpenDrawer": ((0, 0, 0), (0, 0, -0.03), (0.02, 0, -0.015), (-0.02, 0, -0.015), (0, 0, 0.018)),
         "TurnOnSinkFaucet": ((0, 0, 0), (0, 0.02, 0), (0, 0.02, -0.015), (0, 0, 0.015), (-0.015, 0.01, 0))}
@@ -77,7 +78,8 @@ class Rethink:
         if progress:
             self.struck = {}                    # something changed: every motion gets another chance
         self.events.append({"name": "task.outcome", "payload": dict(n)})
-        self.goal = None
+        if self.dull >= 2 or self.task != "OpenDrawer":
+            self.goal = None                    # it isn't where the hand lost it after all: the eye may have it back
         if progress and self.task == "OpenDrawer":
             dx, dy = frame.turn_out(0.0, -n["came"])
             self.goal = Frame(frame.x + dx, frame.y + dy, frame.z, frame.yaw)
@@ -153,6 +155,18 @@ class Rethink:
     def nudged(self, f):
         dx, dy = f.turn_out(self.aim[0], self.aim[1])
         return Frame(f.x + dx, f.y + dy, f.z + self.aim[2], f.yaw)
+
+    def eased(self, skill):
+        """A drawer that stands out rolls shut under a hand that feels for it with a few newtons. Where it stands is known: go right there instead."""
+        if not (self.on and self.goal and skill["id"].startswith(("drawer_hook", "drawer_pinch"))):
+            return skill
+        depth, steps = FRONT[base(skill["id"])], []
+        for s in skill["steps"]:
+            if "probe" in s:
+                at = steps[-1]["to"]
+                s = {"to": [at[0], depth, at[2]], "t": 0.8, "need": 0.02}
+            steps.append(s)
+        return dict(skill, steps=steps)
 
     def advice(self, p, pool):
         """One change from the mind. Anything malformed or out of bounds is cut to size, never trusted."""
