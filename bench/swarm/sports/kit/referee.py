@@ -77,6 +77,7 @@ def episode(job):
         if renderer and steps % 2 == 0:
             cam.lookat[:] = raw.data.qpos[:3] * [1, 1, 0] + [0, 0, 0.9]
             renderer.update_scene(raw.data, cam)
+            renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = 0       # software rendering: shadows cost most of a frame
             frames.append(renderer.render())
     if frames:
         import imageio
