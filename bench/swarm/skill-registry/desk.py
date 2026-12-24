@@ -56,6 +56,7 @@ def serve():
 
 
 def start(requests, runs, mind):
+    from install import HH
     from picker import cards, misfit
     runs = Path(runs).resolve()
     run = runs / hashlib.sha256(f"desk {mind}".encode()).hexdigest()[:8]
@@ -71,7 +72,7 @@ def start(requests, runs, mind):
         shutil.copy(HERE / "desk" / f, run)
     with open(runs / "index.jsonl", "a") as f:
         f.write(json.dumps({"run": run.name, "mind": mind}) + "\n")
-    env = dict(os.environ, PYTHONPATH=os.environ.get("HH", "/home/user/hypothesis-harness"), DESK_ROWS=str(rows), DESK_RUN=str(run))
+    env = dict(os.environ, PYTHONPATH=str(HH), DESK_ROWS=str(rows), DESK_RUN=str(run))
     cmd = [sys.executable, "-m", "hh", "run", str(HERE / "desk.py"), "--dir", str(run), "--no-sandbox", "--timeout", "3600", "--json", "--", "python3", str(KIT), "serve"]
     log = open(runs / f"{run.name}.log", "w")
     subprocess.Popen(["sh", "-c", '"$@"; touch "$DESK_RUN/finished"', "sh", *cmd], env=env, stdout=log, stderr=log, start_new_session=True)
