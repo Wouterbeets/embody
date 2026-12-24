@@ -9,7 +9,7 @@ from g1_world import KP0, Q_INIT, QMAX, QMIN, TAU
 
 CFG = dict(n=1024, horizon=24, episode=150, gamma=.985, lam=.95, epochs=4, minibatch=4096, lr=5e-4, kl=.012, ent=.003, std=.7,
            assist=250.0, assist_step=.96, p_fallen=.15, p_stand=.15, p_box=.4,
-           w_head=1.0, w_height=1.0, w_feet=.5, w_stand=2.0, w_calm=1.0, w_pose=.5, w_rate=.004, w_tau=.02, w_dq=.02, w_limit=1.0, w_fast=.2, self_contact=1, kick=.4, lidar=0, gap=.32, blind=.3, p_front=0., w_sink=5.)
+           w_head=1.0, w_height=1.0, w_feet=.5, w_stand=2.0, w_calm=1.0, w_pose=.5, w_rate=.004, w_tau=.02, w_dq=.02, w_limit=1.0, w_fast=.2, self_contact=1, kick=.4, lidar=0, gap=.32, blind=.3, p_front=0., w_sink=5., p_shove=0., shove=.7)
 NOMINAL = Q_INIT[:29].copy()
 SCALE = np.minimum(.5 * TAU[:29] / KP0[:29], .8); SCALE[[20, 21, 27, 28]] = .15
 LO, HI = QMIN[:29] + .03, QMAX[:29] - .03
@@ -123,6 +123,11 @@ class Env:
         b.push[:] = 0; b.push[:, 2] = self.help * np.clip((.75 - b.qpos[:, 2]) / .2, 0, 1)
         hit = np.flatnonzero((self.calm > 5) & (self.rng.random(c["n"]) < .01))   # small knocks while standing
         if len(hit) and c["kick"]: b.qvel[hit, :2] += self.rng.normal(0, c["kick"], (len(hit), 2)); b.qvel[hit, 3:6] += self.rng.normal(0, c["kick"], (len(hit), 3))
+        if c["p_shove"]:   # just risen and still drifting, mostly backwards, as after a push-off from a cabinet
+            hit = np.flatnonzero((self.calm == 2) & (self.rng.random(c["n"]) < c["p_shove"]))
+            yaw = np.arctan2(2 * (b.qpos[hit, 3] * b.qpos[hit, 6] + b.qpos[hit, 4] * b.qpos[hit, 5]), 1 - 2 * (b.qpos[hit, 5] ** 2 + b.qpos[hit, 6] ** 2))
+            way = yaw + np.pi + np.where(self.rng.random(len(hit)) < .7, self.rng.normal(0, .3, len(hit)), self.rng.uniform(-np.pi, np.pi, len(hit)))
+            b.qvel[hit, :2] += self.rng.uniform(.1, c["shove"], len(hit))[:, None] * np.stack([np.cos(way), np.sin(way)], 1)
         bad = b.step(tgt); self.t += 1
         p, v, z = b.qpos, b.qvel, b.qpos[:, 2]
         up = 1 - 2 * (p[:, 4] ** 2 + p[:, 5] ** 2)
