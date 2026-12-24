@@ -207,7 +207,8 @@ class PlainKitchen:
     FRAME = 50                              # ticks per head picture and clearance ring (10 Hz)
     TASK = "PickPlaceCounterToSink"
 
-    def __init__(self, seed=0, senses=(), target=None, out_dir=None, cfg: SenseCfg | None = None, supine=True, settle=250):
+    def __init__(self, seed=0, senses=(), target=None, out_dir=None, cfg: SenseCfg | None = None, supine=True, settle=250, beams=True):
+        self.beams = beams                      # False: the eight waist beams report open space, as if there were none
         self.m, self.scene = build(seed, target)
         self.d = d = mujoco.MjData(self.m)
         m = self.m
@@ -322,7 +323,7 @@ class PlainKitchen:
             "body": {"pelvis_pos": r(p), "pelvis_quat": r(q), "pelvis_vel": r(v[:3], 3), "pelvis_angvel": r(v[3:], 3), "upright": round(float(up), 4), "fallen": fallen,
                      "l_hand": r(tip(self.hands[0], (0.05, 0, 0))), "r_hand": r(tip(self.hands[1], (0.05, 0, 0))), "l_foot": r(d.xpos[self.feet[0]]), "r_foot": r(d.xpos[self.feet[1]]),
                      "foot_fn": r(self._feet(), 1), "valid": True},
-            "spatial": {"clearance_8": list(self.ring)},
+            "spatial": {"clearance_8": list(self.ring) if self.beams else [3.0] * 8},
             "motors": {"q": r(d.qpos[self.qa]), "dq": r(d.qvel[self.va], 3), "tau": r(d.actuator_force[self.act], 2)},
             "applied": {"active": bool(c["kp"].any()), **{k: c[k].tolist() for k in ("q", "kp", "kd", "tau")}},
             "retina": {"seq": self.seq},
@@ -385,9 +386,10 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--senses", default="")
     ap.add_argument("--seconds", type=float, default=90)
+    ap.add_argument("--no-beams", action="store_true", help="blank the eight waist beams")
     ap.add_argument("--log", action="store_true")
     a = ap.parse_args()
-    w = PlainKitchen(a.seed, tuple(s for s in a.senses.split(",") if s))
+    w = PlainKitchen(a.seed, tuple(s for s in a.senses.split(",") if s), beams=not a.no_beams, out_dir=tempfile.mkdtemp(dir="/dev/shm") if a.senses else None)
     p = Player(w, a.body, a.seed)
     out = p.run(a.seconds)
     if a.log:

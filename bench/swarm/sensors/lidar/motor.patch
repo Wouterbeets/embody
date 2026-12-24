@@ -1,0 +1,26 @@
+--- a/motor.py
++++ b/motor.py
+@@ -8,6 +8,7 @@
+ from bet_loop import BetLoop
+ from bus import Ctx, WakePrim
+ from robot_core import N
++from whereabouts import Whereabouts
+ 
+ # (name in ctx, module, class), in observation order: perception, then goals, then motion.
+ # The first module that exists wins a name, so a learned policy displaces its scripted stand-in.
+@@ -49,6 +50,7 @@
+         self.wake = WakePrim(self.ctx)
+         self.events, self.benched, self.errors = [], {}, 0
+         self.key, self.valid = None, True
++        self.where = Whereabouts()
+         for name, module, cls in RUNGS:
+             if name in self.ctx.modules:
+                 continue
+@@ -94,6 +96,7 @@
+             pass
+ 
+     def observe(self, state, mem=None):
++        self.where.observe(state)           # with lidar and IMU on the wire, the pose is our own and not the simulator's
+         for name in [n for n, t in self.benched.items() if t > 0]:
+             self.benched[name] -= 1
+             if not self.benched[name]:
