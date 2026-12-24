@@ -42,7 +42,7 @@ narrow to teach anything. Hence the standing job of attacking the loop itself ([
 | Track | Body | One exam | Runs without |
 |---|---|---|---|
 | `g1-floor` | 43-motor Unitree G1, starts lying down, then follows walking commands | 120 episodes, 4 to 5 minutes on 4 cores; a winner's replay 300 more | kitchen files, GPU |
-| `robo12-v2` | 12-motor walker from `bench/robo`, one surprise fault per trial; score is time upright x progress | 240 episodes, about 7 minutes; a winner's replay 300 more | GPU |
+| `robo12-v2` | closed for exams: a search found a body that skates to full marks; `robo12-v3` is being built. Its reign-1 champion does walk | 240 episodes, about 7 minutes; a winner's replay 300 more | GPU |
 | `robo12` | closed: its score paid 0.50 for standing still, more than its champion earned | | |
 
 The G1 here is MuJoCo Menagerie's, not RoboCasa's. Its first champion is the kitchen champion's own get-up and walking
