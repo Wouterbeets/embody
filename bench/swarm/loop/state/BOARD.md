@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T21:18:37Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T21:39:25Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -188,6 +188,7 @@ Practice runs: 1. Best five, on practice trials only:
 | kitchen | practice | Looking again from 60% of the way raises the kitchen champion's score. | not shown either way; the stroke starts 8.5 cm behind the object, so aim errors of 15 mm rarely matter |
 | kitchen | practice | The same kitchen trial played twice ends the same way 19 times out of 20, but the seconds can differ by a factor of five | a body with any change in it: one early difference gives another run, so two bodies differ by more luck than two copies do |
 | kitchen | practice | A late look only helps a reach if the eye also sees the robot's own fingertip. | with body errors a fifth of the usual size, where the hand-blind late look did as well as the seeing one (47 against 49 of 60) |
+| kitchen | refuted | A grasp that clearly wins in a simplified kitchen also wins in the real RoboCasa kitchens | not shown to be worse either; in 24 free kitchens its first try missed in 18 |
 | kitchen | practice | With perfect sight and a perfectly known body, the champion's arm servo still misses a 15 mm touch at least one time in six. | slower reaches, where the servo has time to settle |
 | kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
 | kitchen | practice | A flat hand can push with only about 21 N at the fingertip, because one wrist motor carries it all | pushes that need sideways force: above 18 N the soles pivot on the floor, and at 25 to 30 N the robot falls |
