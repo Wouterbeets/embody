@@ -157,7 +157,7 @@ class Memory:
             self.i, self.n = (i + 1) % len(self.len), min(self.n + 1, len(self.len))
 
     def batch(self, rng, b, hindsight, progress, gamma, plain=False):
-        # progress is paid as a discounted potential, so coming and going earns nothing
+        # by default progress is paid as a discounted potential, which cannot change which policy is best; --plain pays the bare drop
         e = rng.integers(self.n, size=b)
         L = self.len[e]
         t = (rng.random(b) * L).astype(int)
