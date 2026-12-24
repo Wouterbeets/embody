@@ -26,6 +26,7 @@ for k in kitchens:
         side = next((x for x in ("left", "right") if n.endswith(x + "doorhinge")), "")
         hs = [g for g in range(m.ngeom) if (b := m.body(m.geom_bodyid[g]).name).startswith(f.name) and "handle" in b and (side + "_door" in b[len(f.name):] or not side)]
         h = d.geom_xpos[hs].mean(0) if hs else np.full(3, np.nan)
-        out.append(dict(side=side or "one", hinge_to_handle=round(float(np.linalg.norm(h[:2] - d.xanchor[i][:2])), 3), z=round(float(h[2]), 3), opens="ccw" if m.jnt_range[i][1] > 0 else "cw"))
+        out.append(dict(side=side or "one", hinge_to_handle=round(float(np.linalg.norm(h[:2] - d.xanchor[i][:2])), 3), z=round(float(h[2]), 3), at=[round(float(v), 3) for v in h], hinge=[round(float(v), 3) for v in d.xanchor[i]],
+                        half=[round(float(v), 3) for v in (np.ptp([d.geom_xpos[g] + s * np.abs(d.geom_xmat[g].reshape(3, 3)) @ m.geom_size[g] for g in hs if m.geom_type[g] == 6 for s in (-1, 1)], 0) / 2 if any(m.geom_type[g] == 6 for g in hs) else (0, 0, 0))], opens="ccw" if m.jnt_range[i][1] > 0 else "cw"))
     print(json.dumps(dict(kitchen=k, seed=seed, cabinet=type(f).__name__, attempt=a, doors=out)), flush=True)
     env.close()
