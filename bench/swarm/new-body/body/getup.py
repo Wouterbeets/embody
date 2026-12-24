@@ -5,7 +5,8 @@
     g.done(state)    True after 0.2 s of unbroken calm; hand over then
     g.reset()        call when another skill drove the body in between
 
-It keeps standing if nobody takes over. Inputs: posture, speeds, one contact bit per foot and its own last action. Trained by train.py.
+It keeps standing if nobody takes over. Inputs: posture, speeds, one contact bit per foot and its own last action.
+Lidar and hand touch were tried as inputs and brought nothing (REPORT.md). Trained by train.py.
 """
 import json
 import math
@@ -30,6 +31,7 @@ class GetUp:
         self.mean, self.std = w["mean"], w["std"]
         self.nom, self.scale, self.lo, self.hi = w["nom"], w["scale"], w["lo"], w["hi"]
         self.kp, self.kd = w["kp"].tolist() + [0.0] * 14, w["kd"].tolist() + [.1] * 14   # fingers limp
+        self.rated, self.tmax = w["rated"], w["tau"]
         self.zero = [0.0] * 43
         self.reset()
 
@@ -65,7 +67,21 @@ class GetUp:
             self.last = np.clip(self.policy(self.observe(s)), -6, 6)
             q = np.clip(self.nom + self.scale * self.last, self.lo, self.hi)
             self.command = {"q": q.tolist() + [0.0] * 14, "dq": self.zero, "kp": self.kp, "kd": self.kd, "tau": self.zero}
-        return self.command
+        return self._limit(s)
+
+    def _limit(self, s):
+        """Fade driving torque from 83% to 94% of rated joint speed, then brake with 5% of full torque. Braking torque is never touched."""
+        dq = np.array(s["motors"]["dq"][:29]); r = np.abs(dq) / self.rated
+        hot = np.flatnonzero(r > .83)
+        if not len(hot): return self.command
+        c = dict(self.command, q=list(self.command["q"]))
+        for i in hot:
+            q, kp, kd = s["motors"]["q"][i], self.kp[i], self.kd[i]
+            t = min(max(kp * (c["q"][i] - q) - kd * dq[i], -self.tmax[i]), self.tmax[i])
+            if t * dq[i] > 0:
+                t = t * (.94 - r[i]) / .11 if r[i] < .94 else -math.copysign(.05 * self.tmax[i], dq[i])
+                c["q"][i] = float(q + (t + kd * dq[i]) / kp)
+        return c
 
     def _calm(self, s):
         b = s["body"]

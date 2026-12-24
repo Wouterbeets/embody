@@ -13,6 +13,7 @@ import robot_core as core
 from motor import TIER
 from reach import BEND, FLAT, FOLD, PALM, TIP, TUCK, Fixture, arm_pose
 
+NAME = "PickPlaceCounterToSink"
 HIGH, BACK, SURE, ROUGH = 0.24, 0.24, 0.045, 0.11       # hand height over the worktop between moves; pelvis behind the front; metres of doubt to act on, and to walk on
 PRESS, SCOOP, STEER, CLOSE, SHIFT = 0.008, 0.25, 0.4, 0.03, 0.04               # metres the lower finger is pressed onto the worktop; rad its edge leads the upper one
 BASIN = (0.27, 0.18)                       # half sizes assumed when nothing measured them
@@ -30,7 +31,7 @@ class Counter:
 
     def __init__(self):
         self.frames, self.rays, self.top, self.front, self.source = deque(maxlen=15), deque(maxlen=15), 0.92, None, "guess"
-        self.odd = 0
+        self.odd, self.aimed = 0, False
 
     def look(self, ctx, axis):
         s, room = ctx.s, ctx.modules["room"]
@@ -39,7 +40,16 @@ class Counter:
             P = room.points
             y, x, z = c * P[:, 0] + n * P[:, 1], n * P[:, 0] - c * P[:, 1], P[:, 2]
             y0, x0 = c * s.pos[0] + n * s.pos[1], n * s.pos[0] - c * s.pos[1]
-            m = (z > 0.7) & (z < 1.1) & (y > y0 + 0.05) & (y < y0 + 1.6) & (np.abs(x - x0) < 1.0)
+            m = (z > 0.7) & (z < 1.1)
+            sink = next((p for p, d, *_ in ctx.modules["eye"].find("sink", 3.0) if d < 0.08), None)
+            if sink is None:
+                m &= (y > y0 + 0.05) & (y < y0 + 1.6) & (np.abs(x - x0) < 1.0)
+            else:                                                # the strip the sink lies in, not a counter round the corner or behind it
+                ys = c * sink[0] + n * sink[1]
+                m &= (y > max(ys - 0.60, y0 + 0.05)) & (y < ys + 0.30) & (np.abs(x - n * sink[0] + c * sink[1]) < 0.6)
+                if not self.aimed:
+                    self.aimed, self.source = True, "guess"
+                    self.frames.clear()
             self.frames.append(np.stack([y[m], z[m]], 1))
             if len(self.frames) >= 5:
                 self._fit(np.concatenate(self.frames))
@@ -165,7 +175,7 @@ class Tasks:
     def scene(self):
         self.phase, self.axis, self.counter, self.hand, self.last, self.tries, self.misses = "look", None, Counter(), None, None, 0, 0
         self.since, self.stance_at, self.plan, self.looks, self.tips, self.over, self.quiet, self.rev = None, None, None, 0, 0, None, 0, None
-        self.spot, self.known, self.stale = None, None, False
+        self.spot, self.known, self.sunk, self.stale = None, None, None, False
 
     def facts(self, ctx):
         return {"folded": self.phase != "fold"}
@@ -179,7 +189,7 @@ class Tasks:
 
     def observe(self, ctx):
         s = ctx.s
-        if "task" not in ctx.state:
+        if ctx.state.get("task", {}).get("name") != NAME:
             return
         if self.axis is None:                                    # it is laid down facing its fixture; rooms are square
             self.axis = round(s.yaw / (math.pi / 2)) * math.pi / 2
@@ -194,7 +204,7 @@ class Tasks:
                     ctx.tell("task.turned", was=round(self.axis, 2), now=round(axis, 2))
                     p = next(p for p, *_ in eye.find("sink"))
                     self.axis, self.origin = axis, math.sin(axis) * p[0] - math.cos(axis) * p[1]
-                    self.counter, self.known, self.plan, self.spot = Counter(), None, None, None
+                    self.counter, self.known, self.plan, self.spot, self.sunk = Counter(), None, None, None, None
                     ctx.modules["nav"].drop()
                     self._enter("look", s)
         eye.table = self.counter.top
@@ -220,9 +230,11 @@ class Tasks:
         sinks = [f for f in local(eye.find("sink")) if 0.1 < f[0][1] < 0.6]
         loose = [f for f in local(eye.find("object")) if -0.05 < f[0][1] < 0.62]
         most = max((f[2] for f in loose), default=0)
-        loose = [f for f in loose if f[2] >= max(3.0, 0.25 * most)]    # a few stray sightings are not a thing
-        sink = sinks[0] if sinks and sinks[0][1] < sure else None
+        loose = [f for f in loose if f[2] >= max(5.0, 0.25 * most)]    # a few stray sightings are not a thing
+        sink = sinks[0] if sinks and sinks[0][1] < sure else self.sunk
+        self.sunk = sink                                                # it does not move: remembered while a hand or the edge of the picture hides it
         if sink:
+            loose = [f for f in loose if abs(f[0][0] - sink[0][0]) < 1.1]    # what stands further off belongs to something else
             loose = [f for f in loose if not (abs(f[0][0] - sink[0][0]) < BASIN[0] - 0.03 and abs(f[0][1] - sink[0][1]) < BASIN[1])]
         if self.tries and self.plan:                                    # it was touched: it lies somewhere along the way it was pushed
             wrong = self.misses >= 2 and self.misses % 4 > 1            # missed twice: perhaps it is the other thing
@@ -236,7 +248,7 @@ class Tasks:
     # ---- what to do
     def propose(self, ctx):
         s, nav = ctx.s, ctx.modules["nav"]
-        if "task" not in ctx.state or not ctx.modules["recover"].facts(ctx)["up"] or s.down or self.axis is None:
+        if ctx.state.get("task", {}).get("name") != NAME or not ctx.modules["recover"].facts(ctx)["up"] or s.down or self.axis is None:
             return []
         if ctx.good >= 150 and self.phase in ("look", "go"):
             nav.drop()

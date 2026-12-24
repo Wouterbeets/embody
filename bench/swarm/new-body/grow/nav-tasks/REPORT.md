@@ -105,3 +105,21 @@ What changed on the way:
 Same code elsewhere: plain practice kitchen (seeds 20-31, 60-69, 98) 20 of 23, no falls (missed bananas 21, 61 and carton 98); walking and getup bench 37 of 37; restarts 3 of 3.
 
 **Seal:** the old body's code was not seen. Read from the kit: the runner's world, floor, spawn, clutter and tracking files, and on the publisher's request `champion_event_log.md` and parts of `engineers_board.md`.
+
+## All eight tasks in one body (from 16:55 UTC)
+
+`works.py` brings skills that work on fixed things into the bet loop: look, walk to the stance, run the plan, hold, and try again with a small change. Skills come from `fixtures.py`, `arms.py` and `hands.py`, copied unchanged from `grow/fixtures/work/body-real/`. A new skill is one line in `works.SKILL`.
+`sight.py` puts the trained eye (`retina.py` and `eye.npz`, copied unchanged from `grow/eye/`) behind the same questions as the stand-in: find, facing, forget. Benches with a stand-in set `EYE=stand-in`.
+
+Scoring runner (`visit_senses.py --senses lidar`), **real eye**, seed 777, position from the state dict:
+| Visit | Result |
+|---|---|
+| Rooms 1 and 3, open drawer alone | held in 13.1 and 15.2 s, first try, no falls |
+| Rooms 2 and 4, all eight tasks listed | open and close drawer held by 24.8 and 33.9 s, no falls; then stuck at the faucet. Stopped by hand at about 70 s |
+All four rooms are among those the drawer skill was tuned on.
+
+Sink task with the **real eye**, my own bench (`bench_rooms.py --eye real`, every picture read without delay), practice rooms: held at least once in 1, 2, 3, 4, 8, 9 and 16. Room 8 missed twice before a fix. Rooms 5, 7 and 10 gave no result (out of memory).
+
+- The eye marks one sink several times: marks within 45 cm are averaged. It takes the bottom of the basin for an object: things more than 3 cm under the worktop are left out.
+- The counter's edge is measured only in the strip the sink lies in; in room 43 a side counter had been taken for it. Room 43 still fails: it misses, then falls.
+- Same code, plain kitchen seeds 20-31, 60-65 with the stand-in: 16 of 18, no falls (missed bottle 22, banana 61). Restarts 3 of 3.

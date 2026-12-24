@@ -1,0 +1,77 @@
+"""Getting up from the floor: one learned policy, 50 decisions a second, owning the whole body from a fall until a calm stand.
+
+    g = GetUp(); command = g.tick(state)      # every 2 ms tick while it is in charge
+    down(state)      True when the body needs getting up
+    g.done(state)    True after 0.2 s of unbroken calm; hand over then
+    g.reset()        call when another skill drove the body in between
+
+It keeps standing if nobody takes over. Inputs: posture, speeds, one contact bit per foot and its own last action. Trained by train.py.
+"""
+import json
+import math
+import os
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+
+
+def down(s):
+    b = s["body"]
+    z = b["pelvis_pos"][2]
+    return b["upright"] < .72 or z < .45 or (z < .55 and sum(b["foot_fn"]) < 200)
+
+
+class GetUp:
+    def __init__(self, weights=HERE / "getup.npz"):
+        w = np.load(weights)
+        self.layers = [(w[f"W{i}"], w[f"b{i}"]) for i in range(int(w["layers"]))]
+        self.mean, self.std = w["mean"], w["std"]
+        self.nom, self.scale, self.lo, self.hi = w["nom"], w["scale"], w["lo"], w["hi"]
+        self.kp, self.kd = w["kp"].tolist() + [0.0] * 14, w["kd"].tolist() + [.1] * 14   # fingers limp
+        self.zero = [0.0] * 43
+        self.reset()
+
+    def reset(self):
+        self.last = np.zeros(29, np.float32)
+        self.next_tick = None
+        self.command = None
+        self.calm = 0
+
+    def observe(self, s):
+        b, m = s["body"], s["motors"]
+        w, x, y, z = b["pelvis_quat"]
+        R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+                      [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                      [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+        q, dq = np.array(m["q"][:29]), np.array(m["dq"][:29])
+        o = np.concatenate([-R[2], np.array(b["pelvis_angvel"]) * .25, np.array(b["pelvis_vel"]) @ R * .5, [b["pelvis_pos"][2]],
+                            [float(f > 5) for f in b["foot_fn"]], q - self.nom, dq * .05, self.last])
+        return np.nan_to_num(o)
+
+    def policy(self, o):
+        h = np.clip((o - self.mean) / self.std, -8, 8).astype(np.float32)
+        for i, (W, b) in enumerate(self.layers):
+            h = W @ h + b
+            if i < len(self.layers) - 1: h = np.where(h > 0, h, np.expm1(np.minimum(h, 0)))
+        return h
+
+    def tick(self, s):
+        t = s["tick"]
+        self._calm(s)
+        if self.next_tick is None or t >= self.next_tick or t < self.next_tick - 10:
+            self.next_tick = t + 10
+            self.last = np.clip(self.policy(self.observe(s)), -6, 6)
+            q = np.clip(self.nom + self.scale * self.last, self.lo, self.hi)
+            self.command = {"q": q.tolist() + [0.0] * 14, "dq": self.zero, "kp": self.kp, "kd": self.kd, "tau": self.zero}
+        return self.command
+
+    def _calm(self, s):
+        b = s["body"]
+        v, w = b["pelvis_vel"], b["pelvis_angvel"]
+        ok = b["pelvis_pos"][2] > .66 and b["upright"] > .92 and math.hypot(v[0], v[1]) < .5 and abs(w[0]) < 1 and abs(w[1]) < 1 and min(b["foot_fn"]) > 5
+        self.calm = self.calm + 1 if ok else 0
+
+    def done(self, s):
+        return self.calm >= 100

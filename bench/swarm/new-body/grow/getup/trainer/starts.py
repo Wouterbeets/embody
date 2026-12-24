@@ -1,4 +1,4 @@
-"""Make floor starts in the judged world and save them as training states.  python starts.py OUT.npz [scale] [seed]
+"""Make floor starts in the judged world and save them as training states.  python starts.py OUT.npz [scale] [seed] [wedged=5 ...]
 
 open     flat on the back, any heading; a third settled only, the rest nudged for up to 0.5 s with motors off (the bench's own kind)
 counter  beside one or two boxes, axis-aligned, robot heading 0; boxes stored with the state
@@ -25,7 +25,7 @@ def boxes(rng):
     out = PARK.copy()
     sides = [("left",), ("right",), ("head",), ("foot",), ("left", "head"), ("right", "head"), ("left", "foot"), ("right", "foot"), ("left", "right")][rng.integers(9)]
     for side in sides:
-        gap = rng.uniform(.34, .6)
+        gap = rng.uniform(.34, .6) if rng.random() < .5 else rng.uniform(.23, .34)
         # an end of the counter may stop beside the body, so slide it along
         if side == "left": out[0] = [rng.uniform(-1.2, 1.4), gap + .3, .45]
         if side == "right": out[1] = [rng.uniform(-1.2, 1.4), -gap - .3, .45]
@@ -75,7 +75,8 @@ def make(job):
 
 if __name__ == "__main__":
     k, seed = float(sys.argv[2]) if len(sys.argv) > 2 else 1, int(sys.argv[3]) if len(sys.argv) > 3 else 1
-    jobs = [(kind, seed * 1000003 + 7919 * KINDS[kind] * 1000 + i) for kind, n in (("open", 400), ("counter", 500), ("fall", 400), ("wedged", 300), ("front", 500)) for i in range(int(n * k))]
+    more = dict(x.split("=") for x in sys.argv[4:])   # e.g. wedged=5 makes five times as many
+    jobs = [(kind, seed * 1000003 + 7919 * KINDS[kind] * 1000 + i) for kind, n in (("open", 400), ("counter", 500), ("fall", 400), ("wedged", 300), ("front", 500)) for i in range(int(n * k * float(more.get(kind, 1))))]
     with Pool(4) as p: r = [x for x in p.map(make, jobs, chunksize=8) if x is not None]
     r = np.array(r); np.savez_compressed(sys.argv[1], s=r)
     print(len(r), {n: int((r[:, -1] == v).sum()) for n, v in KINDS.items()}, "z", r[:, 2].min(), r[:, 2].max())

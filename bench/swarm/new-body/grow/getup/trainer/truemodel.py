@@ -33,6 +33,10 @@ def true_model(kp=None, kd=None, timestep=.005, floor_friction=1.0, boxes=3, hul
         st = s.body(f"robot0_{leg}_ankle_roll_link").add_site(name=f"{side}sole", type=G.mjGEOM_BOX, size=[.13, .06, .04], pos=[.035, 0, -.03])
         s.add_sensor(name=f"{side}touch", type=S.mjSENS_TOUCH, objtype=mujoco.mjtObj.mjOBJ_SITE, objname=st.name)
     add("lfvel", S.mjSENS_FRAMELINVEL, "robot0_left_ankle_roll_link"); add("rfvel", S.mjSENS_FRAMELINVEL, "robot0_right_ankle_roll_link")
+    for leg in ("left", "right"):   # hand touch, after the 14 numbers batch.SENSORS names: thumb, middle, index, palm of each hand
+        for n in (f"gripper0_{leg}_{leg}_hand_thumb_2_link", f"gripper0_{leg}_{leg}_hand_middle_1_link", f"gripper0_{leg}_{leg}_hand_index_1_link", f"robot0_{leg}_wrist_yaw_link"):
+            st = s.body(n).add_site(name="feel_" + n, type=G.mjGEOM_SPHERE, size=[.15, 0, 0])
+            s.add_sensor(name="feel_" + n, type=S.mjSENS_TOUCH, objtype=mujoco.mjtObj.mjOBJ_SITE, objname=st.name)
     m = s.compile()
     m.opt.timestep, m.opt.cone, m.opt.impratio = timestep, mujoco.mjtCone.mjCONE_PYRAMIDAL, 1
     m.opt.integrator, m.opt.solver, m.opt.iterations, m.opt.ls_iterations = mujoco.mjtIntegrator.mjINT_IMPLICITFAST, mujoco.mjtSolver.mjSOL_NEWTON, 4, 8

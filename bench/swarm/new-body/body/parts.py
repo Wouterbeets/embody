@@ -28,7 +28,16 @@ def build(ctx):
     import nav
     mods = {"room": nav.Room(), "recover": nav.Recover(ctx), "nav": nav.Navigator(ctx)}
     if (HERE / "tasks.py").exists():
-        import eye
         import tasks
-        mods = {"room": mods["room"], "eye": eye.Eye(), **{k: mods[k] for k in ("recover", "nav")}, "tasks": tasks.Tasks(ctx)}
+        import works
+        mods = {"room": mods["room"], "eye": eye_part(), **{k: mods[k] for k in ("recover", "nav")}, "tasks": tasks.Tasks(ctx), "works": works.Works(ctx)}
     return mods
+
+
+def eye_part():
+    """The grown eye if its weights are here. EYE=stand-in keeps the plain tracker, which benches feed with places instead of pictures."""
+    if (HERE / "eye.npz").exists() and os.environ.get("EYE") != "stand-in":
+        import sight
+        return sight.Sight(threaded=os.environ.get("EYE") != "in-step")
+    import eye
+    return eye.Eye()

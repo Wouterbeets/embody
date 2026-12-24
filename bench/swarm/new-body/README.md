@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 5 gets up, walks to the counter and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 6 gets up, opens and closes a drawer with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -107,7 +107,7 @@ So the present code held 16 of 20. The recheck's misses: 37 (a beer, swept twice
 
 ## Open drawer with the trained eye, in the scoring runner
 
-`grow/fixtures/open-drawer/`, not merged into the body yet. One visit each from the floor, seed 777, lidar on, handle found by the trained eye (first weights, sha256 9e181860087a60b2, not in the repository yet).
+`grow/fixtures/open-drawer/`, not merged into the body yet. One visit each from the floor, seed 777, lidar on, handle found by the trained eye (first weights, now `body/eye.npz`, sha256 9e181860087a60b2).
 
 | Kitchens | Run by | Held | Falls | Median |
 |---|---|---:|---:|---:|
@@ -115,6 +115,26 @@ So the present code held 16 of 20. The recheck's misses: 37 (a beer, swept twice
 | 37-41, 43, 44, 46, new to this skill | recheck on another machine | 7/8 | 0 | 13.1 s |
 
 Kitchen 43 was not held within 35 s. The eye was trained on pictures of some of these kitchens, so they are new to the skill, not to the eye. The recheck needed one missing helper function put back into the copied `getup.py`. The pelvis position still comes from the simulator, as it did for the previous body.
+
+## Version 6: open and close drawer in the body, and a better getup
+
+The body now takes its task from the state, switches when it changes, and finds drawers with the trained eye. Checked in the scoring runner, seed 777, lidar on, in kitchens the drawer skill was not tuned on:
+
+| Kitchens | Tasks listed | Result | Falls |
+|---|---|---|---:|
+| 45, 47, 49-52 | open, close drawer, 60 s | both held in 3 of 6 (49, 50, 51) | 0 |
+
+In kitchen 50 the close-drawer scene starts with the task already true, so that one was given. With the earlier eight kitchens, open drawer was held in **10 of 14** new ones. The misses in 45, 47 and 52 have three causes: something beside the handle holds the hand off; the body cannot reach its place; the bar slips out during the pull. In all three the retries repeat the first try. Those three failed the same way with the skill's own body, so merging is not the cause. In the grower's all-task visits (kitchens 2 and 4, tuned on) the body passed both drawer tasks and stopped at the faucet, which has no working skill yet.
+
+The getup is a new version that also spares the joints. Fresh starts, clean rises:
+
+| Starts | Version 4 and 5 | Version 6 |
+|---|---:|---:|
+| Set A, 200 starts, run by the grower | 185 | 193 |
+| Set B, 200 other starts, recheck | not run | 190 |
+| Peak joint speed over rated, median by kind of start | 1.02 to 1.13 | 0.82 to 0.93 |
+
+In the eight real kitchens used for every getup version it rose without sinking back in 8 of 8, 5 s each, no invalid ticks. Bench 49/49. Extra senses did not help getting up: 97 of 100 with lidar and touch, 96 without.
 
 ## Three walkers
 

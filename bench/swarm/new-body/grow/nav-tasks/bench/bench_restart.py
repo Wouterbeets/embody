@@ -5,6 +5,7 @@ knew (axis, counter, trust, tries, goal number, the hand that is out), must not 
 The mid-walk cut needs a walk part and is run by bench_tasks.py --restart.
 """
 import json, os, sys, tempfile
+os.environ.setdefault("EYE", "stand-in")
 from pathlib import Path
 BODY, RIG = (os.path.abspath(p) for p in sys.argv[1:3])
 sys.path[:0] = [BODY, RIG]

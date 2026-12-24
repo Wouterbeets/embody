@@ -7,6 +7,7 @@
 Judged from the floor unless --stand. Truth is read only to judge, never handed to the body.
 """
 import argparse, json, math, os, sys, tempfile, time
+os.environ.setdefault("EYE", "stand-in")
 from multiprocessing import get_context
 from pathlib import Path
 import numpy as np

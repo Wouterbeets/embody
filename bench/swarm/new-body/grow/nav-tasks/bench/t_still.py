@@ -1,6 +1,7 @@
 """Stand with nothing to do: height and fall over time. rig World and plain kitchen, after a getup.  python t_still.py [seconds]"""
 import sys,os,tempfile,math; sys.path[:0]=['/root/w/body','/root/w/kit/rig','/root/w/sensors']
 import numpy as np
+os.environ.setdefault('EYE','stand-in')
 from multiprocessing import Pool
 T=float(sys.argv[1]) if len(sys.argv)>1 else 60
 def one(a):
