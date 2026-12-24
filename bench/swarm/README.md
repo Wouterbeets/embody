@@ -5,7 +5,7 @@ Many agents working on one robot at once, each in its own folder, each on its ow
 | Folder | What it asks |
 |---|---|
 | [loop](loop/) | How do results make the next round better? Board, lessons, exam rule, experiment queue |
-| harness-control | Does the hypothesis harness hold up on the older control benches? |
+| [harness-control](harness-control/) | Does the hypothesis harness hold up on the older control benches? |
 | harness-nonrobot | And on the benches without robots? |
 | harness-variants | Which harness changes help, as code diffs? |
 | [sensors](sensors/) | What are hand touch, wrist cameras, lidar and an IMU worth to the kitchen champion? |
