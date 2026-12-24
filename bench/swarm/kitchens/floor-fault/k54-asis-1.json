@@ -1,0 +1,31 @@
+{
+ "floor": "asis",
+ "layout": 54,
+ "style": 54,
+ "seed": 777,
+ "body": "/home/user/embody/bench/kitchen60/runs/2-unknown-k54/body",
+ "reason": "cap",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 0,
+ "holds": {},
+ "first_true": [],
+ "falls": 2,
+ "falls_by_task": {
+  "OpenDrawer": 2
+ },
+ "invalid": 25,
+ "stuck_on": "OpenDrawer",
+ "sim_s": 20.0,
+ "real_s": 72.5,
+ "load_s": 12.5,
+ "sim_hz": 138
+}
