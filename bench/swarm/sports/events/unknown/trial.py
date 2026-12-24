@@ -33,7 +33,7 @@ class Eye:
 
     def step(self, t):
         if self.ready is not None:
-            self.body.look(self.ready)
+            self.body.look([(k, q + np.r_[s, 0.0]) for k, q, s in self.ready])
             self.ready = None
         self.body.remember()
         R, p = self.lidar.pose(self.d)
@@ -41,7 +41,7 @@ class Eye:
         for k in (0, 1):
             self.lidar.slice(self.d, 2 * (t % 5) + k)
         pts = self.lidar.frame()[:, :3]
-        self.frame.append((t, pts @ R.T + p))
+        self.frame.append((t, pts @ R.T + p, self.body.slip.copy()))
         if t % 5 == 4:
             self.ready, self.frame = self.frame, []
 
@@ -64,7 +64,7 @@ def true_surface(layout):
 
 
 def run(job):
-    layout, robot, who, video, policy = job
+    layout, robot, who, video, policy, drift = job
     if video:
         os.environ.setdefault("MUJOCO_GL", "osmesa")
     import mujoco
@@ -102,7 +102,10 @@ def run(job):
         m.vis.global_.offwidth, m.vis.global_.offheight = 960, 540
         renderer, cam = mujoco.Renderer(m, 540, 960), mujoco.MjvCamera()
         cam.distance, cam.azimuth, cam.elevation = (6.0, 160, -38) if kind == "poles" else (11.0, 90, -70)
+    lost = np.random.default_rng([4, seed])
     for t in range(SECONDS[kind] * 50):
+        if drift and who == "lidar":                           # its own idea of where it is wanders off, metres per root metre walked
+            body.slip = body.slip + lost.normal(0, drift, 2) * np.sqrt(0.02 * np.hypot(*ev.com_v[0, :2]))
         if eye:
             eye.step(t)
         q = np.clip(body.act(), low, high)
@@ -141,6 +144,7 @@ def main():
     ap.add_argument("kind", choices=("poles", "maze")); ap.add_argument("--body", default="lidar", choices=("known", "lidar", "told", "blind"))
     ap.add_argument("--robot", default="h1hand"); ap.add_argument("--seeds", default="0:20"); ap.add_argument("--final", action="store_true")
     ap.add_argument("--video", type=int, nargs="*", default=[]); ap.add_argument("--out"); ap.add_argument("--policy")
+    ap.add_argument("--drift", type=float, default=0.0); ap.add_argument("--tall", action="store_true", help="2.4 m maze walls it cannot see over")
     ap.add_argument("--cores", type=int, default=os.cpu_count())
     a = ap.parse_args()
     if a.final:
@@ -151,12 +155,14 @@ def main():
         lo, hi = map(int, a.seeds.split(":"))
         assert hi <= 5000, "seeds from 5000 are the final test"
         todo = [getattr(layouts, a.kind)(s) for s in range(lo, hi)]
+    if a.tall:
+        todo = [{**l, "height": 2.4} for l in todo]
     out = Path(a.out) if a.out else None
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
     vid = lambda s: str((out.parent if out else Path(".")) / f"{a.kind}-{a.body}-{a.robot}-{s}.mp4") if s in a.video else None
     with mp.get_context("spawn").Pool(a.cores) as pool:
-        res = pool.map(run, [(l, a.robot, a.body, vid(l["seed"]), a.policy) for l in todo], chunksize=1)
+        res = pool.map(run, [(l, a.robot, a.body, vid(l["seed"]), a.policy, a.drift) for l in todo], chunksize=1)
     top = {"kind": a.kind, "body": a.body, "robot": a.robot, "layouts": len(res), "passed": sum(r["passed"] for r in res),
            "fell": sum(r["fell"] is not None for r in res), "touched": sum(r["touch_steps"] > 0 for r in res)}
     if a.kind == "poles":

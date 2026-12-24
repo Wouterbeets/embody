@@ -92,7 +92,8 @@ def world(layout, robot, tag):
         body += "".join(f'<geom name="side_{s}" type="box" pos="20 {s * 3.15} 1" size="20.75 0.15 1" rgba="0.8 0.8 0.8 0.3"/>' for s in (-1, 1))
         body += '<geom name="behind" type="box" pos="-0.6 0 1" size="0.15 3 1" rgba="0.8 0.8 0.8 0.3"/>'
     else:
-        body = "".join(f'<geom name="block_{i}" type="box" pos="{x} {y} 0.6" size="0.75 0.75 0.6" {look}/>' for i, (x, y) in enumerate(layout["blocks"]))
+        h = layout.get("height", 1.2) / 2
+        body = "".join(f'<geom name="block_{i}" type="box" pos="{x} {y} {h}" size="0.75 0.75 {h}" {look}/>' for i, (x, y) in enumerate(layout["blocks"]))
         body += f'<site name="goal" pos="{layout["goal"][0]} {layout["goal"][1]} 0.02" type="cylinder" size="0.4 0.01" rgba="0.1 0.8 0.2 0.6"/>'
     base = (ASSETS / f"{robot}_pos_pole.xml").read_text()
     text = base.replace('<include file="../tasks/pole.xml"/>', f"<worldbody>{body}</worldbody>")

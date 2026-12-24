@@ -46,11 +46,11 @@ class Body:
         self.net = Net(Router if goal is not None else Weaver, file, model, data)
         self.ev, self.t = self.net.ev, 0
         self.map = Map()
-        self.plan = Planner(0.42, 0.75) if goal is not None else Planner(0.33, 0.55)
+        self.plan = Planner(0.42, 0.75) if goal is not None else Planner(0.36, 0.70)
         self.ids = [[model.body(n).id for n in c] for c in self.CHAINS]
         self.sites = [model.site(f"{s}_hand").id for s in ("left", "right")]
         self.path, self.speed = np.zeros((1, 2)), 0.0
-        self.poses = {}
+        self.poses, self.slip = {}, np.zeros(2)             # slip: error of its own position, for the drift test
 
     # ---- seeing -------------------------------------------------------------------------------------------------
     def remember(self):
@@ -67,11 +67,11 @@ class Body:
         """frame: [(step it was taken, points in the world frame by the pose of that step)]"""
         for t, p in frame:
             if t in self.poses:
-                self.map.add(p[~limbs(p, self.poses[t], self.REACH)])
+                self.map.add(p[~limbs(p, [c + np.r_[self.slip, 0.0] for c in self.poses[t]], self.REACH)])
 
     # ---- deciding -----------------------------------------------------------------------------------------------
     def decide(self):
-        p = self.ev.qpos[0, :2].copy()
+        p = self.ev.qpos[0, :2] + self.slip
         if self.goal is None:
             corner, far = self.map.window((p[0] - 1.0, -4.0), (p[0] + 7.0, 4.0))
             end = p[0] + 6.0
@@ -82,7 +82,11 @@ class Body:
         self.path = smooth(path, 0.15 if self.goal is None else 0.25)
 
     def steer(self):
-        ev, p = self.ev, self.ev.qpos[0, :2]
+        ev, p = self.ev, self.ev.qpos[0, :2] + self.slip
+        self.follow(ev, p)
+        ev.org[0] -= self.slip
+
+    def follow(self, ev, p):
         if self.goal is None:
             ev.org[0], ev.th[0] = weave_line(self.path, p)
             ev.v[0] = 0.9
