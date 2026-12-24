@@ -21,7 +21,7 @@ Two button pokes and one hinged door. Usual heights: coffee button 1.15 m, micro
 - Right: a second microwave-button motion, and probing by touch.
 
 ## Results
-All three held in 11 of 11 kitchens and twice in K54. No trial rates are logged. Held passes from the floor: coffee 16 to 38 s (10 passes), microwave button 19 to 76 s (12 passes), door 41 to 184 s in 11 of 13 passes, with two that took 1299 s (K9) and 2552 s (K2).
+All three held in 11 of 11 kitchens and twice in K54. Logged bets, K1 to K11, holds and misses: coffee 20 and 22, microwave button 19 and 7, door 20 and 138 (`champion_event_log.md`). Held passes from the floor: coffee 16 to 38 s (10 passes), microwave button 19 to 76 s (12 passes), door 41 to 184 s in 11 of 13 passes, with two that took 1299 s (K9) and 2552 s (K2).
 
 ## What was still weak at the end
 - The body cannot see the handle or button from its stance; the approach is blind after the last look from 1 m back.
@@ -31,3 +31,6 @@ All three held in 11 of 11 kitchens and twice in K54. No trial rates are logged.
 
 ## Refactor target
 Keep poke, search cross, and pull then push from inside.
+
+## Added from the engineers' boards
+- The K10 pull ended in a physics kick in 3 of 4 bench tries, and 0 of 4 with a half-stiff arm. In K9 the same change still kicked 4 of 4.

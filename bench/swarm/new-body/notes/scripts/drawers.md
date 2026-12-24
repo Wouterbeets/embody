@@ -21,7 +21,7 @@ Pull the named drawer open, or push the one standing open shut. The handle is us
 - Right: the passive hook, probing for depth, the weight shift back so that the belly does not shut the drawer. The hook entry had to be raised once.
 
 ## Results
-The logs give no trial count for drawers. Both held in 11 of 11 kitchens and on both visits to unseen K54. In the held passes whose duration the receipts show, opening took 14 to 46 s from the floor (12 passes) and closing 11 to 18 s (11 passes).
+Logged bets, K1 to K11: opening 25 holds and 10 misses, every miss the hook; closing 23 and 68, of which 62 were one shut drawer in K7 (`champion_event_log.md`). Both held in 11 of 11 kitchens and on both visits to unseen K54. In the held passes whose duration the receipts show, opening took 14 to 46 s from the floor (12 passes) and closing 11 to 18 s (11 passes).
 
 ## What was still weak at the end
 - The body could not feel whether its fingers were behind the bar; a missed hook shows only as a pull that moves nothing.
@@ -30,3 +30,6 @@ The logs give no trial count for drawers. Both held in 11 of 11 kitchens and on 
 
 ## Refactor target
 Keep hook, pinch and fist push. Confirm the bar before pulling, and confirm which drawer is open before pushing.
+
+## Added from the engineers' boards
+- The opening pull held 5 of 5 on the first try in K1, once the lean reached the legs.

@@ -1,0 +1,20 @@
+{
+ "what": "walking and standing policy, run s6 of walk-a",
+ "method": "PPO on CPU, 4 cores, no GPU",
+ "samples_millions": 42.5,
+ "training_minutes": 71.8,
+ "trainer": "grow/walk-a (train.py, env.py)",
+ "finished_utc": "2026-12-24 13:25",
+ "results": {
+  "walk": "9/9, mean error 0.030",
+  "more commands": "12/12",
+  "push 0.1 s, standing": {
+   "300 N": "10/10",
+   "400 N": "8/8",
+   "500 N": "8/8",
+   "600 N": "10/10"
+  },
+  "push 300 N, walking": "16/16",
+  "drift standing 30 s": "0.3 cm"
+ }
+}

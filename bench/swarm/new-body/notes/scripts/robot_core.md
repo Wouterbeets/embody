@@ -34,3 +34,6 @@ Right: `l0_spec` (joint map, motor curve, single limit policy), `prim_spec` (ser
 
 ## Refactor target
 Keep one file and one tree. Drop unused gain presets and helpers, and leave room for a carried load and measured contacts.
+
+## Added on request: rated joint speeds
+In rad/s: hip pitch, hip yaw and waist yaw 32; hip roll and knee 20; ankles, waist roll and waist pitch 30; shoulders, elbow and wrist roll 37; wrist pitch and yaw 22. These come from the generation before the last one. The simulator does not enforce them; fading torque from 83% to 94% of these speeds is the body's own job.

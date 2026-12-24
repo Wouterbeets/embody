@@ -16,6 +16,7 @@ Read this before designing a module. It replaces the first edition. Tags: **[KEP
 ## 2. Locomotion, balance and recovery
 
 - **[KEPT] No height dead zones.** One learned policy owns the body from the fall until a stable stand (body).
+- **[NEW] Standing is not proven when getup ends.** In K11, 2 of 17 starts collapsed within 2.6 s, with over 1,200 N on each foot, probably pressed into the floor (inferred, champion event log).
 - **[NEW] A deterministic getup wedged against furniture repeats itself.** Switching to its mirror image after a while frees it (f b69380c).
 - **[KEPT] Key navigation on the whole goal revision, including yaw.** Tolerances come only from the goal. No commit reports the old yaw deadlock again.
 - **[NEW] Tipping cannot be saved on planted feet.** End the attempt when the capture point leaves the feet, so the walking policy can step. In 16 paired hand pulls of 29-59 N, falls went from 16 to 1 (f 67f60c6). Leave a hold that is already 200 ticks old alone (f bba80df).
@@ -48,6 +49,7 @@ Read this before designing a module. It replaces the first edition. Tags: **[KEP
 - **[CHANGED] Two strategies help only if they differ in place.** The same motion at the same place meets the same thing (f e9d9534). The two coffee strategies had to stand in different spots (f ef6b0ec). CloseDrawer ended with one strategy.
 - **[KEPT] Never bypass trust. [NEW] Trust belongs to a motion, not a name.** A rewritten skill needs a new id, or it inherits old distrust (f 18f986b, 2b8e934).
 - **[NEW] Look before the second step.** After a miss at a two-door cabinet, check how the doors stand before choosing a finish (f 1c61829).
+- **[NEW] Trust cannot end a hopeless run.** It bottoms out near 0.05, so equal failures take turns: K4 sweeps 108 misses, K7 drawer pushes 62. Ten task starts hold 723 of 966 misses. After two misses that end the same way, change place or look again (champion event log).
 - **[KEPT] One settlement event per bet, and symmetric preemption.**
 
 ## 6. Restarts and method

@@ -25,7 +25,7 @@ Runs one task from standing up to a held success: find the fixture, walk to a st
 - Mostly followed: two approaches per task. Closing a drawer still has one motion, in mirrored form.
 
 ## Results
-All eight tasks held in all eleven kitchens, but only K10 needed no engineer (8 of 8 in 399 s). In unseen K54 six of eight held cold in 178 s; the cabinet and the sink task needed new patches.
+All eight tasks held in all eleven kitchens, and five (K3, K5, K6, K9, K10) without a restart before the eighth hold, so without new code; K10 was quickest (399 s). In unseen K54 six of eight held cold in 178 s; the cabinet and the sink task needed new patches.
 
 ## What was still weak at the end
 - Success comes from the simulator's task flag. The body has no judgement of its own beyond door handles vanishing from view.

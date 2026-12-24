@@ -6,4 +6,21 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-Status: notes and rig done. Growing has started; results land here as they come.
+- `body/`: the new body so far. Version 1 gets up, stands, walks and recovers.
+- `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
+
+## Result so far, 24 December 2026
+
+`python rig/bench_loco.py --body body`: 37 fixed trials on a plain floor with the kitchen's robot, each starting flat on the back. One run per body.
+
+| | Previous body's policies | New body, version 1 |
+|---|---:|---:|
+| Get up, open floor | 12/12 | 12/12 |
+| Get up beside counters | 8/8 | 8/8 |
+| Shoves of 0.1 s, 150 to 600 N | 6/8 | 8/8 |
+| Walk to command | 9/9 | 9/9 |
+| Median time to get up | 1.68 s | 1.66 s |
+
+Trained on 4 CPU cores without a GPU: getup 73 minutes and 22 million decisions, walking 72 minutes and 42.5 million, side by side on two machines. The previous body reached its final getup and walking 67 minutes after a blank start, on an RTX 4090. The growers could see this bench while training, the previous body never saw it. So the 37 trials favour the new body; its reports also give fresh trials.
+
+Known weak points: after a limp drop from random poses it got up in 22 of 24 trials and kept standing in 20. Kitchens and tasks are not tested yet.

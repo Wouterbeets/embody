@@ -1,6 +1,6 @@
 # News: your hardware has been upgraded
 
-The old body saw the world through one head camera, eight horizontal rays at waist height, foot forces and its own joints. It never felt anything with its hands. You get all of that plus four new senses. They arrive under `senses` in the state; a key is missing until its first reading. Exact formats are in `sensors/SENSORS.md`.
+The old body saw the world through one head camera, eight horizontal rays at waist height, foot forces and its own joints. It never felt anything with its hands. You get all of that plus four new senses. They arrive under `senses` in the state; a key is missing until its first reading. Exact formats are in [SENSORS.md](SENSORS.md).
 
 | New sense | What it gives | On a real G1 |
 |---|---|---|

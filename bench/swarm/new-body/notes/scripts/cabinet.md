@@ -23,7 +23,7 @@ Open every door of a wall cabinet, one door or a pair, with handles near 1.58 m.
 - Right: overhead handles need a view from further back; doors must be checked leaf by leaf; trust must not be bypassed.
 
 ## Results
-Held in 11 of 11 kitchens. In K54 it failed on the first visit and held on the second (97 s). Five of nine timed passes took 38 to 112 s, the others 310 to 2392 s, including repairs. No trial rate is logged.
+Held in 11 of 11 kitchens. In K54 it failed on the first visit and held on the second (97 s). Five of nine timed passes took 38 to 112 s, the others 310 to 2392 s, including repairs. Logged bets, K1 to K11: 16 holds, 160 misses; 59 misses in K4 closed on air at the same step (`champion_event_log.md`).
 
 ## What was still weak at the end
 - With no touch in the hand, a grip on the bar, the panel and the door edge feel alike.
@@ -32,3 +32,8 @@ Held in 11 of 11 kitchens. In K54 it failed on the first visit and held on the s
 
 ## Refactor target
 Treat each leaf as a separate goal with its own angle estimate.
+
+## Added from the engineers' boards
+- The unseen kitchen's door at 2.73 rad was not pulled too far. The right arm snapped and threw the left leaf inward through its closed stop (direction inferred).
+- Doors tip at about 0.43 rad. Below it they fall shut in about 2 s, above it they open on their own; 2 N at the bar moves them.
+- Pair of doors, by kitchen: K5 8 of 13; K9 0 of 2, then 3 of 5 after a depth fix; K7 corner 1 of 5. Round knobs were never solved.

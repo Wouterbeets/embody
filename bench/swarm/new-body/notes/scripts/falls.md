@@ -1,7 +1,7 @@
 # Falls: every distinct cause in the logs
 
 ## Role
-What felled the robot, and the fix. Live counts by kitchen, 1 to 11: 18, 2, 0, 1, 0, 0, 0, 7, 4, 0, 5. Unseen kitchen, two visits: 2 and 2 by the receipts. Nearly every explained fall began at the hands.
+What felled the robot, and the fix. Live counts by kitchen, 1 to 11: 18, 2, 0, 1, 0, 0, 0, 7, 4, 0, 5. Unseen kitchen, two visits: 2 and 2 by the receipts. Nearly every fall explained in the commits began at the hands; the event log adds a group that did not (see the end).
 
 ## What worked: causes and fixes
 1. **Pulling the centre of mass off planted feet.** Fix: end the attempt when the capture point is 4 cm outside the feet for 15 ticks, and let the learned legs step. In 16 paired hand pulls of 29 to 59 N, falls went from 16 to 1. The guard is off once a hold is 200 ticks in: a fall takes 300, so the hold finishes first.
@@ -26,6 +26,7 @@ What felled the robot, and the fix. Live counts by kitchen, 1 to 11: 18, 2, 0, 1
 - Replaced: the always-on catch reflex, by the tipping guard plus learned legs.
 
 ## What was still weak at the end
+- **A cause missing above: sinking into the floor.** Two K11 collapses came within 2.6 s of standing up, a K54 one right after a restart, each with 1,200 to 2,400 N on each foot (`champion_event_log.md`).
 - The log assigns no cause to each of the falls in kitchens 1, 8, 9 and 11. None is blamed on the walking policy alone.
 - **There is no hand force or touch sensing.** Force is estimated from joint error, so jams (6), an unyielding drawer (8) and a hooked arm (9) are recognised late.
 - **It cannot see what its elbow, shoulder or back is against**, or an open door by a raised arm (11).
@@ -33,3 +34,6 @@ What felled the robot, and the fix. Live counts by kitchen, 1 to 11: 18, 2, 0, 1
 
 ## Refactor target
 Log a cause for every fall: contacts, hand load, active rung. Build guard, force limit, safe withdrawal and restart memory before the first contact skill.
+
+## Added from the engineers' boards
+- The second fall of the unseen kitchen's second visit: the body walked into a drawer that its own dropped arm had opened.

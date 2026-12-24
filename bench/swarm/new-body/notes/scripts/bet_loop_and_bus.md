@@ -27,6 +27,7 @@ Trust is frozen when trouble starts (capped at 0.8). Each miss multiplies "luck"
 ## What was still weak at the end
 - Predicates relative to bet opening, "must hold throughout" bets, and extra channels exist but no module uses them.
 - A fall while walking cancels the walk without blame, so walking trust never learns from falls (inferred from the code).
+- Trust bottoms out near 0.05. In K4 both sweeps sat there and took turns for 108 misses (`champion_event_log.md`).
 - Trust was erased between kitchens: the driver deleted the checkpoint and result events.
 - "Jam" is inferred from a hand that lags or stops, because there was no contact sensor.
 

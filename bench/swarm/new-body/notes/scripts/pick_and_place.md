@@ -23,7 +23,7 @@ Get the named object from the worktop into the basin. The champion never grasps 
 - Right: the geometry-sized sweep, and entering with the elbow out. The curled-finger cage gave way to a flat hand.
 
 ## Results
-Held in 11 of 11 kitchens, but in unseen K54 it was not reached on the first visit and took 944 of the run's 1182 simulated seconds on the second. Nine of 12 held passes took 17 to 37 s; the others 61, 172 and 944 s. No trial rate is logged.
+Held in 11 of 11 kitchens, but in unseen K54 it was not reached on the first visit and took 944 of the run's 1182 simulated seconds on the second. Nine of 12 held passes took 17 to 37 s; the others 61, 172 and 944 s. Logged bets, K1 to K11: 16 holds, 197 misses; in K4, 91 of 108 never felt the worktop (`champion_event_log.md`).
 - In K54 the trouble was an open vessel, apparently a pan (inferred from file names), pushed along but not in. The patches go back to the target's own side and look for vessels up to 80 cm from the sink. The code also asks for a special "drag from inside" stroke, but **no such motion exists in the final skill file**; it falls back to the ordinary sweeps.
 
 ## What was still weak at the end
@@ -34,3 +34,7 @@ Held in 11 of 11 kitchens, but in unseen K54 it was not reached on the first vis
 
 ## Refactor target
 Keep the sweep as the quick first choice. Add a real way to handle vessels and things at the wall, with feedback during the stroke.
+
+## Added from the engineers' boards
+- The unseen kitchen's pan was held with no special stroke installed. The eye placed it 15 cm toward its handle.
+- The first installed version held 4 of 8 within 30 s. The basin is larger than its scoring box: 2 of 10 resting places in one corner did not count.

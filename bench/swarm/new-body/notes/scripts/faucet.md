@@ -21,7 +21,7 @@ Swing the lever of a sink tap sideways until water runs. The lever is thin, abou
 - Right: several distinct strategies are needed. Wrong in detail: seven near-copies are not; three depths and one other stance did the job.
 
 ## Results
-Held in 11 of 11 kitchens and on both visits to K54. No trial-by-trial rate is logged. Of 13 timed passes the median was 60 s from the floor, the best 22 to 24 s, the worst 508, 1200 and 1936 s.
+Held in 11 of 11 kitchens and on both visits to K54. Logged bets, K1 to K11: 23 holds, 364 misses, 4 first tries (`champion_event_log.md`). Of 13 timed passes the median was 60 s from the floor, the best 22 to 24 s, the worst 508, 1200 and 1936 s.
 
 ## What was still weak at the end
 - **The finger could not feel which part it was pushing.** Lever, pillar and spout were told apart only by whether the hand crept on.
@@ -30,3 +30,7 @@ Held in 11 of 11 kitchens and on both visits to K54. No trial-by-trial rate is l
 
 ## Refactor target
 One stroke that finds the lever first, then pushes. Close the gap in the last 3 cm by sensing instead of by a choice of depths.
+
+## Added from the engineers' boards
+- Trial rates: K1 8 of 16, then 0 of 8 after a merge; K2 4 of 5; the last stroke 21 of 21 on the bench and 4 of 4 with the real eye from the floor.
+- A lever needs 13 to 17 N near its top and over 26 N low down. A flat hand cannot give that: the wrist pitch motor saturates at 5 Nm, about 21 N at the fingertip. Rolling the hand 0.8 rad gives about 30 N. The 36 N in this card is a setting, not a force reached.

@@ -15,7 +15,7 @@ One learned network stands still, walks in any direction, turns and crouches. Na
 - **Planted legs for manipulation.** The learned legs step when pushed, so a pull could turn the body. A hand-written stance keeps the feet exactly where walking left them, holds the true centre of mass over them, and accepts lean, bow, straighter knees and sideways weight. When balance is lost anyway, the learned legs take over because they can step.
 
 ## What failed or cost time (do not repeat)
-- **Turning was almost ignored** in the early versions: 0.33 and -0.29 rad/s for a command of 0.8. A reward change brought 0.83 and -0.77. Small turn commands remained the worst tracked, so navigation integrates them out.
+- **Turning was almost ignored** in the early versions: 0.33 and -0.29 rad/s for a command of 0.8. A reward change brought 0.83 and -0.77; forward then tracked 0.39 of 0.4 m/s, back 0.29 of 0.3, sideways 0.27 of 0.3, and 12 of 12 walks to a goal arrived (K1, K6). The first version walked at 24 to 87% of the command. Small turn commands remained the worst tracked, so navigation integrates them out.
 - The wire remembers the last torque sent. A reach's gravity torque stayed on while walking until every command stated zero.
 - Weak planted legs: forward and sideways feedback had to be stiffened for an outstretched arm, and sideways balance moved from the ankles to the hips.
 
@@ -26,7 +26,7 @@ One learned network stands still, walks in any direction, turns and crouches. Na
 
 ## What was still weak at the end
 - Its velocity and height inputs come from the simulator's true pelvis state.
-- **It cannot feel hand forces or see the floor.** It notices low objects and hand loads only through motion. No push or trip training is recorded.
+- **It cannot feel hand forces or see the floor.** It notices low objects and hand loads only through motion. Random kicks were in training, steady hand loads and trips are not recorded. Under a drawer pull the learned stand drifted 10 cm and 0.44 rad.
 
 ## Refactor target
 Keep one policy and one owner, with the same input discipline. Report command tracking for each direction before installing.

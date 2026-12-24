@@ -29,3 +29,6 @@ Two ways to own the legs. `whole_body` wraps the learned walking policy for walk
 
 ## Refactor target
 Keep both leg modes and the guard. Remove the scripted idle stander if the learned policy is always present.
+
+## Added from the engineers' boards
+- Load at the hand: about 15 N steady is held, 30 N topples. Sideways, 17 N turns the body 15 to 19 degrees.

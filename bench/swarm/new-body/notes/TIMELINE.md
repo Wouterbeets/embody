@@ -1,6 +1,6 @@
 # Timeline of the Last Regrowth
 
-Minute 0 is the baseline commit, 2026-12-23 20:02:14 +0100. **[C]** is a commit's author date, so it shows when work existed, not when it went live. The log holds no merge commits, so installs cannot be dated. **[L]** is the ledger: kitchen start = `at` minus `elapsed_s`, plus the hold's `wall`.
+Minute 0 is the baseline commit, 2026-12-23 20:02:14 +0100. **[C]** is a commit's author date, so it shows when work existed, not when it went live. **[B]** is the engineers' message board, which announces every install and dates them. **[L]** is the ledger: kitchen start = `at` minus `elapsed_s`, plus the hold's `wall`.
 
 ## Read this before comparing
 
@@ -24,11 +24,18 @@ The ledger is a poor stopwatch, for two reasons found in the harness code.
 | 37.1 | **Learned getup**, supine to standing in 1.1 s | [C] 087e927 |
 | 54.5 | Walk v3: turning reaches 0.83 of 0.8 rad/s commanded, from 0.33 | [C] c6b1257 |
 | 67.1 | Getup v2, trained beside counters | [C] 90c8b9a |
-| before 76.6 | **First held task**, OpenDrawer (see below) | [L] |
+| 36.6 | First install into the live world, without a getup | [B] |
+| 37.8 | Learned getup and walk v2 live | [B] |
+| 39.9-43.0 | **First held tasks**, OpenDrawer and CloseDrawer | [B] |
+| 59.1 | Walk v3 live | [B] |
+| 72.9 | Getup v2 live; its mirror escape at 81.1 | [B] |
+| 75.6-76.6 | Sink faucet held, after 33 minutes on it | [B] |
 | 76.6 | Coffee machine held | [L] |
 | 119.7 | All eight tasks held in K1 | [L] |
 
-**First held task.** The exact time is lost: the ledger kept only OpenDrawer's second-lap hold (120.1). Tasks advance only on a hold, and coffee was episode 4 at 76.6, so OpenDrawer, CloseDrawer and the faucet were held earlier. OpenDrawer probably fell between 37 (no working getup before) and 75.6, when a commit mentions a live faucet fall (inferred).
+**First held task.** The ledger kept only OpenDrawer's second-lap hold (120.1). The board narrows it: 0 of 8 at 39.9, 2 of 8 at 43.0, so within about five minutes of the getup going live.
+
+**Installs [B].** 53 in kitchens 1 to 11: 9, 6, 3, 10, 0, 3, 4, 4, 5, 0, 9. Kitchens 3, 5, 6, 9 and 10 reached their first 8/8 before any install there, on the body that arrived. Others that mattered: tipping guard 113.0, stiff planted legs 149.4, reach torque cleared 157.6, arm folded back after a miss 212.4, body record saved within half a second 542.7, last one 680.4 (`71defbc`, the champion). Kitchen 54: five on visit 1, two on visit 2 (781.3, 796.4).
 
 ## What each engineer did first [C]
 
@@ -45,17 +52,19 @@ Times inside a kitchen are minutes from its start. "Held before help" is the led
 |---|---|---:|---:|---:|---:|---:|
 | 1 | 2.8-121.8 | 117.0 | 119.0 | 0 | 18 / 55 | 77 |
 | 2 | 121.9-214.9 | 92.3 | 93.0 | 2 | 2 / 43 | 39 |
-| 3 | 215.0-259.8 | under 12.2 | 44.8 | 3 | 0 / 0 | 19 |
-| 4 | 259.9-384.7 | under 113.0 | 124.7 | 6 | 1 / 26 | 30 |
+| 3 | 215.0-259.8 | under 9.9 [B] | 44.8 | 3 | 0 / 0 | 19 |
+| 4 | 259.9-384.7 | about 102 [B] | 124.7 | 6 | 1 / 26 | 30 |
 | 5 | 384.8-432.6 | 28.7 | 47.8 | 6 | 0 / 0 | 14 |
-| 6 | 432.8-476.6 | under 32.8 | 43.8 | 7 | 0 / 0 | 7 |
+| 6 | 432.8-476.6 | under 13.8 [B] | 43.8 | 7 | 0 / 0 | 7 |
 | 7 | 476.7-510.7 | 33.1 | 34.0 | 1 | 0 / 13 | 12 |
 | 8 | 510.8-545.4 | 31.7 | 34.6 | 2 | 7 / 16 | 11 |
 | 9 | 545.5-585.6 | 10.0 | 40.1 | 0 | 4 / 61 | 9 |
 | 10 | 585.7-592.4 | 6.5 | 6.6 | 8 | 0 / 0 | 0 |
 | 11 | about 592.6-687 | 72.9-74.2 | none | unknown | 5 / 96 | 17 |
 
-K6's record is from a third lap, so its first 8/8 came well before the bound. K11 has no ledger line; its figures come from the two K11 files, and its start is assumed to follow K10 directly.
+K11 has no ledger line; its figures come from the two K11 files, and its start is assumed to follow K10 directly.
+
+**The longest stall is not in the ledger:** K4's object, whose calls for help span 1.87 million ticks (62 simulated minutes, 108 misses) in the champion event log.
 
 **Longest visible first-lap stalls** [L], K11 from first-true times: K1 cabinet 40 min; K2 faucet 36, microwave door 43, cabinet 12; K7 cabinet 16; K11 microwave door 32, pick and place 29.
 
@@ -82,7 +91,7 @@ K6's record is from a third lap, so its first 8/8 came well before the bound. K1
 2. **K54 visit 2:** README's table says 0 invalid ticks. The receipt says 61.
 3. **"12/12 kitchens, 96/96 holds"** counts K54's second visit. The first ended at 6/8.
 4. **K4 "all 8 held at 7026.2 s"** is a second-lap time. So is K11's 5588.1 s, which README lists as elapsed.
-5. **"Unassisted" is not "without new code".** K5 is credited 6/8, but its final revision is r000, so the body that finished was the one that arrived (a rolled-back install is possible, but none stuck).
-6. **"Unseen" style 54:** README and mission say it was withheld from vision training. Commit 8a1d8a0 (376.7) says the detector was retrained on microwave views of "every style". The training script is not in the archive, so this is unresolved. K6 is also on the held-out list.
+5. **"Unassisted" is not "without new code".** K5 is credited 6/8, but nothing was installed there: the body that arrived finished it, after 20 cabinet misses. The same goes for K3, K6 and K9.
+6. **"Unseen" style 54:** README and mission say it was withheld from vision training. Commit 8a1d8a0 (376.7) says the detector was retrained on microwave views of "every style". Its author adds that kitchens with equal layout and style numbers were never trained on [B]. So the kitchen was unseen, its style perhaps not (inferred). K6 is also on the held-out list.
 7. **"500 Hz"** is the target. K11 averaged 442 Hz, so a 500-tick hold lasts slightly over a second of wall time.
-8. **Champion commit `71defbc`** is not in the K1-K11 log, whose newest entry is 6b440d2; merges are missing there.
+8. **Champion commit `71defbc`** is not in the K1-K11 log, whose newest entry is 6b440d2; merges are missing there. The board shows it installed at 680.4.

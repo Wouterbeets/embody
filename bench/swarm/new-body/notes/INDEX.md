@@ -38,5 +38,7 @@ These cards record what the old body did, not what you must do. Where a card des
 - [Counter to sink: PickPlaceCounterToSink](scripts/pick_and_place.md)
 
 ## Records
+- [What the last body's own event log knows](scripts/champion_event_log.md) (new, 24 Dec 14:40 UTC)
+- [What its engineers told each other](scripts/engineers_board.md) (new, 24 Dec 14:40 UTC)
 - [What the event logs know](scripts/event_log_lessons.md)
 

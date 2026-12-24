@@ -1,7 +1,7 @@
 # What the event logs know
 
 ## Role and limits
-**The champion's own event log was not available.** These lessons come from three logs of the generation before it: the kitchen 2 log (317 events, including two earlier kitchen 1 lives), the sprint log (32) and the kitchen 3 log (25). They hold **no single bet results, wakes or trust values**, only the engineers' findings, two solve audits and four fall-timing reports, so I could not recount the kept rates. Trust the mechanisms more than the rates.
+The champion's own log is read in `champion_event_log.md`. These lessons come from three logs of the generation before it: the kitchen 2 log (317 events, including two earlier kitchen 1 lives), the sprint log (32) and the kitchen 3 log (25). They hold **no single bet results, wakes or trust values**, only the engineers' findings, two solve audits and four fall-timing reports, so I could not recount the kept rates. Trust the mechanisms more than the rates.
 
 ## New, or against a card
 1. **A "miss" often did the job, or changed the scene.**

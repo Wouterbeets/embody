@@ -16,3 +16,5 @@
 5. A failed idea is a result. Write down what it was and its numbers.
 
 The previous body scores getup 12/12 (median 1.68 s), counter 8/8, push 6/8 and walk 9/9 in `rig/bench_loco.py`. That is the bar.
+
+**Known gaps in the rig.** `batch.py` leaves out self-contact. Two growers lost most first tries in the judged world to hands striking hips; `grow/getup-2/selfcol.py` adds it. `g1_world` carries no `senses`; for those use `sensors/plain_kitchen.py`. The lidar in `sensors/g1_senses.py` can look through a worktop edge (3 cm too far) with the torso excluded; cast rays one at a time.
