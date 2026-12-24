@@ -448,7 +448,9 @@ def practice(job):
     mind.reset(obs, SimpleNamespace(dt=world.dt, limit=world.limit, task=task))
     first = {k: [x.tolist() for x in (world.sim()[1].xpos[b], world.sim()[1].xquat[b])] for k, (b, _) in scene.parts.items()}
     first |= {'table': float(world.sim()[1].site('table_top').xpos[2]), 'spot': (world.sim()[1].site('table_top').xpos * [1, 1, 0]).tolist()}
-    wait, nudge, late = 0, np.zeros(3), 0
+    wait, nudge = int(os.environ.get('FM_AFTER', 0)), np.zeros(3)     # FM_AFTER: start taking pictures at this step, for a stage that few show
+    if wait:
+        wait += int(rng.integers(0, 60))
     while not done and len(out) < 30:          # spread to about step 700, so that the end of a long task is in the pictures too
         if world.t >= wait:
             for c in rng.choice(len(scene.cams), min(2, len(scene.cams)), False):
@@ -458,13 +460,14 @@ def practice(job):
                 out.append((scene.shoot(scene.cams[c]), int(c), where.astype(np.float32)))
             wait = world.t + int(rng.integers(5, 90))
         try:
-            loop.tick(plain(mind.sense(obs)), mind.propose)
-            act = np.asarray(mind.move(obs, loop.pending.get(plain(mind.sense(obs)).get('subject', '')))).copy()
+            state = plain(mind.sense(obs))      # once a tick, as in run.py: a body may count its senses
+            loop.tick(state, mind.propose)
+            act = np.asarray(mind.move(obs, loop.pending.get(state.get('subject', '')))).copy()
         except Exception:
             break
         if world.t % 40 == 0:                       # shake the hand now and then, so that not every picture shows a good episode
-            nudge = rng.normal(0, .03, 3) * (rng.random() < .3)
-        act[:3] += nudge
+            nudge, arm = rng.normal(0, .03, 3) * (rng.random() < .3), 23 * int(rng.integers(getattr(world, 'two', False) + 1))
+        act[arm:arm + 3] += nudge
         obs, done, _ = world.step(act)
     return out, first
 
@@ -524,7 +527,8 @@ def learn(task, minutes=30, begin=None, batch=8, rate=2e-3):
         np.savez_compressed(HOME / task / 'eye.npz', usual=str(info['usual']), **{k: np.asarray(a).astype(np.float16) for k, a in p.items()})
     if begin:                                       # borrow a neighbour's eye; its last layers are for other marks
         old = np.load(begin)
-        net |= {k: old[k].astype(np.float32) for k in net if k in old.files and old[k].shape == net[k].shape and not k.startswith(('out', 'gone', 'cam'))}
+        net |= {k: old[k].astype(np.float32) for k in net if k in old.files and old[k].shape == net[k].shape
+                and (Path(begin).resolve().parent.name == task or not k.startswith(('out', 'gone', 'cam')))}
     into = ((where >= 0) & (where < GRID)).all(-1)
 
     def loss(p, x, c, w, ok):
