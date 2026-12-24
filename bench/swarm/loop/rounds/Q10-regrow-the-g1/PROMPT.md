@@ -1,6 +1,6 @@
 # The prompt every grower gets
 
-The same text for every body. `{DIR}` is the grower's own folder with a random name. The line marked NOTES appears only in arms with notes, the line marked CODE only
+The same text for every body, put in its folder as `TASK.md`; the launching message only says to read that file and do it. `{DIR}` is the grower's own folder with a random name. The line marked NOTES appears only in arms with notes, the line marked CODE only
 in arms with the champion's code. No grower is told that there are other arms, or what this is for.
 
 ```text

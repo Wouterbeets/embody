@@ -3,6 +3,7 @@
 
     grow.py serve ROOT                      the practice server; it holds the budgets and keeps every trial's log
     grow.py new ROOT ARM NOTES              make a folder for one mind (ARM: notes, none, both, code), print its name
+    grow.py resume ROOT MINUTES WHO...      after an outage: clocks stop at MINUTES, and a fresh mind can carry on in the same folder
     grow.py finish ROOT WHO                 take the entry: body/ now, or the copy made when the time ran out
 
 ROOT holds minds/<random name>/ for the minds and private/ for the records. The random name hides the arm.
@@ -19,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LOOP = HERE.parents[1]
+LOOP = HERE.parents[2]
 sys.path.insert(0, str(LOOP))
 import loop  # noqa: E402
 
@@ -77,7 +78,7 @@ def new(root, arm, notes):
     (d / "body").mkdir(parents=True)
     (d / "logs").mkdir()
     shutil.copy(HERE / "practice.py", d)
-    shutil.copy(HERE / "INTERFACE.md", d)
+    shutil.copy(HERE.parent / "INTERFACE.md", d)
     nets(d / "body" / "nets")
     if arm in ("notes", "both"):
         shutil.copyfile(notes, d / "NOTES.md")
@@ -85,6 +86,25 @@ def new(root, arm, notes):
         body_copy(KIT / "champion", d / "champion")
     loop.create(record(root, who), {"who": who, "arm": arm})
     print(who)
+
+
+def resume(root, minutes, *whos):
+    """After an outage: stop the clocks at `minutes` and leave each folder a record of its own trials and bodies for a fresh mind."""
+    rows = [json.loads(x) for x in (root / "private" / "trials.jsonl").read_text().splitlines()]
+    for who in whos:
+        d = root / "minds" / who / "history"
+        d.mkdir()
+        (root / "private" / f"{who}.start").unlink()
+        (root / "private" / f"{who}.spent").write_text(minutes)
+        sent = sorted(p for p in (root / "private" / "sent").glob(f"{who}-*"))
+        first = [int(p.name.split("-")[1]) for p in sent]
+        for p, n in zip(sent, first):
+            shutil.copytree(p, d / f"body-from-trial-{n:02d}", ignore=shutil.ignore_patterns("nets", "__pycache__"))
+        with (d / "results.txt").open("w") as fh:
+            for r in sorted((r for r in rows if r["who"] == who), key=lambda r: r["n"]):
+                fh.write(f"trial {r['n']:02d} body-from-trial-{max(n for n in first if n <= r['n']):02d} {r['family']}:{r['seed']} score {r['score']:.3f} "
+                         f"falls {r['guards']['falls']:.0f} stood at {r['guards']['stand_s']:.2f} s\n")
+        shutil.copy(HERE.parent / "CONTINUE.md", root / "minds" / who)
 
 
 def finish(root, who):
@@ -143,7 +163,8 @@ class Server:
             yield "unknown folder"
             return
         if self.minutes(who) is None:           # the clock starts with a mind's first call, so waiting for a free slot costs nobody time
-            loop.create(self.root / "private" / f"{who}.start", str(time.time()))
+            spent = self.root / "private" / f"{who}.spent"          # minutes used before an interruption that was not the mind's fault
+            loop.create(self.root / "private" / f"{who}.start", str(time.time() - 60 * float(spent.read_text() if spent.exists() else 0)))
         gone = self.minutes(who)
         d = self.root / "minds" / who
         if do[0] == "run":
@@ -198,4 +219,4 @@ def serve(root):
 if __name__ == "__main__":
     what, root = sys.argv[1], Path(sys.argv[2]).resolve()
     (root / "private").mkdir(parents=True, exist_ok=True)
-    {"serve": serve, "new": new, "finish": finish}[what](root, *sys.argv[3:])
+    {"serve": serve, "new": new, "resume": resume, "finish": finish}[what](root, *sys.argv[3:])

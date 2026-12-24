@@ -12,7 +12,7 @@
 | `code` | no | yes |
 
 Growers are fresh subagents (Opus 5.6, medium effort). The prompt is [PROMPT.md](PROMPT.md), the same for all but one line per extra. Folder names are random. Each gets
-60 practice trials and 60 minutes, metered by [grow.py](grow.py), adapted from Q03. The interface description holds how the networks are fed, because the brief gives that to
+60 practice trials and 60 minutes, metered by [grow.py](tools/grow.py), adapted from Q03. The interface description holds how the networks are fed, because the brief gives that to
 everyone. It leaves out when to switch between them, mirroring, falls and every reflex: that is what the notes or the code add. All 16 run side by side.
 
 **The notes** hold no code. They come from the cards, Q05's report and the raw logs. The notes therefore know Q05's three reflexes, and the champion's code doesn't:
@@ -35,3 +35,10 @@ Four bodies per arm can only show large differences. With no clear difference, t
 
 **Hand-in.** The best body on the 60 trials becomes `candidate/`. Being the best of 16, its score is flattered, so it is played again on 60 new trials beside the champion
 and Q05's candidate, and that second score is the one to believe.
+
+## Added at 14:35 UTC, before any body was finished or compared
+
+All 16 growers were cut off at the same moment, 20 minutes in, when the account's usage limit ran out. Each had used 28 to 42 trials. They can't be woken again, so a fresh grower
+carries on in each folder with the remaining trials and 40 minutes. It gets its predecessor's files, results and every body version ([CONTINUE.md](CONTINUE.md)),
+but not the predecessor's thoughts. This hits all arms alike, but it makes every body the work of two minds, and the code arms may hand over more easily. They run in two blocks of eight, two of each arm.
+From here on [watch_opens.py](tools/watch_opens.py) also logs every file that is opened outside a grower's folder.
