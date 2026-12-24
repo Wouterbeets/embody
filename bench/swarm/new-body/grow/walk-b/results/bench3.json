@@ -1,0 +1,295 @@
+{
+ "summary": {
+  "push": "5/8",
+  "walk": "9/9",
+  "median_up_s": 1.59
+ },
+ "trials": [
+  {
+   "kind": "push",
+   "i": 0,
+   "up_s": 1.604,
+   "ok": true,
+   "newtons": 150,
+   "deg": 0,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 5.937
+  },
+  {
+   "kind": "push",
+   "i": 1,
+   "up_s": 1.594,
+   "ok": true,
+   "newtons": 150,
+   "deg": 90,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 5.977
+  },
+  {
+   "kind": "push",
+   "i": 2,
+   "up_s": 1.582,
+   "ok": true,
+   "newtons": 300,
+   "deg": 180,
+   "invalid": 0,
+   "tick_ms_p50": 0.003,
+   "tick_ms_p99": 5.643
+  },
+  {
+   "kind": "push",
+   "i": 3,
+   "up_s": 5.078,
+   "ok": true,
+   "newtons": 300,
+   "deg": 270,
+   "invalid": 0,
+   "tick_ms_p50": 0.003,
+   "tick_ms_p99": 5.491
+  },
+  {
+   "kind": "push",
+   "i": 4,
+   "up_s": 1.596,
+   "ok": true,
+   "newtons": 450,
+   "deg": 45,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 6.628
+  },
+  {
+   "kind": "push",
+   "i": 5,
+   "up_s": 1.592,
+   "ok": false,
+   "newtons": 450,
+   "deg": 135,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 5.527
+  },
+  {
+   "kind": "push",
+   "i": 6,
+   "up_s": 1.604,
+   "ok": false,
+   "newtons": 600,
+   "deg": 225,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 4.779
+  },
+  {
+   "kind": "push",
+   "i": 7,
+   "up_s": 1.594,
+   "ok": false,
+   "newtons": 600,
+   "deg": 315,
+   "invalid": 0,
+   "tick_ms_p50": 0.003,
+   "tick_ms_p99": 5.631
+  },
+  {
+   "kind": "walk",
+   "i": 0,
+   "up_s": 1.604,
+   "ok": true,
+   "cmd": [
+    0.5,
+    0,
+    0
+   ],
+   "got": [
+    0.539,
+    -0.01,
+    -0.006
+   ],
+   "drift": 1.612,
+   "falls": 0,
+   "err": 0.042,
+   "invalid": 0,
+   "tick_ms_p50": 0.003,
+   "tick_ms_p99": 5.729
+  },
+  {
+   "kind": "walk",
+   "i": 1,
+   "up_s": 1.594,
+   "ok": true,
+   "cmd": [
+    1.0,
+    0,
+    0
+   ],
+   "got": [
+    0.992,
+    0.014,
+    -0.054
+   ],
+   "drift": 2.959,
+   "falls": 0,
+   "err": 0.032,
+   "invalid": 0,
+   "tick_ms_p50": 0.003,
+   "tick_ms_p99": 6.311
+  },
+  {
+   "kind": "walk",
+   "i": 2,
+   "up_s": 1.582,
+   "ok": true,
+   "cmd": [
+    -0.4,
+    0,
+    0
+   ],
+   "got": [
+    -0.35,
+    0.0,
+    0.021
+   ],
+   "drift": 1.052,
+   "falls": 0,
+   "err": 0.056,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 5.971
+  },
+  {
+   "kind": "walk",
+   "i": 3,
+   "up_s": 5.078,
+   "ok": true,
+   "cmd": [
+    0,
+    0.3,
+    0
+   ],
+   "got": [
+    0.019,
+    0.285,
+    -0.037
+   ],
+   "drift": 0.848,
+   "falls": 0,
+   "err": 0.035,
+   "invalid": 0,
+   "tick_ms_p50": 0.003,
+   "tick_ms_p99": 5.722
+  },
+  {
+   "kind": "walk",
+   "i": 4,
+   "up_s": 1.596,
+   "ok": true,
+   "cmd": [
+    0,
+    -0.3,
+    0
+   ],
+   "got": [
+    0.017,
+    -0.277,
+    0.019
+   ],
+   "drift": 0.852,
+   "falls": 0,
+   "err": 0.034,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 6.745
+  },
+  {
+   "kind": "walk",
+   "i": 5,
+   "up_s": 1.592,
+   "ok": true,
+   "cmd": [
+    0,
+    0,
+    0.8
+   ],
+   "got": [
+    0.003,
+    -0.041,
+    0.81
+   ],
+   "drift": 0.102,
+   "falls": 0,
+   "err": 0.044,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 6.739
+  },
+  {
+   "kind": "walk",
+   "i": 6,
+   "up_s": 1.604,
+   "ok": true,
+   "cmd": [
+    0,
+    0,
+    -0.8
+   ],
+   "got": [
+    0.008,
+    0.044,
+    -0.791
+   ],
+   "drift": 0.092,
+   "falls": 0,
+   "err": 0.047,
+   "invalid": 0,
+   "tick_ms_p50": 0.003,
+   "tick_ms_p99": 6.577
+  },
+  {
+   "kind": "walk",
+   "i": 7,
+   "up_s": 1.594,
+   "ok": true,
+   "cmd": [
+    0.4,
+    0,
+    0.5
+   ],
+   "got": [
+    0.417,
+    -0.008,
+    0.49
+   ],
+   "drift": 1.139,
+   "falls": 0,
+   "err": 0.022,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 6.254
+  },
+  {
+   "kind": "walk",
+   "i": 8,
+   "up_s": 1.582,
+   "ok": true,
+   "cmd": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0.001,
+    0.001,
+    0.005
+   ],
+   "drift": 0.005,
+   "falls": 0,
+   "err": 0.003,
+   "invalid": 0,
+   "tick_ms_p50": 0.004,
+   "tick_ms_p99": 6.902
+  }
+ ]
+}

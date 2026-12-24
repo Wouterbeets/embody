@@ -35,7 +35,10 @@ FOCAL = {"head": 120 / math.tan(math.radians(89.24112750655473) / 2), "wrist": 6
 PRIOR = {"head": 1 / 1.3, "wrist": 1 / 0.3}        # inverse depth assumed where nothing was measured
 SIZE = {"head": (240, 320), "wrist": (128, 224)}   # a wrist picture is 120 x 212; grey is put round it
 GATHER = 500                                       # ticks of lidar kept
-SAME_VIEW = 0.04                                   # m: views closer than this share their errors
+SAME_VIEW, SAME_ANGLE = 0.04, 0.08                 # m, and per metre of distance: views closer together than this share their errors
+SHARED = 0.7                                       # part of the squared error that pictures from one place have in common
+MERGE = 4.0                                        # squared doubts apart at which two tracks of one part become one
+ALIKE = 0.6                                        # part that even views from different places have in common
 FLOOR = 0.008                                      # m: doubt never claims better
 
 
@@ -190,7 +193,7 @@ def peaks(heat, reg, ref, thr):
 
 # ------------------------------------------------------------------ things
 class Thing:
-    __slots__ = ("kind", "pos", "room", "doubt", "normal", "long", "half", "votes", "score", "last", "views", "cam", "cov")
+    __slots__ = ("kind", "pos", "room", "doubt", "normal", "long", "half", "votes", "score", "last", "views", "cam", "cov", "front")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -201,32 +204,42 @@ class Thing:
 
 
 class Track:
-    """One part, gathered over views. Tight across the line of sight, looser along it; views from one place count less and less."""
+    """One part, gathered over views. Pictures from about the same place make the same mistake, so they are averaged, not counted as new knowledge."""
 
     def __init__(self, kind):
-        self.kind, self.L, self.b = kind, np.zeros((3, 3)), np.zeros(3)
-        self.votes, self.score, self.last, self.missed, self.views = 0.0, 0.0, 0, 0, []
+        self.kind, self.views, self.at = kind, [], None                    # views: [camera, its place, pictures, sum of weights, sum of weight @ place]
+        self.votes, self.score, self.last, self.missed = 0.0, 0.0, 0, 0
         self.normal, self.long, self.half, self.w = np.zeros(3), np.zeros(3), 0.0, 0.0
 
-    def add(self, s, eye, tick):
-        near = next((v for v in self.views if v[2] == s.cam and np.linalg.norm(v[0] - eye) < SAME_VIEW), None)
-        if near is None:
-            near = [eye, 0, s.cam]
-            self.views.append(near)
-        near[1] += 1
-        w = 1.0 if near[1] == 1 else 0.5 / near[1]                         # repeats from one place add up to a few looks at most
+    def add(self, s, eye, tick, Rp):
+        """s: a sighting, whose directions are in the pelvis frame of its picture (Rp turns them into the room, where they are kept)."""
+        same = max(SAME_VIEW, SAME_ANGLE * np.linalg.norm(s.room - eye))
+        v = next((v for v in self.views if v[0] == s.cam and np.linalg.norm(v[1] - eye) < same), None)
+        if v is None:
+            v = [s.cam, eye, 0, np.zeros((3, 3)), np.zeros(3)]
+            self.views = self.views[-11:] + [v]
         L = np.linalg.inv(s.cov)
-        self.L += w * L
-        self.b += w * L @ s.room
-        long = s.long if s.long @ self.long >= 0 else -s.long
-        for name, new in (("normal", s.normal), ("long", long), ("half", s.half)):
+        v[2], v[3], v[4] = v[2] + 1, v[3] + L, v[4] + L @ s.room
+        self.at = None
+        long = Rp @ s.long
+        long = long if long @ self.long >= 0 else -long
+        for name, new in (("normal", Rp @ s.normal), ("long", long), ("half", s.half)):
             setattr(self, name, (getattr(self, name) * self.w + new * s.score) / (self.w + s.score))
         self.w = min(self.w + s.score, 6.0)
         self.votes, self.score, self.last, self.missed = self.votes + s.score, max(0.9 * self.score, s.score), tick, 0
 
     def place(self):
-        C = np.linalg.inv(self.L + 1e-6 * np.eye(3))
-        return C @ self.b, C
+        if self.at is None:
+            k = [1 / (v[2] * (SHARED + (1 - SHARED) / v[2])) for v in self.views]
+            C = np.linalg.inv(sum(a * v[3] for a, v in zip(k, self.views)) + 1e-6 * np.eye(3))
+            g = np.array([a * np.linalg.eigvalsh(v[3])[0] for a, v in zip(k, self.views)])       # what each place knows along its worst direction
+            self.at = C @ sum(a * v[4] for a, v in zip(k, self.views)), C * (1 + ALIKE * (g.sum() ** 2 / (g @ g) - 1))
+        return self.at
+
+    def join(self, o):
+        """Take in a second track of the same part."""
+        self.views = (o.views + self.views)[-12:]
+        self.votes, self.score, self.last, self.missed, self.at = self.votes + o.votes, max(self.score, o.score), max(self.last, o.last), min(self.missed, o.missed), None
 
 
 class Eye:
@@ -442,7 +455,7 @@ class Eye:
         for d, i, k in sorted(pairs):
             if d < 14 and i not in ui and k not in uk:
                 ui.add(i), uk.add(k)
-                self.tracks[k].add(seen[i], pw, tick)
+                self.tracks[k].add(seen[i], pw, tick, Rp)
         H, W = SIZE[kind]
         f, arms = FOCAL[kind], (pp + links[5:] @ Rp.T - pw) @ Rw
         arms = arms[arms[:, 2] < -0.05]
@@ -464,14 +477,23 @@ class Eye:
         for i, s in enumerate(seen):
             if i not in ui:
                 t = Track(s.kind)
-                t.add(s, pw, tick)
+                t.add(s, pw, tick, Rp)
                 self.tracks.append(t)
         self.tracks = [t for t in self.tracks if t.missed < 5 + min(t.votes, 5) and (t.votes > 2 or tick - t.last < 500)]
+        for k in range(len(self.tracks) - 1, 0, -1):                       # two tracks of one part: never seen in the same picture, and as close as their doubts
+            t = self.tracks[k]
+            for u in self.tracks[:k]:
+                if u.kind == t.kind and u.last != t.last:
+                    (a, A), (b, B) = u.place(), t.place()
+                    if np.sum((a - b) ** 2) < 0.2 ** 2 and (a - b) @ np.linalg.solve(A + B, a - b) < MERGE:
+                        u.join(t)
+                        del self.tracks[k]
+                        break
         out = []
         for t in self.tracks:
             m, C = t.place()
             out.append(Thing(kind=t.kind, pos=Rp.T @ (m - pp), room=m, doubt=max(FLOOR, math.sqrt(np.linalg.eigvalsh(C)[-1])), normal=Rp.T @ unit(t.normal), long=Rp.T @ t.long,
-                             half=t.half, votes=t.votes, score=t.score, last=t.last, views=len(t.views), cam=cam, cov=C))
+                             half=t.half, votes=t.votes, score=t.score, last=t.last, views=len(t.views), cam=cam, cov=C, front=unit(t.normal)))
         out.sort(key=lambda o: -o.votes)
         self.things, self.tick_seen = out, tick
 

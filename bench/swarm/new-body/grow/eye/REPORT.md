@@ -8,25 +8,39 @@ Times are UTC on 24 Dec 2026. Opus 5.6, 4 CPU cores. Runtime is numpy only: `eye
 | 15:13 | 6,300 labelled pictures from 54 kitchens; training starts |
 | 15:36 | 22 minutes of training done |
 | 15:40 | **First version published.** All 13 kinds, head camera usable, wrist camera weak |
+| 15:54 | First version scored in all ten test kitchens |
+| 16:32 | 367 kitchens rendered (37,900 training pictures); the long training starts |
+| 16:39 | Live in body version 3: a tick costs 0.016 ms (99 % under 0.2 ms) |
+| 17:00 | **eye.py replaced** (same weights): facing directions right after a turn, more honest doubts. `bridge.py` and `test_turn.py` added |
 
-## First version (22 min of training, 69,504 pictures seen)
+## First version, all ten test kitchens (5, 11, 17 to 59, neither layout nor style trained on)
 
-Two of the ten test kitchens so far (5 and 11), looked at from 1 m, target in the picture. Neither layout nor style was in training.
+22 minutes of training, 69,504 pictures seen. Target in the picture, about 1 m away. "Found" is the right kind within 10 cm; "within 2 cm" counts all views. The bar is 90 % found and within 2 cm.
 
-| Task target | Views | Found, one picture | Within 2 cm | Median error | Median after a look from 3 places |
-|---|---:|---:|---:|---:|---:|
-| Open drawer: handle | 18 | 100 % | 94 % | 9 mm | 9 mm |
-| Close drawer: handle | 18 | 100 % | 89 % | 8 mm | 5 mm |
-| Wall cabinet: handle | 18 | 100 % | 67 % | 15 mm | 14 mm |
-| Faucet lever | 18 | 100 % | 50 % | 21 mm | 18 mm |
-| Counter to sink: object | 9 | 89 % | 22 % | 21 mm | 30 mm |
-| Microwave start button | 18 | 100 % | 22 % | 35 mm | 36 mm |
-| Microwave handle | 18 | 100 % | 17 % | 37 mm | 29 mm |
-| Coffee button | 18 | 33 % | 6 % | 24 mm | 26 mm |
+| Task target | Views | Found | Within 2 cm | Median error | Within 2 cm after a look from 3 places | No lidar: found | No lidar: within 2 cm | No lidar, 3 places |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Open drawer: handle | 90 | 100 % | 87 % | 11 mm | 97 % | 46 % | 10 % | 60 % |
+| Close drawer: handle | 75 | 93 % | 80 % | 11 mm | 96 % | 35 % | 4 % | 54 % |
+| Wall cabinet: handle | 90 | 97 % | 53 % | 19 mm | 57 % | 49 % | 9 % | 20 % |
+| Faucet lever | 90 | 83 % | 31 % | 23 mm | 37 % | 33 % | 7 % | 3 % |
+| Counter to sink: object | 90 | 76 % | 37 % | 20 mm | 50 % | 27 % | 1 % | 20 % |
+| Counter to sink: the sink | 164 | 67 % | 3 % | 56 mm | 0 % | 29 % | 2 % | 0 % |
+| Coffee button | 90 | 86 % | 36 % | 24 mm | 30 % | 53 % | 3 % | 30 % |
+| Microwave handle | 90 | 88 % | 26 % | 26 mm | 33 % | 40 % | 1 % | 7 % |
+| Microwave start button | 90 | 88 % | 40 % | 22 mm | 43 % | 48 % | 8 % | 13 % |
 
-**Good enough to build on now:** drawer and cabinet handles, roughly the lever. **Not yet:** buttons and microwave handle (3 to 4 cm off), coffee button, wrist pictures.
-Without lidar a single picture is 4 to 9 cm off; a look from three places brings drawer handles back to 7 mm.
+**Good enough to build on now:** drawer handles; roughly the wall cabinet handles. **Not yet:** everything else is 2 to 2.5 cm off, and the sink 5.6 cm.
+This replaces the table of two kitchens published at 15:40, which was too kind to the lever and too harsh to the microwave.
 
-Longer training on many more kitchens is next. The interface will stay as it is, so a later version is a swap of `eye.npz` (and perhaps `eye.py`).
+## Seen live
 
-The weights (`eye.npz`, 10 MB) are added here once a version goes into the body.
+* Version 1 of the memory of places grew too sure of itself while the robot stood still: a spout 30 cm off claimed 2 cm after 41 sightings. Pictures from about the same place are now averaged instead of counted as new. In a live visit with body version 3 the handles at 1.7 m were 1 to 7 cm off and claimed 8 to 13 cm. In the published file since 17:00. On 32 recordings in kitchens kept aside from training, positions are as good as before (24 mm median) and the squared error in units of the claimed doubt fell from 3.1 to 1.7 (2.4 would be exact).
+* Fault in the first version, found by the nav-tasks thread: `normal` and `long` of a remembered thing were averaged in the frame of each picture's pelvis and came out wrong once the robot had turned. They are now kept in the room frame. `test_turn.py` sees one handle from several headings; the old file fails it, the new one passes. Places were never affected. New field `front`: the same normal in the room frame.
+* `bridge.py` gives a body of version 3 to 5 the calls it already uses (`find`, `facing`, `table`, `forget`): put it in the body as eye.py, the runtime as sight.py, and eye.npz beside them.
+* Loose objects that are not there still show up with many sightings (three in one kitchen). The long training has more loose things in it.
+
+## Next
+
+Longer training (until about 18:20), the same table again, then the wrist pictures. The interface stays as it is.
+
+The weights (`eye.npz`, 10 MB) are added to this repository once a version goes into the body.

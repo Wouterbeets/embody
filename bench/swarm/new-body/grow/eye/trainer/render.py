@@ -18,7 +18,7 @@ from rend import Draw
 
 HEAD_FOV, WRIST_FOV = 89.24112750655473, 58.0
 WRIST_POS, WRIST_AIM = np.array([0.02, -0.02, 0.075]), np.array([0.165, -0.03, 0.0])
-WANT = dict(drawer_handle=14, door_handle=16, appliance_handle=4, mw_handle=9, mw_start=8, mw_stop=3, coffee_button=14, lever=14, spout=2, sink=5, object=16)
+WANT = dict(drawer_handle=10, door_handle=13, appliance_handle=3, mw_handle=11, mw_start=10, mw_stop=3, coffee_button=16, lever=12, spout=2, sink=9, object=20)
 # the wrist picture is 212 wide; two grey columns either side make it 216, a multiple of eight
 
 

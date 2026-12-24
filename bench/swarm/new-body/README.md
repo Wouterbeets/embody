@@ -116,6 +116,19 @@ So the present code held 16 of 20. The recheck's misses: 37 (a beer, swept twice
 
 Kitchen 43 was not held within 35 s. The eye was trained on pictures of some of these kitchens, so they are new to the skill, not to the eye. The recheck needed one missing helper function put back into the copied `getup.py`. The pelvis position still comes from the simulator, as it did for the previous body.
 
+## Three walkers
+
+| | walk-a (in the body) | walk-b | walk-c |
+|---|---|---|---|
+| Method | network, PPO | stepping model plus small network | network, off-policy |
+| Decisions, minutes of training | 42.5 M, 72 | 41.3 M | 35.0 M, 194 |
+| Bench from the floor, push and walk | 8/8, 9/9 | 7/8, 9/9 | 8/8, 9/9 |
+| 600 N shoves while standing (own tests) | 89/100 | 1/16 | 100/100 |
+| Stands on a wanted spot within 1 cm and 1 degree | not built | 61/64 | not built |
+| Stops still after walking | no, steps on the spot | 24/24 | not tested |
+
+walk-c was tried in body version 5: bench 48/49 against 49/49, and counter to sink on 14 new plain kitchens 11 against 13. That is no real difference, so walk-a stays. walk-b is weak against shoves but lands its feet where they are wanted, so it is a candidate for the last metre before a task. It has not been tried with reaching arms.
+
 ## The final comparison, fixed before the new body's first visit
 
 Kitchens 6, 12, 18, ... 60, seed 777, 900 simulated seconds, eight tasks in a fixed order. A task that is not done blocks all later ones. The previous body's scores are in (`kitchen/champion/`): **54 of 80 tasks held, all eight in 4 of 10 kitchens** (6, 36, 48, 54).

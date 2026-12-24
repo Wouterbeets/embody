@@ -263,6 +263,7 @@ if __name__ == "__main__":
     ap.add_argument("--bs", type=int, default=24)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--look", type=float, default=15, help="minutes between taking in new kitchens and checking")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     torch.manual_seed(int(time.time()))
@@ -307,7 +308,7 @@ if __name__ == "__main__":
         if time.time() - saved > 300:
             torch.save(dict(net=ema, step=step, images=images, minutes=(time.time() - t0) / 60), a.out + ".pt")
             saved = time.time()
-        if time.time() - last > 900:
+        if time.time() - last > a.look * 60:
             print("data", train.scan(), dev.scan(), flush=True)
             m = Net()
             m.load_state_dict(ema)

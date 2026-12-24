@@ -1,0 +1,753 @@
+{
+ "summary": {
+  "push": "7/8",
+  "walk": "8/9",
+  "push450": "16/16",
+  "push600": "1/16",
+  "push750": "0/16",
+  "walk_err": 0.052,
+  "ms_mean": 0.218
+ },
+ "trials": [
+  {
+   "kind": "push",
+   "i": 0,
+   "newtons": 150,
+   "deg": 0,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.203,
+   "ms_p99": 3.416
+  },
+  {
+   "kind": "push",
+   "i": 1,
+   "newtons": 150,
+   "deg": 90,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.2,
+   "ms_p99": 2.081
+  },
+  {
+   "kind": "push",
+   "i": 2,
+   "newtons": 300,
+   "deg": 180,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.22,
+   "ms_p99": 2.389
+  },
+  {
+   "kind": "push",
+   "i": 3,
+   "newtons": 300,
+   "deg": 270,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.191,
+   "ms_p99": 2.067
+  },
+  {
+   "kind": "push",
+   "i": 4,
+   "newtons": 450,
+   "deg": 45,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.204,
+   "ms_p99": 2.204
+  },
+  {
+   "kind": "push",
+   "i": 5,
+   "newtons": 450,
+   "deg": 135,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.207,
+   "ms_p99": 2.276
+  },
+  {
+   "kind": "push",
+   "i": 6,
+   "newtons": 600,
+   "deg": 225,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.21,
+   "ms_p99": 2.298
+  },
+  {
+   "kind": "push",
+   "i": 7,
+   "newtons": 600,
+   "deg": 315,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.19,
+   "ms_p99": 2.015
+  },
+  {
+   "kind": "walk",
+   "i": 0,
+   "cmd": [
+    0.5,
+    0,
+    0
+   ],
+   "got": [
+    0.436,
+    0.002,
+    0.01
+   ],
+   "falls": 0,
+   "err": 0.067,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.192,
+   "ms_p99": 2.252
+  },
+  {
+   "kind": "walk",
+   "i": 1,
+   "cmd": [
+    1.0,
+    0,
+    0
+   ],
+   "got": [
+    1.075,
+    0.088,
+    0.143
+   ],
+   "falls": 0,
+   "err": 0.159,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.198,
+   "ms_p99": 2.148
+  },
+  {
+   "kind": "walk",
+   "i": 2,
+   "cmd": [
+    -0.4,
+    0,
+    0
+   ],
+   "got": [
+    -0.383,
+    -0.001,
+    -0.0
+   ],
+   "falls": 0,
+   "err": 0.018,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.198,
+   "ms_p99": 2.239
+  },
+  {
+   "kind": "walk",
+   "i": 3,
+   "cmd": [
+    0,
+    0.3,
+    0
+   ],
+   "got": [
+    -0.004,
+    0.318,
+    -0.093
+   ],
+   "falls": 0,
+   "err": 0.047,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.179,
+   "ms_p99": 1.915
+  },
+  {
+   "kind": "walk",
+   "i": 4,
+   "cmd": [
+    0,
+    -0.3,
+    0
+   ],
+   "got": [
+    -0.001,
+    -0.317,
+    -0.057
+   ],
+   "falls": 0,
+   "err": 0.035,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.193,
+   "ms_p99": 2.13
+  },
+  {
+   "kind": "walk",
+   "i": 5,
+   "cmd": [
+    0,
+    0,
+    0.8
+   ],
+   "got": [
+    -0.005,
+    0.037,
+    0.771
+   ],
+   "falls": 0,
+   "err": 0.046,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.194,
+   "ms_p99": 1.995
+  },
+  {
+   "kind": "walk",
+   "i": 6,
+   "cmd": [
+    0,
+    0,
+    -0.8
+   ],
+   "got": [
+    -0.007,
+    -0.037,
+    -0.773
+   ],
+   "falls": 0,
+   "err": 0.045,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.233,
+   "ms_p99": 3.125
+  },
+  {
+   "kind": "walk",
+   "i": 7,
+   "cmd": [
+    0.4,
+    0,
+    0.5
+   ],
+   "got": [
+    0.373,
+    0.018,
+    0.452
+   ],
+   "falls": 0,
+   "err": 0.047,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.217,
+   "ms_p99": 3.122
+  },
+  {
+   "kind": "walk",
+   "i": 8,
+   "cmd": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0.0,
+    0.002,
+    0.001
+   ],
+   "falls": 0,
+   "err": 0.002,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.248,
+   "ms_p99": 3.647
+  },
+  {
+   "kind": "push",
+   "i": 100,
+   "newtons": 450,
+   "deg": 6,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.223,
+   "ms_p99": 3.419
+  },
+  {
+   "kind": "push",
+   "i": 101,
+   "newtons": 450,
+   "deg": 28,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.223,
+   "ms_p99": 2.4
+  },
+  {
+   "kind": "push",
+   "i": 102,
+   "newtons": 450,
+   "deg": 51,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.255,
+   "ms_p99": 3.451
+  },
+  {
+   "kind": "push",
+   "i": 103,
+   "newtons": 450,
+   "deg": 73,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.234,
+   "ms_p99": 3.268
+  },
+  {
+   "kind": "push",
+   "i": 104,
+   "newtons": 450,
+   "deg": 96,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.236,
+   "ms_p99": 3.242
+  },
+  {
+   "kind": "push",
+   "i": 105,
+   "newtons": 450,
+   "deg": 118,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.166,
+   "ms_p99": 1.998
+  },
+  {
+   "kind": "push",
+   "i": 106,
+   "newtons": 450,
+   "deg": 141,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.212,
+   "ms_p99": 2.273
+  },
+  {
+   "kind": "push",
+   "i": 107,
+   "newtons": 450,
+   "deg": 163,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.186,
+   "ms_p99": 2.86
+  },
+  {
+   "kind": "push",
+   "i": 108,
+   "newtons": 450,
+   "deg": 186,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.269,
+   "ms_p99": 2.992
+  },
+  {
+   "kind": "push",
+   "i": 109,
+   "newtons": 450,
+   "deg": 208,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.288,
+   "ms_p99": 3.035
+  },
+  {
+   "kind": "push",
+   "i": 110,
+   "newtons": 450,
+   "deg": 231,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.245,
+   "ms_p99": 2.979
+  },
+  {
+   "kind": "push",
+   "i": 111,
+   "newtons": 450,
+   "deg": 253,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.25,
+   "ms_p99": 2.93
+  },
+  {
+   "kind": "push",
+   "i": 112,
+   "newtons": 450,
+   "deg": 276,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.225,
+   "ms_p99": 2.847
+  },
+  {
+   "kind": "push",
+   "i": 113,
+   "newtons": 450,
+   "deg": 298,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.244,
+   "ms_p99": 2.998
+  },
+  {
+   "kind": "push",
+   "i": 114,
+   "newtons": 450,
+   "deg": 321,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.252,
+   "ms_p99": 3.112
+  },
+  {
+   "kind": "push",
+   "i": 115,
+   "newtons": 450,
+   "deg": 343,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.249,
+   "ms_p99": 3.139
+  },
+  {
+   "kind": "push",
+   "i": 100,
+   "newtons": 600,
+   "deg": 6,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.276,
+   "ms_p99": 3.321
+  },
+  {
+   "kind": "push",
+   "i": 101,
+   "newtons": 600,
+   "deg": 28,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.266,
+   "ms_p99": 3.314
+  },
+  {
+   "kind": "push",
+   "i": 102,
+   "newtons": 600,
+   "deg": 51,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.271,
+   "ms_p99": 3.406
+  },
+  {
+   "kind": "push",
+   "i": 103,
+   "newtons": 600,
+   "deg": 73,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.284,
+   "ms_p99": 3.291
+  },
+  {
+   "kind": "push",
+   "i": 104,
+   "newtons": 600,
+   "deg": 96,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.291,
+   "ms_p99": 3.226
+  },
+  {
+   "kind": "push",
+   "i": 105,
+   "newtons": 600,
+   "deg": 118,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.268,
+   "ms_p99": 3.308
+  },
+  {
+   "kind": "push",
+   "i": 106,
+   "newtons": 600,
+   "deg": 141,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.258,
+   "ms_p99": 3.476
+  },
+  {
+   "kind": "push",
+   "i": 107,
+   "newtons": 600,
+   "deg": 163,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.227,
+   "ms_p99": 2.74
+  },
+  {
+   "kind": "push",
+   "i": 108,
+   "newtons": 600,
+   "deg": 186,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.195,
+   "ms_p99": 2.373
+  },
+  {
+   "kind": "push",
+   "i": 109,
+   "newtons": 600,
+   "deg": 208,
+   "ok": true,
+   "invalid": 0,
+   "ms_mean": 0.207,
+   "ms_p99": 2.292
+  },
+  {
+   "kind": "push",
+   "i": 110,
+   "newtons": 600,
+   "deg": 231,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.22,
+   "ms_p99": 2.389
+  },
+  {
+   "kind": "push",
+   "i": 111,
+   "newtons": 600,
+   "deg": 253,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.217,
+   "ms_p99": 2.38
+  },
+  {
+   "kind": "push",
+   "i": 112,
+   "newtons": 600,
+   "deg": 276,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.223,
+   "ms_p99": 2.464
+  },
+  {
+   "kind": "push",
+   "i": 113,
+   "newtons": 600,
+   "deg": 298,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.202,
+   "ms_p99": 2.219
+  },
+  {
+   "kind": "push",
+   "i": 114,
+   "newtons": 600,
+   "deg": 321,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.19,
+   "ms_p99": 2.127
+  },
+  {
+   "kind": "push",
+   "i": 115,
+   "newtons": 600,
+   "deg": 343,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.191,
+   "ms_p99": 2.184
+  },
+  {
+   "kind": "push",
+   "i": 100,
+   "newtons": 750,
+   "deg": 6,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.18,
+   "ms_p99": 1.916
+  },
+  {
+   "kind": "push",
+   "i": 101,
+   "newtons": 750,
+   "deg": 28,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.183,
+   "ms_p99": 1.946
+  },
+  {
+   "kind": "push",
+   "i": 102,
+   "newtons": 750,
+   "deg": 51,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.187,
+   "ms_p99": 2.018
+  },
+  {
+   "kind": "push",
+   "i": 103,
+   "newtons": 750,
+   "deg": 73,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.21,
+   "ms_p99": 2.927
+  },
+  {
+   "kind": "push",
+   "i": 104,
+   "newtons": 750,
+   "deg": 96,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.234,
+   "ms_p99": 3.118
+  },
+  {
+   "kind": "push",
+   "i": 105,
+   "newtons": 750,
+   "deg": 118,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.209,
+   "ms_p99": 2.948
+  },
+  {
+   "kind": "push",
+   "i": 106,
+   "newtons": 750,
+   "deg": 141,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.201,
+   "ms_p99": 2.986
+  },
+  {
+   "kind": "push",
+   "i": 107,
+   "newtons": 750,
+   "deg": 163,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.2,
+   "ms_p99": 2.99
+  },
+  {
+   "kind": "push",
+   "i": 108,
+   "newtons": 750,
+   "deg": 186,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.22,
+   "ms_p99": 3.189
+  },
+  {
+   "kind": "push",
+   "i": 109,
+   "newtons": 750,
+   "deg": 208,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.2,
+   "ms_p99": 2.487
+  },
+  {
+   "kind": "push",
+   "i": 110,
+   "newtons": 750,
+   "deg": 231,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.195,
+   "ms_p99": 2.117
+  },
+  {
+   "kind": "push",
+   "i": 111,
+   "newtons": 750,
+   "deg": 253,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.188,
+   "ms_p99": 1.957
+  },
+  {
+   "kind": "push",
+   "i": 112,
+   "newtons": 750,
+   "deg": 276,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.185,
+   "ms_p99": 1.975
+  },
+  {
+   "kind": "push",
+   "i": 113,
+   "newtons": 750,
+   "deg": 298,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.184,
+   "ms_p99": 1.983
+  },
+  {
+   "kind": "push",
+   "i": 114,
+   "newtons": 750,
+   "deg": 321,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.189,
+   "ms_p99": 2.016
+  },
+  {
+   "kind": "push",
+   "i": 115,
+   "newtons": 750,
+   "deg": 343,
+   "ok": false,
+   "invalid": 0,
+   "ms_mean": 0.187,
+   "ms_p99": 2.011
+  }
+ ]
+}

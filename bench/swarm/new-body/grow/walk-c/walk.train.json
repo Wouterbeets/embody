@@ -1,0 +1,12 @@
+{"method": "soft actor-critic, two averaged 101-atom critics, left-right mirrored batches (after FastSAC, arXiv 2512.01996), torch on CPU",
+ "decisions_M": 35.0, "wall_minutes": 194, "cores": 4, "robots": 1024, "batch": 4096, "updates_per_step": 2, "replay_M": 1.5, "gamma": 0.98,
+ "stages": [
+  {"id": "a", "until_min": 20, "entropy_target": 0, "note": "first rewards; shove size starts at 100 N and grows per robot with each one survived"},
+  {"id": "b", "until_min": 44, "entropy_target": -10, "note": "wider rewards for turning and foot lift"},
+  {"id": "c", "until_min": 75, "entropy_target": -20, "note": "same rewards, action change cost .05 to .08; cut off by an interruption"},
+  {"id": "d", "until_min": 99, "entropy_target": -30, "note": "reward for velocity error averaged over a stride; three critic inputs added; shoves capped at 700 N"},
+  {"id": "e", "until_min": 114, "entropy_target": -30, "note": "learning rate halved; from here the shipped weights are a running average of the actor"},
+  {"id": "f", "until_min": 176, "entropy_target": -30, "note": "shoves 0.45 to 1.0 of a level capped at 820 N"},
+  {"id": "g", "until_min": 194, "entropy_target": -30, "note": "cost on joint speed and action change while at rest"}],
+ "reward_terms": "trainer/stages/env_*.py, dict 'terms' in Env.step", "randomised": "floor grip .6-1.25, trunk mass +-15%, balance point 2 cm, motor gains 8%, sensor noise",
+ "bench_from_floor": {"getup": "12/12", "counter": "8/8", "push": "8/8", "walk": "9/9"}, "getup_used": "body-v1 getup"}

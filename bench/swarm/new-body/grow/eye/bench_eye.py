@@ -62,6 +62,16 @@ def score(rows, things, parts, own, kind):
     rows.append(dict(err=err, doubt=None if t0 is None else t0.doubt, false=int(false), vec=None if vec is None else vec.tolist()))
 
 
+def in_view(tape, tick, parts, cls, eye):
+    """Is a part of this class inside the picture and within 1.6 m? The sink is scored wherever the two sink tasks show it."""
+    s = tape.z["state"][np.flatnonzero(tape.z["state_at"] == tick)[0]]
+    R, p = eye.body.links(s[7:])
+    Rp, t = E.quat_mat(s[3:7]), eye.body.torso
+    q = (parts[parts[:, 0] == cls, 1:4] - s[:3] - Rp @ (p[t] + R[t] @ E.HEAD_P)) @ (Rp @ R[t] @ E.HEAD_R)
+    f = E.FOCAL["head"]
+    return bool(np.any((q[:, 2] < 0) & (q[:, 2] > -1.6) & (np.abs(q[:, 0] * f) < -152 * q[:, 2]) & (np.abs(q[:, 1] * f) < -112 * q[:, 2])))
+
+
 def one(job):
     path, weights, kw = job
     tape, out = Tape(path), defaultdict(list)
@@ -79,6 +89,11 @@ def one(job):
                 tape.run(eye, z["look"][i, 3])
                 ms.append(time.perf_counter() - t)
                 score(out["lidar" if lidar else "blind", "one"], eye.seen["head"], z["parts"][i], want, KIND[task])
+                if task in ("TurnOnSinkFaucet", "PickPlaceCounterToSink") and in_view(tape, z["look"][i, 3] + 500, z["parts"][i], E.KINDS.index("sink"), eye):
+                    sink = np.flatnonzero(z["parts"][i][:, 0] == E.KINDS.index("sink"))
+                    score(out["lidar" if lidar else "blind", "one", "Sink"], eye.seen["head"], z["parts"][i], sink, "sink")
+                    if i == at[-1]:
+                        score(out["lidar" if lidar else "blind", "look", "Sink"], [t for t in eye.things if t.votes >= 1], z["parts"][i], sink, "sink")
                 if i == at[-1]:
                     score(out["lidar" if lidar else "blind", "look"], [t for t in eye.things if t.votes >= 1], z["parts"][i], want, KIND[task])
     return Path(path).stem, task, {"/".join(k): v for k, v in out.items()}
@@ -95,12 +110,13 @@ if __name__ == "__main__":
     with Pool(a.procs) as pool:
         for name, task, res in pool.imap_unordered(one, [(str(p), a.weights, {}) for p in sorted(Path(a.tapes).glob("*.npz")) if ".tmp" not in p.name]):
             for mode, rows in res.items():
-                tab[mode][task] += [dict(r, room=name.split("_")[0]) for r in rows]
+                mode, row = (mode[:-5], "Sink") if mode.endswith("/Sink") else (mode, task)
+                tab[mode][row] += [dict(r, room=name.split("_")[0]) for r in rows]
     sum_ = {}
     for mode in ("lidar/one", "blind/one", "lidar/look", "blind/look"):
         print(f"\n{mode:12s}  {'views':>5} {'found':>6} {'<2 cm':>6} {'<3 cm':>6} {'median':>7} {'90 %':>7} {'false':>6}   mm")
         sum_[mode] = {}
-        for task in KIND:
+        for task in (*KIND, "Sink"):
             r = tab[mode].get(task)
             if not r:
                 continue

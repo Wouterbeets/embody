@@ -1,0 +1,9 @@
+{"method": "PPO corrections on a model-based stepper", "samples_M": 41.3, "robots": 1024, "decision_hz": 50, "physics_steps_per_decision": 4, "network": "128 inputs, 256-256-128 ELU, 33 outputs; critic also sees the shove", "ppo": {"gamma": 0.99, "lambda": 0.95, "rollout": 24, "epochs": 5, "minibatches": 4, "clip": 0.2},
+ "reward_terms": "see the rew dict in env.py; each is multiplied by 0.1", "termination": "pelvis under 0.5 m or upright under 0.55", "randomised": "friction 0.5-1.2, trunk mass and centre, wrist load, motor gain, state noise",
+ "runs": [
+  {"run": 1, "to_M": 2.9, "change": "from the tuned stepper; shoves from 150 N"}, {"run": 2, "to_M": 12.3, "change": "shove limit per robot rises 60 N per survived episode, up to 800 N"},
+  {"run": 3, "to_M": 18.2, "change": "leg-leg and hand-body contacts"}, {"run": 4, "to_M": 21.1, "change": "forearms level, thumbs folded, noise 0.30"},
+  {"run": 5, "to_M": 22.6, "change": "wanted stance as input, half the commands"}, {"run": 6, "to_M": 26.5, "change": "arrival tolerance starts 5 times wider and adapts"},
+  {"run": 7, "to_M": 31.9, "change": "planted feet held in place, noise 0.24"}, {"run": 8, "to_M": 38.3, "change": "stopping built into the stepper; reward for standing still, price on creeping feet"},
+  {"run": 9, "to_M": 41.3, "change": "network fades to 20% once planted, noise 0.22"}],
+ "bench": {"push": "7/8", "walk": "9/9"}, "results": "results/final_9a"}
