@@ -18,3 +18,4 @@ Work in progress.
 | 6 | 18 more minutes on the fast physics: fewer touches, but 7 falls in 24 under the referee. Not kept: it had learned the practice physics | 779 and 475 |
 | 7 | the referee's own time step in practice (`FAST=false`), 8 minutes | 824 and 914 (seeds 0-9), no falls, touched 2.1 and 2.5 |
 | 8 | practice bars of up to 44 cm that the policy is told are 37.5; 20 minutes | **837** and **921** (seeds 0-9), no falls, touched 1.0 and 1.0 |
+| 9 | 16 more minutes of the same | **845** and **924** (seeds 200-239, 40 runs each), no falls, ten bars in all 80, touched 0.2 and 1.0 |
