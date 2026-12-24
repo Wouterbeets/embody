@@ -445,14 +445,14 @@ def practice(job):
     first = {k: [x.tolist() for x in (world.sim()[1].xpos[b], world.sim()[1].xquat[b])] for k, (b, _) in scene.parts.items()}
     first |= {'table': float(world.sim()[1].site('table_top').xpos[2]), 'spot': (world.sim()[1].site('table_top').xpos * [1, 1, 0]).tolist()}
     wait, nudge, late = 0, np.zeros(3), 0
-    while not done and len(out) < 20:
+    while not done and len(out) < 30:          # spread to about step 700, so that the end of a long task is in the pictures too
         if world.t >= wait:
             for c in rng.choice(len(scene.cams), min(2, len(scene.cams)), False):
                 cam = scene.camera(scene.cams[c])
                 where, depth = project(scene.truth(cam[0]), cam)
                 where[depth < .02] = -99
                 out.append((scene.shoot(scene.cams[c]), int(c), where.astype(np.float32)))
-            wait = world.t + int(rng.integers(5, 70))
+            wait = world.t + int(rng.integers(5, 90))
         try:
             loop.tick(plain(mind.sense(obs)), mind.propose)
             act = np.asarray(mind.move(obs, loop.pending.get(plain(mind.sense(obs)).get('subject', '')))).copy()
