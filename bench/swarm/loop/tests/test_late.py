@@ -43,6 +43,20 @@ class Late(unittest.TestCase):
         self.assertAlmostEqual(slow["score"], 1.25 * fast["score"], places=4)
         self.assertEqual(late.play.PACE, 2.)
 
+    def test_ice_reaches_the_contacts(self):
+        w = self.world(0, 0)
+        w.events = [dict(t=20, kind="ice", fric=.25, heal_t=60)]
+        felt = []
+        for t in range(100):
+            w.tick(t / 500, True)
+            felt.append({float(c.friction[0]) for c in w.data.contact})
+        self.assertEqual((felt[15], felt[40], felt[90]), ({1.}, {.25}, {1.}))
+
+    def test_ice_is_as_slippery_as_the_track_says(self):
+        import random
+        got = [late.plan("ice", random.Random(f"ice:{s}"))[0]["fric"] for s in range(300)]
+        self.assertTrue(.4 <= min(got) < .41 and .59 < max(got) <= .6)
+
     def test_readings_are_as_old_as_drawn(self):
         now, then = self.world(0, 0), self.world(0, 3)
         for w in (now, then):

@@ -112,7 +112,7 @@ static void slide_restart(Slide *s) { s->n = s->at = 0; s->load = s->sum = s->no
 /* trace: per 50 ticks, x y z roll pitch yaw vx vy heading ease family-time-tick (12 numbers), or NULL */
 static void episode(mjModel *m, mjData *d, const Ids *id, const Trial *t, const double *p, int sub, int ticks, int maxfalls, Result *R, double *trace) {
   Rng n; rng_seed(&n, (uint64_t)t->seed * 104729 + 11);
-  m->body_mass[id->torso] = id->mass; m->geom_friction[3 * id->floor] = id->fric;
+  m->body_mass[id->torso] = id->mass; m->geom_friction[3 * id->floor] = m->geom_friction[3 * id->foot[0]] = m->geom_friction[3 * id->foot[1]] = id->fric;
   Walk b; walk_init(&b, p);
   State old[16]; int lying[16]; double torque[12] = {0}, share = t->motor > 0 ? 1 - exp(-2 / t->motor) : 1;
   Tilt tilt; memset(&tilt, 0, sizeof tilt);
@@ -146,7 +146,7 @@ static void episode(mjModel *m, mjData *d, const Ids *id, const Trial *t, const 
       if (t->family == SHOVE) { push[0] = e[0]; push[1] = e[1]; push_until = k + 60; }
       else if (t->family == KNEE) gain[(int)e[0] * 6 + 3] = e[1];
       else if (t->family == PAYLOAD) m->body_mass[id->torso] = id->mass * fmax(1, e[0]);
-      else if (t->family == ICE) m->geom_friction[3 * id->floor] = fmin(id->fric, e[0]);
+      else if (t->family == ICE) m->geom_friction[3 * id->floor] = m->geom_friction[3 * id->foot[0]] = m->geom_friction[3 * id->foot[1]] = fmin(id->fric, e[0]);
       else if (t->family == IMU) { bias[0] = e[0]; bias[1] = e[1]; }
     }
     for (int i = 0; i < 12; i++) torque[i] += share * (u[i] - torque[i]);

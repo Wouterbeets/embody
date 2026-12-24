@@ -8,7 +8,8 @@ enum { TURN = NG, EASE, EASE_TURN, OFF0, SETTLE, BRAKE, SPEEDUP,     /* steering
        LEAN, SWYAW, STYAW, LEAD,                                     /* turning */
        TAB, SLOPE = TAB + 6 * KN,                                    /* torque tables; change of each gait number at full turn */
        LATER = SLOPE + NG,                                           /* change of each gait number, and of EASE, per 10 ms of measured delay above 10 */
-       AGE = LATER + NG + 1, TAU, AHEAD, FORCE, KSW, KST = KSW + 6, BP = KST + 6, BR, MEASURE, NP };     /* the predictor */
+       AGE = LATER + NG + 1, TAU, AHEAD, FORCE, KSW, KST = KSW + 6, BP = KST + 6, BR, MEASURE,           /* the predictor */
+       ESCAPE, NP };                                                 /* seconds to walk straight after circling a waypoint; 0, because it didn't help */
 
 #define DT .002
 typedef struct { double x, y, z, vx, vy, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2]; } State;
@@ -25,7 +26,8 @@ static const int ANKLE[4] = {4, 5, 10, 11};
 
 typedef struct {
   Ear ear; double um[RING][12], ulast[12]; long clock;
-  double p[NP], w[NG], heading, lx, ly, ax, ay, ease, turn, vf, lf, xtd, ytd;
+  long straight;
+  double p[NP], w[NG], heading, lx, ly, ax, ay, ease, turn, gx, gy, turned, vf, lf, xtd, ytd;
   long ticks, tp; int sw, first, walking;
 } Walk;
 
@@ -120,6 +122,11 @@ static void walk_act(Walk *b, const State *seen, double *u) {
   /* steering: turn the walking frame towards the goal, slower while the goal is far off to one side */
   double off = wrap(atan2(s->goal[1] - s->y, s->goal[0] - s->x) - b->heading);
   double step = b->ticks > P[SETTLE] ? lim(off, P[TURN] * DT) : 0;
+  /* a waypoint missed by a little can be circled for ever. Facing it never takes more than half a turn, so after more than that walk straight for a while */
+  if (s->goal[0] != b->gx || s->goal[1] != b->gy) { b->gx = s->goal[0]; b->gy = s->goal[1]; b->turned = 0; }
+  if (b->straight > 0) { b->straight--; step = 0; }
+  b->turned += step;
+  if (P[ESCAPE] > 0 && fabs(b->turned) > 4.5) { b->straight = P[ESCAPE] / DT; b->turned = 0; }
   double ease = P[EASE] + P[LATER + NG] * later + fmin(P[EASE_TURN], fmax(0, fabs(off) - P[OFF0]));
   b->ease += fmax(-P[SPEEDUP] * DT, fmin(P[BRAKE] * DT, ease - b->ease));
   b->heading += step;

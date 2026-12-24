@@ -16,7 +16,7 @@ import numpy as np
 import fast
 from names import BASE, LATER, MEASURE, MORE, PREDICT, PREDICT0, SLOPES
 
-MIX = ("weak_knee", "shove", "payload", "ice", "weak_knee", "shove", "payload", "imu_bias")
+MIX = ("weak_knee", "shove", "payload", "ice", "ice", "shove", "payload", "imu_bias")       # before ice was slippery the second one was a weak knee
 
 
 def steps(ids):
