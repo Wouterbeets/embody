@@ -3,7 +3,7 @@
 A simulated Unitree G1 that can only walk is asked for something. It picks a skill from a registry, installs it while walking there, and
 finds out on arrival whether it works. The same robot with every skill installed from the start is the comparison.
 
-[Film](results/fetch-get-up.mp4): shoved over on the way to the ball, it cannot get up, fetches that skill while lying there, gets up and scores.
+[Film](results/fetch-get-up.mp4), one practice outing: shoved over on the way to the ball, it cannot get up, fetches that skill while lying there, gets up and scores.
 
 Plan and pass rules were written before the scored trials: [PLAN.md](PLAN.md). Nothing was trained here; the skills are published work of
 this repository, some of it still in progress.
