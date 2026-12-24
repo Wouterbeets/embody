@@ -47,7 +47,8 @@ searches in a fixed ring and doesn't use what it felt. At 2 cm touch paid mostly
 second channel opened.
 
 **Two results that need care.** Tongs hidden from view fell to 35 of 100, but nobody ran that with touch, so it says nothing either way. The kitchen
-grasp's 31 against 28 of 32 comes from a faulty empty-hand rule in the no-touch arm, as its authors found themselves.
+grasp's 31 against 28 of 32 comes from a faulty empty-hand rule in the no-touch arm, as its authors found themselves. With that rule removed, on 64 new kitchens
+with thin objects, no touch carried 44 and touch 38 (p = 0.11).
 
 ## So are they failures?
 
