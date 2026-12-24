@@ -63,7 +63,7 @@ class Diver:
         """From the loaded state, t0 seconds after the shot. Returns for each dive: saved, how near a
         limb's middle came to the ball, and how far in front of the line the ball was stopped."""
         for d in self.d:
-            d.qpos[:], d.qvel[:], d.qacc_warmstart[:] = *self.start, 0
+            d.time, d.qpos[:], d.qvel[:], d.qacc_warmstart[:] = 1.0, *self.start, 0
         gap, saved, deep = np.full(self.k, 9.0), np.ones(self.k, bool), np.full(self.k, -9.0)
         for n in range(int((until - t0) / 0.02)):
             q = np.clip(turned(poses(x, t0 + n * 0.02 + 0.02), right), self.r.lo, self.r.hi)
@@ -75,6 +75,7 @@ class Diver:
                 part = np.array([d.xpos[self.parts] for d in self.d])
                 gap = np.minimum(gap, np.linalg.norm(part - b[:, None], axis=2).min(1))
             saved &= ~((b[:, 0] > SPOT + BALL_R) & (np.abs(b[:, 1]) < GOAL_W / 2) & (b[:, 2] < GOAL_H))
+        saved &= np.array([d.time > 1.0 for d in self.d])                     # MuJoCo restarts a world that blew up
         # a save by a hair in one model is a goal in the other: search() asks for the middle of a limb, well in front of the line
         return saved, gap, SPOT - deep
 
@@ -112,7 +113,7 @@ def cells(z):
         w.p.advance(np.tile(Q0, (w.k, 1)))
     out = []
     base = d.qpos.copy(), d.qvel.copy()
-    for speed in (11.5, 9.5, 7.5):
+    for speed in (12.5, 11.2, 10.0):
         last = np.zeros(N)
         for y in (0.0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1, 2.45):
             v = aim(-y, z, speed)                                       # the keeper faces the spot: its left is -y
@@ -133,5 +134,9 @@ if __name__ == "__main__":
     import multiprocessing as mp
     with mp.Pool(4) as pool:
         rows = np.array(sum(pool.map(cells, (BALL_R, 0.6, 1.1, 1.55), chunksize=1), []))
+    if (HERE / "dives.npz").exists() and "--fresh" not in sys.argv:       # keep what earlier searches found
+        z = np.load(HERE / "dives.npz")
+        old = np.c_[z["at"], z["value"], z["saved"], z["dive"]]
+        rows = np.r_[rows, old[z["saved"]]]
     np.savez_compressed(HERE / "dives.npz", at=rows[:, :3], value=rows[:, 3], saved=rows[:, 4].astype(bool), dive=rows[:, 5:].astype(np.float32))
-    print(f"{int(rows[:, 4].sum())} of {len(rows)} shots saved in the trainer's physics")
+    print(f"{len(rows)} dives, {int(rows[:, 4].sum())} of them saves in the trainer's physics")

@@ -14,11 +14,11 @@ from kick import Striker
 from pitch import LIMB, SPOT, Physics, Robot, build
 
 STEER = np.array([*range(12), 12, 14])            # both legs, waist yaw and pitch: joints that a variation may shift
-WIDTH = np.array([0.15, 0.10, 0.15, 0.15, 0.12, 0.08] * 2 + [0.12, 0.08])
+WIDTH = np.array([0.20, 0.13, 0.20, 0.20, 0.20, 0.10] * 2 + [0.15, 0.10])
 
 
 class Rehearsal:
-    def __init__(self, pi, count=64, rounds=3, seed=0):
+    def __init__(self, pi, count=128, rounds=3, seed=0):
         self.pi, self.k, self.rounds, self.rng = pi, count, rounds, np.random.default_rng(seed)
         self.m = build(fast=True, goal=False)
         self.d = [mujoco.MjData(self.m) for _ in range(count)]
@@ -38,7 +38,7 @@ class Rehearsal:
             self.map = np.array(q), np.array(v)
         q, v, g, own = d.qpos[self.map[0]], d.qvel[self.map[1]], self.s.g, s.g
         for x in self.d:
-            x.qpos[:], x.qvel[:], x.qacc_warmstart[:] = q, v, 0
+            x.time, x.qpos[:], x.qvel[:], x.qacc_warmstart[:] = 1.0, q, v, 0
         for name in ("phase", "rate", "act", "was", "cmd"):
             getattr(g, name)[:] = getattr(own, name)[0]
         g.fresh[:] = False
@@ -66,6 +66,7 @@ class Rehearsal:
             up &= (self.r.pos[:, 2] > 0.55) & (self.r.R[:, 2, 2] > 0.75)
             if (self.s.t0 >= 0).all() and t > self.s.t0.max() + after:
                 break
+        up &= np.array([d.time > 1.0 for d in self.d])                        # MuJoCo restarts a world that blew up
         return v, p0, up, foul
 
     def plan(self, m, d, robot, s, score, warm=None):
@@ -75,7 +76,7 @@ class Rehearsal:
         for _ in range(self.rounds):
             x = mean + width * self.rng.standard_normal((self.k, n))
             x[0], x[1] = mean, 0 if best[1] is None else best[1]
-            x = np.clip(x, -0.5, 0.5)
+            x = np.clip(x, -0.7, 0.7)
             self._load(m, d, robot, s)
             v, p0, up, foul = self.play(x)
             hit = np.isfinite(v[:, 0])
