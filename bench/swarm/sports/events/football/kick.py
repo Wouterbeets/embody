@@ -49,11 +49,11 @@ class Striker:
         yaw, side = r.yaw(), np.where(f, -1.0, 1.0)
         c, s = np.cos(yaw), np.sin(yaw)
         turn = lambda v: np.stack([c * v[:, 0] + s * v[:, 1], side * (c * v[:, 1] - s * v[:, 0]), v[:, 2]], 1)
-        ball = np.clip(turn(p.ball - r.pos), -3, 3)
-        feet = [np.clip(2 * turn(p.ball - r.foot[:, n]), -1.5, 1.5) for n in (0, 1)]
+        ball = 3 * np.clip(turn(p.ball - r.pos), -2, 2)
+        feet = [6 * np.clip(turn(p.ball - r.foot[:, n]), -0.75, 0.75) for n in (0, 1)]
         near = [np.where(f[:, None], feet[1 - n], feet[n]) for n in (0, 1)]
         kicked = (self.t0 >= 0).astype(float)
-        return np.concatenate([base, ball, 0.15 * turn(p.ball_v), 0.1 * turn(self.want), kicked[:, None], np.minimum(self.since, 1)[:, None], *near], 1)
+        return np.concatenate([base, ball, 0.15 * turn(p.ball_v), 0.3 * turn(self.want), kicked[:, None], np.minimum(self.since, 1)[:, None], *near], 1)
 
     def watch(self, t):
         """After every step: note the first touch, advance the gait clock."""
@@ -69,7 +69,7 @@ class Train:
     PACE, SPEED, HIGH, LONG = (2.0, 3.5), (6.0, 13.0), 0.5, False
     NEAR = 0.0                             # share of episodes that begin mid-run, a stride before the ball
     SETTLE = 3                             # decisions between first touch and reading the launch
-    STAND, SMOOTH = 0.6, 0.01
+    STAND, SMOOTH = 1.5, 0.01
 
     def __init__(self, count=1, seed=0):
         self.k, self.rng = count, np.random.default_rng(seed)
@@ -80,7 +80,7 @@ class Train:
         self.s = Striker(self.r, self.p)
         self.nobs, self.nact, self.t = BASE + EXTRA, 32, np.zeros(count, int)
         self.launch, self.q, self.late = np.zeros((count, 3)), np.zeros(count), np.zeros(count)
-        self.stats = {n: np.zeros(count) for n in ("speed", "miss", "carry", "feet")}
+        self.stats = {n: np.zeros(count) for n in ("speed", "miss", "side", "carry", "feet")}
         self.bank = self.running_starts() if self.NEAR else []
         for i in range(count):
             self.reset(i)
@@ -132,7 +132,7 @@ class Train:
         else:
             z = u(BALL_R + 0.05, GOAL_H - BALL_R) if self.rng.random() < self.HIGH else BALL_R
             pace = u(*self.SPEED)
-            want = aim(u(-1, 1) * (GOAL_W / 2 - 0.15), z, pace if z <= BALL_R else max(pace, 9.5))
+            want = aim(u(-1, 1) * (GOAL_W / 2 - 0.15), z, pace if z <= BALL_R else max(pace, 11.0))
         az = np.arctan2(want[1], want[0])
         back, side = u(*self.BACK), u(-1, 1) * self.SIDE
         c, s = np.cos(az), np.sin(az)
@@ -172,11 +172,13 @@ class Train:
         if self.LONG:
             straight = np.exp(-(np.arctan2(v[:, 1], v[:, 0]) / 0.35) ** 2)
             return (0.05 * np.clip(v[:, 0], 0, 20) + 0.12 * carry(v) * straight) / 1.5
-        n = np.linalg.norm(want, axis=1)
-        e = np.linalg.norm(v - want, axis=1)
-        side = np.linalg.norm(v / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-6) - want / n[:, None], axis=1)
-        share = np.clip((v * want).sum(1) / n ** 2, 0, 1)
-        return 0.7 * share + 0.2 * np.exp(-(e / 4) ** 2) + 0.2 * np.exp(-(e / 1.5) ** 2) + 0.2 * share * np.exp(-(side / 0.08) ** 2)
+        n, m = np.linalg.norm(want, axis=1), np.linalg.norm(v, axis=1) + 1e-6
+        side = wrap(np.arctan2(v[:, 1], v[:, 0]) - np.arctan2(want[:, 1], want[:, 0]))
+        lift = np.arcsin(v[:, 2] / m) - np.arcsin(want[:, 2] / n)
+        hard, pace = np.clip(m / n, 0, 1), np.minimum(m / n, n / m)
+        bell = lambda x, w: np.exp(-(x / w) ** 2)
+        return 0.2 * pace + hard * (0.3 * bell(side, 0.4) + 0.25 * bell(side, 0.1) + 0.15 * bell(lift, 0.35) + 0.15 * bell(lift, 0.1)
+                                    + 0.15 * bell(side, 0.1) * bell(lift, 0.1) * bell(pace - 1, 0.15))
 
     def reward(self):
         r, s = self.r, self.s
@@ -187,6 +189,8 @@ class Train:
             v = self.launch[now]
             self.stats["speed"][now], self.stats["carry"][now] = np.linalg.norm(v, axis=1), carry(v)
             self.stats["miss"][now] = np.linalg.norm(v - s.want[now], axis=1)
+            w = s.want[now]
+            self.stats["side"][now] = np.degrees(np.abs(wrap(np.arctan2(v[:, 1], v[:, 0]) - np.arctan2(w[:, 1], w[:, 0]))))
         up = r.R[:, 2, 2]
         still = np.exp(-(r.v[:, 0] ** 2 + r.v[:, 1] ** 2) / 0.5) * np.clip(up, 0, 1) * np.exp(-((r.pos[:, 2] - 0.75) / 0.15) ** 2)
         gone = s.t0 >= 0
