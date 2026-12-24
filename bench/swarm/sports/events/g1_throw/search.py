@@ -5,6 +5,8 @@
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1"); os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import argparse
+import math
+import pickle
 import time
 from multiprocessing import Pool
 
@@ -26,9 +28,11 @@ STYLES = {
     "under": [[0, 0, 0, 0, -.2, 0, 1.2, 1.5, 0, 0], [-.4, 0, .3, 1.8, -.2, 0, 1.4, 1.5, 0, -.4], [-.2, 0, .3, 1.8, -.2, 0, 1.4, 1.5, 0, -.4],
               [0, 0, .2, 1.0, -.2, 0, 1.4, 1.5, 0, -.4], [.2, 0, 0, 0, -.2, 0, 1.4, 1.5, 0, 0], [.2, 0, -.2, -1.0, -.2, 0, 1.3, 1.5, 0, .4],
               [.2, 0, -.3, -1.8, -.2, 0, 1.0, 1.5, 0, .4], [.2, 0, -.2, -2.2, -.2, 0, .8, 1.5, 0, .2]],
+    "javelin": [[0, 0, 0, -1.6, -.3, 0, .2, 0, 0, 0], [-.9, 0, -.3, -2.3, -.5, 0, .2, 0, 0, 0], [-.6, 0, -.3, -2.5, -.5, 0, .1, 0, 0, 0],
+                [0, 0, 0, -2.6, -.4, 0, .3, 0, 0, 0], [.3, 0, .3, -2.3, -.3, 0, .8, 0, 0, 0], [.5, 0, .4, -1.8, -.3, 0, 1.2, 0, 0, 0],
+                [.5, 0, .4, -1.2, -.3, 0, 1.4, 0, 0, 0], [.5, 0, .3, -.6, -.3, 0, 1.4, 0, 0, 0]],
 }
-
-
+RELEASE = {"over": (-math.pi / 2, -1.6), "side": (0, 0), "under": (math.pi / 2, -1), "javelin": (-math.pi / 2, -1.2)}  # which way the hand turns, and where
 END = float(os.environ.get("THROW_END", 2.8))
 
 
@@ -41,16 +45,13 @@ def score(r):
         x, y = r["land"][0], r["land"][1]
         s += x - 2 * max(0, abs(y) - .6 * SECTOR * max(x, 0))
     if r["fall"]:
-        s -= 1.5 + 2 * max(0, END - r["t_fall"])
+        s -= 3 + 4 * max(0, END - r["t_fall"])
     else:
         s -= .15 * min(r["spin"], 3) + .3 * min(r["drift"], 2) + 1.5 * (1 - r["up"])
     s -= max(0, r["line"] + .02) * 15 + (.5 if r["foul"] else 0) + (.5 if r.get("rehit") else 0)
     if "axis" in r and KIND == "javelin":
         s -= 2 * max(0, .25 + r["axis"][2])          # the point must come down first
     return s
-
-
-RELEASE = {"over": -1.0, "side": -.75, "under": -.8}
 
 
 def start(kind):
@@ -64,15 +65,16 @@ def one(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--kind", default="ball"); p.add_argument("--style", default="over"); p.add_argument("--init")
+    p.add_argument("--kind", default="ball"); p.add_argument("--style", default="over"); p.add_argument("--init"); p.add_argument("--resume")
     p.add_argument("--minutes", type=float, default=10); p.add_argument("--sigma", type=float, default=.2)
     p.add_argument("--pop", type=int, default=48); p.add_argument("--seeds", type=int, default=1)
     p.add_argument("--out", required=True); p.add_argument("--procs", type=int, default=4)
     a = p.parse_args()
     x0 = np.zeros(N)
-    split(x0)["up"][:], split(x0)["misc"][0] = STYLES[a.style], RELEASE[a.style]
+    split(x0)["up"][:], split(x0)["misc"][6:] = STYLES[a.style], RELEASE[a.style]
     if a.init: x0 = np.load(a.init)["x"]
-    es = cma.CMAEvolutionStrategy(x0, a.sigma, dict(popsize=a.pop, seed=1, verbose=-9, CMA_diagonal=60 if not a.init else 0))
+    es = cma.CMAEvolutionStrategy(x0, a.sigma, dict(popsize=a.pop, seed=1, verbose=-9, CMA_diagonal=True))
+    if a.resume: es = pickle.load(open(a.resume, "rb"))
     t0, gen, rng = time.time(), 0, np.random.default_rng(0)
     with Pool(a.procs, start, (a.kind,)) as pool:
         print("start", round(np.mean(pool.map(one, [(x0, s) for s in range(8)])), 2), flush=True)
@@ -84,4 +86,4 @@ if __name__ == "__main__":
             if gen % 25 == 0:
                 m = pool.map(one, [(es.mean, s) for s in range(900, 908)])
                 print(f"{gen:5d} {time.time() - t0:6.0f}s best {f.mean(1).max():6.2f} mean {np.mean(m):6.2f} min {np.min(m):6.2f} sigma {es.sigma:.3f}", flush=True)
-                np.savez(a.out, x=es.mean, score=np.mean(m))
+                np.savez(a.out, x=es.mean, score=np.mean(m)); pickle.dump(es, open(a.out + ".pkl", "wb"))

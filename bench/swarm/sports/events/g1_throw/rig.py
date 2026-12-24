@@ -25,7 +25,7 @@ MOTOR = {"hip_pitch": (71, 22.6, 32, .01018, 400, 8), "hip_yaw": (71, 22.6, 32, 
          "waist_pitch": (35, 24, 30, .00722, 200, 4),
          "shoulder": (24.8, 30.9, 37, .00361, 100, 2), "elbow": (24.8, 30.9, 37, .00361, 100, 2),
          "wrist_roll": (24.8, 30.9, 37, .00361, 60, 1), "wrist": (4.8, 15.3, 22, .00425, 30, .5),
-         "thumb_0": (2.45, 1.57, 3.14, .01, 8, .1), "hand": (1.4, 6, 12, .01, 8, .1)}
+         "thumb_0": (2.45, 1.57, 3.14, .0005, 8, .06), "hand": (1.4, 6, 12, .0005, 8, .06)}  # finger inertia is the shared kit's guess (kit/g1.py)
 BALL = dict(mass=0.058, radius=0.0335)             # tennis ball
 JAVELIN = dict(mass=0.300, radius=0.0125, half=0.345, fin=0.004)  # 300 g, 69 cm, 40 cm2 of fin
 
