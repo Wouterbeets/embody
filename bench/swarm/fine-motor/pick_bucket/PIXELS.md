@@ -3,7 +3,11 @@
 | eyes | touch | success, 150 fresh seeds (6000000-6000149) | median time to success |
 |---|---|---:|---:|
 | benchmark images | no | **100.0** (150/150) | 7.7 s |
-| benchmark images | yes | running | |
+| benchmark images | yes | **100.0** (150/150) | 7.3 s |
+
+Touch saved 0.4 s per episode (median, same seeds) and there was no success left for it to add.
+The touch run was interrupted after 85 seeds, all won, and the remaining 65 were run later with the same frozen files. No seed was scored twice.
+Part 1 therefore survives only as its printed log, part 2 as the usual JSON.
 
 Best published for `rand-obj`: 84.0 (pi0.5, from images). The score is fairer than our pose tiers but **still not the same setting**:
 
