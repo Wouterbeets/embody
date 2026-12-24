@@ -216,6 +216,19 @@ class Event:
         """h1-run by default."""
         return self.small_control() * self.stand() * self.move(5.0)
 
+    def hand_clearance(self):
+        """(k,) smallest distance from forearm and fingertips to the thigh axes, in metres. Below about 0.2 the
+        hands of `h1hand` strike the thighs, which FAST physics does not show."""
+        if not hasattr(self, "_limbs"):
+            ids = lambda part: [self.m.body(f"{s}_{part}").id for s in ("left", "right")]
+            self._limbs = np.array([ids("elbow_link"), ids("hip_pitch_link"), ids("knee_link")])
+        elbow, hip, knee = self._limbs
+        P = np.stack([d.xpos for d in self.d]); X = np.stack([d.xmat for d in self.d]).reshape(self.k, -1, 3, 3)[:, elbow][..., 0]
+        pts = np.concatenate([P[:, elbow] + r * X for r in (0.2, 0.35, 0.5)], 1)[:, :, None]      # points along both forearms
+        a, b = P[:, hip][:, None], P[:, knee][:, None]
+        u = np.clip(((pts - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(-1), 0, 1)[..., None]
+        return np.linalg.norm(pts - a - u * (b - a), axis=-1).min((1, 2))
+
     # ---- shaping ------------------------------------------------------------------------------------------
     def gait(self, duty=0.4):
         """+1 when each foot is down in its own part of the stride and up otherwise, -1 when all wrong."""
