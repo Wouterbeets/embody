@@ -71,3 +71,7 @@ Both written after wave 2 of 4, before any body had been scored on fresh trials.
   and from wave 4 on every file opened on the machine is recorded (the recorder failed to start for wave 3). For waves 1 to 3 there is no such record.
 - **Wave 4 was started twice.** A usage limit stopped its four minds after about five minutes, at 10 to 39 practice trials. Their folders are set aside unscored, and four fresh minds with new folders and full budgets
   took their place, one per arm.
+- **The kit changed during the scoring of generation 1.** A pull brought in a new version of the walker's kit, which runs bodies in a cage. Scoring was stopped and finished with the kit as it was at the start, now pinned for all later practice and scoring.
+  The 243 trials played under the new kit were played again: every score was identical.
+- **Notes for generation 2.** Ten new cards from `notes-4` and `both-4`, tested on a fresh reader who answered from the notes alone; its questions led to seven corrections. They are placed before the first eleven cards in
+  [notes-2.md](notes-2.md).
