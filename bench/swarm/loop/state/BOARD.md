@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T14:37:19Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T14:37:59Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -99,7 +99,7 @@ Practice runs: 4. Best five, on practice trials only:
 | robo12 | practice | Eight trials per family can show a family loss of 0.1 that isn't there | in families where nobody falls, such as payload for the plain walker: there 8 trials agree to three digits |
 | robo12 | practice | With a weak knee, whether the walker survives standing up depends on which leg carries the first step | under a payload or a tilt bias the first leg makes no difference |
 | robo12 | practice | A sudden false tilt can be removed by comparing the tilt sensor with the integrated gyro | when the bias creeps in slowly, begins while the robot is down, or the gyro is biased too |
-| robo12 | confirmed | Repaired senses and tighter, slower turns add up: together they more than double what either brings alone | senses matter in two families only, new_firmware and imu_bias; in the other four the whole gain is turning |
+| robo12 | confirmed | Repaired senses and tighter, slower turns add up: merged they gain as much as both did alone, and a little more | senses matter in two families only, new_firmware and imu_bias; in the other four the whole gain is turning |
 | robo12 | practice | Renamed, nested, reordered and rescaled telemetry can be read by a rule that never looks at a name | when a field is missing (12 of 12 fell), angles come as a quaternion (6 of 12), or units change under the same names |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
 | robo12 | practice | Slowing further while the waypoint is more than 0.5 rad off to the side cuts the falls left in turns without costing progress | it does nothing for falls caused by a biased tilt sensor |

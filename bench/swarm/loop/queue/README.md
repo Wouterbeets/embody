@@ -1,6 +1,6 @@
 # Queue
 
-One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need the kitchen files or a GPU.
+One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13 needs the kitchen files.
 
 | Brief | Question | Track |
 |---|---|---|
@@ -15,6 +15,8 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q09](Q09-mind-for-new-senses.md) | Can a mind in the slow loop repair senses that no rule can read? | robo12-v2 |
 | [Q10](Q10-regrow-the-g1.md) | Does a controller regrown from notes beat a patched one? | g1-floor |
 | [Q11](Q11-attack-again.md) | Can a bad body still win, now that winners must win twice? | the loop itself |
+| [Q12](Q12-faster-gait.md) | Can the walker go 2 m/s without falling? | robo12-v2 |
+| [Q13](Q13-kitchen-track.md) | Can the real kitchens become a fair, affordable track? | new, kitchens |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without (needs Q03); a longer lineage on the winning
-recipe (Q03); the kitchen champion as a track of its own (needs the kitchen files).
+recipe (Q03); better hands for the two weakest kitchen tasks (Q13).
