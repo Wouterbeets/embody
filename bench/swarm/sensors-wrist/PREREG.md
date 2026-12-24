@@ -29,3 +29,25 @@ Question: do wrist cameras help the kitchen champion aim its hand, and does that
    three postures, 8 % of the picture is the robot itself and 3 to 5 things are sighted per picture, as before the first repair.
 
 **A: seeds 500 to 539. B: seeds 500 to 523.** Both bodies, same module (same hashes), same rules as above. Only this run is the result.
+
+# Second question, written down before it was run: arm encoders that are off
+
+The arm above knows its own angles perfectly. A real one does not: calibration of the TALOS humanoid found joint offsets up to about 1.5 degrees, most of
+them in the arms ([arXiv 2507.16369](https://arxiv.org/abs/2507.16369)). No published figure for the G1 was found.
+
+- **The error.** `--joint 0.7`: each of the 14 arm joints reads wrong by an angle of its own for the whole trial, normal with 0.7 degrees, cut at 1.5. It stands
+  in what the body reads and in what the motors hold. It moves the fingertip 0.9 cm at the median. Not modelled: backlash, bending, waist and leg offsets, a camera mounted askew.
+- **Bodies.** One body, `make_body.sh` with `module/` as committed; "without" gets no wrist pictures.
+- **World.** `../sensors/plain_kitchen.py` as committed (a9a46641), the version the sensor comparison uses. 90 simulated seconds.
+- **Kitchens.** 64: seeds 600 to 663, not played before.
+- **It passes** if more kitchens are finished with wrist cameras than without, exact two-sided McNemar p < 0.05. Otherwise the gain is called not shown.
+- **Also reported:** the distance between where the hand really comes down and where it should, on the first try; kitchens done on the first try.
+- **Seen before writing this:** development seeds 0 to 11 with the same error: 12 and 12 finished, 9 and 11 on the first try, 1.6 cm and 0.8 cm. Nothing in the module was changed for it.
+
+    a3d0e6031d1366e9251be00deb7a69d88f58604535c18c1c66236f6074a76fb5  module/motor.patch
+    aa3c1d39e7e6b037abfe6ce1a033704232982a77443d4346c690b4030ff756f2  module/wrist.py
+    76c1cea556dd49dbab8a94303ef28faddf7dd6a8ee60e30c5e495834b5cb0f64  module/wrist_eye.c
+    c4a317a46184b662de6a8372f59d4b085669e7636beefd8d7fb97df92a4ad404  play.py
+    cfaab683ad2b720ccb11eb11cb07dfd311faa5dc38833c7ffcb9a2c1d4d9b190  tally.py
+    a9a466411c147813c654d225b65e92dd493905d979b903115d9545751b44ff59  ../sensors/plain_kitchen.py
+    a70f41e1b4806d7854ae705871c80634af8fc53a73818717582fbace68d6acaf  ../sensors/g1_senses.py

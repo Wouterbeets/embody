@@ -8,6 +8,8 @@ With --wrist the camera of the working hand is drawn only while the body wants a
 physics. Pictures nobody looks at change nothing: they touch neither the physics nor another sense's noise.
 With --off D the head camera sees every loose object D m beside where it stands, in a direction drawn from the seed: a head camera knocked out
 of line, or a thing moved since it was last looked at.
+With --joint S every arm joint's encoder is off by an angle of its own for the whole trial, normal with S degrees, at most 1.5 degrees: the
+body's idea of where its hand is no longer holds. The aim is then measured from where the hand really is.
 """
 import argparse
 import json
@@ -38,26 +40,48 @@ class Watch:
     def __init__(self, world):
         import mujoco
         self.mj, self.w, self.tries, self.now = mujoco, world, [], None
-        m, self.hand = world.m, {}
+        m, self.of_hand = world.m, {}
         for i, b in enumerate(world.hands):
             for g in range(m.ngeom):
                 k = m.geom_bodyid[g]
                 while k and k != b:
                     k = m.body_parentid[k]
                 if k == b:
-                    self.hand[g] = i
+                    self.of_hand[g] = i
 
     def places(self):
         return [self.w.d.xpos[b].copy() for b in self.w.things]
 
+    def slip(self, task):
+        """Where the hand is minus where the body believes it is, in the counter's axes: not zero once the encoders are off."""
+        off = getattr(self.w, "encoder_off", None)
+        if off is None:
+            return 0.0, 0.0
+        from robot_core import Kin
+        d, w, tip = self.w.d, self.w, task.servo.side + "_tip"
+        q, quat, pos = d.qpos[w.qa], d.qpos[w.bq + 3:w.bq + 7].tolist(), d.qpos[w.bq:w.bq + 3].tolist()
+        is_, thought = (Kin(v.tolist(), quat, pos).point(tip) for v in (q, q + off))
+        f = task.servo.frame
+        a, b = f.into(is_), f.into(thought)
+        return a[0] - b[0], a[1] - b[1]
+
     def aim(self, task):
+        (x, y), (u, v) = self.believed(task), self.slip(task)
+        return [round(x + u, 4), round(y + v, 4)]
+
+    def hand(self, task):
+        s, (u, v) = task.servo, self.slip(task)
+        x, y, _ = s.frame.into(tuple(self.places()[self.now["thing"]]))
+        return [round(s.meas[0] + u - x, 4), round(s.meas[1] + v - y, 4)]
+
+    def believed(self, task):
         f, o = task.servo.frame, task.servo.offset
         x, y, _ = f.into(tuple(self.places()[self.now["thing"]]))
         seen = getattr(task.ctx.wrist, "believes", None)
         if seen:                            # the wrist camera's word for it; the servo's frame then also holds the clearance beside the thing
             u, v, _ = f.into((*seen, f.z))
-            return [round(u - x, 4), round(v - y, 4)]
-        return [round(o[0] - x, 4), round(o[1] - y, 4)]
+            return u - x, v - y
+        return o[0] - x, o[1] - y
 
     def __call__(self, w, state, bet, task):
         if task.acting is None:
@@ -79,17 +103,15 @@ class Watch:
             n["aim_down"] = self.aim(task)
         if "aim_sweep" not in n and "along" in s.seg or "aim_sweep" not in n and "by" in s.seg and abs(s.seg["by"][0]) > 0.05:
             n["aim_sweep"] = self.aim(task)
-            x, y, _ = s.frame.into(tuple(self.places()[n["thing"]]))
-            n["hand_from_object"] = [round(s.meas[0] - x, 4), round(s.meas[1] - y, 4)]
+            n["hand_from_object"] = self.hand(task)
         if n["contact"] is None:
             for i in range(w.d.ncon):
                 c = w.d.contact[i]
                 for a, b in ((c.geom1, c.geom2), (c.geom2, c.geom1)):
-                    if a in self.hand and w.m.geom_bodyid[b] in w.things and w.m.geom_bodyid[b] == w.things[n["thing"]]:
-                        x, y, _ = s.frame.into(tuple(self.places()[n["thing"]]))
+                    if a in self.of_hand and w.m.geom_bodyid[b] in w.things and w.m.geom_bodyid[b] == w.things[n["thing"]]:
                         verb = next((v for v in ("park", "probe", "to", "arc", "by", "hold") if v in s.seg), "?")
                         n["contact"] = {"tick": w.tick, "step": s.i, "verb": verb, "aim": self.aim(task),
-                                        "hand": [round(s.meas[0] - x, 4), round(s.meas[1] - y, 4)]}
+                                        "hand": self.hand(task)}
                         return
 
 
@@ -107,6 +129,24 @@ def misplace(world, eye, seed, off):
     world.on_frame = [shoot]
 
 
+def unzero(world, seed, sd):
+    """Every encoder of both arms gets a zero of its own. It stands between the joint and everything outside it: what the body reads, and what
+    the motor holds when it is told an angle."""
+    import numpy as np
+    off = np.zeros(43)
+    off[15:29] = np.clip(np.random.default_rng([seed, 61]).normal(0, sd, 14), -1.5, 1.5) * math.pi / 180
+    world.encoder_off, step = off, world.step
+
+    def through(act=None):
+        if act and act.get("q") is not None:
+            act = {**act, "q": np.asarray(act["q"], float) - off}
+        state = step(act)
+        state["motors"]["q"] = [round(float(v), 4) for v in world.d.qpos[world.qa] + off]
+        state["applied"]["q"] = (world.cmd["q"] + off).tolist()
+        return state
+    world.step = through
+
+
 def one(a):
     from g1_senses import SenseCfg
     from plain_kitchen import PlainKitchen, Player
@@ -117,6 +157,8 @@ def one(a):
     look = Watch(w)
     if a.off:
         misplace(w, p.body.ctx.modules["eye"].net, a.seed, a.off)
+    if a.joint:
+        unzero(w, a.seed, a.joint)
     if a.wrist:
         aim, cam, draw = p.body.ctx.modules.get("wrist"), w.rig.wrist, w.rig.wrist.shoot
         blank = None
@@ -133,7 +175,7 @@ def one(a):
         cam.shoot = shoot
     out_ = p.run(a.seconds, watch=lambda w, s, b: look(w, s, b, task))
     w.close()
-    line = {"seed": a.seed, "wrist": a.wrist, "touch": a.touch, "off": a.off, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
+    line = {"seed": a.seed, "wrist": a.wrist, "touch": a.touch, "off": a.off, "joint": a.joint, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
     print(json.dumps(line, default=float))
 
 
@@ -145,6 +187,7 @@ def main():
     ap.add_argument("--wrist", action="store_true")
     ap.add_argument("--touch", action="store_true", help="hand cells too, for a body with the grasp of sensors-hands")
     ap.add_argument("--off", type=float, default=0.0)
+    ap.add_argument("--joint", type=float, default=0.0, help="spread of the arm encoders' zero errors, degrees")
     ap.add_argument("--seconds", type=float, default=90)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out")
@@ -159,7 +202,7 @@ def main():
         while todo and len(live) < a.jobs:
             s = todo.pop(0)
             f = tempfile.TemporaryFile("w+")
-            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off)] + ["--wrist"] * a.wrist + ["--touch"] * a.touch
+            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off), "--joint", str(a.joint)] + ["--wrist"] * a.wrist + ["--touch"] * a.touch
             live[s] = subprocess.Popen(cmd, stdout=f, env=env), f
         for s, (proc, f) in list(live.items()):
             if proc.poll() is not None:
