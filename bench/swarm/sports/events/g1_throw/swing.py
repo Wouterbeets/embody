@@ -156,7 +156,7 @@ class Thrower:
         t = np.arange(int(TIMES[-1] / DT) + 1) * DT
         return np.stack([np.interp(t, TIMES, K[:, j]) for j in range(43)], 1), a["misc"]
 
-    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0, step_in=.05, quick=0.0, call=None):
+    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0, step_in=.05, quick=0.0, call=None, home=-.45):
         """One throw. Returns the measurements the rules need. `after` ends it that long after landing instead of at `end`.
         `hook(self, t, ctx)` runs after every step. `step_in` seconds after release a stepping policy takes over."""
         g, d, c = self.g, self.d, self.g.c
@@ -172,7 +172,9 @@ class Thrower:
         c.out = c.landed = c.fall = c.rehit = c.broken = 0
         c.line, c.up, c.peak_speed[:] = -9.0, 1.0, [0.0] * 43
         args = ctypes.byref(c), self.m._address, d._address, T.ctypes.data
-        c.legs, tick = 0, round(.02 / DT)
+        c.coarse, c.flying, c.mass = bool(quick), 0, self.m.body_mass[g.obj_body]
+        self.m.geom_contype[g.obj] = self.m.geom_conaffinity[g.obj] = 1
+        self.walker.home, c.legs, tick = home, 0, round(.02 / DT)
         while True:
             if step_in is not None and c.i * DT > c.rel + step_in and c.i % tick == 0:      # hand the body to the stepping policy
                 if not c.legs: self.walker.begin()
