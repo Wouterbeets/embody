@@ -58,4 +58,4 @@ Not part of the call: the grasp was done sooner in 7 kitchens, the champion in 2
 | 58 | saucepan lid | 25.5 s | 114.0 s |
 | 59 | pitcher | 12.8 s | no, raised 11 cm |
 
-Not part of the call either, from the logs of the 24 kitchens that are not exam kitchens: the first grasp worked in 6 and missed in 18. A missed grasp costs 10 to 20 seconds or more before the next try. From above, the corrected rule never checks for an empty hand, so the arm often carries nothing to the sink first.
+Not part of the call either, from the logs of the 24 kitchens that are not exam kitchens: the first grasp worked in 6 and missed in 18. After a missed grasp the next try ended 34 seconds later (median of 20). From above, the corrected rule never checks for an empty hand, so the arm often carries nothing to the sink first.
