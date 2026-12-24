@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T12:42:52Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T12:50:27Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -36,6 +36,11 @@ Practice runs: 2. Best five, on practice trials only:
 bench/robo's 12-motor walker following its route for 40 s, one unannounced fault per family. The score is time upright times progress along the route at 2 m/s, so standing still earns nothing.
 
 **Champion:** reign 0, `06e323f18a66b5f5`, exam 001's steering walker, the reference walker plus a route follower
+
+Practice runs: 2. Best five, on practice trials only:
+
+- 0.355 `1bc3c693` Q01: steering walker that reads renamed telemetry and removes a false tilt
+- 0.288 `06e323f1` champion 0
 
 ## Lessons
 
