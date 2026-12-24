@@ -3,7 +3,7 @@
 
 FAMILY is the RoboCasa task. The seed picks the kitchen and the scene. Practice seeds (below 1,000,000) and exam seeds draw from
 two pools that share no kitchen, and the ten held-out kitchens are in neither. The visit itself is the frozen
-bench/swarm/kitchens/setup/visit.py, called unchanged, so a trial is one link of the published chain.
+bench/swarm/kitchens/setup/visit.py, run by one_task.py with the same results, so a trial is one link of the published chain.
 
 Last line of output: {"score", "guards", ...}, or {"body_error"} when the body is to blame. Anything else is the machine's failure.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 EMBODY = Path(os.environ.get("EMBODY", "/home/user/embody"))
 SIM = Path(os.environ.get("SIM", "/home/user/sim"))
-VISIT = EMBODY / "bench/swarm/kitchens/setup/visit.py"
+RUNNER = HERE / "one_task.py"
 
 TASKS = ("OpenDrawer", "CloseDrawer", "TurnOnSinkFaucet", "StartCoffeeMachine", "OpenMicrowave", "TurnOnMicrowave", "OpenCabinet",
          "PickPlaceCounterToSink")
@@ -64,7 +64,7 @@ def visit(body, task, kitchen, scene, out, cap_s):
     env = dict(os.environ, MUJOCO_GL="egl", EMBODY=str(EMBODY))
     env.pop("PYTHONDONTWRITEBYTECODE", None)
     with open(Path(out) / "world.log", "w") as log:
-        subprocess.run([str(SIM / "venv/bin/python"), str(VISIT), "--body", str(body), "--layout", str(kitchen), "--seed", str(scene),
+        subprocess.run([str(SIM / "venv/bin/python"), str(RUNNER), "--body", str(body), "--layout", str(kitchen), "--seed", str(scene),
                         "--tasks", task, "--cap-s", str(cap_s), "--out", str(out)], stdout=log, stderr=log, env=env)
     receipt = Path(out) / "receipt.json"
     return json.loads(receipt.read_text()) if receipt.exists() else None

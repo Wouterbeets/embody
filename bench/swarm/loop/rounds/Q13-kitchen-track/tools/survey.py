@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Work through a list of trials, two at a time, writing one file per finished trial so that nothing is lost when the machine stops.
+"""Work through a list of trials, a few at a time, writing one file per finished trial so that nothing is lost when the machine stops.
 
-    survey.py JOBS.jsonl OUT_DIR [--workers 2]      a job: {"id", "body", "task", "kitchen", "scene", "cap_s"}
+    survey.py JOBS.jsonl OUT_DIR [--workers 3]      a job: {"id", "body", "task", "kitchen", "scene", "cap_s"}
 
-A job whose result file exists is skipped, so running the same command again resumes. Lines added to JOBS while it runs are picked up.
+A job whose result file exists is skipped, so running the same command again resumes. Several of these can share one folder: a job is
+claimed first, so after a crash delete OUT_DIR/.claim-*. Lines added to JOBS while it runs are picked up.
 """
 import argparse
 import json
@@ -21,7 +22,7 @@ import play  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("jobs")
 ap.add_argument("out")
-ap.add_argument("--workers", type=int, default=2)
+ap.add_argument("--workers", type=int, default=3)
 a = ap.parse_args()
 OUT = Path(a.out)
 OUT.mkdir(parents=True, exist_ok=True)
@@ -35,6 +36,10 @@ def next_job():
                 j = json.loads(line)
                 if j["id"] not in taken and not (OUT / f"{j['id']}.json").exists():
                     taken.add(j["id"])
+                    try:
+                        (OUT / f".claim-{j['id']}").touch(exist_ok=False)
+                    except FileExistsError:
+                        continue
                     return j
 
 
