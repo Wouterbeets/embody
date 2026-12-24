@@ -14,8 +14,12 @@ Kitchens 12, 24, 30, 42, 48 and 60 are running or queued. This is one visit per 
 |---:|---|---:|---:|---:|---:|---|---|---|
 | 6 | yes, overnight | 8/8 | 0 | 0 | 401 s | all_held | TurnOnSinkFaucet, 186 s |  |
 | 18 | no | 4/8 | 1 | 17663 | 170 s | left_the_world | StartCoffeeMachine, 19 s | OpenMicrowave |
+| 24 | no | 6/8 | 0 | 13 | 900 s | cap | TurnOnSinkFaucet, 39 s | OpenCabinet |
+| 30 | no | 6/8 | 0 | 0 | 900 s | cap | OpenMicrowave, 42 s | OpenCabinet |
 | 36 | no | 8/8 | 1 | 40 | 834 s | all_held | TurnOnSinkFaucet, 551 s |  |
+| 48 | no | 8/8 | 2 | 8 | 859 s | all_held | TurnOnSinkFaucet, 482 s |  |
 | 54 | yes, twice | 8/8 | 0 | 7 | 197 s | all_held | OpenCabinet, 47 s |  |
+| 60 | no | 6/8 | 0 | 11 | 900 s | cap | TurnOnSinkFaucet, 45 s | OpenCabinet |
 
 **Kitchen 18** ended early for an odd reason. For the fifth task the robot starts on the floor in front of a doorway. It stumbled back through the doorway while getting up, and the simulator has no floor on the other side, so it could not return. Nearly all its invalid ticks come from after that.
 
