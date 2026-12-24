@@ -9,7 +9,7 @@ import numpy as np
 
 import rig as R_
 from arm import ARM, Arm, quintic
-from body import HERE, STROKES, servo
+from body import BAND, HERE, STROKES, servo
 
 LOW = np.r_[0:12, 13, 14]
 Q0 = np.zeros(29)
@@ -26,10 +26,10 @@ def bank(n=1500, seed=0):
     a, rng, out = Arm(r), np.random.default_rng(seed), []
     while len(out) < n:
         k = rng.integers(2)
-        rest, face, off = list(STROKES.values())[k]
+        (rest, face, _), band = list(STROKES.values())[k], list(BAND.values())[k]
         a.body(np.array([0, 0, HEIGHT + rng.normal(0, .01)]), [1, 0, 0, 0], Q0)
         m = np.array([1, rng.normal(0, .18), rng.normal(.25, .15)]); m /= np.linalg.norm(m)
-        q, e, t = a.ik(np.array([rng.uniform(.14, .28), -off + rng.normal(0, .07), rng.uniform(.88, 1.25)]), face * m, rest, rest)
+        q, e, t = a.ik(np.array([rng.uniform(.14, .28), rng.uniform(*band), rng.uniform(.88, 1.25)]), face * m, rest, rest)
         if e < .01 and t < .1:
             out.append(np.r_[k, q, a.rates(q, m * rng.uniform(.8, 3.0))])
     return np.array(out)
@@ -50,6 +50,7 @@ def observe(pos, quat, vel, gyro, q, dq, last, goal, ttc, arm_q, arm_dq, plan_q,
 class Train:
     HORIZON, DT, SUB = 400, .004, 5
     WIDE, QUIET, PLACE = .32, 1.3, 2.0
+    DOUBT, PUSH = .02, .005                    # chances per 20 ms: the body changes its mind about the ball; a nudge
     BANK = None
     TOOL = "racket"
 
@@ -98,10 +99,21 @@ class Train:
         self.clock[i], self.tc[i] = 0, self.rng.uniform(.5, 1.0)
         self.end[i] = self.tc[i] + self.rng.uniform(.9, 1.5)
         self.goal[i] = 0, self.rng.uniform(-1, 1) * self.WIDE
-        o = 0 * self.aq[i]
-        self.pieces(i, [(0, quintic(self.aq[i], self.adq[i], o, self.pq[i], self.pdq[i], o, self.tc[i]), self.tc[i]),
+        self.stroke(i)
+
+    def stroke(self, i):
+        """From where the arm is now, through the contact, back to the ready pose."""
+        o, t = 0 * self.aq[i], self.clock[i]
+        self.pieces(i, [(t, quintic(self.aq[i], self.adq[i], o, self.pq[i], self.pdq[i], o, self.tc[i] - t), self.tc[i] - t),
                         (self.tc[i], quintic(self.pq[i], self.pdq[i], o, self.pq[i] + .03 * self.pdq[i], self.pdq[i], o, .03), .03),
                         (self.tc[i] + .03, quintic(self.pq[i] + .03 * self.pdq[i], self.pdq[i], o, self.rest[i], o, o, .55), .55)])
+
+    def rethink(self, i):
+        """The forecast moved, perhaps so far that the other stroke is called for."""
+        b, g = Train.BANK[self.rng.integers(len(Train.BANK))], self.rng
+        self.rest[i], self.pq[i], self.pdq[i] = list(STROKES.values())[int(b[0])][0], b[1:9], b[9:]
+        self.goal[i, 1] = np.clip(self.goal[i, 1] + g.normal(0, .1), -self.WIDE, self.WIDE)
+        self.stroke(i)
 
     def pieces(self, i, path):
         self.c0[i] = 9e9
@@ -160,6 +172,11 @@ class Train:
         self.t += 1
         for i in np.flatnonzero(self.clock > self.end):
             self.draw(i)
+        if self.TOOL == "racket":
+            for i in np.flatnonzero((self.rng.random(self.k) < self.DOUBT) & (self.clock < self.tc - .3)):
+                self.rethink(i)
+        for i in np.flatnonzero(self.rng.random(self.k) < self.PUSH):
+            self.d[i].qvel[:6] += self.rng.normal(0, [.12, .12, .05, .3, .3, .3])
 
     def ttc(self):
         return self.tc - self.clock
@@ -201,7 +218,7 @@ class Bat(Train):
     """The same legs under a full bat swing: variations of swing.json, from a coiled stance, always on the spot."""
     HORIZON = 200
     WIDE, PLACE = 0.0, 1.0
-    TOOL, SPREAD = "bat", .12
+    TOOL, SPREAD = "bat", .18
 
     def draw(self, i):
         from swing import Swing
@@ -216,3 +233,23 @@ class Bat(Train):
         self.clock[i], self.tc[i] = 0, g.uniform(.5, 1.2)
         self.end[i], self.goal[i] = self.tc[i] + g.uniform(1.4, 1.8), 0
         self.pieces(i, s.path(self.tc[i], lo, hi, self.pq[i], self.pdq[i]))
+
+    def reward(self):
+        """Stay up, let the hips turn into the ball, and above all bring the bat through fast."""
+        S = self.S
+        w, x, y, z = S["quat"].T
+        up, yaw = 1 - 2 * (x * x + y * y), np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+        e = np.linalg.norm(S["pos"][:, :2], axis=1)
+        calm = np.exp(-(S["vel"] ** 2).sum(1) / .2 ** 2) + np.exp(-(S["gyro"] ** 2).sum(1) / .8 ** 2)
+        early = np.clip(self.ttc() / .3, 0, 1) + np.clip(-self.ttc() - .4, 0, 1)            # calm before the swing and after it
+        slip = (np.linalg.norm(self.fv[:, :, :2], axis=2) * (self.fp[:, :, 2] < self.floor())).sum(1)
+        r = 1.0 + 1.0 * calm * early + 1.0 * np.exp(-(e / .12) ** 2) - 8 * (1 - up) - .15 * yaw ** 2 - 6 * (S["pos"][:, 2] - HEIGHT) ** 2 - .15 * slip \
+            - .02 * ((self.last - self.prev) ** 2).sum(1) - .004 * (self.last ** 2).sum(1) - 2e-4 * (S["dq"][:, LOW] ** 2).sum(1)
+        fast, v = np.zeros(self.k), np.zeros(6)
+        for i in np.flatnonzero(np.abs(self.ttc()) < .031):                                 # three looks at the bat around contact
+            d = self.d[i]
+            mujoco.mj_objectVelocity(self.m, d, mujoco.mjtObj.mjOBJ_SITE, self.m.site("sweet").id, v, 0)
+            fast[i] = v[3] * .82 + v[5] * .57 - 1.0 * abs(v[4])
+        dead = (S["pos"][:, 2] < .55) | (up < .75) | (e > .5)
+        self.hit = np.where(np.abs(self.ttc()) < .011, fast, getattr(self, "hit", np.zeros(self.k)))
+        return np.where(dead, -8.0, r + .8 * fast) * .2, dead, {"official": fast, "miss_y": self.hit, "yaw": np.abs(yaw)}

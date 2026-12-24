@@ -65,6 +65,9 @@ def innings(job):
             if hit and "exit" not in row and r.t > hit + .008:
                 e = r.ball_v; row["exit"] = e.round(2).tolist(); row["exit_speed"] = round(float(np.linalg.norm(e)), 2)
                 row["exit_angle"] = round(float(np.degrees(np.arctan2(e[2], np.hypot(*e[:2])))), 1)
+            if body.plan and "stray_mm" not in row and r.t >= body.plan["t"]:       # bat's axis against the forecast ball, for practice.py
+                R, o = r.d.site_xmat[r.sweet].reshape(3, 3)[:, 2], r.d.site_xpos[r.sweet] - body.plan["ball"][:3]
+                row["stray_mm"] = [round(float(x) * 1e3, 1) for x in (o - R * (o @ R))[[0, 2]]]
             row["fell"] |= r.fallen
             pl = body.plan
             if pl and not swung and sub not in loop.pending:
@@ -78,6 +81,8 @@ def innings(job):
                     wakes.append({"seed": seed, "pitch": j, "bet": k["result"], "row": dict(row)})
             if land is not None and r.t > t0 + 2.2:
                 break
+        if body.plan:
+            row["cross"], row["ik_mm"] = np.round(body.plan["ball"][1:3], 3).tolist(), round(float(body.plan["miss_mm"]), 1)
         if land is not None and row["contact"]:
             row["landing"] = land.round(2).tolist()
             row["fair"] = bool(land[0] > 0 and abs(np.arctan2(land[1], land[0])) < FAIR)
