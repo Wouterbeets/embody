@@ -10,6 +10,8 @@ With --off D the head camera sees every loose object D m beside where it stands,
 of line, or a thing moved since it was last looked at.
 With --joint S every arm joint's encoder is off by an angle of its own for the whole trial, normal with S degrees, at most 1.5 degrees: the
 body's idea of where its hand is no longer holds. The aim is then measured from where the hand really is.
+With --askew S each wrist camera sits crooked for the whole trial and the body does not know: turned about each of its axes by a normal angle
+of S degrees and moved along each by 5 mm times S, both cut at twice their spread.
 """
 import argparse
 import json
@@ -147,6 +149,23 @@ def unzero(world, seed, sd):
     world.step = through
 
 
+def crooked(world, seed, sd):
+    """Turns and shifts both wrist cameras in their brackets. Only the camera that takes the pictures moves, not the one the body believes in."""
+    import mujoco
+    import numpy as np
+    r, cam, out = np.random.default_rng([seed, 71]), world.rig.wrist, {}
+    for side in "lr":
+        turn, move = (np.clip(r.normal(0, 1, 3), -2, 2) * k for k in (sd * math.pi / 180, 0.005 * sd))
+        q, D = np.zeros(4), np.zeros(9)
+        angle = np.linalg.norm(turn)
+        mujoco.mju_axisAngle2Quat(q, turn / max(angle, 1e-9), angle)
+        mujoco.mju_quat2Mat(D, q)
+        R, p = cam.pose[side]
+        cam.pose[side] = R @ D.reshape(3, 3), p + R @ move
+        out[side] = {"deg": round(math.degrees(angle), 2), "mm": round(1000 * float(np.linalg.norm(move)), 1)}
+    return out
+
+
 def one(a):
     from g1_senses import SenseCfg
     from plain_kitchen import PlainKitchen, Player
@@ -159,6 +178,7 @@ def one(a):
         misplace(w, p.body.ctx.modules["eye"].net, a.seed, a.off)
     if a.joint:
         unzero(w, a.seed, a.joint)
+    askew = crooked(w, a.seed, a.askew) if a.askew and a.wrist else None
     if a.wrist:
         aim, cam, draw = p.body.ctx.modules.get("wrist"), w.rig.wrist, w.rig.wrist.shoot
         blank = None
@@ -175,7 +195,7 @@ def one(a):
         cam.shoot = shoot
     out_ = p.run(a.seconds, watch=lambda w, s, b: look(w, s, b, task))
     w.close()
-    line = {"seed": a.seed, "wrist": a.wrist, "touch": a.touch, "off": a.off, "joint": a.joint, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
+    line = {"seed": a.seed, "wrist": a.wrist, "touch": a.touch, "off": a.off, "joint": a.joint, "askew": askew, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
     print(json.dumps(line, default=float))
 
 
@@ -188,6 +208,7 @@ def main():
     ap.add_argument("--touch", action="store_true", help="hand cells too, for a body with the grasp of sensors-hands")
     ap.add_argument("--off", type=float, default=0.0)
     ap.add_argument("--joint", type=float, default=0.0, help="spread of the arm encoders' zero errors, degrees")
+    ap.add_argument("--askew", type=float, default=0.0, help="spread of the wrist cameras' mounting error, degrees and 5 mm")
     ap.add_argument("--seconds", type=float, default=90)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out")
@@ -202,7 +223,7 @@ def main():
         while todo and len(live) < a.jobs:
             s = todo.pop(0)
             f = tempfile.TemporaryFile("w+")
-            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off), "--joint", str(a.joint)] + ["--wrist"] * a.wrist + ["--touch"] * a.touch
+            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off), "--joint", str(a.joint), "--askew", str(a.askew)] + ["--wrist"] * a.wrist + ["--touch"] * a.touch
             live[s] = subprocess.Popen(cmd, stdout=f, env=env), f
         for s, (proc, f) in list(live.items()):
             if proc.poll() is not None:

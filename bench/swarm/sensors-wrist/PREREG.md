@@ -51,3 +51,26 @@ them in the arms ([arXiv 2507.16369](https://arxiv.org/abs/2507.16369)). No publ
     cfaab683ad2b720ccb11eb11cb07dfd311faa5dc38833c7ffcb9a2c1d4d9b190  tally.py
     a9a466411c147813c654d225b65e92dd493905d979b903115d9545751b44ff59  ../sensors/plain_kitchen.py
     a70f41e1b4806d7854ae705871c80634af8fc53a73818717582fbace68d6acaf  ../sensors/g1_senses.py
+
+# Third question, written down before it was run: wrist cameras mounted crooked
+
+An error in the camera's bracket does not cancel the way a joint error mostly does: the body believes the camera sits where the drawing says.
+
+- **The error.** `--askew 1`: each wrist camera is turned about each of its axes by a normal angle of 1 degree and moved along each by 5 mm (both cut at twice that),
+  the same for the whole trial, unknown to the body. Typical: 1.6 degrees and 8 mm. For scale: on the AGIBOT A3 Ultra humanoid, calibration moved the two wrist cameras
+  from the drawing by 1.74 degrees and 10.6 mm, and 1.25 degrees and 6.3 mm ([arXiv 2609.19582](https://arxiv.org/abs/2609.19582)). No figure for the G1 was found.
+- **Joint errors stay on** (`--joint 0.7`) in every arm, as a real robot has both.
+- **Three arms, same kitchens:** no wrist cameras; crooked cameras; straight cameras. One body, module and world as in the second question.
+- **Kitchens.** 64: seeds 700 to 763, not played before.
+- **It passes** if more kitchens are finished with crooked cameras than without, exact two-sided McNemar p < 0.05. Otherwise the gain is called not shown.
+- **Also reported:** crooked against straight, by the same test: what a crooked bracket costs; the aim on the first try; kitchens done on the first try.
+- **Seen before writing this:** development seeds 0 to 11: 11 finished with crooked cameras, 12 without, 12 straight; aim 1.5, 1.6 and 0.8 cm. That does not promise a pass.
+  The module was not changed.
+
+    a3d0e6031d1366e9251be00deb7a69d88f58604535c18c1c66236f6074a76fb5  module/motor.patch
+    aa3c1d39e7e6b037abfe6ce1a033704232982a77443d4346c690b4030ff756f2  module/wrist.py
+    76c1cea556dd49dbab8a94303ef28faddf7dd6a8ee60e30c5e495834b5cb0f64  module/wrist_eye.c
+    d3f7cf84585f15a3430d8838b9ce67f29eda0ba896d2e686ae6f76ff27009dc8  play.py
+    cfaab683ad2b720ccb11eb11cb07dfd311faa5dc38833c7ffcb9a2c1d4d9b190  tally.py
+    a9a466411c147813c654d225b65e92dd493905d979b903115d9545751b44ff59  ../sensors/plain_kitchen.py
+    a70f41e1b4806d7854ae705871c80634af8fc53a73818717582fbace68d6acaf  ../sensors/g1_senses.py
