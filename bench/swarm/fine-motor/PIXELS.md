@@ -15,7 +15,7 @@ episode the hammer was placed to 1.2 mm and 0.8 degrees (median). The unchanged 
 1. Run the frozen body unchanged first and write that score down. It is the honest baseline.
 2. If it fails, read `check` before touching the body. Is one object badly seen, seen late, or hidden by the hand? Fix the eye when the eye is wrong:
    more pictures from the stage that fails, or marks that show better. Fix the body when it asks for more than eyes can give.
-3. Freeze body and eye together (hash both, push), then confirm once with `--confirm --eyes pixels`, about 150 episodes in 20 to 40 minutes.
+3. Freeze body and eye together (hash both, push), then confirm once with `--confirm --eyes pixels`, 150 episodes take 50 to 105 minutes on 4 cores, nearly all of it drawing.
    Use `--seeds 6000000:6000150` if your task's confirm seeds were already looked at, which is so for every task in this folder.
 4. Run it again with `--touch` on the same seeds. This is the tier where touch has its best chance to matter.
 
