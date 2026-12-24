@@ -92,6 +92,8 @@ def main():
     a.add_argument('--eyes', default='exact', choices=['exact', 'camera', 'covered'])
     a.add_argument('--touch', action='store_true')
     a.add_argument('--dynamics', action='store_true', help='DexJoCo rand-dynamics')
+    a.add_argument('--hold', action='store_true', help='ALOHA: the stricter rule in worlds.py, done and still done for 0.5 s')
+    a.add_argument('--blur', type=float, default=1.0, help='multiplies camera bias and jitter')
     a.add_argument('--confirm', action='store_true')
     a.add_argument('--seeds', help='comma list or a:b')
     a.add_argument('--jobs', type=int, default=os.cpu_count())
@@ -103,7 +105,8 @@ def main():
         seeds = list(range(int(lo), int(hi))) if hi else [int(s) for s in a.seeds.split(',')]
     else:
         seeds = [b + i for b in CONFIRM for i in range(50)] if a.confirm else list(range(DEV, DEV + 20))
-    kw = {'eyes': a.eyes, 'touch': a.touch} | ({'dynamics': True} if a.dynamics else {})
+    kw = {'eyes': a.eyes, 'touch': a.touch} | ({'dynamics': True} if a.dynamics else {}) \
+        | ({'hold': True} if a.hold else {}) | ({'blur': a.blur} if a.blur != 1 else {})
     jobs = [(a.body, a.task, kw, s, a.clip if s == seeds[0] else None) for s in seeds]
     began = time.time()
     with get_context('spawn').Pool(min(a.jobs, len(jobs))) as pool:

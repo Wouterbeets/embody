@@ -1,0 +1,172 @@
+import numpy as np
+from scipy.spatial.transform import Rotation as Rot
+
+DOWN = np.pi / 2
+TOOL = np.array([0.145, 0, 0])      # finger pads, about 9 mm short of the tips, in the gripper_link frame
+BASE = {'L': (np.array([-.469, .5, 0]), 0.0), 'R': (np.array([.469, .5, 0]), np.pi)}
+LINKS = ((0, 0, .079), (0, 0, .04805), (.05955, 0, .3), (.2, 0, 0), (.1, 0, 0), (.069744, 0, 0))
+AXES = np.array([(0, 0, 1), (0, 1, 0), (0, 1, 0), (1, 0, 0), (0, 1, 0), (1, 0, 0)], float)
+LOW = np.array([-3.1, -1.83, -1.74, -3.1, -1.85, -3.1])
+HIGH = np.array([3.1, 1.24, 1.59, 3.1, 2.21, 3.1])
+
+
+def turn(axis, a):
+    x, y, z = axis
+    c, s = np.cos(a), np.sin(a)
+    k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    return np.eye(3) + s * k + (1 - c) * k @ k
+
+
+def hand(yaw, pitch, roll=0.0):
+    """Gripper attitude: x is the approach, y the closing direction. pitch=DOWN points at the table."""
+    return turn((0, 0, 1), yaw) @ turn((0, 1, 0), pitch) @ turn((1, 0, 0), roll)
+
+
+def between(a, b):
+    """Rotation vector in the world that takes a to b."""
+    return Rot.from_matrix(b @ a.T).as_rotvec()
+
+
+class Arm:
+    """Joint angles for a pad pose, by damped least squares on our own chain, with a limit on hand speed."""
+
+    def __init__(self, side, obs):
+        self.base, yaw = BASE[side]
+        self.turned = turn((0, 0, 1), yaw)
+        self.q = np.array(obs['joints'], float)
+        self.pos, self.rot, _ = self.chain(self.q)
+        self.goal, self.speed, self.jaw = (self.pos, self.rot), .5, 1.0
+        self.feel(obs)
+
+    def chain(self, q):
+        p, r, spots, axes = self.base.copy(), self.turned, [], []
+        for link, axis, a in zip(LINKS, AXES, q):
+            p = p + r @ link
+            spots.append(p)
+            axes.append(r @ axis)
+            r = r @ turn(axis, a)
+        p, axes = p + r @ TOOL, np.array(axes)
+        return p, r, np.vstack([np.cross(axes, p - np.array(spots)).T, axes.T])
+
+    def feel(self, obs):
+        self.real = self.chain(obs['joints'])[:2]
+        self.grip = obs['grip']
+
+    def off(self):
+        return np.linalg.norm(self.real[0] - self.goal[0]), np.linalg.norm(between(self.real[1], self.goal[1]))
+
+    def there(self, d=.006, a=.06):
+        e = self.off()
+        return bool(e[0] < d and e[1] < a)
+
+    def command(self):
+        step, spin = self.goal[0] - self.pos, between(self.rot, self.goal[1])
+        n = max(1.0, np.linalg.norm(step) / (self.speed * .02), np.linalg.norm(spin) / (6 * self.speed * .02))
+        self.pos, self.rot = self.pos + step / n, Rot.from_rotvec(spin / n).as_matrix() @ self.rot
+        for _ in range(4):
+            p, r, jac = self.chain(self.q)
+            e = np.r_[self.pos - p, between(r, self.rot)]
+            dq = jac.T @ np.linalg.solve(jac @ jac.T + 1e-5 * np.eye(6), e)
+            self.q = np.clip(self.q + np.clip(dq, -.2, .2), LOW, HIGH)
+        return np.append(self.q, self.jaw)
+
+
+class Sight:
+    """Smooths a tracked pose. Frames repeat between camera shots, so only new ones count; a jump starts afresh."""
+
+    def __init__(self):
+        self.last, self.pos, self.n = None, None, 0
+
+    def see(self, pose):
+        p, r = np.asarray(pose[0]), Rot.from_quat(pose[1], scalar_first=True).as_matrix()
+        if self.last is not None and np.array_equal(p, self.last):
+            return
+        if self.pos is None or np.linalg.norm(p - self.pos) > .012:
+            self.pos, self.rot, self.n = p, r, 0
+        self.n += 1
+        w = max(.15, 1 / self.n)
+        self.pos = self.pos + w * (p - self.pos)
+        self.rot = Rot.from_rotvec(w * between(self.rot, r)).as_matrix() @ self.rot
+        self.last = p.copy()
+
+
+HALF, WIDE, MEET = .02, .606, np.array([0, .5, .3])
+
+
+class Body:
+    """Right hand picks the cube from above and turns it to face the left hand, which takes it across the free faces."""
+
+    def reset(self, obs, world):
+        self.arms = {s: Arm(s, obs[s]) for s in 'LR'}
+        self.cube, self.bet, self.shut = Sight(), None, dict.fromkeys('LR', 0)
+        self.arms['L'].goal = MEET - [.16, 0, 0], hand(0, 0, DOWN)
+
+    def sense(self, obs):
+        self.t = obs['t']
+        self.cube.see(obs['things']['box'])
+        held = {}
+        for s, arm in self.arms.items():
+            arm.feel(obs[s])
+            self.shut[s] = self.shut[s] + 1 if arm.jaw < .5 else 0
+            near = np.linalg.norm(self.cube.pos - arm.real[0]) < .035
+            grips = abs(arm.grip - WIDE) < .1
+            if obs['touch']:
+                grips = min(obs['touch'][s + 'left'], obs['touch'][s + 'right']) > .2
+            held[s] = bool(self.shut[s] > 6 and near and grips)
+        self.held = held
+        return {'subject': 'cube', 'right': held['R'], 'left': held['L'], 'up': bool(self.cube.pos[2] > .06),
+                'shown': bool(held['R'] and np.linalg.norm(self.cube.pos - MEET) < .02 and self.arms['R'].there())}
+
+    def propose(self, s):
+        if s['left'] and not s['right']:
+            return None
+        if s['left']:
+            return {'let-go': {'act': {'do': 'give'}, 'expect': {'left': True, 'right': False, 'up': True}, 'within': 30}}
+        if s['shown']:
+            return {f'take{d:+d}': {'act': {'do': 'take', 'deep': d / 1000}, 'expect': {'left': True}, 'within': 80,
+                                    'void': {'right': False}, 'want': w} for d, w in ((0, 1), (-6, .9))}
+        if s['right']:
+            return {'show': {'act': {'do': 'show'}, 'expect': {'shown': True, 'up': True}, 'within': 90, 'void': {'right': False}}}
+        return {f'pick-{n}': {'act': {'do': 'pick', 'tilt': t}, 'expect': {'right': True}, 'within': 110, 'want': w}
+                for n, t, w in (('steep', 1.35, 1), ('slant', 1.0, .9))}
+
+    def pick(self, act):
+        arm = self.arms['R']
+        if self.stage == 0:
+            yaw = np.arctan2(self.cube.rot[1, 0], self.cube.rot[0, 0])
+            yaw = (yaw + np.pi / 4) % (np.pi / 2) - np.pi / 4
+            rot = hand(np.pi + yaw, act['tilt'])
+            at = np.array([*self.cube.pos[:2], max(self.cube.pos[2], HALF) - .002])
+            high = arm.off()[0] < .02 and self.cube.n > 3
+            arm.goal, arm.jaw, arm.speed = (at - .07 * rot[:, 0], rot), 1, .7
+            if high and arm.there(.02, .15):
+                self.plan, self.stage = (at, rot), 1
+        elif self.stage == 1:
+            arm.goal, arm.speed = self.plan, .4
+            if arm.there():
+                arm.jaw = 0
+
+    def move(self, obs, bet):
+        if bet is not self.bet:
+            self.bet, self.stage = bet, 0
+        act, right, left = (bet or {'act': {'do': 'rest'}})['act'], self.arms['R'], self.arms['L']
+        if act['do'] == 'pick':
+            left.goal, left.jaw = (MEET - [.16, 0, 0], hand(0, 0, DOWN)), 1
+            self.pick(act)
+        elif act['do'] == 'show':
+            right.goal, right.speed = (MEET, hand(np.pi, 0)), .5
+        elif act['do'] == 'take':
+            if self.stage == 0:
+                left.goal, left.jaw = (np.r_[-.16, self.cube.pos[1:]], hand(0, 0, DOWN)), 1
+                if left.there() and self.cube.n > 5:
+                    self.stage, self.plan = 1, self.cube.pos + [act['deep'], 0, 0]
+            else:
+                left.goal, left.speed = (self.plan, hand(0, 0, DOWN)), .4
+                if left.there():
+                    left.jaw = 0
+        elif act['do'] == 'give':
+            right.jaw = 1
+            if right.grip > .85:
+                right.goal = right.pos + [.1, 0, 0], right.rot
+                self.stage = 1
+        return np.concatenate([left.command(), right.command()])

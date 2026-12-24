@@ -7,6 +7,7 @@ Sensor tiers, chosen by the caller and recorded in every score:
   eyes='covered' as camera, but an object whose origin is within 9 cm of a palm or fingertip cannot be seen:
                 its last seen pose is repeated and obs['seen'][name] is False (DexJoCo only)
   touch=True    contact force in newtons on each fingertip and palm; None when off
+  blur=k        multiplies the camera tier's bias and jitter, to find where a body breaks
 No eyes tier is vision. Policies published for these benchmarks mostly work from pixels.
 """
 import importlib
@@ -28,18 +29,18 @@ FINGERS = ('ff', 'mf', 'rf', 'th')
 class Eyes:
     """Reports {name: (pos, quat wxyz)} and {joint: angle} at the chosen tier."""
 
-    def __init__(self, tier, dt, seed):
-        self.tier, self.rng = tier, np.random.default_rng([seed, 77])
+    def __init__(self, tier, dt, seed, blur=1.0):
+        self.tier, self.blur, self.rng = tier, blur, np.random.default_rng([seed, 77])
         self.period, self.late = max(1, round(1 / 15 / dt)), max(1, round(0.066 / dt))
         self.bias, self.queue, self.shown, self.tick = {}, deque(), None, 0
 
     def noisy(self, name, pose):
         if name not in self.bias:
-            self.bias[name] = self.rng.normal(0, 0.003, 3), self.rng.normal(0, np.radians(2) / 3 ** .5, 3)
+            self.bias[name] = self.blur * self.rng.normal(0, 0.003, 3), self.blur * self.rng.normal(0, np.radians(2) / 3 ** .5, 3)
         shift, twist = self.bias[name]
-        turn = Rotation.from_rotvec(twist + self.rng.normal(0, np.radians(.5) / 3 ** .5, 3))
+        turn = Rotation.from_rotvec(twist + self.blur * self.rng.normal(0, np.radians(.5) / 3 ** .5, 3))
         quat = (turn * Rotation.from_quat(pose[1], scalar_first=True)).as_quat(scalar_first=True)
-        return pose[0] + shift + self.rng.normal(0, 0.001, 3), quat
+        return pose[0] + shift + self.blur * self.rng.normal(0, 0.001, 3), quat
 
     def __call__(self, poses):
         if self.tier == 'exact':
@@ -75,13 +76,13 @@ def forces(model, data, groups):
 
 
 class World:
-    dt = 0.02
+    dt, blur = 0.02, 1.0
 
     def __init__(self, eyes='exact', touch=False):
         self.tier, self.touch = eyes, touch
 
     def begin(self, seed):
-        self.t, self.eyes = 0, Eyes(self.tier, self.dt, seed)
+        self.t, self.eyes = 0, Eyes(self.tier, self.dt, seed, self.blur)
 
     def frame(self, camera, size=480):
         """RGB frame for clips only. Never reaches the body."""
@@ -204,10 +205,11 @@ class Aloha(World):
     action: 14 numbers = left arm 6 joint angles, left gripper 0..1, then the right arm."""
     limit = 400  # episode length used by the ACT paper's simulated tasks
 
-    def __init__(self, task, eyes='exact', touch=False):
+    def __init__(self, task, eyes='exact', touch=False, hold=False):
         super().__init__(eyes, touch)
         if eyes == 'covered':
             raise ValueError('the covered tier is only wired for DexJoCo')
+        self.hold, self.recent = hold, deque(maxlen=5)
         from gym_aloha.env import AlohaEnv
         self.env, self.task, self.camera = AlohaEnv(task), task, 'angle'
         self.env._format_raw_obs = lambda raw: raw
@@ -236,20 +238,55 @@ class Aloha(World):
 
     def reset(self, seed):
         self.begin(seed)
+        self.kept = 0
+        self.recent.clear()
         return self.look(self.env.reset(seed=seed)[0])
+
+    def finished(self):
+        """Stricter than the benchmark, which pays for one touch: the job is done and stays done for half a second.
+        Cube: both left pads on it, right hand off it, clear of the table. Insertion: the peg is 18 mm or more inside
+        the socket (the pin is at 20), each piece is in its hand, and both are clear of the table."""
+        m, d = self.sim()
+        now = {frozenset((m.geom(c.geom1).name, m.geom(c.geom2).name)) for c in d.contact[:d.ncon]}
+        self.recent.append(now)                      # contacts flicker, so a touch counts for five ticks
+        touch = set().union(*self.recent)
+
+        def pads(side, thing):
+            return [any({p, thing_geom} == set(pair) for pair in touch for thing_geom in thing)
+                    for p in (f'vx300s_{side}/10_{f}_gripper_finger' for f in ('left', 'right'))]
+        if self.task == 'transfer_cube':
+            good = all(pads('left', ['red_box'])) and not any(pads('right', ['red_box'])) \
+                and frozenset(('red_box', 'table')) not in touch
+        else:
+            shell = [f'socket-{i}' for i in range(1, 5)]
+            s, p = d.body('socket'), d.body('peg')
+            along, *aside = s.xmat.reshape(3, 3).T @ (p.xpos - s.xpos)
+            good = abs(along) < .102 and max(map(abs, aside)) < .012 and any(pads('left', shell)) \
+                and any(pads('right', ['red_peg'])) \
+                and not any(frozenset((g, 'table')) in touch for g in shell + ['red_peg'])
+        self.kept = self.kept + 1 if good else 0
+        return self.kept >= 25
 
     def step(self, action):
         raw, _, _, _, self.info = self.env.step(np.asarray(action, float))
         self.t += 1
-        win = bool(self.info['is_success'])
+        win = self.finished() if self.hold else bool(self.info['is_success'])
         return self.look(raw), win or self.t >= self.limit, win
 
 
-def make(task, eyes='exact', touch=False, dynamics=False):
+def make(task, eyes='exact', touch=False, dynamics=False, hold=False, blur=1.0):
+    world = pick(task, eyes, touch, dynamics, hold)
+    world.blur = blur
+    return world
+
+
+def pick(task, eyes, touch, dynamics, hold):
+    if hold and task not in ('insertion', 'transfer_cube'):
+        raise ValueError('the hold rule is only written for ALOHA')
     if task.startswith(('HandManipulate', 'Adroit')):
         return Gym(task, eyes, touch)
     if task in ('insertion', 'transfer_cube'):
-        return Aloha(task, eyes, touch)
+        return Aloha(task, eyes, touch, hold)
     if task.startswith(('g1:', 'g1floor:')):  # the G1's own upper body and Dex3-1 hand instead of the Panda and Allegro
         from g1_table import FLOOR, STAND, G1Table
         who, task = task.split(':')

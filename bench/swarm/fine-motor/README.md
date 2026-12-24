@@ -36,12 +36,22 @@ Our worlds use the later v1.1 code at the commit pinned in `kit/setup.sh`.
 Shadow Hand, touch off / 92 touch sensors on, from state, reinforcement learning ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8275974/), convergence level):
 Egg 82 / 83, BlockRotateXYZ 92 / 93, PenRotate 27 / 32, Block 30 / 43. These are read at the last step of the episode.
 
-ALOHA and Adroit: whoever takes them looks up the published table and cites it here.
+ALOHA, from camera images, 3 x 50 episodes ([ACT paper](https://arxiv.org/abs/2304.13705), Table I). Scripted demos / human demos:
+
+| task | ACT | BeT | BC-ConvMLP | RT-1 | VINN | best later number found | ours (pose given) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| transfer_cube | 86 / 50 | 27 / 1 | 1 / 0 | 2 / 0 | 3 / 0 | 95.9 / 78.1 ([DIC](https://arxiv.org/abs/2507.11296)) | [100](transfer_cube/REPORT.md) |
+| insertion | 32 / 20 | 3 / 0 | 1 / 0 | 1 / 0 | 1 / 0 | 83.2 / 30.2 (same) | [100](insertion/REPORT.md) |
+
+Adroit: whoever takes it looks up the published table and cites it here.
 
 ## Run it
 
     kit/setup.sh ~/fm && . ~/fm/v312/bin/activate        # if not ~/fm, also set FM_HOME
     python kit/run.py kit/still.py hammer_nail           # 20 development seeds
     python kit/run.py body.py TASK --confirm --out confirm.json
+
+ALOHA also takes `--hold`, a stricter rule than the benchmark's: done, and still done for half a second.
+`--blur 3` triples the camera tier's bias and jitter, to find where a body breaks once it scores 100.
 
 See [BRIEF.md](BRIEF.md) for the rules each bench follows.

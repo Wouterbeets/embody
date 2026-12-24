@@ -1,0 +1,196 @@
+{
+ "seeds": "4000000:4000040",
+ "runs": {
+  "hist-insertion-01-two-hands-line-up-push": {
+   "success_pct": 67.5,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 164.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false
+   },
+   "body_sha256": "fd0548e74476959d1cc7c24f3a72a3fc06e53338121b446228e494a884b9729e"
+  },
+  "hist-insertion-02-lean-on-the-goal-slow-push": {
+   "success_pct": 67.5,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 163.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false
+   },
+   "body_sha256": "a87e3ee913de24d70ea3967562a5b98038c15a0a05e613eb17c39ec5a53541ea"
+  },
+  "hist-insertion-03-touch-calibrates-the-eyes": {
+   "success_pct": 92.5,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 180.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false
+   },
+   "body_sha256": "7c82706165550bd96c43d926825c68546534fe82482b42e4f5e0e08fc7849161"
+  },
+  "hist-insertion-04-track-the-line-while-moving": {
+   "success_pct": 100.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 216.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false
+   },
+   "body_sha256": "55248fdc4e1905be75df4e53dc831d2fb48cf5f8c35e8b982331845c6ebeba10"
+  },
+  "hist-insertion-05-more-time-to-line-up": {
+   "success_pct": 100.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 207.5,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false
+   },
+   "body_sha256": "29cfcd92e8cbb72c9b34c7adb539b254515c3ae0eee68062e9439348c9844aa1"
+  },
+  "hist-insertion-06-the-hand-knows-better-than-the-eyes": {
+   "success_pct": 100.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 152.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false
+   },
+   "body_sha256": "60fc2ea19b721349dd7dfc167e2edff80f36cce2a62072161d6f0e3a3bb03757"
+  },
+  "hist-insertion-07-grope-when-blocked-or-empty": {
+   "success_pct": 100.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 152.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false
+   },
+   "body_sha256": "6b8329117160b418ed21d1835f0f507f8d6b7aa7dff981f2c556e7bf88412789"
+  },
+  "hist-insertion-08-regrip-when-askew-be-slow-to-lose-hold": {
+   "success_pct": 100.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 152.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false
+   },
+   "body_sha256": "5b99b9e176f95944464d3a971b81a15302734158a7c1c25a164d1450225ea80f"
+  },
+  "nofeel-x1": {
+   "success_pct": 87.5,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 175.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false,
+    "hold": true
+   },
+   "body_sha256": "1dd345f9d8379867e8627697ab7fff39c6cc787fcf2c7d4a5b6109a0aac75bc4"
+  },
+  "nofeel-x2": {
+   "success_pct": 50.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 178.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false,
+    "hold": true,
+    "blur": 2.0
+   },
+   "body_sha256": "1dd345f9d8379867e8627697ab7fff39c6cc787fcf2c7d4a5b6109a0aac75bc4"
+  },
+  "sweep-insertion-x2--touch": {
+   "success_pct": 90.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 176.5,
+   "sensors": {
+    "eyes": "camera",
+    "touch": true,
+    "hold": true,
+    "blur": 2.0
+   },
+   "body_sha256": "5b99b9e176f95944464d3a971b81a15302734158a7c1c25a164d1450225ea80f"
+  },
+  "sweep-insertion-x2": {
+   "success_pct": 92.5,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 178.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false,
+    "hold": true,
+    "blur": 2.0
+   },
+   "body_sha256": "5b99b9e176f95944464d3a971b81a15302734158a7c1c25a164d1450225ea80f"
+  },
+  "sweep-insertion-x3--touch": {
+   "success_pct": 70.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 181.5,
+   "sensors": {
+    "eyes": "camera",
+    "touch": true,
+    "hold": true,
+    "blur": 3.0
+   },
+   "body_sha256": "5b99b9e176f95944464d3a971b81a15302734158a7c1c25a164d1450225ea80f"
+  },
+  "sweep-insertion-x3": {
+   "success_pct": 70.0,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 182.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false,
+    "hold": true,
+    "blur": 3.0
+   },
+   "body_sha256": "5b99b9e176f95944464d3a971b81a15302734158a7c1c25a164d1450225ea80f"
+  },
+  "sweep-insertion-x4--touch": {
+   "success_pct": 52.5,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 224.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": true,
+    "hold": true,
+    "blur": 4.0
+   },
+   "body_sha256": "5b99b9e176f95944464d3a971b81a15302734158a7c1c25a164d1450225ea80f"
+  },
+  "sweep-insertion-x4": {
+   "success_pct": 52.5,
+   "episodes": 40,
+   "errors": 0,
+   "median_steps_when_won": 224.0,
+   "sensors": {
+    "eyes": "camera",
+    "touch": false,
+    "hold": true,
+    "blur": 4.0
+   },
+   "body_sha256": "5b99b9e176f95944464d3a971b81a15302734158a7c1c25a164d1450225ea80f"
+  }
+ }
+}
