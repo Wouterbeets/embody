@@ -1,0 +1,87 @@
+"""Search for a swing with CMA-ES, four throws at a time.
+
+    ~/tv/bin/python search.py --kind ball --style over --minutes 10 --out /tmp/over.npz [--init x.npz] [--seeds 2]
+"""
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1"); os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+import argparse
+import time
+from multiprocessing import Pool
+
+import warnings
+warnings.filterwarnings("ignore")
+import cma
+import numpy as np
+
+from swing import N, SECTOR, UP, Thrower, split
+
+#         waist y r p, shoulder p r y, elbow, wrist r p y
+STYLES = {
+    "over": [[0, 0, 0, -1, -.2, 0, 0, -.5, 0, 0], [-.9, 0, -.3, -2.9, -.3, 0, -.6, -1.5, -.5, 0], [-.5, 0, -.3, -2.9, -.3, 0, -.6, -1.5, -.5, 0],
+             [0, 0, 0, -2.8, -.3, 0, -.4, -1.5, -.5, 0], [.4, 0, .3, -2.2, -.3, 0, .4, -1.5, 0, 0], [.6, 0, .5, -1.5, -.3, 0, 1.2, -1.5, .5, 0],
+             [.6, 0, .5, -.9, -.3, 0, 1.4, -1.5, .5, 0], [.6, 0, .4, -.3, -.3, 0, 1.4, -1, .3, 0]],
+    "side": [[0, 0, 0, -.6, -.8, 0, .6, 0, 0, 0], [-1.3, 0, 0, 0, -1.5, 0, .8, 0, 0, -.5], [-.9, 0, 0, 0, -1.5, 0, .8, 0, 0, -.5],
+             [-.3, 0, 0, -.2, -1.5, 0, .9, 0, 0, -.5], [.4, 0, 0, -.6, -1.5, 0, 1.1, 0, 0, 0], [.9, 0, 0, -1, -1.4, 0, 1.4, 0, 0, .5],
+             [1.2, 0, 0, -1.4, -1.2, 0, 1.4, 0, 0, .5], [1.2, 0, 0, -1.5, -.8, 0, 1.2, 0, 0, .3]],
+    "under": [[0, 0, 0, 0, -.2, 0, 1.2, 1.5, 0, 0], [-.4, 0, .3, 1.8, -.2, 0, 1.4, 1.5, 0, -.4], [-.2, 0, .3, 1.8, -.2, 0, 1.4, 1.5, 0, -.4],
+              [0, 0, .2, 1.0, -.2, 0, 1.4, 1.5, 0, -.4], [.2, 0, 0, 0, -.2, 0, 1.4, 1.5, 0, 0], [.2, 0, -.2, -1.0, -.2, 0, 1.3, 1.5, 0, .4],
+              [.2, 0, -.3, -1.8, -.2, 0, 1.0, 1.5, 0, .4], [.2, 0, -.2, -2.2, -.2, 0, .8, 1.5, 0, .2]],
+}
+
+
+END = float(os.environ.get("THROW_END", 2.8))
+
+
+def score(r):
+    """Metres past the line, minus what the rules forbid."""
+    s = 0.0
+    if r["land"] is None:
+        s -= 3
+    else:
+        x, y = r["land"][0], r["land"][1]
+        s += x - 2 * max(0, abs(y) - .6 * SECTOR * max(x, 0))
+    if r["fall"]:
+        s -= 1.5 + 2 * max(0, END - r["t_fall"])
+    else:
+        s -= .15 * min(r["spin"], 3) + .3 * min(r["drift"], 2) + 1.5 * (1 - r["up"])
+    s -= max(0, r["line"] + .02) * 15 + (.5 if r["foul"] else 0) + (.5 if r.get("rehit") else 0)
+    if "axis" in r and KIND == "javelin":
+        s -= 2 * max(0, .25 + r["axis"][2])          # the point must come down first
+    return s
+
+
+RELEASE = {"over": -1.0, "side": -.75, "under": -.8}
+
+
+def start(kind):
+    global T, KIND
+    KIND = kind; T = Thrower(kind)
+
+
+def one(a):
+    return score(T.play(a[0], seed=a[1], end=END))
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--kind", default="ball"); p.add_argument("--style", default="over"); p.add_argument("--init")
+    p.add_argument("--minutes", type=float, default=10); p.add_argument("--sigma", type=float, default=.2)
+    p.add_argument("--pop", type=int, default=48); p.add_argument("--seeds", type=int, default=1)
+    p.add_argument("--out", required=True); p.add_argument("--procs", type=int, default=4)
+    a = p.parse_args()
+    x0 = np.zeros(N)
+    split(x0)["up"][:], split(x0)["misc"][0] = STYLES[a.style], RELEASE[a.style]
+    if a.init: x0 = np.load(a.init)["x"]
+    es = cma.CMAEvolutionStrategy(x0, a.sigma, dict(popsize=a.pop, seed=1, verbose=-9, CMA_diagonal=60 if not a.init else 0))
+    t0, gen, rng = time.time(), 0, np.random.default_rng(0)
+    with Pool(a.procs, start, (a.kind,)) as pool:
+        print("start", round(np.mean(pool.map(one, [(x0, s) for s in range(8)])), 2), flush=True)
+        while time.time() - t0 < a.minutes * 60:
+            X = es.ask(); S = rng.integers(0, 1000, a.seeds)
+            f = np.array(pool.map(one, [(x, int(s)) for x in X for s in S], chunksize=4)).reshape(len(X), -1)
+            es.tell(X, list(-(f.mean(1) - (.5 * f.std(1) if a.seeds > 1 else 0))))
+            gen += 1
+            if gen % 25 == 0:
+                m = pool.map(one, [(es.mean, s) for s in range(900, 908)])
+                print(f"{gen:5d} {time.time() - t0:6.0f}s best {f.mean(1).max():6.2f} mean {np.mean(m):6.2f} min {np.min(m):6.2f} sigma {es.sigma:.3f}", flush=True)
+                np.savez(a.out, x=es.mean, score=np.mean(m))
