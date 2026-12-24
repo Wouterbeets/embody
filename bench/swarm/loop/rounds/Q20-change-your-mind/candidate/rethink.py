@@ -20,8 +20,9 @@ SAME = 0.16             # m: a sighting this close to the side of the last aim i
 FAR = 0.10              # m out: from here a hand fits behind the front, and the drawer is worth going on with where it stands
 WIDE_OPEN = 0.36        # m out: this drawer is open and the task is not done, so it was not the one
 DULL = 2                # attempts on one thing without progress before the aim moves
-AIMS = {"OpenDrawer": ((0, 0, 0), (0, 0.015, 0), (0, 0.015, -0.02), (0.02, 0.015, 0), (-0.02, 0.015, 0)),
-        "TurnOnSinkFaucet": ((0, 0, 0), (0, 0.02, 0), (0, 0.02, -0.015), (0, 0, 0.015), (-0.015, 0.01, 0))}
+# what to change when nothing gets a grip: the aim (right, into the front, up) and how much lower to stand, for a low knob meets the hand at another slant
+AIMS = {"OpenDrawer": ((0, 0, 0, 0), (0, 0, 0, 0.06), (0, 0.015, -0.02, 0.06), (0.02, 0.015, 0, 0.03), (-0.02, 0.015, 0, 0.06)),
+        "TurnOnSinkFaucet": ((0, 0, 0, 0), (0, 0.02, 0, 0), (0, 0.02, -0.015, 0), (0, 0, 0.015, 0), (-0.015, 0.01, 0, 0))}
 MOST = {"aim": (0.06, 0.06, 0.06), "stance": (0.12, 0.12)}      # a mind may ask for no more than this
 
 
@@ -38,7 +39,7 @@ class Rethink:
         self.task, self.tries, self.events = task, [], []
         self.nth = 0                            # which target this is, counted from the first
         self.struck, self.gone = {}, []         # motion -> why it is off the list; places of targets given up
-        self.aim, self.aims, self.stance = (0.0, 0.0, 0.0), 0, (0.0, 0.0)
+        self.aim, self.aims, self.stance, self.low = (0.0, 0.0, 0.0), 0, (0.0, 0.0), 0.0
         self.first = None                       # where this target was first aimed at: how far out it stands is counted from there
         self.dull, self.asked, self.wish = 0, 0, None
         self.gripped, self.place = False, None  # did a hand ever have hold of this target; where it was last
@@ -81,6 +82,7 @@ class Rethink:
         if n["word"] == "part" and drawer and n["came"] < FAR and self.was < FAR:
             n["word"] = "short"
         n["aim"], n["stance"], n["target"] = [round(v, 3) for v in self.aim], [round(v, 3) for v in self.stance], self.nth
+        n["crouch"] = self.low
         n["was_out"], n["out"] = round(self.was, 3), round(self.was + n["came"], 3)
         self.tries.append(n)
         self.gripped = self.gripped or n["load"] > GRIP
@@ -107,7 +109,7 @@ class Rethink:
         for t in reversed(self.tries):
             if t["word"] == "part" or t.get("target") != n.get("target"):
                 break
-            out += base(t["id"]) == base(n["id"]) and t["word"] == n["word"] and t["aim"] == n["aim"]
+            out += base(t["id"]) == base(n["id"]) and t["word"] == n["word"] and (t["aim"], t["crouch"]) == (n["aim"], n["crouch"])
         return out
 
     def _react(self, n):
@@ -135,8 +137,9 @@ class Rethink:
         self.aims += 1
         aims = AIMS[self.task]
         if self.aims < 4 or self.task != "OpenDrawer":
-            self.aim = aims[self.aims % len(aims)]
-            self._say("aim", aim=self.aim)
+            *aim, self.low = aims[self.aims % len(aims)]
+            self.aim = tuple(aim)
+            self._say("aim", aim=self.aim, crouch=self.low)
         else:
             self._drop("nothing helped here")
 
@@ -150,7 +153,7 @@ class Rethink:
         self.nth += 1
         self.gone.append((f.x, f.y, f.z, f, opened))
         self._say("target", why=why, left=[round(v, 3) for v in (f.x, f.y, f.z)])
-        self.first, self.aim, self.aims, self.dull, self.struck, self.goal, self.gripped = None, (0.0, 0.0, 0.0), 0, 0, {}, None, False
+        self.first, self.aim, self.aims, self.dull, self.struck, self.goal, self.gripped, self.low = None, (0.0, 0.0, 0.0), 0, 0, {}, None, False, 0.0
 
     def none_left(self):
         """Every target in sight has been given up: start over, they deserve another try."""
@@ -184,7 +187,7 @@ class Rethink:
             return skill
         met = any(t["word"] == "early" and base(t["id"]) == base(skill["id"]) and t["target"] == self.nth for t in self.tries)
         ease = lambda s: dict(s, press=s.get("press", 0.0) + self.aim[1], **({"lip": 0.1} if met and "lip" in s else {}))
-        return dict(skill, steps=[ease(s) if "probe" in s else s for s in skill["steps"]])
+        return dict(skill, h=skill.get("h", 0.74) - self.low, steps=[ease(s) if "probe" in s else s for s in skill["steps"]])
 
     def advice(self, p, pool):
         """One change from the mind. Anything malformed or out of bounds is cut to size, never trusted."""
@@ -193,6 +196,8 @@ class Rethink:
         try:
             if p.get("aim"):
                 self.aim = num(p["aim"], MOST["aim"])
+            if p.get("crouch") is not None:
+                self.low = max(0.0, min(0.1, float(p["crouch"])))
             if p.get("stance"):
                 self.stance = num(p["stance"], MOST["stance"])
             ids = {s["id"] for s in pool}
@@ -205,7 +210,7 @@ class Rethink:
                     self._drop("the mind said so")
                     self.goal = Frame(x, y, z, f.yaw)
             self.dull = 0
-            self._say("mind", aim=self.aim, stance=self.stance, struck=sorted(self.struck), goal=p.get("target"))
+            self._say("mind", aim=self.aim, stance=self.stance, crouch=self.low, struck=sorted(self.struck), goal=p.get("target"))
         except (TypeError, ValueError) as err:
             self._say("mind", refused=repr(err)[:120])
 

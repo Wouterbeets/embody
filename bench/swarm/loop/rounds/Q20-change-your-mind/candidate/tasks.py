@@ -235,7 +235,7 @@ class TaskRung:
         return {"tick": self.tick, "lang": self.lang, "aim_world": [round(v, 3) for v in (f.x, f.y, f.z)], "yaw": round(f.yaw, 3), "tries": [{k: v for k, v in t.items() if k not in ("was", "log", "words", "touch0")} for t in self.think.tries],
                 "straight_ahead": rel(self._straight()), "seen": [[t["cls"], *rel((t["x"], t["y"], t["z"])), round(t["votes"], 1), t["doubt"]] for t in (self.ctx.eye.find(("drawer", "door", "faucet", "spout", "sink"), votes=2.0) if self.ctx.eye else ())
                                                                     if math.dist((t["x"], t["y"], t["z"]), (f.x, f.y, f.z)) < 1.3],
-                "struck": self.think.struck, "motions": [s["id"] for s in self.pool[self.name]], "aim": self.think.aim, "stance": self.think.stance}
+                "struck": self.think.struck, "motions": [s["id"] for s in self.pool[self.name]], "aim": self.think.aim, "stance": self.think.stance, "crouch": self.think.low}
 
     def _straight(self):
         """The point the spawn faces, at this task's usual height."""
