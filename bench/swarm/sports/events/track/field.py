@@ -24,7 +24,7 @@ class Jump(Lane):
         self.air, self.landed, self.since = np.zeros(k, bool), np.zeros(k, bool), np.zeros(k, int)
         self.mark, self.takeoff = np.full(k, np.nan), np.full(k, np.nan)      # rearmost mark beyond the line; last contact before it
         self.last_foot = np.zeros((k, 2), bool)                              # which feet made that last contact
-        self.push, self.seen = np.zeros(k), np.zeros((k, 2), int)             # when each foot last touched before the landing
+        self.push, self.seen = np.zeros(k), np.zeros((k, 2))                  # when each foot last touched before the landing
         self.reach, self.h, self.over = np.zeros(k), np.zeros(k), np.zeros(k, bool)
         self.com, self.com_v = np.zeros((k, 3)), np.zeros((k, 3))
 
@@ -50,7 +50,7 @@ class Jump(Lane):
         before = touch & ~self.landed & ~first
         self.takeoff[before] = np.maximum(o[before, 12], o[before, 13])
         self.last_foot[before] = o[before][:, 12:14] > -1e8
-        self.seen[before] = np.where(self.last_foot[before], self.t[before, None], self.seen[before])
+        self.seen[before] = np.where(self.last_foot[before], self.t[before, None] + o[before, 16:18] / self.nsub, self.seen[before])
         self.mark[first] = 1e9
         self.landed |= first
         self.was = self.distance()
@@ -117,13 +117,13 @@ class RunLong(Jump, Bank):
         jump = d - self.was
         done = self.landed & (self.since >= self.AFTER)
         w = self.qvel[:, 3:6]
-        r = 0.05 * self.qvel[:, 0] * ~self.landed + 1.0 * gain + 6 * jump + 0.1 * (self.landed & ~flat) - 0.003 * ((self.last - self.prev) ** 2).mean(1) \
+        r = 0.05 * self.qvel[:, 0] * ~self.landed + 2.0 * gain + 8 * jump + 0.1 * (self.landed & ~flat) - 0.003 * ((self.last - self.prev) ** 2).mean(1) \
             - 0.1 * np.abs(self.qpos[:, 1]) - 0.004 * (w[:, 0] ** 2 + w[:, 2] ** 2) - 3 * down
         return r, down | done, {"official": np.where(down | done, d, 0), "up": (~flat).astype(float), "board": np.nan_to_num(self.takeoff)}
 
 
 class StandLong(Jump):
-    HORIZON, REACH, CROUCHED, STAY, lopsided = 110, -0.1, 0.3, 0.4, 0.25
+    HORIZON, REACH, CROUCHED, STAY, lopsided = 110, -0.1, 0.3, 0.4, 0.1
 
     def still(self):
         return np.ones(self.k, bool)
@@ -158,7 +158,7 @@ class StandLong(Jump):
         self.reach = np.where(ok, np.maximum(self.reach, pred), self.reach)
         d = self.distance()
         lag = np.abs(self.seen[:, 0] - self.seen[:, 1])                            # both feet must leave together
-        jump = (d - self.was) * np.maximum(1 - lag / 10, 0) * np.where(lag > 0, 0.6, 1)
+        jump = (d - self.was) * np.maximum(1 - lag / 10, 0) * np.where(lag > 0.8, 0.3, 1)
         done = self.landed & (self.since >= self.AFTER)
         step = self.landed & ((d <= 0) | (lag > 8))                               # walked over the line
         done |= step
@@ -171,14 +171,14 @@ class StandLong(Jump):
         behind = np.where(self.landed & (self.since < 25), np.clip(np.minimum(self.feet[:, :, 0].min(1), 9) - self.com[:, 0] - 0.2 * self.com_v[:, 0], 0, 1), 0)
         r = 1.0 * launch + 5.0 * gain + 8 * jump - 0.5 * behind - 0.03 * self.air * w[:, 1] ** 2 + self.STAY * (self.landed & ~flat) * np.clip(self.R[:, 2, 2], 0, 1) - 0.02 * ~self.landed - 0.002 * ((self.last - self.prev) ** 2).mean(1) \
             - 0.004 * (w[:, 0] ** 2 + w[:, 2] ** 2) - 2 * down - 2 * step
-        return r, down | done, {"official": np.where((down | done) & (lag == 0), d, 0), "far": d, "lag": lag.astype(float), "up": (~flat).astype(float), "reach": self.reach.copy(), "push": self.push.copy()}
+        return r, down | done, {"official": np.where((down | done) & (lag <= 1), d, 0), "far": d, "lag": lag.astype(float), "up": (~flat).astype(float), "reach": self.reach.copy(), "push": self.push.copy()}
 
 
 class High(Jump, Bank):
     """Over a bar that ends the attempt when touched. The bar rises as each robot's own clearances allow."""
 
     HORIZON, RUNUP, AFTER = 170, (3.0, 5.5), 40
-    LOW, TOP, START = 0.15, 1.0, 0.2
+    LOW, TOP, START = 0.04, 1.0, 0.08
     # thicker than the real bar (25 mm radius against 15) so that a pass leaves room; its top is at h
     ARENA = '<body name="prop0" mocap="true" pos="0 0 .1"><geom name="prop0" type="capsule" euler="1.5707963 0 0" size=".025 1.9" contype="1" conaffinity="2" rgba=".95 .75 .1 1"/></body>'
 

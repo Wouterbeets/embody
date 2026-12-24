@@ -189,7 +189,7 @@ class Stepper:
         self.lo, self.hi = np.array([m.joint(n).range for n in names]).T.copy()
         self.kp, self.kd = np.full(m.nu, 1.5), np.full(m.nu, 0.1)
         self.strength = np.ones(self.k)
-        self.out = np.zeros((self.k, 16))
+        self.out = np.zeros((self.k, 18))
         self.cls = np.zeros(m.ngeom, np.int32)
         root = m.body("pelvis").id
         for g in range(m.ngeom):

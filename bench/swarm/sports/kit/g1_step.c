@@ -4,11 +4,12 @@
    out[k*OUT]:   0,1 foot on ground (last tick)  2,3 mean normal force N  4 rest of the robot touched the ground
                  5 robot touched a prop (bit mask)  6 highest joint speed / no-load speed  7 joint work J
                  8 min x and 9 max x of robot-ground contact points, 10,11 the same for each foot's min x, 12,13 max x
-                 14 largest |force| between body (not feet) and ground N */
+                 14 largest |force| between body (not feet) and ground N
+                 16,17 last physics step (1..nsub) at which each foot was on the ground, 0 if it was not */
 #include <math.h>
 #include <string.h>
 #include <mujoco/mujoco.h>
-#define OUT 16
+#define OUT 18
 
 void g1_step(int k, const mjModel **ms, mjData **ds, int nsub, int nu, const int *qa, const int *va, const int *act,
              const double *tgt, const double *kp, const double *kd, const double *y1, const double *y2, const double *x1,
@@ -50,6 +51,7 @@ void g1_step(int k, const mjModel **ms, mjData **ds, int nsub, int nu, const int
           if (f[0] > o[14]) o[14] = f[0];
         } else {
           o[g - 1] = 1;
+          o[15 + g] = s + 1;
           o[g + 1] += f[0] / nsub;
           if (x < o[9 + g]) o[9 + g] = x;
           if (x > o[11 + g]) o[11 + g] = x;

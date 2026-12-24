@@ -80,6 +80,7 @@ def attempt(job):
                 res["result"], end = round(clock, 2), clock + 4
         if event in ("standing", "running") and ev.landed[0] and end is None:
             end, res["takeoff"], res["feet"] = clock + 2, float(ev.takeoff[0]), int(ev.last_foot[0].sum())
+            res["foot_lag_ms"] = round(20 * abs(ev.seen[0, 0] - ev.seen[0, 1]))
         if event == "high" and end is None and (ev.landed[0] or down):
             end = clock + 2
         fell |= down
@@ -93,7 +94,7 @@ def attempt(job):
             res["why"] = "no jump"
         elif event == "running" and res["feet"] != 1:
             res["why"] = "left the ground from two feet"
-        elif event == "standing" and res["feet"] != 2:
+        elif event == "standing" and res["foot_lag_ms"] > 20:
             res["why"] = "left the ground from one foot"
         else:
             res["result"] = round(float(ev.distance()[0]), 3)

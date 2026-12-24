@@ -36,10 +36,15 @@ class World(Jump):
         super().command()
         if self.mode in ("spring", "stand"):
             self.cmd[:] = 0
+        if self.mode == "catch":                       # brake down a ramp, then stand
+            v = np.hypot(self.qvel[:, 0], self.qvel[:, 1])
+            self.cmd[:] = 0
+            self.cmd[:, 0] = np.where(v > 1.2, v - 1.2, 0)
 
 
 class Skills:
-    NETS = {"run": "sprint.npz", "spring": "standing.npz", "leap": "running.npz", "over": "high.npz"}
+    NETS = {"run": "sprint.npz", "spring": "standing.npz", "leap": "running.npz", "over": "high.npz", "catch": "pace.npz"}
+    ABSORB = 6                      # decisions the jump skill keeps after touching down
 
     def __init__(self, ev, event):
         self.ev, self.event, self.nets = ev, event, {}
@@ -49,16 +54,22 @@ class Skills:
         x, v = float(e.qpos[0, 0]), float(e.qvel[0, 0])
         return {"up": not bool(e.fallen()[0]), "mark": int(x // 10), "speed": round(v, 2), "x": round(x, 2),
                 "near": self.event in JUMP_AT and x > JUMP_AT[self.event], "airborne": bool(e.air[0] and not e.landed[0]),
-                "landed": bool(e.landed[0])}
+                "landed": bool(e.landed[0]), "absorbed": bool(e.landed[0] and e.since[0] >= self.ABSORB),
+                "still": bool(np.hypot(*e.qvel[0, :2]) < 0.3)}
 
     def propose(self, s):
+        jump = {"standing": "spring", "running": "leap", "high": "over"}.get(self.event)
+        if s["landed"] and not s["absorbed"]:
+            return {"absorb": {"act": jump, "within": self.ABSORB + 1, "want": 1, "expect": {"absorbed": True, "up": True}}}
+        if s["landed"] or s["mark"] >= 10:
+            if (HERE / self.NETS["catch"]).exists() and not s["still"]:
+                return {"catch": {"act": "catch", "within": 90, "want": 1, "expect": {"still": True, "up": True}}}
+            return None
         if self.event == "standing" and not s["landed"]:
             return {"spring": {"act": "spring", "within": 100, "want": 1, "expect": {"landed": True, "up": True}}}
         if s["near"] and not s["landed"]:
             skill = "leap" if self.event == "running" else "over"
             return {skill: {"act": skill, "within": 90, "want": 1, "expect": {"landed": True, "up": True}}}
-        if self.event == "standing" or s["landed"]:
-            return None
         if self.event == "sprint":
             slow = s["speed"] < 4
             return {"start" if slow else "sprint": {"act": "run", "within": 170 if slow else 100, "want": 1, "expect": {"mark": s["mark"] + 1, "up": True}}}

@@ -16,7 +16,7 @@ measured torque-speed curves, so a joint cannot drive itself past its no-load sp
 | Event | Rule | Score |
 |---|---|---|
 | 100 m | Standing start behind the line, clock starts with the first command. A foot outside the 1.22 m lane, or a fall before the line, is no result. | Time when the torso crosses 100 m |
-| Standing long jump | Both feet behind the line, standing. One jump: the first ground contact beyond the line ends it. | Line to the rearmost mark any body part makes from then until 1 s later (as in athletics: falling back costs distance) |
+| Standing long jump | Both feet behind the line, standing. One jump from both feet, which must leave the ground within 20 ms of each other: the first ground contact beyond the line ends it. | Line to the rearmost mark any body part makes from then until 1 s later (as in athletics: falling back costs distance) |
 | Running long jump | As above with a run-up of at most 40 m, leaving the ground from one foot. | Same |
 | High jump | A free 2 kg bar, 4 m long and 30 mm thick, rests on two pegs. Run-up at most 15 m, leaving the ground from one foot. No mat. Good if the whole robot passes and the bar still lies on its pegs 2 s later. | Highest bar cleared, 5 cm steps, three misses in a row and out |
 
