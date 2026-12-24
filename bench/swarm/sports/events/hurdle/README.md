@@ -15,3 +15,6 @@ Work in progress.
 | 3 | one policy for both robots: half the cores practise with the hands' weight; 80% of bars at full height; 7 more minutes | **796** (h1, seeds 0-7), 1 fall, ten bars in every run; with hands 346, 7 falls, 2 to 10 bars |
 | 4 | lost bets with hands traced to the hands striking the robot's own thighs, which practice had switched off; limbs now collide in practice; 7 more minutes | **822** (h1, seeds 0-7) and **911** (h1hand, seeds 0-7), no falls, ten bars in all 16 runs |
 | 5 | video and contacts showed a foot landing on top of 2 to 8 of the ten bars: allowed, but a step and not a hurdle. A touch now costs 4 a tick and a touched bar earns nothing; less noise (0.25); 24 more minutes | **834** (h1, seeds 0-11) and **919** (h1hand, seeds 0-11), no falls, ten bars in all 24; touched 1.9 and 3.5 bars per run |
+| 6 | 18 more minutes on the fast physics: fewer touches, but 7 falls in 24 under the referee. Not kept: it had learned the practice physics | 779 and 475 |
+| 7 | the referee's own time step in practice (`FAST=false`), 8 minutes | 824 and 914 (seeds 0-9), no falls, touched 2.1 and 2.5 |
+| 8 | practice bars of up to 44 cm that the policy is told are 37.5; 20 minutes | **837** and **921** (seeds 0-9), no falls, touched 1.0 and 1.0 |

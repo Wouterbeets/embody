@@ -53,7 +53,7 @@ class Body(Event):
         a = 2 * np.pi * self.qpos[:, 0] / GAP
         d = self.to_bar()
         return np.stack([f(k * a) for k in (1, 2, 3) for f in (np.sin, np.cos)]
-                        + [3 * self.h[:, 0], 3 * self.h[:, 1], np.clip(d, -2, 2), np.exp(-2 * d * d)], 1)
+                        + [*3 * np.minimum(self.h.T, TOP), np.clip(d, -2, 2), np.exp(-2 * d * d)], 1)
 
     def official(self):
         stand = tolerance(self.headz, 1.65, np.inf, 1.65 / 4) * tolerance(self.upright, 0.8, np.inf, 1.9, "linear", 0)
@@ -99,8 +99,8 @@ class Train(Body):
     SELF = True                                            # limbs can hit each other: hands strike the thighs otherwise
     ROBOTS = ("h1", "h1hand")                              # one policy for both; each core practises with one of them
     TOUCH = ("ankle", "knee")
-    START, LIMIT = 0.03, 0.39                              # first height of the bars, and the highest
-    REPLAY = 0.5                                           # share of restarts from the robot's own earlier run-ups
+    START, LIMIT = 0.03, 0.44                              # first height of the bars, and the highest: taller than it is told
+    REPLAY = 0.3                                           # share of restarts from the robot's own earlier run-ups
     FULL = 0.8                                             # share of bars at the present height; the rest are lower
     BONUS, HIT, LIFT = 6.0, 4.0, 4.0                        # a cheap touch teaches it to use the bar as a step
 
