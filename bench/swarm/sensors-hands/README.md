@@ -53,6 +53,21 @@ Rules pushed first ([PREREG-FAIR.md](PREREG-FAIR.md)). 96 kitchens, the usual ei
 - **Not a test of touch.** The touch grasp was not played on these seeds.
 - `fair` lives in `bench_fair.py`: `GRASP=blind` with the empty-hand rule for picking from above removed. grasp.py itself still has that rule.
 
+## In real RoboCasa kitchens the gain does not hold (layouts 13-59, seed 4242)
+
+Rules pushed first ([PREREG-REAL.md](PREREG-REAL.md)). 40 kitchens, the sink task alone, 120 simulated seconds, real object shapes and the body's own trained eye. No tuning for them. Every kitchen: [RESULT.md](runs/real-13-59/RESULT.md).
+
+| body | finished | carried over the rim | median time when finished | falls |
+|---|---|---|---|---|
+| champion (pushes) | **30 / 40** | 0 | 22.0 s | 3 |
+| grasp without touch, corrected (`fair`) | 24 / 40 | 15 | 41.5 s | 1 |
+
+- **The call: not shown either way.** 4 kitchens only the grasp finished, 10 only the champion (p = 0.18). The count leans to the champion.
+- **The grasp was slower.** It was done sooner in 7 kitchens, the champion in 27 (p = 0.0008). This was reported beside the rule, not part of it.
+- **Why, as far as the logs show:** in the 24 kitchens open for study the first grasp worked in 6 and missed in 18. In the plain kitchen it finished 86 of 96 at the first try.
+- **So the plain-kitchen win is a plain-kitchen win.** Do not put this grasp in the champion as it is.
+- `fair_grasp.py` and `make_fair_body.py` build the body that was played; `run_real.sh` plays the test.
+
 ## How it works
 
 - **From above** (`grasp_top`, low things): the hand comes down until the arm feels the worktop, then thumb and fingers close along it. The side that touches first waits for the other. The thumb then stays put and the fingers push against it.
@@ -84,7 +99,7 @@ PYTHONPATH=../sensors python test_grasp.py BODY
 
 ## Limits
 
-- One simulated kitchen type, eight object shapes, and a stand-in for the trained eye. These are not RoboCasa scores.
+- One simulated kitchen type, eight object shapes, and a stand-in for the trained eye. Those are not RoboCasa scores, and the win over the champion did not carry over to RoboCasa.
 - Low or tall is decided by the object's name in the task text (`LOW` in grasp.py). An unknown name is treated as tall at the first try and low at the second.
 - Where the cells sit on the fingers is an assumption of the sensor model.
 
