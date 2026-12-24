@@ -8,11 +8,14 @@ motion capture are used. **No weld is used anywhere:** the object is held by fin
 |---|---|---|---:|---:|---:|
 | Tennis ball, distance | 1000-1009 | mean **27.5 m** (sd 1.2), best 28.8, worst 24.5 | 10 of 10 | 0 | mean 3.3 m, 6 of 10 legal |
 | Tennis ball, targets at 3 to 8 m | 1000-1009 | mean miss **0.16 m** (median 0.16, worst 0.41); 15, 52 and 60 of 60 within 10, 25 and 50 cm | 60 of 60 | 0 | not tried |
-| Javelin (300 g), overhand and underarm | | being retrained, see round 13; earlier distances are withdrawn | | | |
+| Javelin (300 g), overhand | 1010-1019 | mean **13.7 m** (sd 0.3), best 14.3, worst 13.1 | 10 of 10 | 0 | none legal in 10 |
+| Javelin (300 g), underarm | 1010-1019 | mean **11.2 m** (sd 7.3), best 16.6, worst 0.0 | 7 of 10 | 0 | none legal in 10 |
 
 ![ball leaving the hand](results/still1.jpg)
 
 ![path of the best throw, drawn on the film](results/still2.jpg)
+
+![overhand javelin at the release](results/still4.jpg)
 
 ## What to know before comparing
 
@@ -20,8 +23,14 @@ motion capture are used. **No weld is used anywhere:** the object is held by fin
   margin for the ball. Athletics allows only the overhand javelin, so the two styles are scored apart.
 - **The accuracy score includes learning.** Each seed is one robot that throws six times and sees where each ball landed.
   It shifts its aim after every miss. The six throws are not independent.
-- **Javelin numbers before round 13 are withdrawn.** See the rounds. One set, 12.0 m overhand and 17.1 m underarm, had already been
+- **Javelin distances from before round 13 are withdrawn.** See the rounds. One set, 12.0 m overhand and 17.1 m underarm, had already been
   scored on seeds 1000 to 1009, so the javelin is scored on 1010 to 1019 instead.
+- **Underarm javelin.** Three of the ten throws turned more than 90° away from their path early in the flight and score zero. They count in the mean.
+  The seven legal ones average 16.0 m.
+- **Air.** Drag, lift and fin forces on the javelin are textbook-style estimates (`wind` in `throw.c`), not measurements.
+- **Finer physics steps.** With every step halved, on eight development seeds, the ball throw goes from 27.3 to 26.7 m. The overhand
+  javelin goes from 13.9 to 12.9 m and stays legal in all eight; the underarm one keeps its distance, but two of eight turn past 90°. The swings
+  were tuned at the event's own step.
 - **Fingers.** Their inertia is a guess and the object can fling them open faster than their motors could. The speed rule covers legs, waist and arms.
 - **Not a claim about a real G1.** Torque and speed limits are Unitree's published ones, but heat, battery current, cable
   and gearbox limits, sensor noise and delay are not modelled.
@@ -42,6 +51,19 @@ motion capture are used. **No weld is used anywhere:** the object is held by fin
 | 1008 | 27.35 | 16, 1, 17, 6, 16, 28 |
 | 1009 | 28.75 | 8, 23, 18, 18, 12, 20 |
 
+| Seed | Javelin overhand, m | widest angle to path | Javelin underarm, m | widest angle to path |
+|---|---:|---:|---:|---:|
+| 1010 | 13.14 | 51° | 16.61 | 70° |
+| 1011 | 13.59 | 52° | 16.02 | 76° |
+| 1012 | 13.59 | 55° | 15.32 | 78° |
+| 1013 | 14.27 | 54° | 15.79 | 78° |
+| 1014 | 13.81 | 53° | 15.95 | 77° |
+| 1015 | 13.76 | 52° | 0 (landed 14.16) | 101° |
+| 1016 | 13.71 | 54° | 16.37 | 72° |
+| 1017 | 13.86 | 49° | 0 (landed 14.35) | 101° |
+| 1018 | 13.96 | 53° | 16.06 | 78° |
+| 1019 | 13.55 | 58° | 0 (landed 14.30) | 95° |
+
 ## How it works
 
 - A swing is 152 numbers: joint targets at a few moments for waist, throwing arm, other arm and legs, plus balance and
@@ -58,6 +80,8 @@ motion capture are used. **No weld is used anywhere:** the object is held by fin
 |---|---:|---:|---:|---:|
 | Distance | 10 of 10 | 10 of 10 | 6 of 10 | 10 of 10 |
 | Targets | 60 of 60 | 60 of 60 | 52 of 60 | 60 of 60 |
+| Javelin overhand | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| Javelin underarm | 10 of 10 | 10 of 10 | 7 of 10 | 10 of 10 |
 
 ```sh
 sh setup.sh
@@ -111,4 +135,4 @@ Development seeds, metres. "Legal" is out of the throws checked.
 | 10 | flat accuracy throw too sensitive: 0.8 m average miss | gentle underarm lob, release timed on the predicted landing | 0.45 m before calibration |
 | 11 | fixed offsets | calibrated map, correction after each miss | **0.15 m, 1 foul in 72; frozen** |
 | 12 | javelin: MuJoCo's first-order steps carried the spinning shaft too far (28 m became 17 m with finer steps) | own RK4 flight | 12.0 m overhand, 17.1 m underarm on 1000-1009, **withdrawn** |
-| 13 | the film showed the shaft tumbling. The RK4 took the spin as world-frame when it is body-frame, so the attitude was wrong; and the rule let a tumbling stick count if it happened to land point down | frame fixed and checked against two other integrators; rule on staying point first; the search charges for tumbling | in progress |
+| 13 | the film showed the shaft tumbling. The RK4 took the spin as world-frame when it is body-frame, so the attitude was wrong; and the rule let a tumbling stick count if it happened to land point down | frame fixed and checked against two other integrators; rule on staying point first; the search charges for tumbling | 13.8 m overhand, 40 of 40 legal; 14.3 m underarm counting 4 of 40 as zero; **frozen** |

@@ -3,7 +3,8 @@
     ~/tv/bin/python flight_check.py
 
 scipy carries a rotation matrix instead of a quaternion, at a tolerance of 1e-9; it must agree to a millimetre.
-MuJoCo steps the same shaft at 0.05 ms. It is first order, so decimetres of difference are expected.
+MuJoCo steps the same shaft with its RK4 at 0.05 ms, the air force held over each step; it must agree to a centimetre.
+Its first-order integrators are off by up to a metre here: they damp or feed the wobble of a fast-spinning thin shaft.
 """
 from pathlib import Path
 
@@ -46,7 +47,7 @@ def check(event, seed=1):
         return np.r_[y[3:6], F / M - [0, 0, 9.81], (R @ W).ravel(), (tq - np.cross(w, I * w)) / I]
     y = solve_ivp(slope, (0, dt), np.r_[p, v, matrix(q).ravel(), s], method="DOP853", rtol=1e-9, atol=1e-10).y[:, -1]
 
-    m = mujoco.MjModel.from_xml_string(f"""<mujoco><option timestep="5e-5" integrator="implicit"/><worldbody><body><freejoint/>
+    m = mujoco.MjModel.from_xml_string(f"""<mujoco><option timestep="5e-5" integrator="RK4"/><worldbody><body><freejoint/>
         <inertial pos="0 0 0" mass="{M}" diaginertia="{I[0]} {I[1]} {I[2]}"/></body></worldbody></mujoco>""")
     d = mujoco.MjData(m); d.qpos[:], d.qvel[:] = np.r_[p, q], np.r_[v, s]
     for _ in range(round(dt / 5e-5)):
@@ -55,7 +56,7 @@ def check(event, seed=1):
     print(f"{event}, {dt:.2f} s of flight: centre and shaft direction at the last instant")
     for name, x, a in (("throw.c", last[1], matrix(last[3])[:, 2]), ("scipy", y[:3], y[6:15].reshape(3, 3)[:, 2]), ("mujoco", d.qpos[:3], matrix(d.qpos[3:])[:, 2])):
         print(f"  {name:8s}", x.round(4), a.round(3))
-    assert np.linalg.norm(last[1] - y[:3]) < 1e-3
+    assert np.linalg.norm(last[1] - y[:3]) < 1e-3 and np.linalg.norm(last[1] - d.qpos[:3]) < 1e-2
 
 
 if __name__ == "__main__":
