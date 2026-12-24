@@ -1,0 +1,206 @@
+"""Two Allegro hands put a hot dog in a microwave: right hand opens, loads and presses start, left hand shuts the door.
+
+Every skill is a list of waypoints. A waypoint moves one or both hands at a bounded speed; the bet on the skill is
+about the world (door angle, food height, food inside), never about the hand having finished its path.
+World axes: x away from the robot, y to its left, z up. Hand axes: x along the fingers, z out of the palm.
+"""
+import numpy as np
+from scipy.spatial.transform import Rotation, Slerp
+
+X, Y, Z = np.eye(3)
+HINGE = np.array([-0.2202, 0.27])            # door hinge relative to the microwave, world axes
+RADIUS = 0.432                               # hinge to handle bar
+LAG = 0.40, 0.57                             # seconds the arm controller trails a moving target: position, rotation
+
+
+def pose(fingers, palm):
+    """Quaternion wxyz of a flange whose fingers point along `fingers` and whose palm faces `palm`."""
+    x = np.asarray(fingers, float) / np.linalg.norm(fingers)
+    z = np.asarray(palm, float) - x * np.dot(palm, x)
+    z /= np.linalg.norm(z)
+    return Rotation.from_matrix(np.column_stack([x, np.cross(z, x), z]))
+
+
+def hand(ff, mf, rf, th):
+    return np.array([*ff, *mf, *rf, *th], float)
+
+
+FLAT = hand([0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [.263, 0, 0, 0])
+HOOK = hand([.08, 0, 1.55, .1], [0, 0, 1.55, .1], [-.08, 0, 1.55, .1], [.263, 0, 0, 0])
+# Thumb tucked back so that it comes down behind the food; the first version landed on top of it.
+OPEN = hand([-.12, 0, .90, .7], [0, 0, .95, .7], [.12, 0, .90, .7], [.98, 1.16, .99, 1.7])
+PINCH = hand([-.04, .2, 1.70, 1.0], [0, .2, 1.70, 1.0], [.04, .2, 1.70, 1.0], [1.39, .25, 1.05, .75])
+
+
+class Arm:
+    """A target that moves at a bounded speed, led by the controller's own lag so that the hand keeps up."""
+
+    def __init__(self, obs, dt):
+        self.dt = dt
+        self.p = np.array(obs['pos'])
+        self.r = Rotation.from_quat(obs['quat'], scalar_first=True)
+        self.f = np.clip(obs['fingers'], 0, 2)
+        self.goal = self.p, self.r, self.f
+        self.speed = .5
+        self.v, self.w = np.zeros(3), np.zeros(3)
+
+    def to(self, p=None, r=None, f=None, speed=.5):
+        self.goal = (self.goal[0] if p is None else np.asarray(p, float), r or self.goal[1],
+                     self.goal[2] if f is None else f)
+        self.speed = speed
+
+    def left(self):
+        return np.linalg.norm(self.goal[0] - self.p), (self.goal[1] * self.r.inv()).magnitude()
+
+    def tick(self):
+        gap, turn = self.goal[0] - self.p, (self.goal[1] * self.r.inv()).as_rotvec()
+        n, a = np.linalg.norm(gap), np.linalg.norm(turn)
+        T = max(n / self.speed, a / (self.speed * 5), self.dt)      # arrive with position and rotation together
+        want_v, want_w = gap / T, turn / T
+        self.v += np.clip(want_v - self.v, -.06, .06)
+        self.w += np.clip(want_w - self.w, -.3, .3)
+        self.p = self.p + self.v * self.dt
+        self.r = Rotation.from_rotvec(self.w * self.dt) * self.r
+        if n < .01 and a < .05:
+            self.p, self.r, self.v, self.w = self.goal[0], self.goal[1], self.v * .5, self.w * .5
+        self.f = self.f + np.clip(self.goal[2] - self.f, -.12, .12)
+        q = (Rotation.from_rotvec(self.w * LAG[1]) * self.r).as_quat(scalar_first=True)
+        return np.r_[self.p + self.v * LAG[0], q, self.f]
+
+
+class Body:
+    def reset(self, obs, world):
+        self.dt, self.t = world.dt, 0
+        self.arms = {s: Arm(obs[s], world.dt) for s in 'RL'}
+        self.home = {s: (np.array(obs[s]['pos']), self.arms[s].r) for s in 'RL'}
+        self.table = obs['table_z']
+        self.running, self.path, self.wait, self.held = None, [], 0, 0
+
+    # ---- what the body knows about the scene -------------------------------------------------
+    def eye(self, obs):
+        self.box = obs['things']['microwave_object'][0]
+        self.food, q = obs['things']['hot_dog']
+        along = Rotation.from_quat(q, scalar_first=True).apply(X)
+        self.along = along if along[1] > 0 else -along
+        self.angle = -obs['hinges']['microjoint']
+        self.inside = self.food - self.box                       # world axes; the front wall is at x = -0.17
+
+    def door(self, r, off, z, angle=None):
+        """Point at radius r along the door and `off` in front of it."""
+        a = self.angle if angle is None else angle
+        d, n = np.array([-np.sin(a), -np.cos(a)]), np.array([-np.cos(a), np.sin(a)])
+        return np.r_[self.box[:2] + HINGE + r * d + off * n, self.box[2] + z]
+
+    def sense(self, obs):
+        self.t, self.obs = obs['t'], obs
+        self.eye(obs)
+        i = self.inside
+        food_in = -.165 < i[0] < .2 and -.15 < i[1] < .26 and -.12 < i[2] < .14
+        settled = food_in and i[2] < -.06
+        lifted = self.food[2] > self.table + .10 and np.linalg.norm(self.food - obs['R']['pos']) < .16
+        return {'subject': 'cook',
+                'door': 'shut' if self.angle < .008 else 'wide' if self.angle > .95 else 'ajar',
+                'food': 'in' if settled else 'held' if lifted else 'loose',
+                'spent': self.running is not None and (not self.path and self.wait <= 0 or self.lost(lifted, food_in)),
+                'hand': 'clear' if np.linalg.norm(obs['R']['pos'] - self.door(RADIUS, .055, 0)) > .22 else 'busy',
+                'over': False}
+
+    def lost(self, lifted, food_in):
+        """The food fell on the way: end the bet now instead of loading an empty hand."""
+        return self.running == 'load' and not lifted and not food_in
+
+    # ---- skills --------------------------------------------------------------------------------
+    def propose(self, s):
+        def bet(expect, within, want=.9):
+            return {'act': 'go', 'expect': expect, 'within': within, 'want': want, 'until': {'spent': True}}
+        if s['food'] == 'in':
+            if s['door'] == 'shut':
+                return {'press': bet({'over': True}, 200), 'press_low': bet({'over': True}, 200, .6)}
+            return {'shut': bet({'door': 'shut'}, 300), 'shut_hard': bet({'door': 'shut'}, 300, .6)}
+        if s['door'] != 'wide':
+            return {'pull': bet({'door': 'wide', 'hand': 'clear'}, 400), 'pull_deep': bet({'door': 'wide', 'hand': 'clear'}, 400, .6)}
+        if s['food'] == 'loose':
+            return {'pinch': bet({'food': 'held'}, 250), 'pinch_far': bet({'food': 'held'}, 250, .7),
+                    'pinch_near': bet({'food': 'held'}, 250, .6)}
+        return {'load': bet({'food': 'in'}, 300)}
+
+    def start(self, name):
+        """Build the waypoint list: (arm, position, rotation, fingers, speed, ticks to dwell)."""
+        P, box, food = [], self.box, self.food
+        R, L = self.home['R'], self.home['L']
+        kind, _, how = name.partition('_')
+        if kind == 'pull':
+            face_left = pose(X, Y)
+            in_x = {'': -.411, 'deep': -.403}[how] + .05
+            z = .009
+            P += [('R', box + [in_x, -.34, z], face_left, HOOK, .6, 0),
+                  ('R', box + [in_x, -.222, z], face_left, HOOK, .25, 5)]
+            for a in np.arange(.1, 1.21, .1):
+                bar = self.door(RADIUS, .055, z, a)
+                P.append(('R', bar + [-.126, -.065, 0], face_left, HOOK, .3, 0))
+            P += [('R', P[-1][1], face_left, FLAT, .3, 12), ('R', P[-1][1] + [-.09, -.02, 0], face_left, FLAT, .4, 0),
+                  ('R', P[-1][1] + [-.07, -.24, .05], face_left, FLAT, .6, 0)]
+        elif kind == 'pinch':
+            side = self.along * [1, 1, 0]
+            fwd = np.cross(side, Z)
+            r = pose(fwd, -Z)
+            ahead = {'': .082, 'far': .092, 'near': .072}[how]
+            over = np.r_[food[:2], self.table] - fwd * ahead
+            P += [('R', over + [0, 0, .24], r, OPEN, .6, 0), ('R', over + [0, 0, .116], r, OPEN, .3, 6),
+                  ('R', over + [0, 0, .116], r, PINCH, .3, 14), ('R', over + [0, 0, .25], r, PINCH, .3, 4)]
+        elif kind == 'load':
+            tilt = np.radians(35)
+            r = pose(np.cos(tilt) * X + np.sin(tilt) * Z, np.sin(tilt) * X - np.cos(tilt) * Z)
+
+            def at(p):                       # worked out on arrival, from how the food hangs in the hand by then
+                def aim():
+                    q = Rotation.from_quat(self.obs['R']['quat'], scalar_first=True)
+                    return box + p - r.apply(q.inv().apply(self.food - self.obs['R']['pos']))
+                return aim
+            here = self.obs['R']['pos']          # up and back first: straight across, the fingers clip the button panel
+            P += [('R', [min(here[0], box[0] - .40), here[1], box[2] + .06], None, PINCH, .5, 0),
+                  ('R', at([-.33, -.06, .02]), r, PINCH, .5, 8), ('R', at([-.13, -.06, .0]), r, PINCH, .3, 4),
+                  ('R', at([-.12, -.06, -.04]), r, OPEN, .3, 12),
+                  ('R', at([-.33, -.09, .02]), r, OPEN, .4, 0)]
+        elif kind == 'shut':
+            P += [('R', box + [-.50, -.267, -.03], R[1], FLAT, .6, 0)]
+            lead = .12 if how == '' else .2
+            a0 = self.angle
+            for a in [a0, *np.arange(a0 - .15, -.01, -.15), 0]:
+                n = np.array([-np.cos(a), np.sin(a), 0])
+                off = .10 if a == a0 else .035
+                P.append(('L', self.door(.27, off, .30, a), pose(-Z, -n), FLAT, .4, 0))
+            P.append(('L', self.door(.27, .035 - lead, .30, 0), pose(-Z, X), FLAT, .4, 20))
+        elif kind == 'press':
+            z = {'': -.042, 'low': -.05}[how]
+            P += [('R', box + [-.46, -.267, z], R[1], FLAT, .5, 0), ('R', box + [-.36, -.267, z], R[1], FLAT, .3, 30)]
+        self.path, self.running = P, name
+
+    def move(self, obs, bet):
+        name = bet and bet['id'] + str(bet.get('n', ''))
+        if bet and (self.running is None or bet is not self.bet):
+            self.bet = bet
+            self.start(bet['id'])
+            self.wait = 0
+            self.next()
+        elif bet:
+            arm = self.arms[self.now[0]]
+            here = obs[self.now[0]]
+            d, a = arm.left()
+            if d < .012 and a < .08:
+                off = np.linalg.norm(here['pos'] - arm.goal[0])
+                if self.wait > 0:
+                    self.wait -= 1
+                elif self.path and (off < .025 or self.stuck > 25):
+                    self.next()
+                else:
+                    self.stuck += 1
+        else:
+            self.running = None
+        return np.r_[self.arms['R'].tick(), self.arms['L'].tick()]
+
+    def next(self):
+        self.now = self.path.pop(0)
+        s, p, r, f, speed, self.wait = self.now
+        self.stuck = 0
+        self.arms[s].to(p() if callable(p) else p, r, f, speed)
