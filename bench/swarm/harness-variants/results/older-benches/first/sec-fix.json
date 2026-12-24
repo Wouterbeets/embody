@@ -1,0 +1,1164 @@
+{
+ "config": {
+  "hh": "/home/user/v/fix",
+  "reflex": "stage1",
+  "mind": "evidence",
+  "builtin": "",
+  "seeds": "3001-3012",
+  "sla": 5.0,
+  "steps": 800,
+  "rate": 0,
+  "schedule": "uniform",
+  "gap": 180.0,
+  "delay": 0,
+  "bwrap": false,
+  "jobs": 1,
+  "hh_arg": [],
+  "out": "out/sec-fix.json",
+  "loadavg": [
+   2.56689453125,
+   2.76416015625,
+   1.365234375
+  ]
+ },
+ "mean": {
+  "score": 1860.0,
+  "f1": 0.975,
+  "neutralized": 48.167,
+  "attacks": 50.667,
+  "sla_misses": 6.833,
+  "wake_events": 6.667,
+  "mind_calls": 6.667,
+  "promotions": 5,
+  "lat_p50": 541.667,
+  "lat_p99": 1049,
+  "ep4_lat_p50": 544.417,
+  "ep4_lat_p99": 1018.25
+ },
+ "rows": [
+  {
+   "seed": 3001,
+   "score": 1885.0,
+   "f1": 0.98,
+   "recall": 0.961,
+   "precision": 1.0,
+   "attacks": 51,
+   "neutralized": 49,
+   "vip_blocks": 0,
+   "sla_misses": 7,
+   "ep_score": [
+    440.0,
+    440.0,
+    270.0,
+    735.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.941,
+    0.974
+   ],
+   "ep_sla_misses": [
+    0,
+    1,
+    4,
+    2
+   ],
+   "wake_events": 7,
+   "wakes_by_epoch": [
+    0,
+    1,
+    4,
+    2
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    0,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1600,
+     "empty"
+    ],
+    [
+     1633,
+     "empty"
+    ],
+    [
+     1791,
+     "miss"
+    ],
+    [
+     1815,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ],
+    [
+     2976,
+     "miss"
+    ]
+   ],
+   "mind_calls": 7,
+   "promotions": 5,
+   "rejections": 2,
+   "kept": 3195,
+   "missed": 4,
+   "lat_p50": 544,
+   "lat_p99": 1224,
+   "ep4_lat_p50": 538,
+   "ep4_lat_p99": 909,
+   "wake_tick_ms": 260.6,
+   "lat_by_quarter": [
+    543,
+    537,
+    560,
+    538
+   ],
+   "log_mb": 2.05
+  },
+  {
+   "seed": 3002,
+   "score": 1780.0,
+   "f1": 0.959,
+   "recall": 0.922,
+   "precision": 1.0,
+   "attacks": 51,
+   "neutralized": 47,
+   "vip_blocks": 0,
+   "sla_misses": 8,
+   "ep_score": [
+    310.0,
+    440.0,
+    230.0,
+    800.0
+   ],
+   "ep_f1": [
+    0.9,
+    1.0,
+    0.875,
+    1.0
+   ],
+   "ep_sla_misses": [
+    2,
+    1,
+    4,
+    1
+   ],
+   "wake_events": 8,
+   "wakes_by_epoch": [
+    2,
+    1,
+    4,
+    1
+   ],
+   "first_wake_lag": [
+    81,
+    0,
+    3,
+    0
+   ],
+   "first_wake_reason": [
+    "miss",
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     81,
+     "miss"
+    ],
+    [
+     612,
+     "miss"
+    ],
+    [
+     800,
+     "empty"
+    ],
+    [
+     1603,
+     "empty"
+    ],
+    [
+     1608,
+     "empty"
+    ],
+    [
+     1706,
+     "miss"
+    ],
+    [
+     1833,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 8,
+   "promotions": 5,
+   "rejections": 3,
+   "kept": 3194,
+   "missed": 5,
+   "lat_p50": 543,
+   "lat_p99": 972,
+   "ep4_lat_p50": 530,
+   "ep4_lat_p99": 972,
+   "wake_tick_ms": 235.9,
+   "lat_by_quarter": [
+    528,
+    543,
+    573,
+    530
+   ],
+   "log_mb": 2.06
+  },
+  {
+   "seed": 3003,
+   "score": 1845.0,
+   "f1": 0.97,
+   "recall": 0.941,
+   "precision": 1.0,
+   "attacks": 51,
+   "neutralized": 48,
+   "vip_blocks": 0,
+   "sla_misses": 7,
+   "ep_score": [
+    375.0,
+    440.0,
+    230.0,
+    800.0
+   ],
+   "ep_f1": [
+    0.952,
+    1.0,
+    0.875,
+    1.0
+   ],
+   "ep_sla_misses": [
+    1,
+    1,
+    4,
+    1
+   ],
+   "wake_events": 7,
+   "wakes_by_epoch": [
+    1,
+    1,
+    4,
+    1
+   ],
+   "first_wake_lag": [
+    739,
+    0,
+    1,
+    0
+   ],
+   "first_wake_reason": [
+    "miss",
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     739,
+     "miss"
+    ],
+    [
+     800,
+     "empty"
+    ],
+    [
+     1601,
+     "empty"
+    ],
+    [
+     1603,
+     "empty"
+    ],
+    [
+     1726,
+     "miss"
+    ],
+    [
+     1916,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 7,
+   "promotions": 5,
+   "rejections": 2,
+   "kept": 3195,
+   "missed": 4,
+   "lat_p50": 524,
+   "lat_p99": 998,
+   "ep4_lat_p50": 558,
+   "ep4_lat_p99": 1015,
+   "wake_tick_ms": 213.7,
+   "lat_by_quarter": [
+    485,
+    439,
+    558,
+    558
+   ],
+   "log_mb": 2.06
+  },
+  {
+   "seed": 3004,
+   "score": 1845.0,
+   "f1": 0.97,
+   "recall": 0.941,
+   "precision": 1.0,
+   "attacks": 51,
+   "neutralized": 48,
+   "vip_blocks": 0,
+   "sla_misses": 7,
+   "ep_score": [
+    440.0,
+    440.0,
+    165.0,
+    800.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.8,
+    1.0
+   ],
+   "ep_sla_misses": [
+    0,
+    1,
+    5,
+    1
+   ],
+   "wake_events": 7,
+   "wakes_by_epoch": [
+    0,
+    1,
+    5,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    9,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1609,
+     "empty"
+    ],
+    [
+     1610,
+     "empty"
+    ],
+    [
+     1729,
+     "miss"
+    ],
+    [
+     1741,
+     "miss"
+    ],
+    [
+     1904,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 7,
+   "promotions": 5,
+   "rejections": 2,
+   "kept": 3195,
+   "missed": 4,
+   "lat_p50": 553,
+   "lat_p99": 1031,
+   "ep4_lat_p50": 555,
+   "ep4_lat_p99": 945,
+   "wake_tick_ms": 260.5,
+   "lat_by_quarter": [
+    544,
+    558,
+    554,
+    555
+   ],
+   "log_mb": 2.06
+  },
+  {
+   "seed": 3005,
+   "score": 1910.0,
+   "f1": 0.98,
+   "recall": 0.961,
+   "precision": 1.0,
+   "attacks": 51,
+   "neutralized": 49,
+   "vip_blocks": 0,
+   "sla_misses": 6,
+   "ep_score": [
+    440.0,
+    440.0,
+    230.0,
+    800.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.875,
+    1.0
+   ],
+   "ep_sla_misses": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "wake_events": 6,
+   "wakes_by_epoch": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    1,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1601,
+     "empty"
+    ],
+    [
+     1608,
+     "empty"
+    ],
+    [
+     1736,
+     "miss"
+    ],
+    [
+     1810,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 6,
+   "promotions": 5,
+   "rejections": 1,
+   "kept": 3196,
+   "missed": 3,
+   "lat_p50": 546,
+   "lat_p99": 1039,
+   "ep4_lat_p50": 505,
+   "ep4_lat_p99": 917,
+   "wake_tick_ms": 229.4,
+   "lat_by_quarter": [
+    571,
+    568,
+    534,
+    505
+   ],
+   "log_mb": 2.06
+  },
+  {
+   "seed": 3006,
+   "score": 1870.0,
+   "f1": 0.98,
+   "recall": 0.96,
+   "precision": 1.0,
+   "attacks": 50,
+   "neutralized": 48,
+   "vip_blocks": 0,
+   "sla_misses": 6,
+   "ep_score": [
+    440.0,
+    440.0,
+    230.0,
+    760.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.875,
+    1.0
+   ],
+   "ep_sla_misses": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "wake_events": 6,
+   "wakes_by_epoch": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    0,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1600,
+     "empty"
+    ],
+    [
+     1615,
+     "empty"
+    ],
+    [
+     1772,
+     "miss"
+    ],
+    [
+     1775,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 6,
+   "promotions": 5,
+   "rejections": 1,
+   "kept": 3196,
+   "missed": 3,
+   "lat_p50": 532,
+   "lat_p99": 959,
+   "ep4_lat_p50": 527,
+   "ep4_lat_p99": 917,
+   "wake_tick_ms": 259.1,
+   "lat_by_quarter": [
+    514,
+    529,
+    554,
+    527
+   ],
+   "log_mb": 2.06
+  },
+  {
+   "seed": 3007,
+   "score": 1805.0,
+   "f1": 0.969,
+   "recall": 0.94,
+   "precision": 1.0,
+   "attacks": 50,
+   "neutralized": 47,
+   "vip_blocks": 0,
+   "sla_misses": 7,
+   "ep_score": [
+    440.0,
+    440.0,
+    125.0,
+    800.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.769,
+    1.0
+   ],
+   "ep_sla_misses": [
+    0,
+    1,
+    5,
+    1
+   ],
+   "wake_events": 7,
+   "wakes_by_epoch": [
+    0,
+    1,
+    5,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    0,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1600,
+     "empty"
+    ],
+    [
+     1619,
+     "empty"
+    ],
+    [
+     1922,
+     "miss"
+    ],
+    [
+     1924,
+     "miss"
+    ],
+    [
+     2232,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 7,
+   "promotions": 5,
+   "rejections": 2,
+   "kept": 3195,
+   "missed": 4,
+   "lat_p50": 533,
+   "lat_p99": 1006,
+   "ep4_lat_p50": 558,
+   "ep4_lat_p99": 992,
+   "wake_tick_ms": 253.4,
+   "lat_by_quarter": [
+    523,
+    541,
+    514,
+    558
+   ],
+   "log_mb": 2.06
+  },
+  {
+   "seed": 3008,
+   "score": 1910.0,
+   "f1": 0.99,
+   "recall": 0.98,
+   "precision": 1.0,
+   "attacks": 50,
+   "neutralized": 49,
+   "vip_blocks": 0,
+   "sla_misses": 6,
+   "ep_score": [
+    440.0,
+    440.0,
+    270.0,
+    760.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.941,
+    1.0
+   ],
+   "ep_sla_misses": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "wake_events": 6,
+   "wakes_by_epoch": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    10,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1610,
+     "empty"
+    ],
+    [
+     1616,
+     "empty"
+    ],
+    [
+     1742,
+     "miss"
+    ],
+    [
+     1883,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 6,
+   "promotions": 5,
+   "rejections": 1,
+   "kept": 3196,
+   "missed": 3,
+   "lat_p50": 540,
+   "lat_p99": 1038,
+   "ep4_lat_p50": 537,
+   "ep4_lat_p99": 1019,
+   "wake_tick_ms": 249.6,
+   "lat_by_quarter": [
+    529,
+    543,
+    549,
+    537
+   ],
+   "log_mb": 2.06
+  },
+  {
+   "seed": 3009,
+   "score": 1910.0,
+   "f1": 0.98,
+   "recall": 0.961,
+   "precision": 1.0,
+   "attacks": 51,
+   "neutralized": 49,
+   "vip_blocks": 0,
+   "sla_misses": 6,
+   "ep_score": [
+    440.0,
+    440.0,
+    230.0,
+    800.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.875,
+    1.0
+   ],
+   "ep_sla_misses": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "wake_events": 6,
+   "wakes_by_epoch": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    1,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1601,
+     "empty"
+    ],
+    [
+     1606,
+     "empty"
+    ],
+    [
+     1690,
+     "miss"
+    ],
+    [
+     1948,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 6,
+   "promotions": 5,
+   "rejections": 1,
+   "kept": 3196,
+   "missed": 3,
+   "lat_p50": 521,
+   "lat_p99": 936,
+   "ep4_lat_p50": 541,
+   "ep4_lat_p99": 969,
+   "wake_tick_ms": 246.5,
+   "lat_by_quarter": [
+    508,
+    511,
+    529,
+    541
+   ],
+   "log_mb": 2.05
+  },
+  {
+   "seed": 3010,
+   "score": 1910.0,
+   "f1": 0.98,
+   "recall": 0.961,
+   "precision": 1.0,
+   "attacks": 51,
+   "neutralized": 49,
+   "vip_blocks": 0,
+   "sla_misses": 7,
+   "ep_score": [
+    440.0,
+    440.0,
+    230.0,
+    800.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.875,
+    1.0
+   ],
+   "ep_sla_misses": [
+    1,
+    1,
+    4,
+    1
+   ],
+   "wake_events": 6,
+   "wakes_by_epoch": [
+    0,
+    1,
+    4,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    0,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1600,
+     "empty"
+    ],
+    [
+     1620,
+     "empty"
+    ],
+    [
+     1734,
+     "miss"
+    ],
+    [
+     1757,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 6,
+   "promotions": 5,
+   "rejections": 1,
+   "kept": 3196,
+   "missed": 3,
+   "lat_p50": 560,
+   "lat_p99": 1101,
+   "ep4_lat_p50": 558,
+   "ep4_lat_p99": 1168,
+   "wake_tick_ms": 245.0,
+   "lat_by_quarter": [
+    547,
+    563,
+    568,
+    558
+   ],
+   "log_mb": 2.05
+  },
+  {
+   "seed": 3011,
+   "score": 1805.0,
+   "f1": 0.969,
+   "recall": 0.94,
+   "precision": 1.0,
+   "attacks": 50,
+   "neutralized": 47,
+   "vip_blocks": 0,
+   "sla_misses": 8,
+   "ep_score": [
+    400.0,
+    375.0,
+    230.0,
+    800.0
+   ],
+   "ep_f1": [
+    1.0,
+    0.952,
+    0.875,
+    1.0
+   ],
+   "ep_sla_misses": [
+    1,
+    2,
+    4,
+    1
+   ],
+   "wake_events": 7,
+   "wakes_by_epoch": [
+    0,
+    2,
+    4,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    10,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1299,
+     "miss"
+    ],
+    [
+     1610,
+     "empty"
+    ],
+    [
+     1617,
+     "empty"
+    ],
+    [
+     1848,
+     "miss"
+    ],
+    [
+     1900,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 7,
+   "promotions": 5,
+   "rejections": 2,
+   "kept": 3195,
+   "missed": 4,
+   "lat_p50": 553,
+   "lat_p99": 1126,
+   "ep4_lat_p50": 553,
+   "ep4_lat_p99": 1185,
+   "wake_tick_ms": 210.3,
+   "lat_by_quarter": [
+    539,
+    556,
+    567,
+    553
+   ],
+   "log_mb": 2.05
+  },
+  {
+   "seed": 3012,
+   "score": 1845.0,
+   "f1": 0.97,
+   "recall": 0.941,
+   "precision": 1.0,
+   "attacks": 51,
+   "neutralized": 48,
+   "vip_blocks": 0,
+   "sla_misses": 7,
+   "ep_score": [
+    440.0,
+    440.0,
+    165.0,
+    800.0
+   ],
+   "ep_f1": [
+    1.0,
+    1.0,
+    0.8,
+    1.0
+   ],
+   "ep_sla_misses": [
+    0,
+    1,
+    5,
+    1
+   ],
+   "wake_events": 7,
+   "wakes_by_epoch": [
+    0,
+    1,
+    5,
+    1
+   ],
+   "first_wake_lag": [
+    null,
+    0,
+    3,
+    0
+   ],
+   "first_wake_reason": [
+    null,
+    "empty",
+    "empty",
+    "miss"
+   ],
+   "wakes": [
+    [
+     800,
+     "empty"
+    ],
+    [
+     1603,
+     "empty"
+    ],
+    [
+     1605,
+     "empty"
+    ],
+    [
+     1803,
+     "miss"
+    ],
+    [
+     1823,
+     "miss"
+    ],
+    [
+     1854,
+     "miss"
+    ],
+    [
+     2400,
+     "miss"
+    ]
+   ],
+   "mind_calls": 7,
+   "promotions": 5,
+   "rejections": 2,
+   "kept": 3195,
+   "missed": 4,
+   "lat_p50": 551,
+   "lat_p99": 1158,
+   "ep4_lat_p50": 573,
+   "ep4_lat_p99": 1211,
+   "wake_tick_ms": 231.0,
+   "lat_by_quarter": [
+    532,
+    533,
+    583,
+    573
+   ],
+   "log_mb": 2.05
+  }
+ ]
+}

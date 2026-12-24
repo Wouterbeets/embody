@@ -1,0 +1,1014 @@
+diff --git a/README.md b/README.md
+index 14bd754..75f68c0 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # The Hypothesis Harness (`hh`)
+ 
+-**`self.py` (98 lines) + `embody.py` (124 lines) + a `bwrap` world builder.**
++**`self.py` (98 lines) + `embody.py` (173 lines) + a `bwrap` world builder.**
+ 
+ Most agent frameworks keep an LLM inside the control loop. It is slow, expensive, and forgets what it learned when the session ends.
+ 
+@@ -52,7 +52,7 @@ hh run examples/pendulum.py -- claude -p --permission-mode acceptEdits
+ ```text
+                 observation (JSON line)
+   ┌─────────────────────────┐          ┌───────────────────────────────┐
+-  │  world.py (bwrap jail)  │─────────▶│  embody.py (124-line Loop)    │
++  │  world.py (bwrap jail)  │─────────▶│  embody.py (173-line Loop)    │
+   │  --unshare-net default  │◀─────────│  propose(state) -> bet {act,  │
+   └─────────────────────────┘  action  │    expect, within, want}      │
+                                        └──────────┬──────────┬─────────┘
+@@ -90,13 +90,15 @@ def propose(state, me):  # `me` is optional: last result, last action, open bet,
+ | Field | Meaning |
+ |---|---|
+ | `act` | The action. `None` bets on doing nothing. |
+-| `expect` | State keys and the values that must hold. A number can be a range: `{"min": 19, "max": 21}`, or one side of it. |
++| `expect` | State keys and the values that must hold. A number can be a range: `{"min": 19, "max": 21}`, or one side of it. A key can reach inside (`imu.rpy.1`), and a nested value only has to be contained. |
+ | `within` | How many steps the bet has (default 1). |
+ | `steer` | Ask `propose` for a fresh `act` on every step while the bet is open. Without it the action is sent once. |
++| `async` | Go on betting while this bet is open. For results that arrive later. |
+ | `hold` | `expect` must hold on every one of the `within` steps, and may already hold now. |
++| `odds` | How often the bet should be kept, such as `0.95`. For noisy worlds. |
+ | `want`, `until`, `void` | Priority, early deadline, and withdrawal without a score. |
+ 
+-A miss wakes the mind when it is out of character for that bet and no other bet takes over, when no bet on offer has kept close to half its recent trials, or when over a third of all recent bets missed. Other misses are only scored.
++Every miss wakes the mind. A bet that states its `odds` wakes it only once its misses are 100,000 to 1 evidence that it is right only half as often as it says. A bet that says `0.9` and stops working wakes the mind after 7 misses. Leave `odds` out where a single miss is costly: the mind then hears of it later.
+ 
+ ---
+ 
+@@ -167,6 +169,7 @@ hh run <world.py> [options] -- <mind_cmd...>
+     --dir PATH                 Run directory (default: .hh/<world>)
+     --max-steps N              Stop after N world ticks (0 = until world exits)
+     --max-wakes N              Cap mind wakes (0 = unlimited)
++    --live                     For real-time worlds: the body keeps acting on the newest state while the mind works
+     --timeout SEC              Mind timeout for each try within a wake (default: 300)
+     --reflex-timeout SEC       Per-call propose(state) timeout (default: 10)
+     --no-sandbox               Disable bwrap isolation (for macOS / nested containers)
+@@ -190,7 +193,7 @@ See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboC
+ 
+ ## Core Pieces
+ 
+-- [`hh/embody.py`](hh/embody.py) — **124 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
++- [`hh/embody.py`](hh/embody.py) — **173 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, `odds`, `async`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
+ - [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
+ - [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, `mind_sandbox`, and `reflex_sandbox`.
+ - [`hh/reflex.py`](hh/reflex.py) — Runs the mind-written `propose(state)` in its own jailed process.
+diff --git a/hh/cli.py b/hh/cli.py
+index c1e3b8d..80e33e6 100644
+--- a/hh/cli.py
++++ b/hh/cli.py
+@@ -93,6 +93,11 @@ def _cmd_run(argv: list[str]) -> int:
+     p.add_argument("--world-ro", action="append", default=[], help="Extra read-only mount HOST[:GUEST] for world sandbox")
+     p.add_argument("--world-overlay", action="append", default=[], help="Extra tmpfs-overlay mount HOST[:GUEST] for world sandbox")
+     p.add_argument("--world-env", action="append", default=[], type=_parse_env, help="Extra KEY=VAL env var for world process")
++    p.add_argument(
++        "--live",
++        action="store_true",
++        help="For worlds that run in real time: the body keeps acting while the mind works, on the newest state only",
++    )
+     p.add_argument("--expose-world", action="store_true", help="Mount world directory read-only at /world inside mind sandbox")
+     p.add_argument("-q", "--quiet", action="store_true", help="Suppress stderr progress logs")
+     p.add_argument("--json", dest="as_json", action="store_true", help="Print final summary as JSON on stdout")
+@@ -118,6 +123,7 @@ def _cmd_run(argv: list[str]) -> int:
+             world_overlays=tuple(_parse_mount(m) for m in args.world_overlay),
+             world_env=tuple(args.world_env),
+             expose_world=args.expose_world,
++            live=args.live,
+             quiet=args.quiet,
+         )
+     )
+diff --git a/hh/embody.py b/hh/embody.py
+index b84d584..88bb40f 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -2,6 +2,7 @@
+ """One observation in, at most one action out. The log is the checkpoint."""
+ 
+ import json
++import math
+ import os
+ import subprocess
+ import sys
+@@ -12,11 +13,29 @@ from pathlib import Path
+ def fits(x, v):
+     if type(x) in (int, float) and isinstance(v, dict) and v and v.keys() <= {'min', 'max'}:
+         return v.get('min', x) <= x <= v.get('max', x)
+-    return type(x) is type(v) and x == v
++    if type(x) is not type(v):
++        return False
++    if v and isinstance(v, dict):  # nested values only have to be contained
++        return all(k in x and fits(x[k], w) for k, w in v.items())
++    if v and isinstance(v, list):
++        return all(any(fits(y, w) for y in x) for w in v)
++    return x == v
++
++
++def look(state, path):
++    """state[path], or for 'imu.rpy.1' the value at that path, or None."""
++    if path in state:
++        return state[path]
++    for key in path.split('.'):
++        try:
++            state = state[int(key) if isinstance(state, list) else key]
++        except (KeyError, IndexError, ValueError, TypeError):
++            return None
++    return state
+ 
+ 
+ def holds(state, expect):
+-    return all(k in state and fits(state[k], v) for k, v in expect.items())
++    return all((x := look(state, k)) is not None and fits(x, v) for k, v in expect.items())
+ 
+ 
+ MEMORY = 0.8  # weight an outcome keeps after each newer one: about the last 5 count
+@@ -25,32 +44,62 @@ MEMORY = 0.8  # weight an outcome keeps after each newer one: about the last 5 c
+ class Loop:
+     def __init__(self):
+         self.pending = {}
++        self.flight = []  # (subject, bet) of `async` bets: they hold no subject, every state is checked
+         self.last = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+         self.tried = defaultdict(set)  # subject -> ids
+-        self.health = [10, 0]  # the same for all bets together, over about the last 20
++        self.alarm = False  # did a miss just now call for the mind?
++        self.doubt = defaultdict(float)  # log evidence that a bet stating its `odds` is wrong about them
+ 
+     def observe(self, subject, state):
+         bet = self.pending.get(subject)
+         if not bet:
+             return None
+-        if bet.get('void') and holds(state, bet['void']):
++        done, result = self.settle(subject, bet, state)
++        if done:
+             del self.pending[subject]
+-            return None
++        return result
++
++    def land(self, state):
++        """Settle every async bet this state decides, whatever its subject."""
++        settled = [(subject, bet, *self.settle(subject, bet, state)) for subject, bet in self.flight]
++        self.flight = [(subject, bet) for subject, bet, done, _ in settled if not done]
++        return [result for *_, result in settled if result]
++
++    def stake(self, subject, bet):
++        if bet.get('async'):
++            self.flight.append((subject, bet.copy()))
++        else:
++            self.pending[subject] = bet.copy()
++
++    def drop(self):
++        """Withdraw every open bet unscored."""
++        self.pending.clear()
++        self.flight.clear()
++
++    def settle(self, subject, bet, state):
++        """(done, result). A void bet is done without a result."""
++        if bet.get('void') and holds(state, bet['void']):
++            return True, None
+         if bet.get('until') and holds(state, bet['until']):
+             bet['within'] = 1
+         bet['within'] -= 1
+         kept = holds(state, bet['expect'])
+         if bet['within'] and kept == bool(bet.get('hold')):  # `hold` needs every step, others any one
+-            return None
+-        self.health = [0.95 * n + (i != kept) for i, n in enumerate(self.health)]
+-        del self.pending[subject]
++            return False, None
+         self.tried[subject].add(bet['id'])
+         for key in self.tried[subject]:  # a bet not tried again drifts back to even odds
+             self.score[key] = [1 + MEMORY * (n - 1) for n in self.score[key]]
+         self.score[bet['id']][0 if kept else 1] += 1
++        alarm = not kept
++        if bet.get('odds'):  # is it right as often as it says, or only half as often?
++            p, q = bet['odds'], bet['odds'] / 2
++            doubt = max(0., self.doubt[bet['id']] + math.log(q / p if kept else (1 - q) / (1 - p)))
++            alarm = doubt > math.log(1e5)  # true odds then raise a false alarm about once in 400,000 bets
++            self.doubt[bet['id']] = 0. if alarm else doubt
++        self.alarm |= alarm
+         self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+-        return self.last[subject]
++        return True, self.last[subject]
+ 
+     def choose(self, state, proposals):
+         best, winner = 0, None
+@@ -69,10 +118,12 @@ class Loop:
+ 
+     def tick(self, state, propose):
+         subject = state.get('subject', '')
+-        due = self.pending.get(subject)
+-        known = due and self.score.get(due['id'], (1, 1))[1] > 1.05  # it has missed before, not long ago
++        self.alarm = False
++        results = self.land(state)
+         result = self.observe(subject, state)
+-        wake = 'miss' if result and not result['kept'] else None
++        results += [result] if result else []
++        result = next((r for r in results if not r['kept']), results[-1] if results else None)
++        wake = 'miss' if self.alarm else None
+         bet = steer = None
+         if subject in self.pending:
+             if self.pending[subject].get('steer'):  # same bet, fresh action
+@@ -81,30 +132,28 @@ class Loop:
+             proposals = propose(state)
+             if proposals is not None:  # null means the job is done
+                 bet = self.choose(state, proposals)
+-                kept, missed = self.score.get(bet['id'], (1, 1)) if bet else (0, 1)
+-                if 1.25 * kept >= missed:  # near even will do
+-                    if (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
+-                        wake = None  # an ordinary miss, and the body still has a bet worth trying
+                 if bet:
+-                    self.pending[subject] = bet.copy()
++                    self.stake(subject, bet)
+                 elif not wake:
+                     wake = 'empty'
+-        return {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
++        step = {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
++        return dict(step, results=results) if len(results) > 1 else step
+ 
+     def replay(self, events):
+         for line in events:
+             event = json.loads(line)
+             if event['name'] == 'run.started':  # nobody saw how the open bets ended
+-                self.pending.clear()
++                self.drop()
+             if event['name'] not in ('embody.step', 'embody.wake'):
+                 continue
+             step = event['payload']
+             subject = step['state'].get('subject', '')
++            self.land(step['state'])
+             self.observe(subject, step['state'])
+             if step.get('promoted'):  # open bets belonged to the old body
+-                self.pending.clear()
++                self.drop()
+             if step['bet']:
+-                self.pending[subject] = step['bet']
++                self.stake(subject, step['bet'])
+ 
+ 
+ def propose(state):
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 3e11f9b..79af53c 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -8,10 +8,13 @@ from __future__ import annotations
+ 
+ import json
+ import os
++import select
++import shutil
+ import signal
+ import subprocess
+ import sys
+ import threading
++import time
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -43,6 +46,9 @@ def validate_proposals(proposals: Any) -> None:
+             raise ValueError(f"{key}: invalid within={within!r}")
+         if not isinstance(want, (int, float)) or not 0 <= want <= 1:
+             raise ValueError(f"{key}: invalid want={want!r}")
++        odds = p.get("odds")
++        if odds is not None and not (isinstance(odds, float) and 0 < odds < 1):
++            raise ValueError(f"{key}: invalid odds={odds!r}")
+         for cond in ("until", "void"):
+             if p.get(cond) is not None and not isinstance(p[cond], dict):
+                 raise ValueError(f"{key}: `{cond}` must be a dict")
+@@ -66,6 +72,7 @@ class Reflex:
+         self.stderr_path = stderr_path
+         self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
+         self._proc: subprocess.Popen | None = None
++        self._buf = b""
+ 
+     def __enter__(self) -> "Reflex":
+         return self
+@@ -102,8 +109,17 @@ class Reflex:
+         except (ProcessLookupError, PermissionError):
+             pass
+ 
++    def retire(self, body_dir: Path) -> None:
++        """Close and delete the old body without making the caller wait."""
++
++        def work() -> None:
++            self.close()
++            shutil.rmtree(body_dir, ignore_errors=True)
++
++        threading.Thread(target=work, daemon=True).start()
++
+     def close(self) -> int | None:
+-        proc, self._proc = self._proc, None
++        proc, self._proc, self._buf = self._proc, None, b""
+         if proc is None:
+             return None
+         self._kill(proc)
+@@ -115,29 +131,43 @@ class Reflex:
+                 pass
+         return rc
+ 
++    def _ask(self, data: bytes) -> bytes | None:
++        """Send one request and return the reply line, b"" if the process died, None if it took too long."""
++        fin, fout = self._proc.stdin.fileno(), self._proc.stdout.fileno()
++        deadline = time.monotonic() + self.timeout_s
++        while b"\n" not in self._buf:
++            left = deadline - time.monotonic()
++            readable, writable, _ = select.select([fout], [fin] if data else [], [], max(0.0, left))
++            if not readable and not writable:
++                return None
++            try:
++                if writable:
++                    data = data[os.write(fin, data) :]
++                if readable:
++                    chunk = os.read(fout, 1 << 16)
++                    if not chunk:
++                        return b""
++                    self._buf += chunk
++            except OSError:
++                return b""
++        line, _, self._buf = self._buf.partition(b"\n")
++        return line + b"\n"
++
++    def warm(self) -> "Reflex":
++        """Start the process and import the body now, so that the first propose() is not slow."""
++        self._call(None)
++        return self
++
+     def propose(self, state: dict) -> dict | None:
++        return self._call([state, self.me])
++
++    def _call(self, request: list | None) -> dict | None:
+         if self._proc is None:
+             self._proc = self._start()
++            os.set_blocking(self._proc.stdin.fileno(), False)
+         proc = self._proc
+-        timed_out = threading.Event()
+-
+-        def expire() -> None:
+-            timed_out.set()
+-            self._kill(proc)
+-
+-        timer = threading.Timer(self.timeout_s, expire)
+-        timer.daemon = True
+-        timer.start()
+-        try:
+-            proc.stdin.write((json.dumps([state, self.me]) + "\n").encode("utf-8"))
+-            proc.stdin.flush()
+-            line = proc.stdout.readline()
+-        except OSError:
+-            line = b""
+-        finally:
+-            timer.cancel()
+-
+-        if timed_out.is_set():
++        line = self._ask((json.dumps(request) + "\n").encode("utf-8"))
++        if line is None:
+             self.close()
+             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
+         if not line.endswith(b"\n"):
+diff --git a/hh/reflex_worker.py b/hh/reflex_worker.py
+index 81f9e04..002db68 100644
+--- a/hh/reflex_worker.py
++++ b/hh/reflex_worker.py
+@@ -30,8 +30,12 @@ def main() -> None:
+                     wants_me = "me" in inspect.signature(propose).parameters
+                 except (TypeError, ValueError):  # a compiled function may have no signature
+                     wants_me = False
+-            state, me = json.loads(line)
+-            reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
++            request = json.loads(line)
++            if request is None:  # just load the body
++                reply = '{"ok": null}'
++            else:
++                state, me = request
++                reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
+         except (Exception, SystemExit):
+             reply = json.dumps({"error": traceback.format_exc()[-4000:]})
+         replies.write(reply + "\n")
+diff --git a/hh/runner.py b/hh/runner.py
+index a816723..d2c6942 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -36,15 +36,23 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+         "hypothesis_id": {
+             "act": <JSON-serializable action sent to world.py; None to bet on doing nothing>,
+             "expect": {<state keys and exact values expected to hold>},
++                             # a key can reach inside: {"imu.rpy.1": ...}. A nested value only has to be
++                             # contained: {"receipts": [{"job": 7}]} is kept by a longer list
+                              # a number can be a range: {"temp": {"min": 19, "max": 21}},
+                              # one side is enough; also works in until and void
+             "within": 1,     # optional int >= 1 (steps before falsification)
++            "async": True,   # optional: go on betting on this subject while this bet is open. It is
++                             # checked on every state, whatever its subject, and `within` counts them all.
++                             # For results that come later: name the job in `expect`
+             "steer": True,   # optional: while this bet is open, call propose(state) every step
+                              # and send the `act` it gives under the same id
+                              # (without it, `act` is sent once and then null until the bet closes)
+             "want": 1.0,     # optional float in [0, 1] (priority weight)
+             "hold": True,    # optional: bet that `expect` holds at every one of the `within` steps
+                              # (without it, one step is enough, and a bet that already holds is skipped)
++            "odds": 0.95,    # optional: how often you expect this bet to be kept. Every miss wakes you,
++                             # but with `odds` only when there are far too many of them. Use it for noise
++                             # that costs little: a real change is then noticed a few misses later
+             "until": {...},  # optional early-termination condition
+             "void": {...},   # optional withdraw-unscored condition
+         }
+@@ -83,6 +91,7 @@ class RunConfig:
+     world_overlays: tuple[tuple[Path, str], ...] = ()
+     world_env: tuple[tuple[str, str], ...] = ()
+     expose_world: bool = False
++    live: bool = False
+     quiet: bool = False
+ 
+ 
+@@ -202,10 +211,10 @@ def _gate(
+     return True, "ok"
+ 
+ 
+-def _promote(try_dir: Path, body_dir: Path) -> None:
+-    """Atomic directory swap: copy try_dir -> body_stage -> body_dir."""
++def _promote(try_dir: Path, body_dir: Path, keep: Path | None = None) -> None:
++    """Atomic directory swap: copy try_dir -> body_stage -> body_dir. The old body moves to `keep`, if given."""
+     stage = body_dir.parent / f".body_stage_{int(time.time() * 1e6)}"
+-    backup = body_dir.parent / f".body_prev_{int(time.time() * 1e6)}"
++    backup = keep or body_dir.parent / f".body_prev_{int(time.time() * 1e6)}"
+     shutil.copytree(try_dir, stage, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+     os.replace(body_dir, backup)
+     try:
+@@ -213,7 +222,8 @@ def _promote(try_dir: Path, body_dir: Path) -> None:
+     except Exception:
+         os.replace(backup, body_dir)
+         raise
+-    shutil.rmtree(backup, ignore_errors=True)
++    if not keep:
++        shutil.rmtree(backup, ignore_errors=True)
+ 
+ 
+ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_path: str) -> str:
+@@ -230,7 +240,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
+     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
+     return (
+         f"# Hypothesis Harness Wake #{wake_id}\n\n"
+-        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified, and either that is new for it or no bet on offer has kept close to half its trials, or over a third of all recent bets missed; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
++        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; a bet that states its `odds` wakes you only when it misses far more often than it said; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
+         f"- **Current state:** `{state}`\n"
+         f"- **Falsified bet result:** `{result}`\n"
+         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
+@@ -390,6 +400,70 @@ def _consult(
+     return {**done, "ok": ok, "msg": msg, "dur_s": round(spent, 2)}
+ 
+ 
++def _latest(stream: IO[bytes]):
++    """Yield the newest unread line per subject; older ones that came while we were busy are dropped."""
++    waiting: dict[Any, bytes] = {}
++    ready = threading.Condition()
++    ended = False
++
++    def read() -> None:
++        nonlocal ended
++        for line in stream:
++            subject = None if line.lstrip().startswith(b"{") else object()  # a banner must not replace a state
++            if b'"subject"' in line:
++                try:
++                    subject = json.loads(line).get("subject")
++                except (ValueError, AttributeError):
++                    pass
++            with ready:
++                waiting[subject] = line
++                ready.notify()
++        with ready:
++            ended = True
++            ready.notify()
++
++    threading.Thread(target=read, daemon=True).start()
++    while True:
++        with ready:
++            while not waiting and not ended:
++                ready.wait()
++            if not waiting:
++                return
++            line = waiting.pop(next(iter(waiting)))
++        yield line
++
++
++class _Background:
++    """One mind at a time, working beside a world that keeps running."""
++
++    def __init__(self):
++        self.busy = False
++        self.done: dict[str, Any] | None = None
++
++    def start(self, cfg, paths, world_path, wake_packet, *, use_bwrap, make_reflex) -> None:
++        def work() -> None:
++            done = {"ok": False, "msg": "REJECTED: the wake crashed", "rc": None, "dur_s": 0.0, "err": ""}
++            try:
++                done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
++                if done["ok"]:  # load the new body from try/ first: the swap itself must fit between two steps
++                    _promote(paths["try"], paths["body"], keep=paths["root"] / f".body_old_{wake_packet['wake']}")
++                    done["reflex"] = make_reflex().warm()
++            except Exception as exc:
++                done.update(ok=False, msg=f"REJECTED: {type(exc).__name__}: {exc}")
++            self.done = done
++
++        self.busy = True
++        wake_packet = json.loads(json.dumps(wake_packet))  # the loop goes on changing its scores
++        self.thread = threading.Thread(target=work, daemon=True)
++        self.thread.start()
++
++    def take(self) -> dict[str, Any] | None:
++        done, self.done = self.done, None
++        if done:
++            self.busy = False
++        return done
++
++
+ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+     """Run the full hypothesis harness loop and return a summary dict."""
+     world_path = cfg.world.resolve()
+@@ -406,14 +480,18 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+     with hist.path.open("r", encoding="utf-8") as fh:
+         loop.replay(fh)
+     me.hear({"name": "run.started", "payload": {}}, via="hh")
+-    loop.pending.clear()  # nobody saw how a bet left open by the last run ended: void, not missed
++    loop.drop()  # nobody saw how a bet left open by the last run ended: void, not missed
++
++    def make_reflex() -> Reflex:
++        return Reflex(
++            paths["body"],
++            use_bwrap=use_bwrap,
++            timeout_s=cfg.reflex_timeout_s,
++            stderr_path=paths["history"] / "reflex.err",
++        )
+ 
+-    reflex = Reflex(
+-        paths["body"],
+-        use_bwrap=use_bwrap,
+-        timeout_s=cfg.reflex_timeout_s,
+-        stderr_path=paths["history"] / "reflex.err",
+-    )
++    reflex = make_reflex().warm() if cfg.live else make_reflex()
++    background = _Background()
+     reflex_error: str | None = None
+     sent: dict[str, Any] = {}  # last action per subject
+ 
+@@ -483,9 +561,34 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+         f"sandbox={'bwrap' if use_bwrap else 'off'} rev=r{revision:03d}"
+     )
+ 
++    def adopt(done: dict[str, Any]) -> bool:
++        """Switch to the body a wake produced, or record why it was turned down."""
++        nonlocal reflex, revision, promotions, rejections
++        ok, m_rc, dur_s = done["ok"], done["rc"], done["dur_s"]
++        if m_rc:
++            log(f"mind exited rc={m_rc}: {done['err']}")
++        if ok:
++            revision += 1
++            promotions += 1
++            old, reflex = reflex, done.get("reflex") or make_reflex()
++            if cfg.live:
++                old.retire(paths["root"] / f".body_old_{wakes}")
++            else:
++                old.close()
++            payload = {"wake": wakes, "revision": f"r{revision:03d}", "rc": m_rc, "dur_s": dur_s}
++            me.hear({"name": "body.promoted", "payload": payload}, via="gate")
++            log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
++        else:
++            rejections += 1
++            payload = {"wake": wakes, "reason": done["msg"], "rc": m_rc, "dur_s": dur_s}
++            me.hear({"name": "body.rejected", "payload": payload}, via="gate")
++            log(f"gate {done['msg']} (mind rc={m_rc} in {dur_s}s)")
++        return ok
++
++    owed: dict | None = None  # the last step that would have woken a mind already at work
+     try:
+         assert world_proc.stdout is not None and world_proc.stdin is not None
+-        for raw_line in world_proc.stdout:
++        for raw_line in _latest(world_proc.stdout) if cfg.live else world_proc.stdout:
+             line = raw_line.decode("utf-8", errors="replace").strip()
+             if not line:
+                 continue
+@@ -505,15 +608,19 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+             if reflex_error:
+                 step["wake"] = "error"
+                 step["error"] = reflex_error
+-            if step["result"]:
+-                if step["result"]["kept"]:
++            for result in step.get("results") or [step["result"]]:
++                if result and result["kept"]:
+                     kept_total += 1
+-                else:
++                elif result:
+                     missed_total += 1
+ 
+             ev_name = "embody.wake" if step["wake"] else "embody.step"
+ 
+-            if step["wake"] and cfg.mind_cmd:
++            done = background.take()
++            if background.busy or done:
++                owed = step if step["wake"] in ("miss", "error") else owed
++            elif (step["wake"] or owed) and cfg.mind_cmd:
++                cause, owed = step if step["wake"] else owed, None
+                 if cfg.max_wakes and wakes >= cfg.max_wakes:
+                     log(f"max wakes ({cfg.max_wakes}) reached; continuing without waking mind")
+                 else:
+@@ -523,10 +630,11 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         "wake": wakes,
+                         "step": steps,
+                         "revision": f"r{revision:03d}",
+-                        "reason": step["wake"],
++                        "reason": cause["wake"],
+                         "state": state,
+-                        "result": step["result"],
+-                        "error": step.get("error"),
++                        "result": cause["result"],
++                        "results": cause.get("results"),  # only when several bets settled at once
++                        "error": cause.get("error"),
+                         "scores": {k: list(v) for k, v in loop.score.items()},
+                         "me": reflex.me,
+                         "body_files": sorted(p.name for p in paths["body"].iterdir() if p.is_file()),
+@@ -536,52 +644,31 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8"
+                     )
+                     log(
+-                        f"wake #{wakes} at step {steps} reason={step['wake']} "
++                        f"wake #{wakes} at step {steps} reason={cause['wake']} "
+                         f"state={json.dumps(state)} -> invoking {' '.join(cfg.mind_cmd)}"
+                     )
+ 
+-                    done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
+-                    ok, msg, m_rc, dur_s = done["ok"], done["msg"], done["rc"], done["dur_s"]
+-                    if m_rc:
+-                        log(f"mind exited rc={m_rc}: {done['err']}")
+-                    if ok:
+-                        revision += 1
+-                        promotions += 1
+-                        _promote(paths["try"], paths["body"])
+-                        reflex.close()  # the next propose() starts the new revision
+-                        me.hear(
+-                            {
+-                                "name": "body.promoted",
+-                                "payload": {
+-                                    "wake": wakes,
+-                                    "revision": f"r{revision:03d}",
+-                                    "rc": m_rc,
+-                                    "dur_s": dur_s,
+-                                },
+-                            },
+-                            via="gate",
++                    if cfg.live:
++                        background.start(
++                            cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap, make_reflex=make_reflex
+                         )
+-                        log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
+-                        # Open bets belonged to the old body; ask the new one about this state
+-                        loop.pending.clear()
+-                        step.update(bet=None, steer=None, promoted=True)
+-                        new_props = propose(state)
+-                        if new_props is not None:
+-                            step["bet"] = loop.choose(state, new_props)
+-                            if step["bet"]:
+-                                loop.pending[state.get("subject", "")] = step["bet"].copy()
+                     else:
+-                        rejections += 1
+-                        me.hear(
+-                            {
+-                                "name": "body.rejected",
+-                                "payload": {"wake": wakes, "reason": msg, "rc": m_rc, "dur_s": dur_s},
+-                            },
+-                            via="gate",
+-                        )
+-                        log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
+-
+-            me.hear({"name": ev_name, "payload": step}, via="embody")
++                        done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
++                        if done["ok"]:
++                            _promote(paths["try"], paths["body"])
++            if done:
++                if adopt(done):
++                    # Open bets belonged to the old body; ask the new one about this state
++                    loop.drop()
++                    step.update(bet=None, steer=None, promoted=True)
++                    new_props = propose(state)
++                    if new_props is not None:
++                        step["bet"] = loop.choose(state, new_props)
++                        if step["bet"]:
++                            loop.stake(state.get("subject", ""), step["bet"])
++
++            # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
++            hist.append([{"by": "hh", "via": "embody", "name": ev_name, "payload": step}])
+ 
+             act = step["bet"]["act"] if step["bet"] else step["steer"]
+             try:
+@@ -593,8 +680,12 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+             sent[state.get("subject", "")] = act
+             if cfg.max_steps and steps >= cfg.max_steps:
+                 break
++        if background.busy:  # the world ended first: keep what the mind learned for the next run
++            background.thread.join()
++            adopt(background.take())
+     finally:
+         reflex.close()
++        hist.close()
+         for stream in (world_proc.stdin, world_proc.stdout):
+             try:
+                 if stream and not stream.closed:
+diff --git a/hh/store.py b/hh/store.py
+index d690867..03cecf2 100644
+--- a/hh/store.py
++++ b/hh/store.py
+@@ -3,6 +3,7 @@ from __future__ import annotations
+ 
+ import json
+ import time
++from collections import deque
+ from pathlib import Path
+ from typing import Iterable
+ 
+@@ -17,6 +18,8 @@ class FileHistory:
+         self.path.parent.mkdir(parents=True, exist_ok=True)
+         if not self.path.exists():
+             self.path.touch()
++        self._recent = deque(self, maxlen=200)  # so that a wake need not re-read a long log
++        self._out = self.path.open("a", encoding="utf-8")
+ 
+     def __iter__(self):
+         with self.path.open("r", encoding="utf-8") as fh:
+@@ -28,17 +31,19 @@ class FileHistory:
+     def append(self, events: Iterable[dict]) -> list[dict]:
+         committed: list[dict] = []
+         now = time.time()
+-        with self.path.open("a", encoding="utf-8") as fh:
+-            for ev in events:
+-                rec = {**ev, "at": round(now, 6)}
+-                fh.write(json.dumps(rec, separators=(",", ":")) + "\n")
+-                committed.append(rec)
+-            fh.flush()
++        for ev in events:
++            rec = {**ev, "at": round(now, 6)}
++            self._out.write(json.dumps(rec, separators=(",", ":")) + "\n")
++            committed.append(rec)
++        self._out.flush()
++        self._recent.extend(committed)
+         return committed
+ 
++    def close(self) -> None:
++        self._out.close()
++
+     def tail(self, n: int = 20) -> list[dict]:
+-        items = list(self)
+-        return items[-n:] if n > 0 else items
++        return list(self._recent)[-n:] if 0 < n <= self._recent.maxlen else list(self)
+ 
+ 
+ def open_self(state_dir: str | Path, by: str = "hh") -> tuple[Self, FileHistory]:
+diff --git a/tests/test_bets.py b/tests/test_bets.py
+index 14456ee..4f76c72 100644
+--- a/tests/test_bets.py
++++ b/tests/test_bets.py
+@@ -1,4 +1,5 @@
+ """What a bet can say, when a miss wakes the mind, and what the gate replays."""
++import random
+ import textwrap
+ import unittest
+ 
+@@ -73,30 +74,25 @@ class TestBets(unittest.TestCase):
+                 ok = 0
+         self.assertLess(lost, 8)
+ 
+-    def test_wakes_on_a_first_miss_and_sleeps_through_a_familiar_one(self):
+-        def world(outcomes):
+-            loop, n, wakes = Loop(), 0, []
+-            for good in outcomes:
+-                step = loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1})})
+-                wakes.append(step["wake"])
+-                n += good
+-            return wakes
+-        wakes = world([1] * 10 + [0] + [1] * 3 + [0] + [1] * 3)
+-        self.assertEqual([i for i, w in enumerate(wakes) if w], [11])
+-
+-    def test_many_subjects_do_not_wear_out_each_others_scores(self):
+-        loop, n, wakes = Loop(), [0] * 20, 0
+-        for t in range(400):
+-            who = t % 20
+-            step = loop.tick({"subject": who, "n": n[who]}, lambda s: {f"go{who}": bet(expect={"n": s["n"] + 1})})
+-            wakes += bool(step["wake"])
+-            n[who] += (t // 20 + who) % 4 != 0  # each subject misses every fourth try
+-        self.assertLess(wakes, 40)
+-
+-    def test_new_names_do_not_hide_a_failing_body(self):
+-        loop = Loop()
+-        wakes = [loop.tick({"n": n}, lambda s: {f"try{s['n']}": bet(expect={"ok": True})})["wake"] for n in range(20)]
+-        self.assertIn("miss", wakes)
++    def test_every_miss_wakes(self):
++        loop, n, wakes = Loop(), 0, []
++        for good in [1] * 10 + [0] + [1] * 3 + [0] + [1] * 3:
++            wakes.append(loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1})})["wake"])
++            n += good
++        self.assertEqual([i for i, w in enumerate(wakes) if w], [11, 15])
++
++    def test_a_bet_that_states_its_odds_wakes_on_evidence_against_them(self):
++        def wakes(good, odds):  # good(t): is the bet made at step t kept?
++            loop, n, out = Loop(), 0, []
++            for t in range(3000):
++                step = loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1}, odds=odds)})
++                step["wake"] and out.append(t)
++                n += good(t)
++            return out
++        noise = random.Random(1)
++        self.assertEqual(wakes(lambda t: noise.random() < 0.9, 0.9), [])
++        self.assertLess(wakes(lambda t: t < 2000 and noise.random() < 0.9, 0.9)[0], 2010)  # it breaks at 2000
++        self.assertTrue(wakes(lambda t: noise.random() < 0.3, 0.9))  # it claimed too much
+ 
+ 
+ class TestGateHistory(HarnessCase):
+diff --git a/tests/test_embody.py b/tests/test_embody.py
+index b18ba9f..3b92652 100644
+--- a/tests/test_embody.py
++++ b/tests/test_embody.py
+@@ -15,7 +15,7 @@ class TestEmbodyLoop(unittest.TestCase):
+         self.assertEqual(step(0)["bet"]["id"], "fast")
+         self.assertIsNone(step(0)["bet"])
+         miss = step(0)
+-        self.assertIsNone(miss["wake"])  # an untried bet is still on offer
++        self.assertEqual(miss["wake"], "miss")
+         self.assertEqual(miss["bet"]["id"], "safe")
+         self.assertEqual(loop.score["safe"], [1, 1])
+         self.assertTrue(step(1)["result"]["kept"])
+diff --git a/tests/test_flight.py b/tests/test_flight.py
+new file mode 100644
+index 0000000..627e0d6
+--- /dev/null
++++ b/tests/test_flight.py
+@@ -0,0 +1,55 @@
++import json
++import unittest
++
++from hh.embody import Loop
++
++
++def bet(job, tick, act="fast"):
++    return {"act": act, "async": True, "expect": {"receipts": [{"job": job, "ok": True}]},
++            "until": {"receipts": [{"job": job}]}, "void": {"tick": tick + 6}, "within": 12}
++
++
++class TestFlight(unittest.TestCase):
++    def run_ticks(self, states):
++        loop, steps = Loop(), []
++        for s in states:
++            steps.append(json.loads(json.dumps(loop.tick(s, lambda s: {"fast": bet(s["job"], s["tick"])}))))
++        return loop, steps
++
++    def states(self):
++        ok = lambda j, k=True: {"job": j, "ok": k, "impl": "fast"}
++        got = {2: [ok("j0")], 3: [ok("j1", False), ok("j2")], 5: [ok("j4")]}  # j3 is lost
++        return [{"subject": "AB"[t % 2], "tick": t, "job": f"j{t}", "receipts": got.get(t, [])} for t in range(12)]
++
++    def test_never_blocks_and_blames_the_right_job(self):
++        loop, steps = self.run_ticks(self.states())
++        self.assertTrue(all(s["bet"] for s in steps))
++        settled = [r for s in steps for r in s.get("results") or [s["result"]] if r]
++        self.assertEqual([(r["expect"]["receipts"][0]["job"], r["kept"]) for r in settled],
++                         [("j0", True), ("j1", False), ("j2", True), ("j4", True)])
++
++    def test_lost_receipt_is_void_not_missed(self):
++        loop, _ = self.run_ticks(self.states())
++        self.assertNotIn("j3", [b["expect"]["receipts"][0]["job"] for _, b in loop.flight])
++
++    def test_replay_restores_scores_and_open_bets(self):
++        states = self.states()
++        for cut in range(1, len(states)):
++            live, steps = self.run_ticks(states[:cut])
++            again = Loop()
++            again.replay(json.dumps({"name": "embody.step", "payload": s}) for s in steps)
++            self.assertEqual(dict(live.score), dict(again.score))
++            self.assertEqual(json.dumps(live.flight), json.dumps(again.flight))
++
++    def test_nested_values_are_contained(self):
++        loop = Loop()
++        loop.tick({"x": 0}, lambda s: {"a": {"act": 1, "expect": {"d": {"k": 1}}}})
++        self.assertTrue(loop.tick({"d": {"k": 1, "z": 2}}, lambda s: {})["result"]["kept"])
++
++    def test_a_missed_async_bet_wakes(self):
++        _, steps = self.run_ticks(self.states())
++        self.assertEqual([s["state"]["tick"] for s in steps if s["wake"]], [3])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_live.py b/tests/test_live.py
+new file mode 100644
+index 0000000..a70ea93
+--- /dev/null
++++ b/tests/test_live.py
+@@ -0,0 +1,48 @@
++"""A real-time world keeps its reflexes while the mind works, and sees the newest state after a stall."""
++import re
++
++from test_reflex import HarnessCase
++
++CLOCK = """
++    import json, os, select, sys, time
++    os.set_blocking(1, False)
++    t0, gap, last, buf = time.monotonic(), 0, None, b""
++    for n in range(600):
++        try:
++            os.write(1, (json.dumps({"n": n, "gap": gap}) + "\\n").encode())
++        except BlockingIOError:
++            pass
++        while (left := t0 + 0.005 * (n + 1) - time.monotonic()) > 0:
++            if select.select([0], [], [], left)[0]:
++                if b"1" in os.read(0, 65536):
++                    if last is not None and n > 200:
++                        gap = max(gap, n - last)
++                    last = n
++"""
++MIND = """
++    import time
++    time.sleep(0.8 if wake["wake"] > 1 else 0)
++    (work / "propose.py").write_text(
++        "def propose(s): return {'m': {'act': 1, 'expect': {'n': {'min': s['n'] + 1 if not 250 < s['n'] < 260 else 1e9}}}}#"
++        + "x" * wake["wake"]
++    )
++"""
++
++
++class LiveTest(HarnessCase):
++    def gap(self, live: bool) -> tuple[int, dict]:
++        self.run_dir = self.tmp / f"run{live}"
++        summary = self.run_mind(MIND, CLOCK, live=live)
++        log = next(self.run_dir.rglob("events.jsonl")).read_text()
++        return max(int(g) for g in re.findall(r'"gap": ?(\d+)', log)), summary
++
++    def test_acts_while_the_mind_works(self):
++        gap, summary = self.gap(live=True)
++        self.assertLess(gap, 60)
++        self.assertGreaterEqual(summary["promotions"], 2)
++        self.assertGreater(summary["steps"], 500)
++        self.assertLess(self.gap(live=False)[1]["steps"], 400)
++
++
++class LiveJailTest(LiveTest):
++    use_bwrap = True
+diff --git a/tests/test_live_edges.py b/tests/test_live_edges.py
+new file mode 100644
+index 0000000..cda7baa
+--- /dev/null
++++ b/tests/test_live_edges.py
+@@ -0,0 +1,59 @@
++"""What `live` does with swaps, late misses, replay, and a world that ends first."""
++import json
++
++from hh.embody import Loop
++from test_reflex import HarnessCase
++
++WORLD = """
++import json, sys, time
++for t in range(80):
++    print(json.dumps({"t": t, "mode": "a" if t < 10 else "b"}), flush=True)
++    act = json.loads(sys.stdin.readline())
++    time.sleep(0.02)
++"""
++BODY = "def propose(s): return {'m': {'act': s['mode'], 'expect': {'t': s['t'] + 1}}} if s['mode'] in %r else {}\\n"
++MIND = f"""
++import time
++if wake["wake"] > 1: time.sleep(0.4)
++(work / "propose.py").write_text("{BODY}" % ("a" if wake["wake"] == 1 else "ab"))
++"""
++
++
++class TestLiveEdges(HarnessCase):
++    def acts(self):
++        lines = (self.run_dir / "state" / "events.jsonl").read_text().splitlines()
++        steps = [e["payload"] for e in map(json.loads, lines) if e["name"].startswith("embody.")]
++        return [s["bet"] and s["bet"]["act"] for s in steps]
++
++    def test_the_world_goes_on_and_the_new_body_takes_over(self):
++        summary = self.run_mind(MIND, WORLD, live=True)
++        acts = self.acts()
++        self.assertEqual((summary["steps"], summary["promotions"], acts[-1]), (80, 2, "b"))
++        self.assertGreater(acts.count(None), 8)
++
++    def test_by_default_the_world_waits(self):
++        self.run_mind(MIND, WORLD)
++        self.assertNotIn(None, self.acts())
++
++    def test_a_miss_while_the_mind_is_busy_wakes_it_afterwards(self):
++        body = """def propose(s):  # silent once at t=10, wrong once at t=14
++    if s['t'] == 10: return {}
++    return {'m': {'act': 1, 'expect': {'t': s['t'] + (2 if s['t'] == 14 else 1)}}}
++"""
++        (self.run_dir / "body").mkdir(parents=True)
++        (self.run_dir / "body" / "propose.py").write_text(body)
++        self.run_mind("import time\ntime.sleep(0.3)\n(work / 'note.txt').write_text(str(wake['wake']))", WORLD, live=True)
++        packets = [json.loads(p.read_text()) for p in sorted((self.run_dir / "history").glob("wake_*.json"))]
++        self.assertEqual([p["reason"] for p in packets], ["empty", "miss"])
++        self.assertEqual(packets[1]["result"]["expect"], {"t": 16})
++
++    def test_replay_matches_a_live_run(self):
++        summary = self.run_mind(MIND, WORLD, live=True)
++        loop = Loop()
++        with (self.run_dir / "state" / "events.jsonl").open() as fh:
++            loop.replay(fh)
++        self.assertEqual({k: list(v) for k, v in loop.score.items()}, {k: list(v) for k, v in summary["scores"].items()})
++
++    def test_an_edit_finished_after_the_world_ended_is_kept(self):
++        summary = self.run_mind(MIND.replace("0.4", "0") + "time.sleep(2.5)\n", WORLD, live=True)
++        self.assertEqual(summary["promotions"], 1)

@@ -1,0 +1,218 @@
+diff --git a/README.md b/README.md
+index 14bd754..b99282b 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # The Hypothesis Harness (`hh`)
+ 
+-**`self.py` (98 lines) + `embody.py` (124 lines) + a `bwrap` world builder.**
++**`self.py` (98 lines) + `embody.py` (127 lines) + a `bwrap` world builder.**
+ 
+ Most agent frameworks keep an LLM inside the control loop. It is slow, expensive, and forgets what it learned when the session ends.
+ 
+@@ -52,7 +52,7 @@ hh run examples/pendulum.py -- claude -p --permission-mode acceptEdits
+ ```text
+                 observation (JSON line)
+   ┌─────────────────────────┐          ┌───────────────────────────────┐
+-  │  world.py (bwrap jail)  │─────────▶│  embody.py (124-line Loop)    │
++  │  world.py (bwrap jail)  │─────────▶│  embody.py (127-line Loop)    │
+   │  --unshare-net default  │◀─────────│  propose(state) -> bet {act,  │
+   └─────────────────────────┘  action  │    expect, within, want}      │
+                                        └──────────┬──────────┬─────────┘
+@@ -94,9 +94,10 @@ def propose(state, me):  # `me` is optional: last result, last action, open bet,
+ | `within` | How many steps the bet has (default 1). |
+ | `steer` | Ask `propose` for a fresh `act` on every step while the bet is open. Without it the action is sent once. |
+ | `hold` | `expect` must hold on every one of the `within` steps, and may already hold now. |
++| `odds` | How often the bet should be kept, such as `0.95`. For noisy worlds. |
+ | `want`, `until`, `void` | Priority, early deadline, and withdrawal without a score. |
+ 
+-A miss wakes the mind when it is out of character for that bet and no other bet takes over, when no bet on offer has kept close to half its recent trials, or when over a third of all recent bets missed. Other misses are only scored.
++Every miss wakes the mind. A bet that states its `odds` wakes it only once its misses are 100,000 to 1 evidence that it is right only half as often as it says. A bet that says `0.9` and stops working wakes the mind after 7 misses. Leave `odds` out where a single miss is costly: the mind then hears of it later.
+ 
+ ---
+ 
+@@ -190,7 +191,7 @@ See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboC
+ 
+ ## Core Pieces
+ 
+-- [`hh/embody.py`](hh/embody.py) — **124 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
++- [`hh/embody.py`](hh/embody.py) — **127 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, `odds`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
+ - [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
+ - [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, `mind_sandbox`, and `reflex_sandbox`.
+ - [`hh/reflex.py`](hh/reflex.py) — Runs the mind-written `propose(state)` in its own jailed process.
+diff --git a/hh/embody.py b/hh/embody.py
+index b84d584..23c0f7f 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -2,6 +2,7 @@
+ """One observation in, at most one action out. The log is the checkpoint."""
+ 
+ import json
++import math
+ import os
+ import subprocess
+ import sys
+@@ -28,7 +29,8 @@ class Loop:
+         self.last = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+         self.tried = defaultdict(set)  # subject -> ids
+-        self.health = [10, 0]  # the same for all bets together, over about the last 20
++        self.alarm = False  # did a miss just now call for the mind?
++        self.doubt = defaultdict(float)  # log evidence that a bet stating its `odds` is wrong about them
+ 
+     def observe(self, subject, state):
+         bet = self.pending.get(subject)
+@@ -43,12 +45,18 @@ class Loop:
+         kept = holds(state, bet['expect'])
+         if bet['within'] and kept == bool(bet.get('hold')):  # `hold` needs every step, others any one
+             return None
+-        self.health = [0.95 * n + (i != kept) for i, n in enumerate(self.health)]
+         del self.pending[subject]
+         self.tried[subject].add(bet['id'])
+         for key in self.tried[subject]:  # a bet not tried again drifts back to even odds
+             self.score[key] = [1 + MEMORY * (n - 1) for n in self.score[key]]
+         self.score[bet['id']][0 if kept else 1] += 1
++        alarm = not kept
++        if bet.get('odds'):  # is it right as often as it says, or only half as often?
++            p, q = bet['odds'], bet['odds'] / 2
++            doubt = max(0., self.doubt[bet['id']] + math.log(q / p if kept else (1 - q) / (1 - p)))
++            alarm = doubt > math.log(1e5)  # true odds then raise a false alarm about once in 400,000 bets
++            self.doubt[bet['id']] = 0. if alarm else doubt
++        self.alarm |= alarm
+         self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+         return self.last[subject]
+ 
+@@ -69,10 +77,9 @@ class Loop:
+ 
+     def tick(self, state, propose):
+         subject = state.get('subject', '')
+-        due = self.pending.get(subject)
+-        known = due and self.score.get(due['id'], (1, 1))[1] > 1.05  # it has missed before, not long ago
++        self.alarm = False
+         result = self.observe(subject, state)
+-        wake = 'miss' if result and not result['kept'] else None
++        wake = 'miss' if self.alarm else None
+         bet = steer = None
+         if subject in self.pending:
+             if self.pending[subject].get('steer'):  # same bet, fresh action
+@@ -81,10 +88,6 @@ class Loop:
+             proposals = propose(state)
+             if proposals is not None:  # null means the job is done
+                 bet = self.choose(state, proposals)
+-                kept, missed = self.score.get(bet['id'], (1, 1)) if bet else (0, 1)
+-                if 1.25 * kept >= missed:  # near even will do
+-                    if (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
+-                        wake = None  # an ordinary miss, and the body still has a bet worth trying
+                 if bet:
+                     self.pending[subject] = bet.copy()
+                 elif not wake:
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 3e11f9b..126977c 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -43,6 +43,9 @@ def validate_proposals(proposals: Any) -> None:
+             raise ValueError(f"{key}: invalid within={within!r}")
+         if not isinstance(want, (int, float)) or not 0 <= want <= 1:
+             raise ValueError(f"{key}: invalid want={want!r}")
++        odds = p.get("odds")
++        if odds is not None and not (isinstance(odds, float) and 0 < odds < 1):
++            raise ValueError(f"{key}: invalid odds={odds!r}")
+         for cond in ("until", "void"):
+             if p.get(cond) is not None and not isinstance(p[cond], dict):
+                 raise ValueError(f"{key}: `{cond}` must be a dict")
+diff --git a/hh/runner.py b/hh/runner.py
+index a816723..b405af0 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -45,6 +45,9 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+             "want": 1.0,     # optional float in [0, 1] (priority weight)
+             "hold": True,    # optional: bet that `expect` holds at every one of the `within` steps
+                              # (without it, one step is enough, and a bet that already holds is skipped)
++            "odds": 0.95,    # optional: how often you expect this bet to be kept. Every miss wakes you,
++                             # but with `odds` only when there are far too many of them. Use it for noise
++                             # that costs little: a real change is then noticed a few misses later
+             "until": {...},  # optional early-termination condition
+             "void": {...},   # optional withdraw-unscored condition
+         }
+@@ -230,7 +233,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
+     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
+     return (
+         f"# Hypothesis Harness Wake #{wake_id}\n\n"
+-        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified, and either that is new for it or no bet on offer has kept close to half its trials, or over a third of all recent bets missed; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
++        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; a bet that states its `odds` wakes you only when it misses far more often than it said; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
+         f"- **Current state:** `{state}`\n"
+         f"- **Falsified bet result:** `{result}`\n"
+         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
+diff --git a/tests/test_bets.py b/tests/test_bets.py
+index 14456ee..4f76c72 100644
+--- a/tests/test_bets.py
++++ b/tests/test_bets.py
+@@ -1,4 +1,5 @@
+ """What a bet can say, when a miss wakes the mind, and what the gate replays."""
++import random
+ import textwrap
+ import unittest
+ 
+@@ -73,30 +74,25 @@ class TestBets(unittest.TestCase):
+                 ok = 0
+         self.assertLess(lost, 8)
+ 
+-    def test_wakes_on_a_first_miss_and_sleeps_through_a_familiar_one(self):
+-        def world(outcomes):
+-            loop, n, wakes = Loop(), 0, []
+-            for good in outcomes:
+-                step = loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1})})
+-                wakes.append(step["wake"])
+-                n += good
+-            return wakes
+-        wakes = world([1] * 10 + [0] + [1] * 3 + [0] + [1] * 3)
+-        self.assertEqual([i for i, w in enumerate(wakes) if w], [11])
+-
+-    def test_many_subjects_do_not_wear_out_each_others_scores(self):
+-        loop, n, wakes = Loop(), [0] * 20, 0
+-        for t in range(400):
+-            who = t % 20
+-            step = loop.tick({"subject": who, "n": n[who]}, lambda s: {f"go{who}": bet(expect={"n": s["n"] + 1})})
+-            wakes += bool(step["wake"])
+-            n[who] += (t // 20 + who) % 4 != 0  # each subject misses every fourth try
+-        self.assertLess(wakes, 40)
+-
+-    def test_new_names_do_not_hide_a_failing_body(self):
+-        loop = Loop()
+-        wakes = [loop.tick({"n": n}, lambda s: {f"try{s['n']}": bet(expect={"ok": True})})["wake"] for n in range(20)]
+-        self.assertIn("miss", wakes)
++    def test_every_miss_wakes(self):
++        loop, n, wakes = Loop(), 0, []
++        for good in [1] * 10 + [0] + [1] * 3 + [0] + [1] * 3:
++            wakes.append(loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1})})["wake"])
++            n += good
++        self.assertEqual([i for i, w in enumerate(wakes) if w], [11, 15])
++
++    def test_a_bet_that_states_its_odds_wakes_on_evidence_against_them(self):
++        def wakes(good, odds):  # good(t): is the bet made at step t kept?
++            loop, n, out = Loop(), 0, []
++            for t in range(3000):
++                step = loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1}, odds=odds)})
++                step["wake"] and out.append(t)
++                n += good(t)
++            return out
++        noise = random.Random(1)
++        self.assertEqual(wakes(lambda t: noise.random() < 0.9, 0.9), [])
++        self.assertLess(wakes(lambda t: t < 2000 and noise.random() < 0.9, 0.9)[0], 2010)  # it breaks at 2000
++        self.assertTrue(wakes(lambda t: noise.random() < 0.3, 0.9))  # it claimed too much
+ 
+ 
+ class TestGateHistory(HarnessCase):
+diff --git a/tests/test_embody.py b/tests/test_embody.py
+index b18ba9f..3b92652 100644
+--- a/tests/test_embody.py
++++ b/tests/test_embody.py
+@@ -15,7 +15,7 @@ class TestEmbodyLoop(unittest.TestCase):
+         self.assertEqual(step(0)["bet"]["id"], "fast")
+         self.assertIsNone(step(0)["bet"])
+         miss = step(0)
+-        self.assertIsNone(miss["wake"])  # an untried bet is still on offer
++        self.assertEqual(miss["wake"], "miss")
+         self.assertEqual(miss["bet"]["id"], "safe")
+         self.assertEqual(loop.score["safe"], [1, 1])
+         self.assertTrue(step(1)["result"]["kept"])

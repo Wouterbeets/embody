@@ -1,10 +1,50 @@
 # Harness versions compared
 
-Base: [hypothesis-harness](https://github.com/wouterbeets/hypothesis-harness) `33fc508`. The combination is [pull request 1](https://github.com/wouterbeets/hypothesis-harness/pull/1). Every version is a diff in `patches/`. `pick` is the proposed combination.
+Base: hypothesis-harness `33fc508`. Every version is a diff in `patches/`. `pick` is the combination that was merged first.
 
 **`pick` raises the mean score on nine scripted worlds from 0.601 to 0.828 and cuts wakes from 178 to 108 per set of nine runs.**
 The kernel (`embody.py`) grows from 95 to 124 lines. The gain comes from four of the nine worlds. The other five score about the same.
 Harness time per step is about the same (roughly 1 ms, measured on a busy machine).
+
+
+## Version by bench, older benches included
+
+`pick` was merged to main as pull request 1. The older benches then showed one of its changes, `surprise`, to be harmful, so two follow-ups are proposed: `fix` (pull request 2) and `next` (pull request 3, which contains `fix`).
+
+- **fix**: every miss wakes the mind again. A bet in a noisy world can state its `odds`, and then wakes it only on strong evidence against them.
+- **next**: `fix` plus several open bets (`async`), nested values, and `--live` for real-time worlds.
+
+All minds here are scripts. Seeds are fresh: nobody tuned anything on them. Bold marks a pass of the bench's own criterion, where it has one.
+
+| Bench | base | main (`pick`) | fix | next |
+|---|---|---|---|---|
+| Nine small worlds, mean score, seeds 300 to 305 | 0.610 | 0.813 | 0.817 | 0.817 |
+| Same, wakes per set of nine runs | 178 | 116 | 144 | 144 |
+| Field, harness chooses the rule, loss (lower is better), seeds 201 to 232 | 373.7 | **176.8** | **176.8** | **176.8** |
+| Field, a mind chooses the rule, same seeds | **182.3** | 193.8 | **182.3** | **182.3** |
+| Hydra, 3 models to choose from, 32 organs, seeds 201 to 203 | 0.592 | **0.917** | **0.917** | **0.917** |
+| Regime bandit, simplest reflex, seeds 7000 to 7059 | 0.471 | 0.894 | 0.894 | 0.894 |
+| Causality, one open bet, seeds 2000 to 2029 | 5,609 | 5,647 | 5,647 | 5,647 |
+| Causality, a bet per job (hand-tuned breaker: 6,211) | not possible | not possible | not possible | 6,155 |
+| Delayed jobs, a bet per job, seeds 7000 to 7009 | not run | 0.333 | not run | **1.000** |
+| Evo-slot, bet on a yes/no field, seeds 601 to 603 | not run | 0.880 | 0.880 | 0.880 |
+| Evo-slot, bet on "score at least 0.78", same seeds | not run | 0.835 | 0.842 | 0.880 |
+| Security monitor, 5 ms limit, seeds 3001 to 3012 | **1,860** | **1,849** | **1,860** | **1,860** (earlier build) |
+| Same, seeds 3101 to 3112 | not run | **1,852** | **1,879** | **1,879** |
+| Same, median microseconds per step | not run | 518 | 534 | 236 |
+| Security monitor, live stream, mind takes 3 s, seeds 3001 to 3008 | -554 on other seeds | -554 on other seeds | not run | **1,359** with `--live` |
+
+What this says:
+
+- **Fading scores (`recent`) are the largest gain** on benches that nobody built for the harness.
+- **`surprise` had to go.** Against `fix`, main loses 9.6 [5.3, 14.1] on field with a mind (64 seeds) and 19 [5, 35] on the security monitor (24 seeds), both 95% paired intervals. In the kitchen bench it slept through three misses in a row (control benches).
+- **`async` for bets is needed when results come late.** On causality it is still 57 [4, 114] behind the breaker, just short of the pass mark of 54.
+- **`odds` is not free.** With them, slip and odds need 1 wake instead of 30 for the same score. In `cliff`, where a wrong move is expensive, a badly chosen value took the score from 0.93 to 0.35.
+- **`--live` was dropped too early below.** It ruins turn-based worlds and rescues real-time ones, so it is an option that is off by default.
+
+More rows, on the original seeds: [non-robot benches](../harness-nonrobot/README.md), and control benches in `bench/swarm/harness-control/` on the science branch.
+Field, hydra and the first security-monitor row used an earlier build of `fix` and `next` with the same scoring and the same wakes for a plain bet.
+Robot-bench rows for `fix` and `next` are not run yet.
 
 ## Each change alone, and removed from the combination
 
