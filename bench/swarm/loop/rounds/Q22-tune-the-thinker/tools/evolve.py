@@ -14,7 +14,7 @@ import numpy as np
 
 import fast
 
-MIX = ("weak_knee", "shove", "payload", "ice", "weak_knee", "shove", "payload", "imu_bias")
+MIX = ("weak_knee", "shove", "payload", "ice", "imu_bias")
 
 
 def value(r, a):

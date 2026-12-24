@@ -93,7 +93,7 @@ static void slide_restart(Slide *s) { s->n = s->at = 0; s->load = s->sum = s->no
 /* trace: per 50 ticks, x y z roll pitch yaw vx vy heading ease family-time-tick (12 numbers), or NULL */
 static void episode(mjModel *m, mjData *d, const Ids *id, const Trial *t, const double *p, int sub, int ticks, int maxfalls, Result *R, double *trace) {
   Rng n; rng_seed(&n, (uint64_t)t->seed * 104729 + 11);
-  m->body_mass[id->torso] = id->mass; m->geom_friction[3 * id->floor] = id->fric;
+  m->body_mass[id->torso] = id->mass; m->geom_friction[3 * id->floor] = m->geom_friction[3 * id->foot[0]] = m->geom_friction[3 * id->foot[1]] = id->fric;
   Think b; think_init(&b, p); if (p[MEASURE] == 2) { b.p[AGE] = t->late; b.p[TAU] = t->motor; }       /* 2: told the truth, for tests only */ int degrees = 0;
   State old[16]; int lying[16]; double torque[12] = {0}, share = t->motor > 0 ? 1 - exp(-2 / t->motor) : 1;
   double gain[12], bias[2] = {0, 0}, push[2] = {0, 0}, u[12], progress = 0, energy = 0; long up = 0, push_until = -1, down = -1;
@@ -121,14 +121,14 @@ static void episode(mjModel *m, mjData *d, const Ids *id, const Trial *t, const 
       struct timespec t0, t1; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t0); think_act(&b, &s, u); clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t1);
       R->slowest = fmax(R->slowest, (t1.tv_sec - t0.tv_sec) * 1e3 + (t1.tv_nsec - t0.tv_nsec) * 1e-6);
     }
-    if (trace && k % 50 == 0) { double *o = trace + k / 50 * 12; o[0] = d->qpos[0]; o[1] = d->qpos[1]; o[2] = d->qpos[2]; o[3] = roll; o[4] = pitch; o[5] = yaw; o[6] = d->qvel[0]; o[7] = d->qvel[1]; o[8] = b.psi; o[9] = b.vd; o[10] = down >= 0; o[11] = wp; }
+    if (trace && k % 50 == 0) { double *o = trace + k / 50 * 12; o[0] = d->qpos[0]; o[1] = d->qpos[1]; o[2] = d->qpos[2]; o[3] = roll; o[4] = pitch; o[5] = yaw; o[6] = d->qvel[0]; o[7] = d->qvel[1]; o[8] = b.ice; o[9] = b.slip; o[10] = down >= 0; o[11] = wp; }
 
     while (ev < t->nev && t->ev_t[ev] <= k) {
       const double *e = t->ev[ev++];
       if (t->family == SHOVE) { push[0] = e[0]; push[1] = e[1]; push_until = k + 60; }
       else if (t->family == KNEE) gain[(int)e[0] * 6 + 3] = e[1];
       else if (t->family == PAYLOAD) m->body_mass[id->torso] = id->mass * fmax(1, e[0]);
-      else if (t->family == ICE) m->geom_friction[3 * id->floor] = fmin(id->fric, e[0]);
+      else if (t->family == ICE) m->geom_friction[3 * id->floor] = m->geom_friction[3 * id->foot[0]] = m->geom_friction[3 * id->foot[1]] = fmin(id->fric, e[0]);       /* the larger of the two sides counts */
       else if (t->family == FIRMWARE) degrees = e[0] == 3;
       else if (t->family == IMU) { bias[0] = e[0]; bias[1] = e[1]; }
     }
