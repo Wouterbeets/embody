@@ -38,3 +38,7 @@ The comparison is always with the unedited body, or with no trouble, on the same
 Missing field: partly; lost tilt can come from the gyro until the first fall.
 
 **What would make me drop the idea.** The rival is as good on sealed variants as the minds are. Then a better rule was all that was needed.
+
+**Changed before the first mind finished.** The first mind was cut off by a usage limit in mid-edit. Its run is discarded and its slot starts again with a fresh one. Minds run in five waves of eight, one per
+family and arm, so that an interruption leaves balanced arms. I can't read the minds' tool calls here, so instead the scoring runs from a private copy of the repository, and every file opened
+in the public clone while minds are awake is recorded ([watch.py](watch.py)). Scratch files stay in each mind's own folder.
