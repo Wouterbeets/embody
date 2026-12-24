@@ -1,12 +1,26 @@
 # Kitchens
 
-One robot body, kitchens it has never seen, no help. The body is the unchanged champion, [`bench/kitchen60/runs/2-unknown-k54/body`](../../kitchen60/runs/2-unknown-k54/body). The kitchens are the ones held out of its training: 6, 12, 18, 24, 30, 36, 42, 48, 54 and 60. It has already visited 54, and was fixed there, so 54 is not a first visit.
+One unchanged robot body, ten kitchens, no help. The body is [`bench/kitchen60/runs/2-unknown-k54/body`](../../kitchen60/runs/2-unknown-k54/body). The kitchens are the ten left out when its vision was trained: 6, 12, 18, 24, 30, 36, 42, 48, 54 and 60.
+
+Two of them are not new to it. The body was developed in kitchens 1 to 11 overnight, so it was fixed in Kitchen 6 (with object placement seed 42; here it is 777). It was also fixed in Kitchen 54, with the same seed as here. The other eight are first visits.
 
 Each kitchen gets one visit: 8 tasks in a fixed order, each starting with the robot lying on the floor. A task counts once it stays done for 500 ticks (1 second). The next task only begins when the last one counts, so a task the body cannot do ends the score there. A visit stops after 8 tasks or 900 simulated seconds.
 
 ## Results
 
-Visits are running. Each finished one adds a receipt to `receipts/`, and `python3 table.py` prints the table.
+Kitchens 12, 24, 30, 42, 48 and 60 are running or queued. This is one visit per kitchen, and visits vary: a second visit to Kitchen 54 was still at 6 tasks after 300 seconds, where the one below had finished.
+
+| Kitchen | Visited before | Held | Falls | Invalid ticks | Simulated time | Ended because | Slowest task held | Stopped at |
+|---:|---|---:|---:|---:|---:|---|---|---|
+| 6 | yes, overnight | 8/8 | 0 | 0 | 401 s | all_held | TurnOnSinkFaucet, 186 s |  |
+| 18 | no | 4/8 | 1 | 17663 | 170 s | cap | StartCoffeeMachine, 19 s | OpenMicrowave |
+| 18 | no | 4/8 | 1 | 17663 | 170 s | left_the_world | StartCoffeeMachine, 19 s | OpenMicrowave |
+| 36 | no | 8/8 | 1 | 40 | 834 s | all_held | TurnOnSinkFaucet, 551 s |  |
+| 54 | yes, twice | 8/8 | 0 | 7 | 197 s | all_held | OpenCabinet, 47 s |  |
+
+**Kitchen 18** ended early for an odd reason. For the fifth task the robot starts on the floor in front of a doorway. It stumbled back through the doorway while getting up, and the simulator has no floor on the other side, so it could not return. Nearly all its invalid ticks come from after that.
+
+Print the table again with `python3 table.py`.
 
 ## How to run one
 
