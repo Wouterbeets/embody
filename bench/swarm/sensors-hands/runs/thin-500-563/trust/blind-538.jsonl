@@ -1,0 +1,17 @@
+{"tick": 420, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.41, -0.503, 0.936, 0.0], "scene": {"gap": 0.568, "edge": 0.168, "seen": true}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 2020, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.425, -0.493, 0.931, 0.0], "scene": {"gap": 0.578, "edge": 0.159, "seen": true}}}
+{"tick": 4157, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 4157, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.415, -0.504, 0.937, 0.0], "scene": {"gap": 0.556, "edge": 0.147, "seen": true}}}
+{"tick": 5356, "name": "hand", "payload": ["grasp_top", 1, 0.001]}
+{"tick": 5856, "name": "hand", "payload": ["grasp_top", 2, 0.004]}
+{"tick": 6702, "name": "hand", "payload": ["grasp_top", "pushed", 3, 0.135, {}]}
+{"tick": 7143, "name": "hand", "payload": ["grasp_top", "between", 4, 0.88, [0.001, 0.001]]}
+{"tick": 7502, "name": "hand", "payload": ["grasp_top", "grip", 4, 1.6, {}]}
+{"tick": 7952, "name": "hand", "payload": ["grasp_top", 5, 0.009]}
+{"tick": 9243, "name": "hand", "payload": ["grasp_top", 6, 0.07]}
+{"tick": 9543, "name": "hand", "payload": ["grasp_top", 7, 0.079]}
+{"tick": 10018, "name": "hand", "payload": ["grasp_top", 8, 0.054]}
+{"tick": 10714, "name": "result", "payload": {"id": "grasp_top", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 10715, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [0.415, -0.504, 0.937, 0.0], "scene": {"gap": 0.556, "edge": 0.147, "seen": true}}}
+{"tick": 10719, "name": "receipt", "payload": {"seed": 538, "arm": "blind", "held": true, "held_s": 21.4, "first_true_s": 20.4, "falls": 0, "sim_s": 21.4, "wall_s": 21.4, "target": "cucumber", "errors": [], "tries": ["grasp_top"], "by": "grasp_top", "carried": true, "rim_z": 0.127, "air_s": 3.734, "peak_N": 12.666, "far_z": 0.155, "actions": "0fe82fcf65423967"}}

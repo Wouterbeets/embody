@@ -1,0 +1,15 @@
+{"tick": 420, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.399, -0.404, 0.939, 0.0], "scene": {"gap": 0.408, "edge": 0.234, "seen": true}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 2170, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.416, -0.405, 0.941, 0.0], "scene": {"gap": 0.427, "edge": 0.245, "seen": true}}}
+{"tick": 3807, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 3807, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.416, -0.405, 0.941, 0.0], "scene": {"gap": 0.427, "edge": 0.245, "seen": true}}}
+{"tick": 5006, "name": "hand", "payload": ["grasp_top", 1, 0.003]}
+{"tick": 5506, "name": "hand", "payload": ["grasp_top", 2, 0.008]}
+{"tick": 6194, "name": "hand", "payload": ["grasp_top", "pushed", 3, 0.11, {"thumb": 0.0, "middle": 0.0, "index": 0.0, "palm": 0.0}]}
+{"tick": 6994, "name": "hand", "payload": ["grasp_top", "empty", 4, 1.6, {"thumb": 0.0, "middle": 0.0, "index": 0.0, "palm": 0.0}]}
+{"tick": 6994, "name": "hand", "payload": ["grasp_top", "grope", 1, {"thumb": 0.0, "others": 0.0}]}
+{"tick": 7194, "name": "hand", "payload": ["grasp_top", 5, 0.006]}
+{"tick": 7494, "name": "hand", "payload": ["grasp_top", 6, 0.004]}
+{"tick": 8071, "name": "result", "payload": {"id": "grasp_top", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 8072, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [0.416, -0.405, 0.941, 0.0], "scene": {"gap": 0.427, "edge": 0.245, "seen": true}}}
+{"tick": 8076, "name": "receipt", "payload": {"seed": 546, "arm": "touch", "held": true, "held_s": 16.2, "first_true_s": 15.2, "falls": 0, "sim_s": 16.2, "wall_s": 16.8, "target": "cucumber", "errors": [], "tries": ["grasp_top"], "by": "grasp_top", "carried": false, "rim_z": -0.0, "air_s": 0.0, "peak_N": 7.766, "far_z": 0.0, "actions": "2b40f69c15f34f33"}}

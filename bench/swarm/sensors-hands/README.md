@@ -15,11 +15,28 @@ Rules and code were pushed before the first of these seeds was played ([PREREG.m
 No falls in any arm.
 
 - **Touch grasp against champion: confirmed.** It alone finished 8 kitchens, the champion alone 1 (p = 0.039).
-- **Touch against the same grasp without cells: not shown.** Carried 30 against 27, 5 kitchens differ, 4 of them for touch (p = 0.375). All 4 that the no-touch grasp missed were bananas, which also gave it trouble in development. That is a lead for a test with many thin objects, not a finding.
+- **Touch against the same grasp without cells: not shown.** Carried 30 against 27, 5 kitchens differ, 4 of them for touch (p = 0.375). All 4 that the no-touch grasp missed were bananas. A faulty rule of the no-touch arm causes that, see the next section.
 - **Touch does not grip more gently.** It squeezes harder after a slip, and its peak forces are higher than the fixed grip's.
 - **Its one miss** (seed 128, an apple): the apple slipped out early in the carry, and the later sweeps did not get it in either.
 
 On the development seeds 0-31: 29 finished with touch, 25 without.
+
+## Does touch itself help? Not shown, on 64 kitchens with thin objects (seeds 500-563)
+
+Rules pushed first ([PREREG-THIN.md](PREREG-THIN.md)). Targets: banana, carrot, cucumber, snack bar, 16 of each.
+
+| arm | carried over the rim | finished | banana | bar | carrot | cucumber |
+|---|---|---|---|---|---|---|
+| no touch, as above (`blind`) | 0 / 64 | 13 / 64 | 0 | 0 | 0 | 0 |
+| no touch, faulty rule removed (`trust`) | **44 / 64** | **55 / 64** | 10 | 10 | 16 | 8 |
+| touch | 38 / 64 | 47 / 64 | 8 | 11 | 11 | 8 |
+
+The four last columns count carried, of 16.
+
+- **The faulty rule:** without cells, grasp.py calls the hand empty when the fingers pass a fixed angle. They pass it around a thin thing too, so the hand puts down what it holds ([WHY.md](runs/thin-500-563/WHY.md)).
+- **Touch beats `blind`** (38 kitchens to 0), but that measures the rule. Against `trust` it carried 2 that `trust` did not, and `trust` 8 that touch did not (p = 0.11). By the rule fixed beforehand, touch is not shown to help; the count leans the other way.
+- **What this leaves standing:** the touch grasp against the champion on seeds 100-131. The gain there is the grasp motion's as far as these tests can tell. `trust` has not been played on those seeds or against the champion.
+- `trust` lives in `bench_thin.py`; grasp.py is unchanged, so `GRASP=blind` still has the faulty rule.
 
 ## How it works
 
@@ -37,12 +54,14 @@ cp grasp.py BODY/ && patch -d BODY -p1 < motor.patch      # or: python make_body
 ```
 
 - **No `state["senses"]["tactile"]`:** the grasp is not offered. On 8 seeds every joint command was identical to the champion's (`runs/nokey`).
-- **`GRASP=blind`:** same grasp, cells ignored. **`GRASP=off`:** nothing is added.
+- **`GRASP=blind`:** same grasp, cells ignored, with the faulty empty-hand rule described above. **`GRASP=off`:** nothing is added.
 - It applies on top of the lidar and wrist patches in `../sensors`. That combination has only been loaded and unit-tested, not played.
 
 ```bash
 PYTHONPATH=../sensors python bench.py --body BODY --arm touch --seed 3 --out runs/x     # MuJoCo 3.3.1
 python score.py runs/confirm-100-131
+PYTHONPATH=../sensors python bench_thin.py --body BODY --arm trust --seed 500 --out runs/x     # touch, blind or trust
+python score_thin.py runs/thin-500-563
 PYTHONPATH=../sensors python test_grasp.py BODY
 ```
 

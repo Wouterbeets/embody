@@ -1,0 +1,17 @@
+{"tick": 470, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [-0.733, -0.456, 0.969, 0.0], "scene": {"gap": -0.62, "edge": 0.22, "seen": false}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 1520, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 3021, "name": "result", "payload": {"id": "gaze", "kept": true, "role": "look", "owns": "body", "failed": false, "expect": {"derived.gaze_home": true}}}
+{"tick": 4120, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.536, -0.438, 0.932, 0.0], "scene": {"gap": 0.651, "edge": 0.212, "seen": true}}}
+{"tick": 7199, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 7199, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.536, -0.438, 0.932, 0.0], "scene": {"gap": 0.651, "edge": 0.212, "seen": true}}}
+{"tick": 8398, "name": "hand", "payload": ["grasp_top", 1, 0.003]}
+{"tick": 8898, "name": "hand", "payload": ["grasp_top", 2, 0.005]}
+{"tick": 9725, "name": "hand", "payload": ["grasp_top", "pushed", 3, 0.132, {}]}
+{"tick": 10188, "name": "hand", "payload": ["grasp_top", "between", 4, 0.93, [-0.002, -0.002]]}
+{"tick": 10525, "name": "hand", "payload": ["grasp_top", "grip", 4, 1.6, {}]}
+{"tick": 10975, "name": "hand", "payload": ["grasp_top", 5, 0.014]}
+{"tick": 11955, "name": "hand", "payload": ["grasp_top", "between", 6, 1.96, [-0.004, -0.004]]}
+{"tick": 12477, "name": "result", "payload": {"id": "grasp_top", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 12478, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [0.536, -0.438, 0.932, 0.0], "scene": {"gap": 0.651, "edge": 0.212, "seen": true}}}
+{"tick": 12482, "name": "receipt", "payload": {"seed": 543, "arm": "blind", "held": true, "held_s": 25.0, "first_true_s": 24.0, "falls": 0, "sim_s": 25.0, "wall_s": 25.7, "target": "bar", "errors": [], "tries": ["grasp_top"], "by": "grasp_top", "carried": true, "rim_z": 0.097, "air_s": 2.38, "peak_N": 15.712, "far_z": 0.133, "actions": "232e28410e45221e"}}
