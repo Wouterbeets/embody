@@ -1,5 +1,9 @@
 # Swarm
 
+> **CORE DESIGN PRINCIPLE — OPTIMIZE FOR PATCHABILITY**
+>
+> Optimize bodies and reflexes for **PATCHABILITY**, not just benchmark score: keep each reflex small, inspectable, modular, and contract-checked (`expect`/`void`/`until`/`hold`) with clean entry/exit hand-offs and decoupled physics/sensing modules, so a coding agent can read a counterexample and surgically adapt it on the fly in minutes for unseen real-world tasks without regressing other skills.
+
 Many agents working on one robot at once, each in its own folder, each on its own small machine. Everything runs in simulation, on CPUs.
 
 | Folder | What it asks |
