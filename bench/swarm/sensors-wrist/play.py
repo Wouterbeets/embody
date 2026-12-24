@@ -131,12 +131,13 @@ def misplace(world, eye, seed, off):
     world.on_frame = [shoot]
 
 
-def unzero(world, seed, sd):
-    """Every encoder of both arms gets a zero of its own. It stands between the joint and everything outside it: what the body reads, and what
+def unzero(world, seed, sd, fingers=0.0):
+    """Every encoder of both arms, and of the fingers if asked, gets a zero of its own. It stands between the joint and everything outside it: what the body reads, and what
     the motor holds when it is told an angle."""
     import numpy as np
     off = np.zeros(43)
     off[15:29] = np.clip(np.random.default_rng([seed, 61]).normal(0, sd, 14), -1.5, 1.5) * math.pi / 180
+    off[29:] = np.clip(np.random.default_rng([seed, 62]).normal(0, fingers, 14), -1.5, 1.5) * math.pi / 180
     world.encoder_off, step = off, world.step
 
     def through(act=None):
@@ -176,10 +177,11 @@ def one(a):
     look = Watch(w)
     if a.off:
         misplace(w, p.body.ctx.modules["eye"].net, a.seed, a.off)
-    if a.joint:
-        unzero(w, a.seed, a.joint)
+    if a.joint or a.fingers:
+        unzero(w, a.seed, a.joint, a.fingers)
     askew = crooked(w, a.seed, a.askew) if a.askew and a.wrist else None
     if a.wrist:
+        w.m.vis.map.znear = 0.01 / w.m.stat.extent      # else nothing nearer than 1 % of the room's size, 8 to 9 cm, is drawn and the hand looks cut open
         aim, cam, draw = p.body.ctx.modules.get("wrist"), w.rig.wrist, w.rig.wrist.shoot
         blank = None
 
@@ -195,7 +197,7 @@ def one(a):
         cam.shoot = shoot
     out_ = p.run(a.seconds, watch=lambda w, s, b: look(w, s, b, task))
     w.close()
-    line = {"seed": a.seed, "wrist": a.wrist, "touch": a.touch, "off": a.off, "joint": a.joint, "askew": askew, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
+    line = {"seed": a.seed, "wrist": a.wrist, "touch": a.touch, "off": a.off, "joint": a.joint, "fingers": a.fingers, "askew": askew, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
     print(json.dumps(line, default=float))
 
 
@@ -208,6 +210,7 @@ def main():
     ap.add_argument("--touch", action="store_true", help="hand cells too, for a body with the grasp of sensors-hands")
     ap.add_argument("--off", type=float, default=0.0)
     ap.add_argument("--joint", type=float, default=0.0, help="spread of the arm encoders' zero errors, degrees")
+    ap.add_argument("--fingers", type=float, default=0.0, help="the same for the finger encoders")
     ap.add_argument("--askew", type=float, default=0.0, help="spread of the wrist cameras' mounting error, degrees and 5 mm")
     ap.add_argument("--seconds", type=float, default=90)
     ap.add_argument("--jobs", type=int, default=4)
@@ -223,7 +226,7 @@ def main():
         while todo and len(live) < a.jobs:
             s = todo.pop(0)
             f = tempfile.TemporaryFile("w+")
-            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off), "--joint", str(a.joint), "--askew", str(a.askew)] + ["--wrist"] * a.wrist + ["--touch"] * a.touch
+            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off), "--joint", str(a.joint), "--askew", str(a.askew), "--fingers", str(a.fingers)] + ["--wrist"] * a.wrist + ["--touch"] * a.touch
             live[s] = subprocess.Popen(cmd, stdout=f, env=env), f
         for s, (proc, f) in list(live.items()):
             if proc.poll() is not None:

@@ -81,6 +81,32 @@ def test_finds_a_box_and_the_worktop():
     eye.close()
 
 
+def test_finds_how_the_camera_sits():
+    """Both hands as drawn, seen by a camera 2.4 degrees and 9 mm off: the points of the drawing, moved and drawn again."""
+    for i, side in enumerate("lr"):
+        raw = Path(wrist.__file__).with_name("wrist_hand.bin").read_bytes()
+        half = raw[i * len(raw) // 2:][:len(raw) // 2]
+        z = np.frombuffer(half, "<u2").reshape(H, W) / 1e4
+        v, u = np.mgrid[0:H, 0:W]
+        p = np.stack([z * (u + .5 - W / 2) / F, z * (H / 2 - v - .5) / F, -z], -1)[z > 0]
+        a, b = 0.03, -0.03
+        R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]) @ [[math.cos(b), -math.sin(b), 0], [math.sin(b), math.cos(b), 0], [0, 0, 1]]
+        t = np.array([0.006, -0.005, 0.005])                          # camera as it sits -> camera as drawn
+        c, new = (p - t) @ R, np.zeros((H, W))
+        for x, y, d in sorted(c.tolist(), key=lambda c: c[2]):        # the nearest last
+            m, n = int(W / 2 - F * x / d), int(H / 2 + F * y / d)
+            if 0 <= m < W and 0 <= n < H:
+                new[n, m] = -d * 1e4
+        path = tempfile.mktemp()
+        put(path, 1, 1, new)
+        eye = wrist.Eye(path)
+        for gate in wrist.GATES:
+            (E, q), rough, share = eye.fit(1, half, F, gate)
+        assert np.abs(np.array(E) - R).max() < 0.008 and np.abs(np.array(q) - t).max() < 0.001 and share > wrist.SHARE and rough < wrist.ROUGH, (E, q, rough, share)
+        assert eye.fit(2, half, F, 0.01) is None
+        eye.close()
+
+
 def test_middle_of_a_half_hidden_thing():
     b = wrist.WristAim._behind
     assert b(0.03, 1, 0) == 0.03 - wrist.HIDE and b(0.01, 1, 0) == 0 and b(-0.03, 0, 1) == wrist.HIDE - 0.03

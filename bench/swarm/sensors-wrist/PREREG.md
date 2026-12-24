@@ -77,3 +77,31 @@ An error in the camera's bracket does not cancel the way a joint error mostly do
 
 Correction, made while the runs were going and before any result was read: seeds 700 to 763 had been played by the grasp comparison in `../sensors-hands`
 (without joint errors and without wrist cameras). No body with wrist cameras had played them, and nothing here was chosen from those runs.
+
+# Fourth question, written down before it was run: a body that measures how its wrist cameras sit
+
+The camera sees its own hand, whose shape is known. New in the module: from the first eight pictures of a reach it finds the turn and shift that lay the hand
+in the picture onto the hand as drawn, and uses that place for the camera from then on.
+
+- **A fault repaired first.** The simulated wrist camera drew nothing nearer than 1 % of the room's size, 8 to 9 cm, so the hand looked cut open in every
+  run above. `play.py` now draws from 1 cm (the camera itself still gives no depth below 7 cm). The body never read depth from its own hand before, but the
+  hand now hides a little more. The arm "straight" shows whether that matters.
+- **Errors, in all arms:** arm encoders `--joint 0.7` as before, and now finger encoders too (`--fingers 0.7`), because the measurement relies on the fingers.
+  Not modelled: a hand that differs from its drawing, a depth picture that is wrong by a constant factor.
+- **Four arms, same kitchens:** *none*: no wrist cameras. *Crooked*: `--askew 1`, module before this change (wrist.py aa3c1d39, wrist_eye.c 76c1cea5).
+  *Measured*: `--askew 1`, module as committed here. *Straight*: no mounting error, module before this change.
+- **Kitchens.** 96: seeds 1000 to 1095, not played before by any run published in this repository.
+- **It passes** if *measured* finishes more kitchens than *none*, exact two-sided McNemar p < 0.05.
+- **Also reported,** same test: *measured* against *crooked*; *straight* against *none*; the aim and the first tries of each.
+- **Seen before writing this:** development seeds 0 to 11: 12 finished, 10 on the first try, aim 0.8 cm (crooked without measuring: 11, 10, 1.5 cm). On 200 random
+  brackets the seat was found every time, to 0.5 degrees and 0.5 mm at the median (`measure_seat.py`). After those kitchens the fit was made cheaper (every other
+  pixel, fewer rounds); the bench numbers are from after that.
+
+    a3d0e6031d1366e9251be00deb7a69d88f58604535c18c1c66236f6074a76fb5  module/motor.patch
+    64c4f84200262597366ba0ba4531d68da2c3a318900981702fab3e861d96a4ef  module/wrist.py
+    4161036b0e2c2cc69f4ab36b3cab7be6b5a47dcd2630b9a99fa6cbcb767ca555  module/wrist_eye.c
+    9a751791fc9a6d60aa5f13d2b5f586a6f1164bcdbc1393c7611634dbe26596f0  module/wrist_hand.bin
+    34797dea7af2b26821c01f7363f0b407c600ca22f03e7faa6bd94e13c9f38673  play.py
+    cfaab683ad2b720ccb11eb11cb07dfd311faa5dc38833c7ffcb9a2c1d4d9b190  tally.py
+    a9a466411c147813c654d225b65e92dd493905d979b903115d9545751b44ff59  ../sensors/plain_kitchen.py
+    a70f41e1b4806d7854ae705871c80634af8fc53a73818717582fbace68d6acaf  ../sensors/g1_senses.py

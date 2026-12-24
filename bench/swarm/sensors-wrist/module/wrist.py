@@ -9,6 +9,9 @@ same place from 30 cm, so the depth picture alone settles three things the head 
   place   the middle of the thing that stands nearest to where the hand was sent -> the servo's frame moves there
   width   -> the hand comes down clear of its side, not on its shoulder
   worktop its height -> a hand stopped above it stands on the thing and must hop
+Before that it looks at its own hand, whose shape is known (wrist_hand.bin): from how the hand lies in the picture follows how the camera sits
+in its bracket, so a camera mounted a little crooked does no harm. That is measured once per hand and kept.
+
 The end of the stroke belongs to the sink, not to the object, so it stays where it was planned.
 
 Works for the sweeps of skills.json and for the grasps of sensors-hands/grasp.py (skills with a "grasp" key), which only need the place.
@@ -26,6 +29,12 @@ TASK = "PickPlaceCounterToSink"
 MOUNT, AIM = (0.02, -0.02, 0.075), (0.165, -0.03, 0.0)      # camera and the point it looks at, left wrist_yaw link; y flips on the right
 FOVY, ROWS = math.radians(58.0), 120                         # RealSense D405; the focal length in pixels scales with the picture
 OWN = (-0.10, -0.12, -0.09, 0.24, 0.10, 0.09)                # box in the left wrist link that holds the hand itself
+TUCKED = (0.0, 0.9, 1.2, -0.15, -0.25, -0.15, -0.25)         # fingers on the way to the place, left hand; wrist_hand.bin shows them like this
+HAND_FAR = 0.22         # m from the camera the hand ends
+GATES = (0.02, 0.012, 0.008, 0.005, 0.004, 0.003, 0.003, 0.003)      # m, one per picture: how far a point may lie from the hand as drawn and still count
+STARTS = ((0.0, 0.0), (0.012, 0.0), (-0.012, 0.0), (0.0, 0.012), (0.0, -0.012))    # m right, up: tried in turn until the hands lie on each other
+SHARE, ROUGH = 0.4, 0.00075      # they do when this share of the hand fits, this well (m); a false fit has 0.25 and 0.0009
+ASKEW = math.radians(7.0), 0.035         # more than this is not a crooked bracket but a wrong answer
 PICTURES = 6            # pictures with the thing in them before the hand believes them
 NEAR = 0.24             # m from where the hand was sent: further off it is another thing
 WIDE, HIGH = 0.13, 0.32  # half size and height (m) of the largest thing a hand sweeps; the wall and the tap are larger or run off the map
@@ -63,7 +72,9 @@ class Eye:
         L = self.L = ctypes.CDLL(str(Path(__file__).with_name("libwrist_eye.so")))
         ptr = ctypes.c_void_p
         for name, res, args in (("open", ptr, [ctypes.c_char_p]), ("close", None, [ptr]), ("clear", None, [ptr]), ("table", ctypes.c_float, [ptr]),
-                                ("add", ctypes.c_int, [ptr, ctypes.c_int64, ptr, ptr, ptr, ctypes.c_float]), ("things", ctypes.c_int, [ptr, ptr, ctypes.c_int]), ("hidden", ctypes.c_int, [ptr, ctypes.c_int])):
+                                ("add", ctypes.c_int, [ptr, ctypes.c_int64, ptr, ptr, ptr, ctypes.c_float]), ("things", ctypes.c_int, [ptr, ptr, ctypes.c_int]), ("hidden", ctypes.c_int, [ptr, ctypes.c_int]),
+                                ("fit", ctypes.c_int, [ptr, ctypes.c_int64, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int, ptr]),
+                                ("unfit", None, [ptr, ctypes.c_float, ctypes.c_float])):
             f = getattr(L, "wrist_" + name)
             f.restype, f.argtypes = res, args
         self.h = L.wrist_open(path.encode())
@@ -84,6 +95,16 @@ class Eye:
         rows = [o[8 * i:8 * i + 8] for i in range(n)]
         return self.L.wrist_table(self.h), [((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2, r[6], r[7] > 0, self.L.wrist_hidden(self.h, i)) for i, r in enumerate(rows)]
 
+    def fit(self, tick, as_drawn, focal, gate):
+        """-> (R, p) camera as it sits -> camera as drawn, rms m, share of the hand that fits; None: no such picture"""
+        o = self.out
+        if self.L.wrist_fit(self.h, tick, as_drawn, focal, HAND_FAR, gate, 3, o) < 0:
+            return None
+        return (tuple(tuple(o[4 * i:4 * i + 3]) for i in range(3)), (o[3], o[7], o[11])), o[12], o[13]
+
+    def unfit(self, x, y):
+        self.L.wrist_unfit(self.h, x, y)
+
     def close(self):
         self.L.wrist_close(self.h)
         self.h = None
@@ -92,6 +113,13 @@ class Eye:
 class WristAim:
     def __init__(self, ctx):
         self.ctx, self.eyes, self.events = ctx, {}, []
+        self.camera, self.sat = dict(CAMERA), {}     # where each camera sits, and for which hands that was measured (or given up)
+        self.fits = {"l": [0, 0], "r": [0, 0]}      # which start, which picture of it
+        try:
+            raw = Path(__file__).with_name("wrist_hand.bin").read_bytes()
+            self.drawn = {"l": raw[:len(raw) // 2], "r": raw[len(raw) // 2:]}
+        except OSError:
+            self.drawn = {}
         self.error = ""                     # why the cameras are not used, once something was wrong with them
         self.reset()
 
@@ -143,7 +171,8 @@ class WristAim:
         if stage == "over":
             if note["seq"] != self.seq:
                 self.seq = note["seq"]
-                self._look(note["tick"], servo.side)
+                if not self._sit(note["tick"], servo.side, state["motors"]["q"]):
+                    self._look(note["tick"], servo.side)
             self._move(servo)
         elif stage == "down" and not self.settled:
             self._settle(servo)
@@ -164,12 +193,42 @@ class WristAim:
         self.seq, self.pictures, self.seen, self.thing, self.table = 0, 0, 0, None, 0.0
         self.shift, self.goal, self.settled = [0.0, 0.0], [0.0, 0.0], False
 
+    def _sit(self, taken, side, q):
+        """Use this picture to find how the camera sits. False: that is known, or cannot be told now; the picture is free for the worktop."""
+        if side in self.sat or side not in self.drawn:
+            return False
+        s, first = (1.0, 29) if side == "l" else (-1.0, 36)
+        if any(abs(s * q[first + i] - v) > 0.08 for i, v in enumerate(TUCKED)):
+            return False                    # the fingers are not as in the drawing
+        n = self.fits[side]
+        got = self.eye.fit(taken, self.drawn[side], ROWS / 2 / math.tan(FOVY / 2), GATES[n[1]])
+        if got is None:
+            return True
+        n[1] += 1
+        if n[1] < len(GATES):
+            return True
+        (R, p), rough, share = got
+        turn = math.acos(clamp((R[0][0] + R[1][1] + R[2][2] - 1) / 2, -1.0, 1.0))
+        good = share > SHARE and rough < ROUGH and turn < ASKEW[0] and math.hypot(*p) < ASKEW[1]
+        n[0], n[1] = n[0] + 1, 0
+        if good:
+            Rc, pc = CAMERA[side]
+            d = mat_vec(Rc, p)
+            self.camera[side] = mat_mul(Rc, R), (pc[0] + d[0], pc[1] + d[1], pc[2] + d[2])
+        elif n[0] < len(STARTS):
+            self.eye.unfit(*STARTS[n[0]])
+            return True
+        self.sat[side] = good
+        self.events.append({"name": "wrist.sits", "payload": {"side": side, "measured": good, "deg": round(math.degrees(turn), 2),
+                                                              "mm": round(1000 * math.hypot(*p), 1), "fits": round(share, 2), "rough_mm": round(1000 * rough, 2)}})
+        return True
+
     def _look(self, taken, side):
         kin = next((k for t, k in self.poses if t == taken), None)
         if kin is None:
             return
         R, p = kin.link("l_wrist_yaw" if side == "l" else "r_wrist_yaw")
-        Rc, pc = CAMERA[side]
+        Rc, pc = self.camera[side]
         f = self.at
         c, s = math.cos(f.yaw), math.sin(f.yaw)
         T = ((c, s, 0.0), (-s, c, 0.0), (0.0, 0.0, 1.0))
