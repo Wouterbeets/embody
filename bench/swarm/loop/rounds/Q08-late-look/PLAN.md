@@ -53,3 +53,10 @@ in an earlier version of the scene). So the predictions above are not blind any 
 - The estimated clock may watch every frame, since the camera runs anyway. The aim uses only its arm's frames.
 - "Trusts old frames less" is the filter's own forgetting (odometry drift since then), not an extra discount.
 - Arms, thresholds, error sizes and adoption rules are unchanged.
+
+## Kitchen champion, planned before its run
+
+The late look as a patch: from 60% of the way to the object until the hand goes down, `tasks.py` looks again and shifts the hand at up to 0.10 m/s, by at most 5 cm.
+60 fresh paired kitchens, seeds from 800,000, 90 s each. Seen before: seven champion runs, where the hand was already aimed within about 1 cm and both
+failures had good aims. Prediction: no difference beyond +-0.05 in tasks done. The clock is not tested here because the wire already stamps each frame.
+Adopt only if tasks done rise by at least 0.05 with the interval above 0, or stay level while first strokes gain that much.
