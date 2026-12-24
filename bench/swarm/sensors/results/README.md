@@ -16,6 +16,8 @@ No falls in any arm.
 - **Lidar passes its bar.** The body works out its own position and does no worse than with the simulator's.
 - **Wrist cameras pass.** So does touch by the rule written down, but the gain comes from the grasp that came with it: without the cells the same grasp does as well.
 - **Everything together** is the only arm without a miss. It is not shown to beat the best single sense (2 kitchens differ, p = 0.5): there is no room left above 38 of 40.
+- **Lidar again, on the 32 practice kitchens** after the repairs (`practice_*.jsonl`): 23 finished with it, 23 with the simulator's exact position (3 won, 3 lost).
+- `notouch` differs from the grasp as shipped in one rule, which took a firmly held banana for an empty hand (`../fair_no_touch.py`).
 - `final_*.jsonl`: one line per kitchen.
 
 `real/`: visits in real RoboCasa kitchens. A planned comparison of 15 of them is running ([rules](../real_kitchens/README.md)).
