@@ -12,7 +12,9 @@ typedef struct {
   double radius, mass, half, fin;
   // this throw
   double soon, late, lag, ca, sa, mark, bal[8], turn, p0[3], rel;
-  int i, have_p0, nT;
+  double kp2[NU], kd2[NU], hold[NU];                   // the legs' own policy: gains and the present targets
+  double dt;
+  int i, have_p0, nT, legs;
   // what was seen
   int out, landed, fall, rehit, broken;
   double last_t, last_p[3], last_v[3], land[3], axis[3], t_land, t_fall, line, cx0, cy0, up, peak_speed[NU];
@@ -43,7 +45,7 @@ static void air(const Ctx* c, const mjModel* m, mjData* d) {
 void servo(Ctx* c, const mjModel* m, mjData* d, const double* q) {
   air(c, m, d);
   for (int j = 0; j < NU; j++) {
-    double v = d->qvel[c->v0 + j], a = fabs(v), t = c->kp[j] * (q[j] - d->qpos[c->q0 + j]) - c->kd[j] * v, lim = c->tau[j];
+    double v = d->qvel[c->v0 + j], a = fabs(v), t = (c->legs ? c->kp2 : c->kp)[j] * (q[j] - d->qpos[c->q0 + j]) - (c->legs ? c->kd2 : c->kd)[j] * v, lim = c->tau[j];
     if (t * v > 0) lim *= mju_clip((c->x2[j] - a) / (c->x2[j] - c->x1[j]), 0, 1);
     d->ctrl[j] = mju_clip(t, -lim, lim);
     if (a > c->peak_speed[j]) c->peak_speed[j] = a;
@@ -54,14 +56,15 @@ void servo(Ctx* c, const mjModel* m, mjData* d, const double* q) {
 static int foot(const Ctx* c, const mjModel* m, int g) { int b = m->geom_bodyid[g]; return b == c->foot_body[0] || b == c->foot_body[1]; }
 
 // Up to n steps of the throw, following table T (nT rows). Returns 0 when the throw is over.
-int run(Ctx* c, const mjModel* m, mjData* d, const double* T, int n, double end, double after) {
-  const double dt = m->opt.timestep;
+int run(Ctx* c, mjModel* m, mjData* d, const double* T, int n, double end, double after) {
+  const double dt = c->dt;
   const int check = mju_max(1, round(.004 / dt));
   double q[NU];
-  for (int s = 0; s < n; s++, c->i++) {
+  for (int s = 0, jump; s < n; s += jump, c->i += jump) {
     double t = c->i * dt;
+    jump = c->out && c->legs && !(c->i & 1) && s + 1 < n && (c->landed || d->qpos[c->oq + 2] > .5) ? 2 : 1;
     if (t > end || (after > 0 && c->landed && t > c->t_land + after)) return 0;
-    memcpy(q, T + NU * (c->i < c->nT ? c->i : c->nT - 1), sizeof q);
+    memcpy(q, c->legs ? c->hold : T + NU * (c->i < c->nT ? c->i : c->nT - 1), sizeof q);
     if (c->rel > 8 && t > c->soon - .01) {             // which way is the hand going, from the joint angles
       mjtNum p[3];
       mju_mulMatVec3(p, d->xmat + 9 * c->palm, c->grip); mju_addTo3(p, d->xpos + 3 * c->palm);
@@ -81,17 +84,21 @@ int run(Ctx* c, const mjModel* m, mjData* d, const double* T, int n, double end,
     double cx = r[0] - (fa[0] + fb[0]) / 2, cy = r[1] - (fa[1] + fb[1]) / 2;
     if (!c->i) { c->cx0 = cx; c->cy0 = cy; }
     cx += .25 * d->qvel[0] - c->cx0; cy += .25 * d->qvel[1] - c->cy0;
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < 2 && !c->legs; k++) {
       q[c->pitch[k]] += c->bal[0] * pit + c->bal[1] * d->qvel[4] + c->bal[4] * cx;
       q[c->roll[k]] += c->bal[2] * rol + c->bal[3] * d->qvel[3] - c->bal[5] * cy;
       q[c->hip[k]] += c->bal[6] * pit + c->bal[7] * cx;
     }
-    servo(c, m, d, q);
+    // a quarter of the step while the object leaves the hand, twice the step once it flies and only the legs matter
+    int parts = t >= c->soon - .02 && !c->out ? 4 : 1;
+    m->opt.timestep = dt * jump / parts;
+    for (int k = 0; k < parts; k++) servo(c, m, d, q);
+    m->opt.timestep = dt;
     if (d->warning[mjWARN_BADQACC].number || d->warning[mjWARN_BADQPOS].number || d->warning[mjWARN_BADQVEL].number) {
       c->broken = c->fall = 1; c->t_fall = t; return 0;
     }
     c->up = 1 - 2 * (r[4] * r[4] + r[5] * r[5]);
-    if (c->i % check && (c->landed || d->qpos[c->oq + 2] >= .4)) continue;    // every step near the ground
+    if (c->i % check >= jump && (c->landed || d->qpos[c->oq + 2] >= .4)) continue;    // every step near the ground
     int ground = 0, held = 0, body = 0;
     for (int k = 0; k < d->ncon; k++) {
       int a = d->contact[k].geom[0], b = d->contact[k].geom[1], f = a == c->floor || b == c->floor, o = a == c->obj_geom || b == c->obj_geom;

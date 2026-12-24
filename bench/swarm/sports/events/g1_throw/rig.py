@@ -52,6 +52,7 @@ def build(obj="ball", friction=0.9):
     s.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     s.option.impratio = 10
     s.option.iterations, s.option.ls_iterations = 30, 20
+    s.visual.global_.offwidth, s.visual.global_.offheight = 960, 540
     s.worldbody.add_light(pos=[0, 0, 6], dir=[0, 0, -1], type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL)
     s.add_texture(name="grass", type=mujoco.mjtTexture.mjTEXTURE_2D, builtin=mujoco.mjtBuiltin.mjBUILTIN_CHECKER,
                   rgb1=[.32, .45, .30], rgb2=[.36, .50, .33], width=256, height=256)
@@ -142,6 +143,7 @@ class G1:
         for k in ("kp", "kd", "x1", "x2"):
             getattr(c, k)[:] = getattr(self, k)
         self.strength(self.tau0)
+        c.dt = DT
 
     def strength(self, tau):
         self.tau = np.array(tau)

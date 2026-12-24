@@ -10,6 +10,7 @@ import mujoco
 import numpy as np
 from scipy.optimize import least_squares
 
+from legs import Legs
 from rig import ARM, DT, FINGERS, G1, LEG, LIB
 
 UP = ["waist_yaw", "waist_roll", "waist_pitch"] + ["right_" + a for a in ARM]
@@ -51,6 +52,7 @@ class Thrower:
         self.hip = [g.ix[f"{s}_hip_pitch"] for s in ("left", "right")]
         self.stand(*stance)
         self.hold(tip)
+        self.walker = Legs(g)
 
     def stand(self, front, back, height):
         """Leg angles that put both feet flat, one ahead of the other."""
@@ -140,9 +142,9 @@ class Thrower:
         t = np.arange(int(TIMES[-1] / DT) + 1) * DT
         return np.stack([np.interp(t, TIMES, K[:, j]) for j in range(43)], 1), a["misc"]
 
-    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0):
+    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0, step_in=.05):
         """One throw. Returns the measurements the rules need. `after` ends it that long after landing instead of at `end`.
-        `hook(self, t, ctx)` runs after every step."""
+        `hook(self, t, ctx)` runs after every step. `step_in` seconds after release a stepping policy takes over."""
         g, d, c = self.g, self.d, self.g.c
         T, misc = self.table(x, stretch, yaw)
         self.reset(seed, T[0], throw)
@@ -155,7 +157,13 @@ class Thrower:
         c.out = c.landed = c.fall = c.rehit = c.broken = 0
         c.line, c.up, c.peak_speed[:] = -9.0, 1.0, [0.0] * 43
         args = ctypes.byref(c), self.m._address, d._address, T.ctypes.data
-        while LIB.run(*args, 1 if hook else 1 << 30, end, after):
+        c.legs, tick = 0, round(.02 / DT)
+        while True:
+            if step_in is not None and c.i * DT > c.rel + step_in and c.i % tick == 0:      # hand the body to the stepping policy
+                if not c.legs: self.walker.begin()
+                self.walker.act()
+            n = 1 if hook else tick - c.i % tick
+            if not LIB.run(*args, n, end, after): break
             if hook: hook(self, c.i * DT, c)
         ok = not c.broken
         return dict(land=np.array(c.land) if c.landed and ok else None, t_land=c.t_land, axis=np.array(c.axis), rel=c.rel,

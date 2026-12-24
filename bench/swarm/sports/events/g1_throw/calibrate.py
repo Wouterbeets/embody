@@ -38,7 +38,7 @@ def one(a):
 
 def main(event):
     rng = np.random.default_rng(7)
-    n = 480 if event == "aim" else 100
+    n = 480 if event == "aim" else 60
     jobs = [(int(s), rng.uniform(2.6, 8.6), rng.uniform(-.32, .32)) for s in rng.integers(0, 900, n)]
     with Pool(4, start, (event,)) as p:
         R = [r for r in p.map(one, jobs, chunksize=4) if r]

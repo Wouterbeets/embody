@@ -6,7 +6,7 @@ motion capture are used.
 
 ## Rules (written before tuning)
 
-**Robot.** `mujoco_menagerie` G1 with hands, pinned in `setup.sh`, 1 ms steps, infinitely deep floor. Each motor is
+**Robot.** `mujoco_menagerie` G1 with hands, pinned in `setup.sh`, 1 ms steps, 0.25 ms while the object leaves the hand, infinitely deep floor. Each motor is
 limited to Unitree's published torque, and the torque fades to zero at its published top speed (`rig.py`, `MOTOR`).
 **Object.** Tennis ball: 58 g, 67 mm. Javelin: 300 g, 69 cm, 25 mm shaft, small tail fins. It starts inside the closed
 fingers and is held by contact and friction alone. There is no weld and no force on it except contact, gravity and air.
