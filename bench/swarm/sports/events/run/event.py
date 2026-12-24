@@ -12,6 +12,9 @@ class Body(Event):
 
 
 class Train(Body):
+    def setup(self):
+        self.carry_hands((self.seed - 1) % 4 / 3)          # one share per training process
+
     def reward(self):
         yaw, y = self.heading(), self.qpos[:, 1]
         off = self.official()

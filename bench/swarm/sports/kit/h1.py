@@ -61,6 +61,7 @@ class Event:
         self.m = model or mujoco.MjModel.from_xml_path(str(ASSETS / f"{self.MODEL}.xml"))
         self.d = datas or [mujoco.MjData(self.m) for _ in range(count)]
         self.k, self.rng, self.train = len(self.d), np.random.default_rng(seed), train
+        self.seed = seed
         m, k = self.m, self.k
         self.substeps = SUBSTEPS
         if self.FAST and train:
@@ -114,6 +115,18 @@ class Event:
             keep = not robot or any(t in m.body(m.geom_bodyid[g]).name for t in self.TOUCH)
             free = not robot and m.geom_bodyid[g] and m.body_dofnum[m.body_rootid[m.geom_bodyid[g]]] > 0
             m.geom_contype[g], m.geom_conaffinity[g] = (0, 0) if not keep else (2, 1) if robot else (3, 3) if free else (1, 2)
+
+    def carry_hands(self, share):
+        """Training on `h1`: give the forearms this share of the Shadow Hands' weight, so one policy fits both robots."""
+        for side in ("left", "right"):
+            b = self.m.body(f"{side}_elbow_link").id
+            own, extra = self.m.body_mass[b], 0.795 * share
+            at, hand = self.m.body_ipos[b].copy(), np.array([0.423, 0, -0.018])
+            total = own + extra
+            self.m.body_ipos[b] = (own * at + extra * hand) / total
+            self.m.body_inertia[b] += own * extra / total * ((at - hand) ** 2).sum()
+            self.m.body_mass[b] = total
+        mujoco.mj_setConst(self.m, self.d[0])
 
     # ---- body --------------------------------------------------------------------------------------------
     def reset(self, i):

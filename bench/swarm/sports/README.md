@@ -55,6 +55,8 @@ cp /tmp/run1/best.npz events/run/policy.npz
 - `kit/ppo.py`: the trainer, about 7,000 steps a second on four cores; `event.py:Class` picks one event of several in a file. `--init` continues from another policy (`.pt` or an exported `.npz`), also
   when the event appended observations. `--set KEY=VALUE` overrides class attributes, `--set FAST=false` finishes on
   the exact physics (3x slower).
+  A policy tuned on `h1` can fall over with the hands on: one sprint scored 861 without them and 100 with them.
+  Call `self.carry_hands((self.seed - 1) % 4 / 3)` in `Train.setup` to train across both.
 - `kit/referee.py`: official scoring with the betting loop, video, and `wakes.jsonl` with every failed bet.
 - `events/<name>/`: `event.py` (training), `body.py` (skills, facts and bets), `policy.npz`, `result.json`, `README.md`.
 - `kit/g1.py`: the Unitree G1 with Dex3 hands for our own events, same interface as `kit/h1.py`. Menagerie model, Unitree's
