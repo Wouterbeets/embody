@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T12:04:11Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T12:13:39Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -47,5 +47,6 @@ Practice runs: 2. Best five, on practice trials only:
 | g1-floor | practice | Slowing down when loaded feet slide halves the falls but does not raise the score | a trial where the robot lies helpless for most of the time scored 0.04 unbraked and 0.27 braked, so the mean hides rescues |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
 | robo12 | practice | Making the steered walker believe it is 0.3 m/s faster than it is slows it down and removes most falls at the same score | correcting in proportion to speed above 1.3 m/s, at gain 1.0, makes it fall all the time (76 falls), because it fights the gait's own rhythm |
+| robo12 | confirmed | The first robo12 score pays a body for standing still | under the replacement score, uptime times progress, standing earns nothing |
 | robo12 | refuted | Steering at full speed follows the route much better but falls more | practice did not warn of it: on 12 practice trials falls had gone down by 0.17 |
 | robo12 | practice | An unknown telemetry format makes the reference walker go limp for the rest of the trial | never: it has no reader for formats 2 and 3 |
