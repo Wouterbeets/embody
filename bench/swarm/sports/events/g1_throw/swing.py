@@ -20,18 +20,24 @@ UPK, LEGK = [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8]
 CLOSE = dict(thumb_0=0, thumb_1=-.6, thumb_2=-1.5, middle_0=1.3, middle_1=1.5, index_0=1.3, index_1=1.5)
 OPEN = dict(thumb_0=0, thumb_1=.7, thumb_2=0, middle_0=0, middle_1=0, index_0=0, index_1=0)
 SECTOR = math.tan(math.radians(14.46))
-N = len(UPK) * len(UP) + len(LEGK) * len(LEGS) + 3 * len(LEFT) + 8
+N = len(UPK) * len(UP) + len(LEGK) * len(LEGS) + 3 * len(LEFT) + 12
 
 
 def split(x):
     a, i = {}, 0
-    for k, shape in (("up", (len(UPK), len(UP))), ("legs", (len(LEGK), len(LEGS))), ("left", (3, len(LEFT))), ("misc", (8,))):
+    for k, shape in (("up", (len(UPK), len(UP))), ("legs", (len(LEGK), len(LEGS))), ("left", (3, len(LEFT))), ("misc", (12,))):
         n = int(np.prod(shape)); a[k] = x[i:i + n].reshape(shape); i += n
     return a
 
 
+def load(event, folder):
+    """The thrower and the numbers saved with a swing."""
+    f = np.load(f"{folder}/{event}.npz")
+    return Thrower("javelin" if event.startswith("jav") else "ball", tuple(f["stance"]), int(f["tip"])), f
+
+
 class Thrower:
-    def __init__(self, kind="ball", stance=(.20, -.18, .70)):
+    def __init__(self, kind="ball", stance=(.30, -.30, .65), tip=-1):   # front foot, back foot, pelvis height; the javelin's point out of the bottom (-1) or top of the fist
         self.g = g = G1(kind)
         self.m, self.d = g.m, g.d
         self.up, self.left, self.legs = ([g.ix[n] for n in L] for L in (UP, LEFT, LEGS))
@@ -44,7 +50,7 @@ class Thrower:
         self.roll = [g.ix[f"{s}_ankle_roll"] for s in ("left", "right")]
         self.hip = [g.ix[f"{s}_hip_pitch"] for s in ("left", "right")]
         self.stand(*stance)
-        self.hold()
+        self.hold(tip)
 
     def stand(self, front, back, height):
         """Leg angles that put both feet flat, one ahead of the other."""
@@ -70,7 +76,7 @@ class Thrower:
         toe = max(d.geom_xpos[f][0] + m.geom_size[f][0] for f in g.feet)
         self.start = np.array([-toe - .05, 0, -low + .001])
 
-    def hold(self):
+    def hold(self, tip):
         """Close the fingers around the object in weightlessness and remember where it sits in the hand."""
         g, m, d = self.g, self.m, self.d
         mujoco.mj_resetData(m, d); m.opt.gravity[2] = 0
@@ -78,7 +84,7 @@ class Thrower:
         mujoco.mj_kinematics(m, d)
         R = d.xmat[g.palm].reshape(3, 3)
         d.qpos[g.oq:g.oq + 3] = d.xpos[g.palm] + R @ ([.13, .05, 0] if g.kind == "ball" else [.12, .05, 0])
-        R = R if g.kind == "ball" else R @ np.diag([1., -1., -1.])       # the point looks out of the bottom of the fist
+        R = R @ np.diag([1., tip, tip]) if g.kind == "javelin" else R
         mujoco.mju_mat2Quat(d.qpos[g.oq + 3:g.oq + 7], R.ravel())
         q[self.fing] = self.close
         for _ in range(int(.5 / DT)):
@@ -143,8 +149,8 @@ class Thrower:
         # let go when the hand's direction of travel gets there, `late` if it never does
         c.soon, c.late, c.lag = .75 + (.2 + .1 * misc[0]) * stretch, TIMES1[7] * stretch + .3, .03 * misc[1] * stretch
         c.ca, c.sa, c.mark = math.cos(misc[6]), math.sin(misc[6]), .5 * misc[7]
-        c.bal[:] = .9 + .3 * misc[2], .05 + .03 * misc[3], .9 + .3 * misc[4], .05 + .03 * misc[5]
-        c.fing[:], c.close[:], c.open[:], c.pitch[:], c.roll[:], c.grip[:] = self.fing, self.close, self.open, self.pitch, self.roll, self.grip_x
+        c.bal[:] = .9 + .3 * misc[2], .05 + .03 * misc[3], .9 + .3 * misc[4], .05 + .03 * misc[5], .5 * misc[8], .5 * misc[9], .5 * misc[10], .5 * misc[11]
+        c.fing[:], c.close[:], c.open[:], c.pitch[:], c.roll[:], c.hip[:], c.grip[:] = self.fing, self.close, self.open, self.pitch, self.roll, self.hip, self.grip_x
         c.turn, c.rel, c.i, c.have_p0, c.nT = -9.0, 9.0, 0, 0, len(T)
         c.out = c.landed = c.fall = c.rehit = c.broken = 0
         c.line, c.up, c.peak_speed[:] = -9.0, 1.0, [0.0] * 43

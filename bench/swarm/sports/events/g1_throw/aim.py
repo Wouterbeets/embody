@@ -17,7 +17,9 @@ import numpy as np
 
 from swing import N, Thrower, split
 
+AFTER = float(os.environ.get("THROW_AFTER", 0))
 END = float(os.environ.get("THROW_END", 2.8))
+STANCE = eval(os.environ.get("THROW_STANCE", "(.30, -.30, .65)"))
 M = 2 * N + 8
 
 
@@ -43,20 +45,20 @@ def error(r, dist, bearing):
 
 def score(r, dist, bearing):
     s = -min(error(r, dist, bearing), 12)
-    if r["fall"]: s -= 1.5 + 2 * max(0, END - r["t_fall"])
+    if r["fall"]: s -= 1.5 + 2 * max(0, (r["t_land"] + AFTER if AFTER and r["land"] is not None else END) - r["t_fall"])
     else: s -= .1 * min(r["spin"], 3) + .2 * min(r["drift"], 2) + 1.0 * (1 - r["up"])
     return s - max(0, r["line"] + .02) * 15 - (.5 if r["foul"] else 0) - (.3 if r.get("rehit") else 0)
 
 
 def start():
     global T
-    T = Thrower("ball")
+    T = Thrower("ball", STANCE)
 
 
 def one(a):
     z, dist, bearing, seed = a
     x, kw = command(z, dist, bearing)
-    r = T.play(x, seed=seed, end=END, **kw)
+    r = T.play(x, seed=seed, end=6 if AFTER else END, after=AFTER, **kw)
     return score(r, dist, bearing), error(r, dist, bearing), r["fall"] or r["foul"]
 
 
@@ -67,7 +69,7 @@ if __name__ == "__main__":
     p.add_argument("--procs", type=int, default=4); p.add_argument("--out", required=True)
     a = p.parse_args()
     f = np.load(a.init)
-    z0 = f["z"] if "z" in f else np.r_[f["x"], np.zeros(M - N)]
+    z0 = f["z"] if "z" in f else np.r_[f["x"], np.zeros(M - len(f["x"]))]
     es = cma.CMAEvolutionStrategy(z0, a.sigma, dict(popsize=a.pop, seed=1, verbose=-9, CMA_diagonal=True))
     if a.resume: es = pickle.load(open(a.resume, "rb"))
     rng, t0, gen = np.random.default_rng(0), time.time(), 0
@@ -84,4 +86,4 @@ if __name__ == "__main__":
             if gen % 20 == 0:
                 v, line = report(es.mean)
                 print(f"{gen:5d} {time.time() - t0:6.0f}s {line} sigma {es.sigma:.3f}", flush=True)
-                np.savez(a.out, z=es.mean, score=v); pickle.dump(es, open(a.out + ".pkl", "wb"))
+                np.savez(a.out, z=es.mean, stance=STANCE, tip=-1, score=v); pickle.dump(es, open(a.out + ".pkl", "wb"))

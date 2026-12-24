@@ -14,14 +14,14 @@ import numpy as np
 
 from aim import command
 from body import Body, features, flight
-from swing import Thrower
+from swing import load
 
 HERE = Path(__file__).parent
 
 
 def start(event):
     global T, E, F
-    T, E, F = Thrower("javelin" if event == "javelin" else "ball"), event, np.load(HERE / f"{event}.npz")
+    (T, F), E = load(event, HERE), event
 
 
 def one(a):

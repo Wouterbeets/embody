@@ -31,9 +31,9 @@ def flight(p, v, z=BALL["radius"], cd=.5, dt=.005):
 class Body:
     """One robot at the line. `plan` before a throw, `facts` during it, `learn` after it."""
 
-    def __init__(self, thrower, event):
+    def __init__(self, thrower, event, swing):
         self.T, self.event = thrower, event
-        self.f = np.load(HERE / f"{event}.npz")
+        self.f = swing
         self.cal = json.loads((HERE / "calibration.json").read_text())[event]
         self.shift = np.zeros(2)               # what this robot has learned about its own misses, in metres
         self.seen = 0

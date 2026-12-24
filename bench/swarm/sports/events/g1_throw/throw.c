@@ -7,15 +7,15 @@
 
 typedef struct {
   // layout of the model
-  int q0, v0, root, oq, ov, palm, obj_body, obj_geom, floor, nfeet, feet[8], foot_body[2], fing[7], pitch[2], roll[2], javelin;
+  int q0, v0, root, oq, ov, palm, obj_body, obj_geom, floor, nfeet, feet[8], foot_body[2], fing[7], pitch[2], roll[2], hip[2], javelin;
   double kp[NU], kd[NU], tau[NU], x1[NU], x2[NU], grip[3], close[7], open[7];
   double radius, mass, half, fin;
   // this throw
-  double soon, late, lag, ca, sa, mark, bal[4], turn, p0[3], rel;
+  double soon, late, lag, ca, sa, mark, bal[8], turn, p0[3], rel;
   int i, have_p0, nT;
   // what was seen
   int out, landed, fall, rehit, broken;
-  double last_t, last_p[3], last_v[3], land[3], axis[3], t_land, t_fall, line, pitch_now, up, peak_speed[NU];
+  double last_t, last_p[3], last_v[3], land[3], axis[3], t_land, t_fall, line, cx0, cy0, up, peak_speed[NU];
 } Ctx;
 
 static void air(const Ctx* c, const mjModel* m, mjData* d) {
@@ -76,9 +76,15 @@ int run(Ctx* c, const mjModel* m, mjData* d, const double* T, int n, double end,
     for (int k = 0; k < 7; k++) q[c->fing[k]] = t > c->rel + (k < 3 ? 0 : c->lag) ? c->open[k] : c->close[k];
     const mjtNum* r = d->qpos + c->root;
     double w = r[3], x = r[4], y = r[5], z = r[6], pit = 2 * (w * y - x * z), rol = 2 * (w * x + y * z);
+    // where the pelvis is heading relative to the feet, from the leg angles; zero at the start
+    const mjtNum *fa = d->xpos + 3 * c->foot_body[0], *fb = d->xpos + 3 * c->foot_body[1];
+    double cx = r[0] - (fa[0] + fb[0]) / 2, cy = r[1] - (fa[1] + fb[1]) / 2;
+    if (!c->i) { c->cx0 = cx; c->cy0 = cy; }
+    cx += .25 * d->qvel[0] - c->cx0; cy += .25 * d->qvel[1] - c->cy0;
     for (int k = 0; k < 2; k++) {
-      q[c->pitch[k]] += c->bal[0] * pit + c->bal[1] * d->qvel[4];
-      q[c->roll[k]] += c->bal[2] * rol + c->bal[3] * d->qvel[3];
+      q[c->pitch[k]] += c->bal[0] * pit + c->bal[1] * d->qvel[4] + c->bal[4] * cx;
+      q[c->roll[k]] += c->bal[2] * rol + c->bal[3] * d->qvel[3] - c->bal[5] * cy;
+      q[c->hip[k]] += c->bal[6] * pit + c->bal[7] * cx;
     }
     servo(c, m, d, q);
     if (d->warning[mjWARN_BADQACC].number || d->warning[mjWARN_BADQPOS].number || d->warning[mjWARN_BADQVEL].number) {

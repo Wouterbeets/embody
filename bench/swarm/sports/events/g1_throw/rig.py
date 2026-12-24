@@ -47,7 +47,8 @@ def build(obj="ball", friction=0.9):
     for a in list(s.actuators):
         s.delete(a)
     s.option.timestep = DT
-    s.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
+    # a thin shaft spins fast about its axis; without the gyroscopic terms in the integrator 8% of its throws blow up
+    s.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST if obj == "ball" else mujoco.mjtIntegrator.mjINT_IMPLICIT
     s.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     s.option.impratio = 10
     s.option.iterations, s.option.ls_iterations = 30, 20

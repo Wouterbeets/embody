@@ -20,7 +20,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "kit")]
 from aim import targets
 from body import Body
 from embody import Loop
-from swing import SECTOR, Thrower
+from swing import SECTOR, load
 
 TICK = 20                               # one decision every 20 ms
 SPEED, ANGLE, NEAR = .5, 5., dict(distance=.5, aim=.25, javelin=.5)
@@ -53,7 +53,7 @@ def film(T, frames, target, every):
 def episode(a):
     event, seed, video = a
     kind = "javelin" if event == "javelin" else "ball"
-    T = Thrower(kind); body = Body(T, event); g, d = T.g, T.d
+    T, f = load(event, HERE); body = Body(T, event, f); g, d = T.g, T.d
     goals = targets(np.random.default_rng(seed)) if event == "aim" else [None]
     throws, bets, wakes, frames = [], [], [], []
     loop = Loop()
