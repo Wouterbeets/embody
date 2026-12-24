@@ -11,17 +11,19 @@ from event import Body
 from ppo import Policy
 
 HERE = Path(__file__).parent
+MIRRORED = True
 
 
 class Skills:
     def __init__(self, model, data):
         self.ev = Body(model=model, datas=[data], train=False)
         kind = "hard" if self.ev.rolls else "simple"
-        hands = "hand_" if model.nu > 19 else ""
+        hands = ""
         nets = {k: HERE / f"{hands}{kind}_{k}.npz" for k in ("catch", "hold")}
         nets = {k: p if p.exists() else HERE / f"{hands}{kind}.npz" for k, p in nets.items()}
         self.nets = {k: Policy(p) for k, p in nets.items()}
         self.ev.begin(0); self.ev.read(0)
+        self.ev.flip[0] = MIRRORED      # both views are legal; practice showed this one falls less
 
     def facts(self):
         e = self.ev

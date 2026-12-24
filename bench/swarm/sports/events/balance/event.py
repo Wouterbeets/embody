@@ -108,11 +108,25 @@ class Train(Body):
     """Learns with training wheels: a spring and damper on the board (and the ball), as strong as HELP in each world.
     A world that lasts loses some of its help, a world that falls early gets some back. The score counts help 0 only."""
     TOUCH, EASY, HORIZON = ("ankle",), 0.5, 500
+    BANK = 0.0               # share of episodes that start from a state some earlier episode reached (2 s or later)
+    SLIDE, CENTRE = 0.0, 0.0 # cost of soles sliding on the board, and of a board or stance off centre
+    FINE = False             # practice physics at the benchmark's own 2 ms instead of 4 ms: foot contact differs a lot
+    BUMP = ()                # robot parts that still hit each other in practice, e.g. upper arms resting on the torso
+    HANDS = False            # train with and without the weight of the hands, and keep them clear of the thighs
     HELP, STIFF, DAMP = 1.0, 800.0, 40.0
 
     def setup(self):
         super().setup()
+        if self.FINE and self.FAST:
+            self.m.opt.timestep, self.substeps = 0.002, 10
+        if self.FAST:
+            for g in np.flatnonzero(self.robot_geom & (self.m.geom_group == 3)):
+                if any(part in self.m.body(self.m.geom_bodyid[g]).name for part in self.BUMP):
+                    self.m.geom_contype[g] |= 4; self.m.geom_conaffinity[g] |= 4
+        if self.HANDS:
+            self.carry_hands((self.seed - 1) % 4 / 3)
         self.help = np.full(self.k, float(self.HELP))
+        self.bank, self.foot = [], np.zeros((self.k, 2, 3))
         self.free = [self.m.body_jntadr[self.board]] + ([self.m.body_jntadr[self.ball]] if self.rolls else [])
 
     def step(self, act):
@@ -125,11 +139,19 @@ class Train(Body):
                 m.jnt_stiffness[j], m.dof_damping[v:v + 6] = self.help[i] * self.STIFF, self.help[i] * self.DAMP
             mujoco.mj_step(m, d, self.substeps)
             self.read(i)
+            if self.BANK and self.t[i] > 100 and self.t[i] % 100 == 0 and not self.illegal[i]:
+                row = d.qpos.copy(), d.qvel.copy(), self.last[i].copy()
+                if len(self.bank) < 400:
+                    self.bank.append(row)
+                else:
+                    self.bank[self.rng.integers(400)] = row
         self.t += 1
 
     def reset(self, i):
         t = self.t[i]
-        if t >= self.HORIZON:
+        if not self.HELP:
+            pass
+        elif t >= self.HORIZON:
             self.help[i] = max(0.0, self.help[i] * 0.85 - 0.01)
         elif 0 < t < 150:
             self.help[i] = min(1.0, self.help[i] * 1.05 + 0.003)
@@ -138,7 +160,10 @@ class Train(Body):
     def reset_state(self, i):
         """The official start, or, in a share EASY of the episodes, up to 9 cm further forward (nearer balance)."""
         d, r = self.d[i], self.rng
-        if r.random() < self.EASY:
+        if len(self.bank) > 50 and r.random() < self.BANK:
+            d.qpos[:], d.qvel[:], self.last[i] = self.bank[r.integers(len(self.bank))]
+            d.qvel[:6] += r.normal(size=6) * 0.05
+        elif r.random() < self.EASY:
             d.qpos[0] += r.uniform(0, 0.09)
             d.qvel[:6] += r.normal(size=6) * 0.05
 
@@ -149,6 +174,16 @@ class Train(Body):
         spin = (self.qvel[:, 3:6] ** 2).sum(1)
         r = off + 0.5 * np.exp(-(gap / 0.06) ** 2) + 0.3 * np.exp(-tilt / 0.05) + 0.2 \
             - 0.02 * self.smooth() - 0.01 * spin - 0.0004 * (self.qvel[:, self.va] ** 2).sum(1)
+        if self.HANDS:
+            r = r - 4 * np.maximum(0, 0.24 - self.hand_clearance())
+        if self.SLIDE or self.CENTRE:
+            foot = np.stack([(self.feet[:, s] - self.board_x) for s in (0, 1)], 1)
+            foot = np.einsum("kji,ksj->ksi", self.board_R, foot)            # soles as the board sees them
+            slide = np.minimum(np.abs(foot - self.foot) / DT, 1)[..., :2].sum((1, 2)) * (self.t > 1)
+            self.foot = foot
+            off_board = ((self.board_x - self.ball_x)[:, :2] ** 2).sum(1)
+            stance = (np.abs(foot[:, :, 1]) - 0.2) ** 2
+            r = r - self.SLIDE * slide - self.CENTRE * np.minimum(off_board / 0.03 ** 2 + stance.sum(1) / 0.05 ** 2, 8)
         dead = self.over() | (self.headz < 1.6)
         return r, dead, {"official": off * (self.help < 0.005), "help": self.help.copy(), "full": self.t >= self.HORIZON,
                          "gap": gap, "tilt": tilt, "lowhelp": self.help < 0.1}
