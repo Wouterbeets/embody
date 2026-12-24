@@ -250,4 +250,8 @@ def make(task, eyes='exact', touch=False, dynamics=False):
         return Gym(task, eyes, touch)
     if task in ('insertion', 'transfer_cube'):
         return Aloha(task, eyes, touch)
+    if task.startswith(('g1:', 'g1floor:')):  # the G1's own upper body and Dex3-1 hand instead of the Panda and Allegro
+        from g1_table import FLOOR, STAND, G1Table
+        who, task = task.split(':')
+        return G1Table(task, eyes, touch, dynamics, FLOOR if who == 'g1floor' else STAND)
     return DexJoCo(task, eyes, touch, dynamics)
