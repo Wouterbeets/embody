@@ -15,7 +15,7 @@ import pickplace
 from bus import NavGoal
 from manip import ManipServo, mirrored
 from outcome import Ledger
-from rethink import Rethink
+from rethink import Rethink, base
 from robot_core import DT, Frame, heading, quat_mat, wrap
 
 SKILLS = Path(__file__).with_name("skills.json")
@@ -157,7 +157,6 @@ class TaskRung:
         if self.scene and self.scene["seen"] and not self.home:
             self.home = 1 if self.scene["gap"] > 0 else -1     # what stood nearest the front, where the target is laid down
         self.leaving, self.toppling = "due", self.tip >= TIPPING[1]
-        knew = self.think.goal
         came = self.think.miss(self.ledger.judge(r, self.servo, self.toppling, self.tick), self.frame)
         if self.think.on:
             self.events.append({"name": "task.trace", "payload": {"id": r["id"], "trace": self.ledger.trace}})
@@ -202,14 +201,14 @@ class TaskRung:
         self.events.append({"name": "task.miss", "payload": {
             "id": r["id"], "failed": r.get("failed", False), "tipping": self.tip >= TIPPING[1], "seg": self.servo.i, "log": self.servo.log[-6:],
             "offset": [round(c, 4) for c in off], "frame": self._frame_list()}})
+        if self.think.on and self.name == "OpenDrawer" and not came and (base(r["id"]) == "drawer_rim" or not self.think.first):
+            void = self.wary = True             # the hand came down on it or beside it and may have moved it, or it has been given up: look
         if came:                                # reach for it where the hand lost it; hundreds of old sightings of the shut drawer would say otherwise
-            if hasattr(self.ctx.eye, "drawer_moved"):
+            if self.think.out(came) > 0.02 and hasattr(self.ctx.eye, "drawer_moved"):
                 self.ctx.eye.drawer_moved((self.frame.x, self.frame.y, self.frame.z))
             self.frame, self.doubt, void, dry, self.wary, self.tried = came, 0.03, False, False, False, 1
-        if knew and not came:
-            void = self.wary = True             # it isn't where the hand left it: look
-        if came:
-            self.touch = 0.0                    # that is in the pull already
+        if self.think.on and self.name == "OpenDrawer":
+            self.touch = 0.0                    # each motion feels for the front itself; the finger of one says nothing about the grip of another
         elif "touch" in felt:
             self.touch = max(-0.08, min(0.08, off[1]))      # what the hand learned outlives the attempt
         self.settle_for = False
@@ -376,6 +375,8 @@ class TaskRung:
             c += 3.0 * (self.think.same(t) is False)        # stay with what we were working on, wherever it stands now
             if c < cost:
                 best, cost = t, c
+        if self.think.on and self.think.gripped and self.think.first and (best is None or self.think.same(best) is False):
+            return self.think.place, 0.05                   # a hand has had hold of it: a neighbour in view is no reason to go there
         stand = self._stand_in(ux, uy, yaw)
         if best is None:
             return stand
@@ -619,7 +620,7 @@ class TaskRung:
         """The strategy worth walking to. Hysteresis comes from keeping the current choice until it fails."""
         if self.choice is not None and (not self.scene or self.choice["side"] == pickplace.hand(self.scene) and all((k in self.choice) == (k in self.scene) for k in ("dip", "drag"))):
             return self.choice
-        trust, pool = self.ctx.loop.trust, self.think.allowed(self.pool[self.name])
+        trust, pool = self.ctx.loop.trust, self.think.allowed(self.pool[self.name], self.frame)
         if self.scene:                                      # the hand pushes toward the sink
             pool = [s for s in pool if s["side"] == pickplace.hand(self.scene) and all((k in s) == (k in self.scene) for k in ("dip", "drag"))] \
                 or [s for s in pool if s["side"] == pickplace.hand(self.scene) and "dip" not in s and "drag" not in s] or pool
