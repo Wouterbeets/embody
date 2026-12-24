@@ -45,3 +45,6 @@ Everything else is reported without a verdict: each world by itself, shown, both
 
 **Guesses.** 1: yes, by a lot in handle, less in rack. 2: yes but closer; the logs show falls next to knee angles, so knee should be found, handle perhaps, rack least.
 far like alone. false like own or worse. shown at least as good as told.
+
+**Repairs after the start.** The first handle searches crashed while saving a finished result: a count was a numpy integer, which JSON can't hold. No result had been
+seen. Fixed in `facts.py` (`bool(...)`) and `run.py` (a broken job no longer stops the others). Neither changes a motion or a score, and the lost searches run again from the same seeds.

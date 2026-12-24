@@ -146,7 +146,7 @@ class Handle(_Second):
 
     def result(self):
         """r = up to 0.35 for coming close, 0.4 with the hand on the handle, the other 0.6 for how far it has been pulled."""
-        self.held = self.pulled >= self.PULL
+        self.held = bool(self.pulled >= self.PULL)
         near = max(0., 1 - self.stay() / self.start_gap)
         r = .35 * near if self.hook is None else .4 + .6 * max(0., self.pulled) / self.PULL
         stood = self.up_ticks * STEP >= .5

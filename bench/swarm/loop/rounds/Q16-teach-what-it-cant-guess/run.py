@@ -113,6 +113,8 @@ def one(job):
                                                        "attempts": attempts, "fresh": fresh}))
         out.with_suffix(".tmp").rename(out)
         return f"{name} " + " ".join(f"{b}:{f['success']}/{f['score']:.2f}" for b, f in fresh.items())
+    except Exception as e:                      # one broken job must not take the other three down
+        return f"{name} BROKE {type(e).__name__}: {e}"
     finally:
         claim.rmdir()
 
