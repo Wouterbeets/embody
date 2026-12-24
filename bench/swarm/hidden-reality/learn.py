@@ -47,7 +47,7 @@ def sample(k, cov, spread, rng, n):
     return [beliefs.world(v) for v in rng.multivariate_normal(k, cov * spread ** 2, n, method="cholesky")]
 
 
-def direct(real, x0, seed, step=.5, lr=1.):
+def direct(real, x0, seed, step=.25, lr=1.):
     """Pairs of opposite changes; the body moves along each change by how much better one side did. An odd try is spent on the body as it is."""
     rng = np.random.default_rng([8, seed])
     x, out, used, moves = np.array(x0), {}, 0, []
