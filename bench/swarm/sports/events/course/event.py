@@ -206,6 +206,7 @@ class Slider(Climber):
 
 
 class ClimbTraining:
+    VALLEY, FASTEST = 0.0, 9.0
     HORIZON, SPREAD, RISE = 1000, 24.0, 0.0                # RISE: share of the run spent raising the steps
 
     def reset_state(self, i):
@@ -214,9 +215,18 @@ class ClimbTraining:
         self.org[i] = 0
         if r.random() < 0.7:
             x = r.uniform(-0.5, self.SPREAD)
+            if self.VALLEY and r.random() < 0.6:           # come down into the foot of the next flight, where most falls are
+                x = self.VALLEY + 6 * r.integers(0, 4) - r.uniform(0, 3)
             d.qpos[0], d.qpos[1] = x, r.normal(0, 0.3)
             d.qpos[2] = 1.0 + self.ground(x + np.linspace(-0.15, 0.2, 8)).max()
             d.qvel[0] = r.uniform(0, 1.0)
+
+    def after_step(self, i):
+        d = self.d[i]
+        if not hasattr(self, "toe"):
+            self.toe, self.ankle = np.zeros((self.k, 2, 2)), [self.m.body(f"{s}_ankle_link").id for s in ("left", "right")]
+        for s, b in enumerate(self.ankle):
+            self.toe[i, s] = self.feet[i, s, 0] + 0.2 * d.xmat[b, 0], self.feet[i, s, 2] + 0.2 * d.xmat[b, 6] - 0.02
 
     def step(self, act):
         if self.RISE and isinstance(self, Climber) and not isinstance(self, Slider):
@@ -240,16 +250,21 @@ class ClimbTraining:
         q = self.official()
         slip = sum(self.contact[:, s] * np.minimum((self.feet[:, s, 0] - self.was[:, s, 0]) ** 2 / DT ** 2, 4) for s in (0, 1)) \
             if hasattr(self, "was") else 0
+        stub = np.zeros(self.k)
+        if hasattr(self, "was"):                           # a toe that swings forward lower than the ground just ahead of it
+            fast = (self.feet[:, :, 0] - self.was[:, :, 0]) / DT > 0.4
+            stub = (fast * np.clip(self.ground(self.toe[:, :, 0] + 0.08) + 0.03 - self.toe[:, :, 1], 0, 0.1)).sum(1) * 10
         self.was = self.feet.copy()
         r = 2 * q + 0.2 * self.gait() * (self.t > 25) + 0.2 - 0.04 * self.smooth() - 0.3 * off ** 2 \
-            - 0.2 * np.minimum(np.abs(lat), 2) - 0.02 * (self.qvel[:, 3:5] ** 2).sum(1) - 0.05 * slip
+            - 0.2 * np.minimum(np.abs(lat), 2) - 0.02 * (self.qvel[:, 3:5] ** 2).sum(1) - 0.05 * slip \
+            - 0.6 * stub - np.minimum(np.maximum(vs - self.FASTEST, 0), 1)
         tilt = self.headz - self.ground(self.qpos[:, 0])
         dead = (tilt < 0.95) | (self.upright < 0.4)
-        return r, dead, {"official": q, "vs": vs, "dist": self.qpos[:, 0].copy(), "lat": np.abs(lat)}
+        return r, dead, {"official": q, "vs": vs, "dist": self.qpos[:, 0].copy(), "lat": np.abs(lat), "stub": stub}
 
 
 class Stair(ClimbTraining, Climber):
-    RISE = 0.25
+    RISE, VALLEY, FASTEST = 0.25, 6.2, 1.3
 
 
 class Slide(ClimbTraining, Slider):
