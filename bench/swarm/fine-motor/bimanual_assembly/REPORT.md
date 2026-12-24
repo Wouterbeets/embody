@@ -43,7 +43,7 @@ With 150 wins in 150, the true rate is above about 98% (95% confidence).
 | fingertip force, wrist kept (`wrist_not_tips`) | 100% |
 
 **Touch added nothing measurable here,** because wrist force already says when the peg lands. Fingertip force can stand in for it.
-The sense that mattered was free: joint angles give the peg's sideways position to under a millimetre and its lean to about 0.1 degrees.
+The sense that mattered was free: joint angles give the peg's sideways position to under a millimetre and its lean to about 0.2 degrees.
 
 ## Failures that remain
 
@@ -52,7 +52,7 @@ and the search only covers about 1 cm either way along the tray's uncertain axis
 
 ## Lessons for another hand
 
-1. **Check joint limits before tuning.** Half the first failures were a wrist at its stop. A round peg can be spun to suit the arm.
+1. **Check joint limits before tuning.** Half of the first runs failed, mostly with the wrist at its stop. A round peg can be spun to suit the arm.
 2. **Pinch gently and in line.** Above roughly 5 N between round tips the peg buckled out of the pinch. Finger and thumb contacts
    must be at the same height.
 3. **A pinch is a soft spring,** several millimetres per newton. The arm keeps moving after the peg has landed, so
