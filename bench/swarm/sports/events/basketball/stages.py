@@ -151,3 +151,22 @@ class Shoot(ShootBody, After):
             low = low | out
         return r, score | low | fell, {"official": off + 1000 * score, "basket": score * 1.0, "shot": self.paid * 1.0,
                                        "gap": self.gapr.copy(), "apex": self.top.copy(), "fell": fell * 1.0}
+
+
+class LandBody(event.Body):
+    HORIZON, CADENCE = 70, 0
+
+
+class Land(LandBody, After):
+    """After the release: stay up until the ball arrives (about 40 steps), and after it."""
+    BANK = "/tmp/r/bank_release.npz"
+
+    def reset_state(self, i):
+        self.from_bank(i)
+
+    def reward(self):
+        z = self.qpos[:, 2]
+        dead = z < 0.5
+        r = 1.0 + 1.0 * np.clip((z - 0.5) / 0.4, 0, 1) + 1.0 * np.clip(self.upright, 0, 1) + 1.0 * self.stand() \
+            - 0.03 * self.smooth() - 0.01 * np.minimum((self.qvel[:, 3:6] ** 2).sum(1), 50)
+        return r, dead, {"official": self.t * 1.0, "stood": (self.headz > 1.3) * 1.0, "sunk": dead * 1.0}

@@ -21,6 +21,8 @@ MODEL = os.environ.get("MODEL", "h1_pos_basketball")
 def run(job):
     stage, path, n, seed, (t0, t1) = job
     import event, stages
+    if stage == "shoot":
+        return release(path, n, seed)
     cls = {"catch": event.Train, "carry": stages.Carry}[stage]
     cls = type("T", (cls,), {"FAST": False, "MODEL": MODEL, **({"CADENCE": 0} if stage == "catch" else {"BANK": os.environ.get("BANK", "/tmp/r/bank_catch.npz")})})
     e, pi = cls(n, seed), Policy(path)
@@ -34,6 +36,23 @@ def run(job):
         for i in np.flatnonzero(alive & (t >= t0) & ((t - when) % 20 == 0)):
             out.append((e.d[i].qpos.copy(), e.d[i].qvel.copy(), e.last[i].copy(), e.side[i]))
     return alive.sum(), out
+
+
+def release(path, n, seed):
+    """States just after the ball has left, from throws with the offsets that rehearsal uses."""
+    import stages
+    e = type("T", (stages.Shoot,), {"FAST": False, "MODEL": MODEL, "AS_IS": True, "BANK": os.environ["BANK"]})(16, seed)
+    pi, out = Policy(path), []
+    draw = lambda: np.r_[e.rng.normal(0, 0.12, 19), 0]
+    off = np.array([draw() for _ in range(16)])
+    while len(out) < n:
+        e.step(pi(e.obs()) + off)
+        dead = e.reward()[1] | (e.t > 30)
+        for i in np.flatnonzero(dead):
+            if e.paid[i] and e.bv[i, 2] > 1:
+                out.append((e.d[i].qpos.copy(), e.d[i].qvel.copy(), e.last[i].copy(), e.side[i]))
+            e.reset(i); off[i] = draw()
+    return n, out
 
 
 if __name__ == "__main__":

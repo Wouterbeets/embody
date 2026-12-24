@@ -21,8 +21,12 @@ REHEARSE = int(os.environ.get("REHEARSE", 60))      # throws tried in the body's
 class Skills:
     def __init__(self, model, data):
         make = lambda cls, **kw: type(cls.__name__, (cls,), kw)(model=model, datas=[data], train=False)
-        self.body = {"catch": make(event.Body, CADENCE=0), "carry": make(stages.CarryBody), "shoot": make(stages.ShootBody)}
-        self.pi = {k: Policy(HERE / f"{k}.npz") for k in self.body if (HERE / f"{k}.npz").exists()}
+        self.body = {"catch": make(event.Body, CADENCE=0), "carry": make(stages.CarryBody), "shoot": make(stages.ShootBody),
+                     "land": make(stages.LandBody)}
+        kit = HERE / "h1hand" if model.nu > 19 else HERE         # the body with hands has its own weights, same code
+        self.pi = {k: Policy(kit / f"{k}.npz") for k in self.body if (kit / f"{k}.npz").exists()}
+        self.since = 0                                           # ticks since the ball left the arms
+        self.settle = 60 if model.nu > 19 else 0                 # with hands, the carry only knows balls held this long
         for b in self.body.values():
             b.begin(0); b.read(0)
             b.side[0] = data.qpos[-6] < 0
@@ -56,17 +60,19 @@ class Skills:
         e.held[:], e.contact[:] = now.held, now.contact          # the copy comes without its contact list
         e.side[0], e.last[:], e.prev[:], e.t[:], e.phase[:] = self.body["shoot"].side[0], now.last, now.last, 0, 0
         self.tried += 1
-        flown = False
-        for _ in range(60):          # the throw topples the robot, and the episode ends if its pelvis sinks to 0.5 m first
-            e.step(self.pi["shoot"](e.obs()) + offset + self.rng.normal(0, 1, 20) * shake)
+        flown, net = False, "shoot"
+        for k in range(75):          # the throw topples the robot, and the episode ends if its pelvis sinks to 0.5 m first
+            e.step(self.pi[net](e.obs()) + offset * (net == "shoot") + self.rng.normal(0, 1, 20) * shake)
             if np.linalg.norm(e.d[0].xpos[e.ball] - HOOP) < 0.047:       # what the referee reads, with 3 mm to spare
                 return True
-            if e.t[0] < 25 and e.free[0] == 3 and not flown:
+            if k < 25 and e.free[0] == 3 and not flown:
                 flown = True
+                if "land" in self.pi:
+                    net, e.prev[:], e.t[:], e.phase[:] = "land", e.last, 0, 0
                 gap, ok, _ = miss(e.bp[0], e.bv[0])
                 if not ok or gap > 0.06:
                     return False
-            if e.qpos[0, 2] < 0.52 or e.bp[0, 2] < 1.0 or e.hit_hoop[0] or (e.t[0] >= 25 and not flown):
+            if e.qpos[0, 2] < 0.52 or e.bp[0, 2] < 1.0 or e.hit_hoop[0] or (k >= 25 and not flown):
                 return False
         return False
 
@@ -76,34 +82,36 @@ class Skills:
         self.quiet = self.quiet + 1 if close and np.linalg.norm(e.relv[0]) < 0.8 else 0
         gap, ok, apex = miss(e.bp[0], e.bv[0])
         flying = e.touched[0] and e.free[0] >= 3 and not e.hit_hoop[0]
-        if self.now == "shoot" and flying and ok and apex > HOOP[2] + 0.1:
+        if self.now in ("shoot", "land") and flying and ok and apex > HOOP[2] + 0.1:
             self.best = min(self.best, float(gap))
+        self.since = self.since + 1 if self.now in ("shoot", "land") and (flying or self.since) else 0
         dist = float(np.hypot(HOOP[0] - e.qpos[0, 0], e.qpos[0, 1]))
         if REHEARSE and self.now == "carry" and self.t >= SHOOT_AT and (self.t - SHOOT_AT) % 3 == 0 and dist < 1.7:
             self.rehearse()
         return {"up": bool(e.headz[0] > 1.3 and e.upright[0] > 0.7),
-                "ball": "held" if self.quiet >= 5 else "loose" if e.touched[0] else "coming",
+                "ball": "held" if self.quiet >= 5 and self.t >= self.settle else "loose" if e.touched[0] else "coming",
                 "metre": int(np.ceil(dist)), "near": dist < 1.7, "late": self.t >= SHOOT_AT,
                 "sure": self.sure, "tried": self.tried,
-                "aimed": self.best < 0.05, "dist": round(dist, 2), "gap": round(self.best, 3), "touched": bool(e.touched[0])}
+                "away": self.since > 0,
+                "aimed": self.best < 0.06, "landed": bool(self.since > 45 and e.qpos[0, 2] > 0.6), "dist": round(dist, 2), "gap": round(self.best, 3), "touched": bool(e.touched[0])}
 
     def propose(self, s):
+        if s["away"]:                  # the ball is on its way: stay up until it arrives
+            return {"land": {"act": "land" if "land" in self.pi else "shoot", "within": 60, "expect": {"landed": True, "aimed": True}}}
         if s["ball"] == "coming" or (self.now == "catch" and s["ball"] == "loose"):
-            return {"catch": {"act": "catch", "within": 60, "expect": {"ball": "held", "up": True}}}
+            return {"catch": {"act": "catch", "within": 80, "expect": {"ball": "held", "up": True}}}
         if self.now == "shoot":
-            return {"shoot": {"act": "shoot", "within": 60, "expect": {"aimed": True}}}
+            return {"shoot": {"act": "shoot", "within": 30, "expect": {"away": True}}}
         if not s["near"]:
             return {"carry": {"act": "carry", "within": 120, "expect": {"metre": s["metre"] - 1, "ball": "held"} if s["metre"] > 2 else {"near": True, "ball": "held"}}}
         if not s["late"]:
             return {"wait": {"act": "carry", "within": SHOOT_AT, "expect": {"late": True, "ball": "held", "up": True}}}
         if REHEARSE and not s["sure"] and self.t < LAST:
             return {"settle": {"act": "carry", "within": 3, "expect": {"sure": True}}}
-        return {"shoot": {"act": "shoot", "within": 60, "expect": {"aimed": True}}}
+        return {"shoot": {"act": "shoot", "within": 30, "expect": {"away": True}}}
 
     def act(self, command):
         new = command or self.now
-        if new not in self.pi:
-            new = "catch"
         if new != self.now:
             a, b = self.body[self.now], self.body[new]
             b.last[:], b.prev[:], b.t[:], b.phase[:] = a.last, a.last, 0, 0

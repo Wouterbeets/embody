@@ -48,3 +48,10 @@ more minutes of training, but in most of those the robot sinks to the floor befo
 The published numbers are for this body. First try: the skills trained without hands, with nothing retrained and the
 fingers held open. The catch holds 92 of 100 balls, 3 of 4 dev episodes carry the ball to the hoop, mean 271.9 on seeds 0
 to 3. No throw goes in, not even in rehearsal, because the hands change the release. Each skill is now being retrained.
+
+| Round | What changed | Result (official physics, `h1hand`) |
+|---|---|---|
+| h1 | catch retrained 6 min, carry 5 min | 99% held in practice, 98% stop at the spot |
+| h2 | throw retrained 21 min | dev seeds 0 to 7: 3 of 8, mean 679.4. In 97 of 100 throws the robot sinks to the floor before the ball arrives |
+| h3 | fourth skill, `land`: starts at the moment of release and stays up (8 min) | 92% still standing after the throw in practice; dev seeds 0 to 7: 7 of 8, mean 1159.1 |
+| h4 | same, 80 fresh dev seeds | seeds 8 to 87: **79 of 80, mean 1302.7**. Every throw scored; the two misses so far (seeds 4, 45) dropped the ball just after the catch |
