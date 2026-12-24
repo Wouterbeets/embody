@@ -49,7 +49,7 @@ Generation 53 (`found/gen53.json`) is the calm alternative: fewer falls and less
 ## What is left
 
 - **Endless circles.** The worst trials are not falls but orbits: the walker circles a waypoint at 1.7 to 2 m and never gets within the 1 m it needs.
-  Fast-loop trial `new_firmware` 745015 circled from second 3 to the end without falling (score 0.009). In the kit, payload 3017 (0.25) and new_firmware 6017 (0.32) wandered in
-  wide loops after a fall. About 1 trial in 60. A rule that notices a full turn without progress and walks straight for a second is the obvious next try.
+  Fast-loop trial `new_firmware` 745015 circled from second 3 to the end without falling (score 0.009). The kit gives the same trial 0.000 and 10 falls, 2 m of progress in all. In the kit, payload 3017 (0.25) and new_firmware 6017 (0.32) wandered in
+  wide loops after a fall. Together 3 of the 240 trials above. A rule that notices a full turn without progress and walks straight for a second is the obvious next try.
 - **Motor lag** belongs in the search, as a family or as a random delay per trial. Until then this gait says little about a real robot.
 - The score is nearly full (1.0 at 2 m/s), so this track can't reward a faster gait any more.
