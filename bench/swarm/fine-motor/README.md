@@ -1,0 +1,47 @@
+# Fine motor control
+
+Can the kitchen recipe do precise hand work? Fast code moves the hand and bets on what should happen next.
+When a bet misses, a model reads the counterexample and rewrites the code. The 95-line `embody.py` is unchanged.
+
+Every bench here is somebody else's, runs in MuJoCo on a CPU, and is scored by its own success rule.
+
+## Read this before comparing numbers
+
+- **No human demonstrations.** The published DexJoCo and ALOHA policies learned from them. We do not open those files.
+- **Our bodies are given object poses. The published policies mostly work from camera images.** That is a large
+  advantage, so our scores are not a like-for-like win over theirs. The `camera` tier (15 Hz, 66 ms late, 3 mm and
+  2 deg bias, jitter) narrows the gap but is still not vision.
+- **No simulator inside the body.** Planning by copying the simulator's state is a different claim. If a bench needs it,
+  report it separately, labelled `planner`.
+
+## Published numbers (success %)
+
+DexJoCo, 11 tasks, object placement randomised (`rand-obj`), 3 x 50 episodes ([paper](https://arxiv.org/abs/2605.16257), Table II).
+Our worlds use the later v1.1 code at the commit pinned in `kit/setup.sh`.
+
+| task | best published | by | DP-T | DP-C | ACT | pi0.5 | GR00T N1.5 |
+|---|---:|---|---:|---:|---:|---:|---:|
+| hammer_nail | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
+| click_mouse | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
+| pick_bucket | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
+| pinch_tongs | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
+| fold_glasses | 72.0 | pi0.5 | 53.3 | 54.0 | 47.3 | 72.0 | 27.3 |
+| water_plant | 88.7 | pi0.5 | 84.0 | 63.3 | 47.3 | 88.7 | 72.7 |
+| bimanual_unlock_ipad | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
+| bimanual_hanoi | 24.7 | DP-T | 24.7 | 12.7 | 6.0 | 23.3 | 0.7 |
+| bimanual_assembly | 4.7 | DP-T | 4.7 | 3.3 | 0.0 | 2.7 | 0.7 |
+| bimanual_microwave_cook | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
+| bimanual_photograph | 56.7 | DP-T | 56.7 | 24.0 | 7.3 | 54.7 | 40.7 |
+
+Shadow Hand, touch off / 92 touch sensors on, from state, reinforcement learning ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8275974/), convergence level):
+Egg 82 / 83, BlockRotateXYZ 92 / 93, PenRotate 27 / 32, Block 30 / 43. These are read at the last step of the episode.
+
+ALOHA and Adroit: whoever takes them looks up the published table and cites it here.
+
+## Run it
+
+    kit/setup.sh ~/fm && . ~/fm/v312/bin/activate        # if not ~/fm, also set FM_HOME
+    python kit/run.py kit/still.py hammer_nail           # 20 development seeds
+    python kit/run.py body.py TASK --confirm --out confirm.json
+
+See [BRIEF.md](BRIEF.md) for the rules each bench follows.

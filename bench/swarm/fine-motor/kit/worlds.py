@@ -1,0 +1,237 @@
+"""One interface over DexJoCo, Shadow Hand, Adroit and ALOHA: reset(seed) -> obs, step(action) -> (obs, done, success).
+
+Sensor tiers, chosen by the caller and recorded in every score:
+  eyes='exact'  object poses straight from the simulator, every tick
+  eyes='camera' the same poses as a camera tracker might give them: 15 Hz, 66 ms late,
+                a per-episode bias (3 mm, 2 deg) and per-frame jitter (1 mm, 0.5 deg)
+  touch=True    contact force in newtons on each fingertip and palm; None when off
+Neither eyes tier is vision. Policies published for these benchmarks mostly work from pixels.
+"""
+import importlib
+import os
+import sys
+from collections import deque
+from pathlib import Path
+
+os.environ.setdefault('MUJOCO_GL', 'egl')
+import mujoco  # noqa: E402
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+SRC = Path(os.environ.get('FM_HOME', Path.home() / 'fm')) / 'src'
+sys.path[:0] = [str(SRC / 'dexjoco/dexjoco1/src'), str(SRC / 'gym-aloha')]
+FINGERS = ('ff', 'mf', 'rf', 'th')
+
+
+class Eyes:
+    """Reports {name: (pos, quat wxyz)} and {joint: angle} at the chosen tier."""
+
+    def __init__(self, tier, dt, seed):
+        self.tier, self.rng = tier, np.random.default_rng([seed, 77])
+        self.period, self.late = max(1, round(1 / 15 / dt)), max(1, round(0.066 / dt))
+        self.bias, self.queue, self.shown, self.tick = {}, deque(), None, 0
+
+    def noisy(self, name, pose):
+        if name not in self.bias:
+            self.bias[name] = self.rng.normal(0, 0.003, 3), self.rng.normal(0, np.radians(2) / 3 ** .5, 3)
+        shift, twist = self.bias[name]
+        turn = Rotation.from_rotvec(twist + self.rng.normal(0, np.radians(.5) / 3 ** .5, 3))
+        quat = (turn * Rotation.from_quat(pose[1], scalar_first=True)).as_quat(scalar_first=True)
+        return pose[0] + shift + self.rng.normal(0, 0.001, 3), quat
+
+    def __call__(self, poses):
+        if self.tier == 'exact':
+            return poses
+        if self.tick % self.period == 0:
+            self.queue.append((self.tick + self.late, {k: self.noisy(k, v) for k, v in poses.items()}))
+        if self.shown is None:
+            self.shown = self.queue[0][1]
+        while self.queue and self.queue[0][0] <= self.tick:
+            self.shown = self.queue.popleft()[1]
+        self.tick += 1
+        return self.shown
+
+
+def forces(model, data, groups):
+    """Sum of contact normal force per group; groups maps body id -> name. Self contact is ignored."""
+    out = dict.fromkeys(groups.values(), 0.0)
+    wrench = np.zeros(6)
+    for i in range(data.ncon):
+        c = data.contact[i]
+        a, b = (groups.get(int(model.geom_bodyid[g])) for g in (c.geom1, c.geom2))
+        if (a is None) == (b is None):
+            continue
+        mujoco.mj_contactForce(model, data, i, wrench)
+        out[a or b] += float(wrench[0])
+    return out
+
+
+class World:
+    dt = 0.02
+
+    def __init__(self, eyes='exact', touch=False):
+        self.tier, self.touch = eyes, touch
+
+    def begin(self, seed):
+        self.t, self.eyes = 0, Eyes(self.tier, self.dt, seed)
+
+    def frame(self, camera, size=480):
+        """RGB frame for clips only. Never reaches the body."""
+        m, d = self.sim()
+        if getattr(self, '_ren', None) is None:
+            m.vis.global_.offwidth = m.vis.global_.offheight = max(size, m.vis.global_.offwidth)
+            self._ren = mujoco.Renderer(m, size, size)
+            for flag in (mujoco.mjtRndFlag.mjRND_SHADOW, mujoco.mjtRndFlag.mjRND_REFLECTION):
+                self._ren.scene.flags[flag] = 0  # software rendering: shadows cost most of the time
+        self._ren.update_scene(d, camera=camera)
+        return self._ren.render().copy()
+
+
+class DexJoCo(World):
+    """action: 23 numbers per arm = flange target pos(3), quat wxyz(4), 16 finger angle targets. Right arm first."""
+
+    def __init__(self, task, eyes='exact', touch=False, dynamics=False):
+        super().__init__(eyes, touch)
+        mod = importlib.import_module('dexjoco.envs.' + task)
+        cls = next(v for k, v in vars(mod).items() if k.endswith('Env') and isinstance(v, type))
+        self.env = cls(render_mode='none', randomize_dynamics=dynamics)
+        self.limit, self.task = mod.MAX_EPISODE_STEPS, task
+        m = self.env.model
+        self.two = task.startswith('bimanual_')
+        self.sides = {'R': '_right', 'L': '_left'} if self.two else {'R': ''}
+        self.camera = 'front' if 'front' in [m.camera(i).name for i in range(m.ncam)] else 'back'
+        robot, self.feel, self.tips = set(), {}, {}
+        for b in range(1, m.nbody):
+            if m.body(b).name.startswith('base') or m.body_parentid[b] in robot:
+                robot.add(b)
+        for side, tail in self.sides.items():
+            for b in robot:
+                name = m.body(b).name
+                if tail and not name.endswith(tail):
+                    continue
+                part = name[:2] if name[:2] in FINGERS and name[2] == '_' else 'palm' if 'palm' in name else None
+                if part:
+                    self.feel[b] = side + part
+                    if name == part + '_tip' + tail:
+                        self.tips[side + part] = b
+        self.robot = robot
+        self.things = [b for b in range(1, m.nbody)
+                       if b not in robot and not m.body(b).name.startswith(('target', 'table'))]
+        self.hinges = [j for j in range(m.njnt) if m.jnt_bodyid[j] not in robot
+                       and m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE]
+
+    def sim(self):
+        return self.env.model, self.env.data
+
+    def look(self, raw):
+        m, d = self.sim()
+        obs = {'t': self.t, 'time': self.t * self.dt, 'touch': None}
+        for i, side in enumerate(self.sides):
+            p = np.asarray(raw['agent_pos'][23 * i:23 * i + 23], float)
+            obs[side] = {'pos': p[:3], 'quat': p[3:7], 'fingers': p[7:],
+                         'tips': {f: d.xpos[self.tips[side + f]].copy() for f in FINGERS if side + f in self.tips},
+                         'wrist_force': d.sensor('panda/wrist_force' + self.sides[side]).data.copy()}
+        obs['things'] = self.eyes({m.body(b).name: (d.xpos[b].copy(), d.xquat[b].copy()) for b in self.things})
+        obs['hinges'] = {m.joint(j).name: float(d.qpos[m.jnt_qposadr[j]]) for j in self.hinges}
+        obs['table_z'] = float(d.site('table_top').xpos[2])
+        if self.touch:
+            obs['touch'] = forces(m, d, self.feel)
+        return obs
+
+    def reset(self, seed):
+        self.begin(seed)
+        raw, _ = self.env.reset(seed=seed)
+        return self.look(raw)
+
+    def step(self, action):
+        raw, _, end, cut, self.info = self.env.step(np.asarray(action, float))
+        self.t += 1
+        return self.look(raw), bool(end or cut), bool(self.info['is_success'])
+
+
+class Gym(World):
+    """Gymnasium-Robotics Shadow Hand ('HandManipulateBlock...') and Adroit ('AdroitHandDoorSparse-v2').
+    obs['raw'] is the benchmark's own observation. The camera tier is not applied to these: it raises.
+    Shadow Hand success is read at the last step, as in the papers. For Adroit it is any step, as in the env."""
+
+    def __init__(self, task, eyes='exact', touch=False):
+        super().__init__(eyes, touch)
+        if eyes != 'exact':
+            raise ValueError('camera tier is only wired for DexJoCo and ALOHA')
+        import gymnasium
+        import gymnasium_robotics
+        gymnasium.register_envs(gymnasium_robotics)
+        self.env = gymnasium.make(task)
+        self.limit, self.task = self.env.spec.max_episode_steps, task
+        self.dt, self.camera = float(self.env.unwrapped.dt), -1
+        self.last = task.startswith('HandManipulate')
+
+    def sim(self):
+        return self.env.unwrapped.model, self.env.unwrapped.data
+
+    def reset(self, seed):
+        self.begin(seed)
+        self.env.action_space.seed(seed)
+        raw, _ = self.env.reset(seed=seed)
+        return {'t': 0, 'time': 0.0, 'raw': raw}
+
+    def step(self, action):
+        raw, _, end, cut, self.info = self.env.step(np.asarray(action, self.env.action_space.dtype))
+        self.t += 1
+        done = bool(end or cut)
+        win = bool(self.info.get('is_success', self.info.get('success', False)))
+        if self.last:
+            win = win and done
+        return {'t': self.t, 'time': self.t * self.dt, 'raw': raw}, done or win, win
+
+
+class Aloha(World):
+    """gym-aloha 'insertion' and 'transfer_cube', 50 Hz.
+    action: 14 numbers = left arm 6 joint angles, left gripper 0..1, then the right arm."""
+    limit = 400  # episode length used by the ACT paper's simulated tasks
+
+    def __init__(self, task, eyes='exact', touch=False):
+        super().__init__(eyes, touch)
+        from gym_aloha.env import AlohaEnv
+        self.env, self.task, self.camera = AlohaEnv(task), task, 'angle'
+        self.env._format_raw_obs = lambda raw: raw
+        self.env._env.physics.render = lambda *a, **k: None
+        m, _ = self.sim()
+        self.feel = {b: ('L' if 'left/' in m.body(b).name else 'R') + side
+                     for b in range(m.nbody) for side in ('left', 'right')
+                     if m.body(b).name.endswith(f'/{side}_finger_link')}
+        self.things = [int(m.jnt_bodyid[j]) for j in range(m.njnt) if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE]
+
+    def sim(self):
+        p = self.env._env.physics
+        return p.model.ptr, p.data.ptr
+
+    def look(self, raw):
+        m, d = self.sim()
+        obs = {'t': self.t, 'time': self.t * self.dt, 'touch': None}
+        for i, side in enumerate(('left', 'right')):
+            b = m.body(f'vx300s_{side}/gripper_link').id
+            obs['LR'[i]] = {'joints': raw['qpos'][7 * i:7 * i + 6].copy(), 'grip': float(raw['qpos'][7 * i + 6]),
+                            'pos': d.xpos[b].copy(), 'quat': d.xquat[b].copy()}
+        obs['things'] = self.eyes({m.body(b).name: (d.xpos[b].copy(), d.xquat[b].copy()) for b in self.things})
+        if self.touch:
+            obs['touch'] = forces(m, d, self.feel)
+        return obs
+
+    def reset(self, seed):
+        self.begin(seed)
+        return self.look(self.env.reset(seed=seed)[0])
+
+    def step(self, action):
+        raw, _, _, _, self.info = self.env.step(np.asarray(action, float))
+        self.t += 1
+        win = bool(self.info['is_success'])
+        return self.look(raw), win or self.t >= self.limit, win
+
+
+def make(task, eyes='exact', touch=False, dynamics=False):
+    if task.startswith(('HandManipulate', 'Adroit')):
+        return Gym(task, eyes, touch)
+    if task in ('insertion', 'transfer_cube'):
+        return Aloha(task, eyes, touch)
+    return DexJoCo(task, eyes, touch, dynamics)
