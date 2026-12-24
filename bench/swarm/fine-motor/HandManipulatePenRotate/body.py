@@ -1,7 +1,7 @@
 """Turn a pen in the Shadow Hand until it points the asked way.
 
-skills.npz holds moves found by practice on random starts: 20 joint targets at 6 times, the direction the pen's axis ends in,
-and how repeatable that was. The body bets that the move ending nearest the goal will leave the pen right. No simulator in here.
+skills.npz holds moves found by practice: 20 joint targets at 6 times, and for 20 rehearsals of each, where the pen started and
+which way it ended up. The body bets on the move whose rehearsals from starts like this one ended nearest the goal. No simulator in here.
 """
 from pathlib import Path
 
@@ -9,6 +9,8 @@ import numpy as np
 
 KNOTS = np.array([0, 12, 26, 42, 60, 80, 95])
 SETTLED, TIGHT = 96, 0.09      # tick when a move has played out; radians that count as pointing right
+
+NEAR = .0015                   # metres; how alike two starts must be to count as the same
 
 
 def axis(q):
@@ -36,8 +38,13 @@ class Body:
             Body.lib = {k: z[k].astype(float) for k in z}
         self.limit, self.k = world.limit, None
         self.goal = axis(obs['raw']['desired_goal'][3:])
-        self.cost = np.degrees(off(self.lib['end'], self.goal)) + .5 * self.lib['spread']
-        self.rank = np.argsort(self.cost)[:4]
+        here = obs['raw']['achieved_goal'][:3]
+        like = np.exp(-.5 * np.sum((self.lib['start'] - here) ** 2, -1) / NEAR ** 2) + 1e-3        # moves x rehearsals
+        held = np.any(self.lib['end'], -1)
+        miss = np.where(held, np.minimum(off(self.lib['end'], self.goal), .3), .3)
+        hit = 1 / (1 + np.exp((miss - .085) / .012))
+        self.sure = np.sum(like * hit, 1) / np.sum(like, 1) - .3 * np.sum(like * miss, 1) / np.sum(like, 1)
+        self.rank = np.argsort(-self.sure)[:4]
 
     def sense(self, obs):
         self.pen = axis(obs['raw']['achieved_goal'][3:])
@@ -48,7 +55,7 @@ class Body:
         if state['end'] or self.k is not None:
             return None
         return {f'move{k}': {'act': int(k), 'expect': {'right': True, 'settled': True}, 'within': SETTLED + 2,
-                             'want': float(np.exp(-self.cost[k] / 10))} for k in self.rank}
+                             'want': float(np.clip(self.sure[k], .01, 1))} for k in self.rank}
 
     def move(self, obs, bet):
         if self.k is None:
