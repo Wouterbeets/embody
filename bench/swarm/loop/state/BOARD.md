@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T12:59:02Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T14:37:19Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -35,11 +35,11 @@ Practice runs: 2. Best five, on practice trials only:
 
 bench/robo's 12-motor walker following its route for 40 s, one unannounced fault per family. The score is time upright times progress along the route at 2 m/s, so standing still earns nothing.
 
-**Champion:** reign 0, `06e323f18a66b5f5`, exam 001's steering walker, the reference walker plus a route follower
+**Champion:** reign 1, `ac3e413a8a66fcec`, Q01 + Q02: steers through corners, reads renamed telemetry, removes a false tilt
 
 | Exam | Candidate | Champion score | Candidate score | Gain | Verdict |
 |---|---|---:|---:|---|---|
-| 001 | Q01 + Q02: steers through corners, reads renamed telemetry, removes a false tilt | | | | open |
+| 001 | Q01 + Q02: steers through corners, reads renamed telemetry, removes a false tilt | 0.256 | 0.639 | +0.382 (p 0.0001, bar 0.0500) | replay +0.349; **promoted** |
 
 Practice runs: 4. Best five, on practice trials only:
 
@@ -54,6 +54,7 @@ Practice runs: 4. Best five, on practice trials only:
 |---|---|---|---|
 | all | practice | A walk that is blocked must count as a miss, or the body repeats it forever and never tries anything else | when the block is short, such as a door still swinging; allow one retry |
 | all | refuted | A body that shares a process with its world can win any exam without moving | with kit/cage.py, where the same bodies score 0 and champion scores stay identical on 52 of 52 trials |
+| all | confirmed | A perfect score can hide a body that is not doing the task; replay the wins and check the thing you meant | never |
 | all | practice | A policy practised with the robot's self-collision switched off learns limb paths that trip it on the real model | slow gaits. Walk and stand were trained without self-contact and never fell in 20 exam runs each |
 | all | practice | After a missed reach, bring the arm back along its own path on planted feet before walking | not seen to fail; in the logs of kitchens 1 to 11 the withdraw step was kept 171 of 171 times |
 | all | practice | Before trying again, check that the scene can still be solved | scenes that no action can break for good |
@@ -65,6 +66,7 @@ Practice runs: 4. Best five, on practice trials only:
 | all | practice | Misses pile up in a few scenes: most tasks are won within two misses, and one that has missed five times usually needs new code rather than another try | when the scene changes between tries: the pan in kitchen 54 was won on the 26th sweep and the steak in kitchen 6 on the 9th, on unchanged or slightly changed code |
 | all | practice | Sending many near-copies to exams dethrones a champion in fewer than one reign in ten | for lopsided differences, see rare-disasters-pass; the sign-flip test without the minimum gain and family limits reached 22.6% |
 | all | practice | Swapping a body's code while a hand is behind or inside something throws the robot | swaps between attempts, with no hand out: none of the later ones caused a fall |
+| all | practice | Before trusting a noisy tier, list which readings are still perfect in it | never |
 | all | inherited | Two ideas that each work can lose together | when the ideas touch different parts of the body and different moments |
 | all | inherited | Judge on trials drawn after the body is sealed | when the world itself is wrong: fresh seeds repeat its mistakes |
 | all | practice | A test bench has to reproduce the failure on the old body before its verdict on the new one means anything | when the failure can't be reproduced at all; then say so and call the fix unproven, as was done with the raised hand in kitchen 54 |
@@ -84,6 +86,12 @@ Practice runs: 4. Best five, on practice trials only:
 | g1-floor | practice | Running the gait clock up to 40 percent faster while loaded feet slide improves walking on slippery floors | on good floor, where it costs about 0.015 if always on |
 | g1-floor | practice | Raising the motor gains the longer the robot is stuck on the floor frees it under a heavy load at little cost to normal get-ups | when it is applied from the start: 1.3 times stiffer gave 17 slippery falls against 1; the ramp itself gave 3 against 1 |
 | g1-floor | practice | Slowing down when loaded feet slide halves the falls but does not raise the score | a trial where the robot lies helpless for most of the time scored 0.04 unbraked and 0.27 braked, so the mean hides rescues |
+| hands | practice | Letting go is the expensive mistake, so ask for repeated proof before believing the object was dropped | when a real drop must be answered at once, such as an object rolling off the table |
+| hands | practice | When a reach fails for no clear reason, look at the joint limits before touching any gain | when the score fixes every angle and there is no freedom to spend |
+| hands | practice | Compare a late camera with where the hand was when the picture was taken, never with where it is now | when nothing moves, where it makes no difference |
+| hands | practice | A finished grasp measures the camera's bias, so grasp loosely by eye and place precisely by hand | when the object slips in the hand, or its shape is unknown |
+| hands | confirmed | Fingertip sensors added nothing once the body read how far each finger stops short of its command | untested with noisy joint readings; the simulator's joint angles are perfect. Under five times the camera error the hammer won 65 with touch and 60 without on 60 seeds, too close to call |
+| hands | practice | Measure the arm's lag once and command ahead by lag times speed | near a joint limit or a folded arm, where the arm stops short for another reason; change the hand's slope there instead of pushing harder |
 | kitchen | practice | A sweep must touch down behind the middle of an object, or the object squeezes out sideways | things against a wall, where no hand fits behind; for an open pot, go inside and drag by the wall |
 | kitchen | practice | A cabinet door let go early swings shut, and past a tipping point it opens by itself | measured on two kitchens' doors only |
 | kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
@@ -91,6 +99,7 @@ Practice runs: 4. Best five, on practice trials only:
 | robo12 | practice | Eight trials per family can show a family loss of 0.1 that isn't there | in families where nobody falls, such as payload for the plain walker: there 8 trials agree to three digits |
 | robo12 | practice | With a weak knee, whether the walker survives standing up depends on which leg carries the first step | under a payload or a tilt bias the first leg makes no difference |
 | robo12 | practice | A sudden false tilt can be removed by comparing the tilt sensor with the integrated gyro | when the bias creeps in slowly, begins while the robot is down, or the gyro is biased too |
+| robo12 | confirmed | Repaired senses and tighter, slower turns add up: together they more than double what either brings alone | senses matter in two families only, new_firmware and imu_bias; in the other four the whole gain is turning |
 | robo12 | practice | Renamed, nested, reordered and rescaled telemetry can be read by a rule that never looks at a name | when a field is missing (12 of 12 fell), angles come as a quaternion (6 of 12), or units change under the same names |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
 | robo12 | practice | Slowing further while the waypoint is more than 0.5 rad off to the side cuts the falls left in turns without costing progress | it does nothing for falls caused by a biased tilt sensor |
