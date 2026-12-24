@@ -21,7 +21,7 @@ No language model ran: every mind here is a script and Claude wrote every reflex
 | **Hydra**, harness chooses among 3 models | not tried | .593 **fail** | .917 **pass** | .917 **pass** |
 | **Hydra**, harness chooses among 14 gains | not tried | .417 **fail** | .653 pass, narrowly | .653 pass, narrowly |
 | **Secmon**, 5 ms limit, unpaced; pass ≥ 90% of the world's oracle (2,012) | live models only, not comparable | 1,866 pass | 1,850 pass | 1,866 pass (with `alarm`) |
-| **Secmon**, paced at 100 events/s, 3 s mind | same | -554 **fail** | see below | see below |
+| **Secmon**, paced at 100 events/s, 3 s mind | same | -554 **fail** | -554 **fail** | -554 **fail**; needs `secmon/diffs/async.diff` (1,489, pass) |
 | **Substrate** bandit, simplest reflex | .338 baseline | .503 | .880 | .880 |
 | **Substrate** delayed jobs, each bet on its own job | 1.0, with 120 of 120 tracked | .333 **fail** | .333 **fail** | 1.0 **pass**, 120 of 120 tracked |
 | **Substrate** fold, 200 ms budget | .965 / 1.0 | .18 to .71 **fail** | **fail** | **fail**; needs `substrate/diffs/fold.diff` |
@@ -44,10 +44,12 @@ Causality against the breaker, paired over 30 seeds with a 95% interval: base -6
 | Gate and swap | Held. A swap erases what the reflex had in memory |
 | Log replay | Held on every version tested. A log does not say which harness version wrote it |
 
-## Two problems in main
+## Three problems in main
 
 1. **It sleeps through misses that matter.** Field with a scripted mind: 194.6 against 180.8 for base, difference +13.8 [+6.7, +22.0], a pass turned into a fail. Secmon: 1,850 against 1,866, three of twelve seeds lose 65 points. The `recent` patch alone reproduces base on both; the `surprise` patch alone is worse still (253.2 and 1,314). `alarm` in flight, a mark on bets whose every miss should wake, restores both scores.
 2. **A bet still cannot look inside nested values**, so `{"echo": {"score": {"min": 0.78}}}` never holds and wakes the mind on nearly every step.
+
+3. **The world waits while the mind works.** In the paced run the world does not wait back: lag drops the acts, which causes breaches, which cause more wakes (45 in base, 30 in main and flight). All three end at -554 on four seeds. `secmon/diffs/async.diff`, built on base, lets the reflex keep running during a wake and scores 1,489 on eight seeds, 74% of the oracle (pass was 50%, and beating the simple policy on every seed). It is not in flight.
 
 ## What did not run
 
