@@ -10,7 +10,7 @@ import json
 import math
 import os
 import sys
-from multiprocessing import Pool
+from multiprocessing import get_context
 from pathlib import Path
 
 BENCH = next(p for p in Path(__file__).resolve().parents if (p / "kitchen60").is_dir())
@@ -68,7 +68,7 @@ def main():
     a = ap.parse_args()
     bodies = [b.split("=", 1) for b in a.bodies]
     jobs = [(n, os.path.abspath(d), a.seed + i, a.seconds) for i in range(a.trials) for n, d in bodies]
-    with Pool(a.jobs, maxtasksperchild=1) as pool, open(a.out, "w") as f:
+    with get_context("spawn").Pool(a.jobs, maxtasksperchild=1) as pool, open(a.out, "w") as f:
         for r in pool.imap(play, jobs, chunksize=1):
             print(json.dumps(r), file=f, flush=True)
 

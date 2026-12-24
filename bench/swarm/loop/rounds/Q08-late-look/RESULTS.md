@@ -128,3 +128,14 @@
 | on the counter | 20 | 0.90 | 0.85 | 0.90 | 0.90 | 0.85 | 0.85 | 0.95 | 0.95 | 0.90 |
 | 7 cm up | 20 | 0.80 | 0.80 | 0.90 | 0.80 | 0.90 | 0.85 | 0.85 | 0.80 | 0.85 |
 | 14 cm up | 20 | 0.45 | 0.40 | 0.70 | 0.75 | 0.60 | 0.65 | 0.45 | 0.50 | 0.45 |
+
+## Kitchen task: 60 paired trials
+
+| Body | Done and held | First stroke did it | Falls | Aim error at the start, median (mm) | when the hand goes down (mm) | Errors |
+|---|---|---|---|---|---|---|
+| champion | 51 | 40 | 0 | 14 | 15 | 0 |
+| late | 54 | 43 | 0 | 14 | 12 | 0 |
+- late - champion, held: +0.05 [-0.05, +0.15], higher in 6, lower in 3
+- late - champion, first stroke: +0.05 [-0.05, +0.15], higher in 6, lower in 3
+- late - champion, falls: +0.00 [+0.00, +0.00], higher in 0, lower in 0
+- late - champion, seconds, 90 if never: -2.65 [-8.63, +3.18], higher in 21, lower in 20
