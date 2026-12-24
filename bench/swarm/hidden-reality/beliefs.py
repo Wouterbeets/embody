@@ -9,7 +9,7 @@ from sim import World
 
 LEGS = 12
 NAMES = [f"leg motor {i}" for i in range(LEGS)] + ["other motors", "delay", "payload", "moment x", "moment y", "grip", "stick", "damping"]
-LOW = np.array([.25] * LEGS + [.5, 0, -1, -1, -1, .2, 0, 0])
+LOW = np.array([.12] * LEGS + [.25, 0, -1, -1, -1, .2, 0, 0])
 HIGH = np.array([1.15] * LEGS + [1.1, 16, 12, 1, 1, 1.3, 8, 5])
 
 

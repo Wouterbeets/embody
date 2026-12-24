@@ -35,12 +35,13 @@ def main(kind, seed, out, methods=METHODS):
             bodies = {"ceiling": practise(pool, x0, lambda r: w, CEILING_GENERATIONS, seed)}
         else:
             real = reality.Reality(kind, seed, learn.CHECK[-1])
-            got, notes = {"calibrate": lambda: learn.calibrated(pool, real, x0, seed), "direct": lambda: learn.direct(real, x0, seed),
+            got, notes = {"calibrate": lambda: learn.calibrated(pool, real, x0, seed),
+                          "windows": lambda: learn.calibrated(pool, real, x0, seed, whole=False), "direct": lambda: learn.direct(real, x0, seed),
                           "pick": lambda: learn.pick(real, start["library"], seed)}[method]()
             real.close()
             bodies = {f"{method} {n}": x for n, x in got.items()}
         a = score(pool, list(bodies.values()), [w] * EXAM, [make_trial(f"exam:{kind}:{seed}:{i}") for i in range(EXAM)])
-        falls = real.falls if method in ("calibrate", "direct", "pick") else None
+        falls = real.falls if method in ("calibrate", "windows", "direct", "pick") else None
         f.write_text(json.dumps(dict(kind=kind, seed=seed, method=method, seconds=round(time.time() - t0), falls_while_learning=falls, notes=notes, exam={
             n: dict(score=a[i, :, 0].round(4).tolist(), fell=a[i, :, 1].astype(int).tolist()) for i, n in enumerate(bodies)})))
         np.savez(out / f"{method}.npz", **{n.replace(" ", "_"): x for n, x in bodies.items()})
