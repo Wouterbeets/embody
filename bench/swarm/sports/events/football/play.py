@@ -145,7 +145,9 @@ def main():
                     help="stand and empty are the keeper's baselines")
     ap.add_argument("--seeds", default="0:10"); ap.add_argument("--film", type=int, nargs="*", default=[], help="seeds to record for film.py"); ap.add_argument("--out")
     ap.add_argument("--cores", type=int, default=os.cpu_count()); ap.add_argument("--rows", action="store_true")
+    ap.add_argument("--plain", action="store_true", help="no rehearsal: the bare kick policy, or the nearest dive of the library")
     a = ap.parse_args()
+    os.environ["PLAIN"] = "1" if a.plain else ""                       # the workers inherit it
     out = Path(a.out) if a.out else None
     if out:
         out.mkdir(parents=True, exist_ok=True)
@@ -168,6 +170,7 @@ def main():
     else:
         from keep import summary as keep_summary
         top = keep_summary(a.event, res)
+    top["rehearsal"] = not a.plain
     top["seeds"], top["wall_s"] = a.seeds, round(time.time() - t0, 1)
     print(json.dumps(top))
     if a.rows:

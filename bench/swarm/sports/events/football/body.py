@@ -1,5 +1,6 @@
 """The player: learned skills, facts about the last kick, and a bet on every step of it. embody.Loop (kit/embody.py) decides."""
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -81,7 +82,7 @@ class Kicker:
         if self.plan is None:
             self.s.g.tick(np.zeros((1, 3)))
         q = self.s.g.targets(self.pi(self.s.obs().astype(np.float32)))
-        if self.plan and self.arms()[self.plan].get("rehearse") and self.s.t0[0] < 0:
+        if self.plan and self.arms()[self.plan].get("rehearse") and not os.environ.get("PLAIN") and self.s.t0[0] < 0:
             if np.hypot(*(self.p.ball[0, :2] - self.r.pos[0, :2])) < REACH and (self.t - self.asked >= AGAIN):
                 self.rehearse()
             q = np.clip(q + self.shift, self.r.lo, self.r.hi)

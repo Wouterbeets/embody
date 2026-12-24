@@ -1,5 +1,7 @@
 """The goalkeeper: stands, sees the shot, rehearses the nearest dives of the library against it and does the best one.
 Also the referee's shots (play_shot) and shoot-outs (play_duel)."""
+import os
+
 import mujoco
 import numpy as np
 
@@ -96,6 +98,9 @@ class Keeper(Statue):
             self.right, self.down = bool(reach > 0), self.since()
             far = (((lib["at"] - [abs(reach), self.at[1], left]) / [0.35, 0.45, 0.12]) ** 2).sum(1)
             x0, rounds, width = lib["dive"][np.argsort(far)[:8]].astype(float), 4, 0.5
+            if PLAIN:
+                self.dive, self.asked = x0[0], np.inf
+                return
         else:
             x0, rounds, width = self.dive[None], 2, 0.3
         now = self.since() - self.down
@@ -108,6 +113,9 @@ class Keeper(Statue):
         if self.dive is None or (self.since() - self.asked >= self.AGAIN - 1e-6 and self.when - self.since() > self.LAST):
             self.rehearse()
         return np.clip(turned(poses(self.dive[None], self.since() - self.down + 0.02), self.right), self.r.lo, self.r.hi)
+
+
+PLAIN = bool(os.environ.get("PLAIN"))                                  # play.py --plain
 
 
 # ---- referee ------------------------------------------------------------------------------------------------------------------
