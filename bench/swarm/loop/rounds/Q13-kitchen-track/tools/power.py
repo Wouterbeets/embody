@@ -53,4 +53,6 @@ def main(tasks, gain=0.05):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
     main(json.loads(sys.argv[1]), *map(float, sys.argv[2:3]))

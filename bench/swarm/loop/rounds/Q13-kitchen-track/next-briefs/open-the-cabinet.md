@@ -12,3 +12,5 @@ from outside the first one's swing. Give up at once on a door that stands inward
 
 **Target.** Half of the practice trials held, with no more falls than the champion. Practise on OpenCabinet in kitchens 20, 28, 34, 40 and 50 first,
 then on ten kitchens you haven't tuned on.
+
+This is the same work as queue item Q18, which has leads on door width and repeated pushes. Treat the numbers above as an addition to it.

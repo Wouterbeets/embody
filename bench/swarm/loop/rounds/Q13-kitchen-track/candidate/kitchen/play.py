@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One kitchen task as one trial: play.py BODY FAMILY SEED LOG [CAP_S]
 
-FAMILY is a RoboCasa task, or "Easy" for one of the four that the first champion never misses. The seed picks the kitchen and the scene. Practice seeds (below 1,000,000) and exam seeds draw from
+FAMILY is a RoboCasa task, or "Easy" for one of the three that the first champion hardly ever misses. The seed picks the kitchen and the scene. Practice seeds (below 1,000,000) and exam seeds draw from
 two pools that share no kitchen, and the ten held-out kitchens are in neither. The visit itself is the frozen
 bench/swarm/kitchens/setup/visit.py, run by one_task.py with the same results, so a trial is one link of the published chain.
 
@@ -25,7 +25,7 @@ RUNNER = HERE / "one_task.py"
 
 TASKS = ("OpenDrawer", "CloseDrawer", "TurnOnSinkFaucet", "StartCoffeeMachine", "OpenMicrowave", "TurnOnMicrowave", "OpenCabinet",
          "PickPlaceCounterToSink")
-EASY = ("OpenDrawer", "CloseDrawer", "StartCoffeeMachine", "PickPlaceCounterToSink")
+EASY = ("OpenDrawer", "StartCoffeeMachine", "PickPlaceCounterToSink")      # not CloseDrawer: blind bodies kick or bump it shut
 HELD_OUT = frozenset(range(6, 61, 6))
 EXAM = tuple(k for k in range(12, 61) if k % 6 in (3, 5))        # 15, 17, 21, 23, ... 59: sixteen kitchens that nobody has practised in
 PRACTICE = tuple(k for k in range(1, 61) if k not in HELD_OUT and k not in EXAM)
@@ -77,17 +77,30 @@ def ready(body, tmp):
     return dst
 
 
+def killed_for_memory():
+    """How many processes this machine has shot for lack of memory so far. Such a death is nobody's fault but the machine's."""
+    for line in Path("/proc/vmstat").read_text().splitlines():
+        if line.startswith("oom_kill "):
+            return int(line.split()[1])
+    return 0
+
+
 def visit(body, task, kitchen, scene, out, cap_s, runner=RUNNER):
-    """Run the frozen visit for one task. Returns its receipt, or None when no scene was ever built."""
+    """Run the frozen visit for one task. Returns its receipt, or None when RoboCasa could not build the scene.
+    A runner that was killed is the machine's failure: taking the next scene then would give two bodies different worlds."""
     if kitchen in HELD_OUT:
         raise SystemExit(f"kitchen {kitchen} is held out")
     env = dict(os.environ, MUJOCO_GL="egl", EMBODY=str(EMBODY))
     env.pop("PYTHONDONTWRITEBYTECODE", None)
+    shot = killed_for_memory()
     with open(Path(out) / "world.log", "w") as log:
-        subprocess.run([str(SIM / "venv/bin/python"), str(runner), "--body", str(body), "--layout", str(kitchen), "--seed", str(scene),
+        ran = subprocess.run([str(SIM / "venv/bin/python"), str(runner), "--body", str(body), "--layout", str(kitchen), "--seed", str(scene),
                         "--tasks", task, "--cap-s", str(cap_s), "--out", str(out)], stdout=log, stderr=log, env=env)
     receipt = Path(out) / "receipt.json"
-    return json.loads(receipt.read_text()) if receipt.exists() else None
+    rec = json.loads(receipt.read_text()) if receipt.exists() else None
+    if ran.returncode < 0 or killed_for_memory() > shot and (rec is None or rec["reason"] not in ("all_held", "cap")):
+        raise SystemExit(f"the machine stopped the visit (exit {ran.returncode}, memory kills {killed_for_memory() - shot})")
+    return rec
 
 
 def given(rec):
