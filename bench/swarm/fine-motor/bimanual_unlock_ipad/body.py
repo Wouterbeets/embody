@@ -1,4 +1,4 @@
-"""Hold an iPad by its bottom edge with the left hand, lift it off its stand, and type 1-2-3 with the right index finger.
+"""Hold an iPad by its bottom edge with the left hand, lift it off its stand, and type 1-2-3 with the right index.
 
 Everything here comes from obs: flange poses, finger angles, tracked object poses, and touch when it is switched on.
 Lengths are read off the hand and tablet XML. Tablet frame: x runs from digit 1 to digit 3, y from home button to top,
@@ -11,14 +11,15 @@ DT, CODE = 0.02, (1, 2, 3)
 LAG_POS, LAG_ROT = 0.40, 0.56          # the arm controller is overdamped; it trails a moving target by about this long
 TIP = 0.012                            # fingertip radius
 GLASS = 0.013                          # glass above the tablet's own origin
-ROLL, ALOFT = 40, np.array([-.17, .33, .25])   # where the held tablet goes: x, y, height over the table
+DEPTH, GAP = .047, .055                # how far the wrist stays from the tablet's edge, and its plane in the grip
+ROLL, ALOFT = 20, np.array([-.27, .33, .30])   # where the held tablet goes: x, y, height over the table
 PALM, PALM_AT = np.array([[0, 0, 1.], [0, -1, 0], [1, 0, 0]]), np.array([.05, 0, .03])
 
 FLAT = np.r_[np.zeros(12), .263, 0, 0, 0]
 POINT = FLAT.copy(); POINT[1:4] = .5, .7, .3
-OPEN = np.r_[np.tile([0, 1.05, .35, .1], 3), 1.396, .75, .0, .25]
-SHUT = np.r_[np.tile([0, 1.60, .35, .1], 3), 1.396, .46, .45, 1.10]
-HARD = np.r_[np.tile([0, 1.61, .60, .2], 3), 1.396, .46, .70, 1.30]
+OPEN = np.r_[np.tile([0, .85, .35, .1], 3), 1.396, .75, .0, .25]
+SHUT = np.r_[np.tile([0, 1.45, .75, .30], 3), 1.22, .31, 1.43, 1.719]     # found by search: least twist in the hand
+HARD = np.r_[np.tile([0, 1.58, .90, .40], 3), 1.25, .31, 1.60, 1.719]
 
 
 def turn(axis, angle):
@@ -102,9 +103,14 @@ class Body:
     def pressing(self, obs):
         if obs['touch']:
             return obs['touch']['Rff'] > .05
-        # The knuckle bends back first. The outer joints bend the other way, so summing them hides the touch.
+        # A tablet held in the air gives way, so a touch is only about half a newton. Any joint of the finger may
+        # show it, and the wrist feels it as a step away from the steady push through air.
         lag = self.fingers['R'][:4] - obs['R']['fingers'][:4]
-        return float((lag - self.quiet)[1]) > .012
+        weight = float(np.linalg.norm(obs['R']['wrist_force']))
+        if self.since <= 6:
+            self.air = weight
+            return False
+        return bool(np.linalg.norm((lag - self.quiet)[1:]) > .009 or abs(weight - self.air) > .25)
 
     def tip(self, obs):
         r = matrix(obs['R']['quat'])
@@ -123,7 +129,7 @@ class Body:
         shutting = self.phase in ('close', 'close hard', 'lift')
         gripped = shutting and self.since > 8 and self.grip(obs)
         up = float((self.pad_pos - self.home)[2])
-        self.held |= self.phase == 'lift' and up > .035
+        self.held |= self.phase == 'lift' and up > .10
         still = bool(np.linalg.norm(self.arm['R'].v) < .01 and np.linalg.norm(self.arm['L'].v) < .01)
         self.height = height
         if self.phase in ('press', 'press deep') and self.since > 2 and self.pressing(obs):
@@ -131,6 +137,7 @@ class Body:
         if self.phase == 'hover' and aside < .008:
             lag = self.fingers['R'][:4] - obs['R']['fingers'][:4]
             self.quiet = self.quiet + .2 * (lag - self.quiet)
+
         def near(slide, tol):
             return bool(np.linalg.norm(obs['L']['pos'] - self.left_goal(slide)[0]) < tol)
 
@@ -159,15 +166,19 @@ class Body:
         return {'hover': dict(act='hover', expect={'over': True}, within=150)}
 
     # ---- motion
-    def left_goal(self, slide, aloft=False):
+    def left_goal(self, slide, where='stand'):
         """Flange pose that has the tablet's bottom edge between thumb and fingers, `slide` metres short.
-        Aloft, the tablet is also rolled to face up more, so that the right wrist stays clear of its joint limit."""
+        'clear' is up off the stand, which is behind and under the tablet: carrying it off sideways drags it across
+        the stand and twists it in the hand. 'aloft' also rolls it to face up more, so that the right arm stays off
+        its joint limits and its straight-shoulder singularity."""
         rot, at = self.home_rot, self.home
-        if aloft:
+        if where == 'clear':
+            at = at + rot[:, 2] * .04 + [0, 0, .11]
+        elif where == 'aloft':
             rot, at = turn([0, 1, 0], np.radians(ROLL)) @ rot, ALOFT + [0, 0, self.table]
         r = np.column_stack([-rot[:, 2], -rot[:, 0], rot[:, 1]])
-        edge = at + rot @ [0, -.075 + slide, -.0013]
-        return edge - r @ [.0385, 0, 0], r
+        edge = at + rot @ [0, -DEPTH + slide, -.0013]
+        return edge - r @ [GAP, 0, 0], r
 
     def right_goal(self, height, k):
         r = np.column_stack([-self.pad_rot[:, 0], self.pad_rot[:, 1], -self.pad_rot[:, 2]])
@@ -186,11 +197,13 @@ class Body:
         elif act in ('close', 'close hard'):
             self.fingers['L'] = SHUT if act == 'close' else HARD
             L.toward(*self.left_goal(0), .1)
-        elif act == 'lift' or self.held:
-            L.toward(*self.left_goal(0, aloft=True), .25)
+        elif act == 'lift':
+            L.toward(*self.left_goal(0, 'clear'), .25)
+        elif self.held:
+            L.toward(*self.left_goal(0, 'aloft'), .25)
         else:
             L.toward(L.pos, L.rot.as_matrix(), .1)
-        settled = self.held and np.linalg.norm(L.v) < .01 and np.linalg.norm(L.pos - self.left_goal(0, True)[0]) < .01
+        settled = self.held and max(np.linalg.norm(L.v), np.linalg.norm(L.pos - self.left_goal(0, 'aloft')[0])) < .01
         self.still_for = self.still_for + 1 if settled else 0
         k = min(self.typed, 2)
         if act == 'press':
@@ -198,11 +211,12 @@ class Body:
         elif act == 'press deep':
             R.toward(*self.right_goal(-.04, k), .10)
         elif act == 'leave':
-            R.toward(*self.right_goal(.03, k), .4)
+            R.toward(*self.right_goal(.05, k), .4)
             if self.height > .015:
                 self.touching = False
                 self.typed += 1
         else:
-            high = .03 if self.still_for > (3 if self.sharp else 15) else .09
+            # Well back until the tablet has stopped: it rises toward this finger, and a brush counts as typing.
+            high = .03 if self.still_for > (3 if self.sharp else 15) else .16
             R.toward(*self.right_goal(high, k), .45)
         return np.concatenate([R.command(), self.fingers['R'], L.command(), self.fingers['L']])
