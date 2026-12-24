@@ -361,7 +361,13 @@ class TaskRung:
                 if not NEAREST < self.front < FARTHEST:     # open floor: laid down turned away from the cabinet, whose middle is still beside us (K12)
                     ahead, side = dx * math.cos(a) + dy * math.sin(a), dy * math.cos(a) - dx * math.sin(a)
             dz = abs(t["z"] - height)
-            if not nearest < ahead < 1.6 or abs(side) > wide or dz > 0.45:
+            again = self.think.on and self.think.gone               # the one ahead was not it: we are always laid down close by, whichever way we face
+            if again and dz <= 0.45 and abs(t["z"] - self.think.gone[0][2]) < 0.1 and math.hypot(dx, dy) < 1.5 and not self.think.refused(t):
+                c = math.hypot(dx, dy) + 2.0 * min(t["doubt"], 0.2) + 3.0 * (self.think.same(t) is False)
+                if c < cost:
+                    best, cost = t, c
+                continue
+            if again or not nearest < ahead < 1.6 or abs(side) > wide or dz > 0.45:
                 continue                                    # e.g. a base-cabinet door is never the wall cabinet
             if any(math.dist((t["x"], t["y"]), p) < VOID / 2 for p in self.shut):
                 continue
@@ -513,12 +519,9 @@ class TaskRung:
                 if shown or shown is None and self.look_t > (LOOK_TICKS if self.ctx.eye else 1):
                     self.look_t = 0
                     ahead = self.front is None or NEAREST < self.front < FARTHEST
-                    if self.near and self.think.gone:           # what is in sight has been tried: feel for it straight ahead of where we were laid down
-                        x, y, z = self._straight()
-                        if self.think.refused({"x": x, "y": y, "z": z}):
-                            self.think.none_left()
+                    if self.near and self.think.gone:           # nothing else in sight: the ones given up deserve another try
+                        self.think.none_left()
                         self.near = False
-                        self._to("APPROACH")
                         return
                     if self.ctx.eye and not self.near and ahead and self.name != SWEEP:     # its sink may be off to the side: turn first
                         self.near = True                    # step up to where it should be before doubting the heading

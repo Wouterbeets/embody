@@ -4,7 +4,7 @@
     run.py JOBS.jsonl OUT_DIR [--workers 3] [--stay] [--copy-to DIR]
 
 A claim left behind by a killed run (OUT_DIR/live/ID.claim) must be removed by hand.
-A job: {"id", "body", "task", "kitchen", "scene", "cap_s", "style"?, "mind"?, "open"?}. "mind" is list or nolist, "open" (m) starts with the drawer partly open: see watch.py. The style decides the handles: practice kitchens in the style of Kitchen 38 have small round knobs.
+A job: {"id", "body", "task", "kitchen", "scene", "cap_s", "style"?, "mind"?, "box"?, "open"?}. "mind" is list or nolist, "box" the folder its letters go through, "open" (m) starts with the drawer partly open: see watch.py. The style decides the handles: practice kitchens in the style of Kitchen 38 have small round knobs.
 Only Q13's practice kitchens and styles are allowed. Finished jobs are skipped; lines added to JOBS while it runs are picked up; OUT_DIR/stop ends it.
 Every visit lives in OUT_DIR/live/ID while it runs, so a mind can read its log and answer through state/inbox.
 """
@@ -52,7 +52,7 @@ def work():
             with open(visit / "world.log", "w") as log:
                 subprocess.run([str(play.SIM / "venv/bin/python"), str(HERE / "watch.py"), "--body", str(body), "--layout", str(j["kitchen"]), "--style", str(j.get("style", j["kitchen"])),
                                 "--seed", str(j["scene"]), "--tasks", j["task"], "--cap-s", str(j["cap_s"]), "--out", str(visit)],
-                               stdout=log, stderr=log, env=dict(os.environ, MUJOCO_GL="egl", EMBODY=str(play.EMBODY), MIND=j.get("mind", ""), OPEN=str(j.get("open", ""))))
+                               stdout=log, stderr=log, env=dict(os.environ, MUJOCO_GL="egl", EMBODY=str(play.EMBODY), MIND=j.get("mind", ""), MINDBOX=j.get("box", ""), OPEN=str(j.get("open", ""))))
             f = visit / "receipt.json"
             rec = json.loads(f.read_text()) if f.exists() else None
             got = play.result(rec, j["task"], j["cap_s"]) if rec else {"no_scene": (visit / "world.log").read_text()[-600:]}

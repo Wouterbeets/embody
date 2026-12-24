@@ -36,6 +36,7 @@ class Rethink:
 
     def reset(self, task):
         self.task, self.tries, self.events = task, [], []
+        self.nth = 0                            # which target this is, counted from the first
         self.struck, self.gone = {}, []         # motion -> why it is off the list; places of targets given up
         self.aim, self.aims, self.stance = (0.0, 0.0, 0.0), 0, (0.0, 0.0)
         self.first = None                       # where this target was first aimed at: how far out it stands is counted from there
@@ -79,7 +80,7 @@ class Rethink:
         drawer = self.task == "OpenDrawer"
         if n["word"] == "part" and drawer and n["came"] < FAR and self.was < FAR:
             n["word"] = "short"
-        n["aim"], n["stance"], n["target"] = [round(v, 3) for v in self.aim], [round(v, 3) for v in self.stance], len(self.gone)
+        n["aim"], n["stance"], n["target"] = [round(v, 3) for v in self.aim], [round(v, 3) for v in self.stance], self.nth
         n["was_out"], n["out"] = round(self.was, 3), round(self.was + n["came"], 3)
         self.tries.append(n)
         self.gripped = self.gripped or n["load"] > GRIP
@@ -117,7 +118,7 @@ class Rethink:
                 self.struck[base(n["id"])] = n["word"]
                 self._say("strike", motion=base(n["id"]), why=n["word"])
             if full:
-                self._drop("it is open and the task is not done")
+                self._drop("it is open and the task is not done", True)
             elif self.dull >= DULL:
                 self._shift()
         elif self.mode == "mind" and (full or self._alike(n) >= 2 or self.dull >= 2 and len({t["word"] for t in self.tries[-2:]}) == 1) and not self.wish:
@@ -129,18 +130,25 @@ class Rethink:
         self.events.append({"name": "task.change", "payload": {"what": what, **more}})
 
     def _shift(self):
-        self.dull, self.struck = 0, {}
+        self.dull = 0
+        self.struck = {m: "never had a grip" for m in {base(t["id"]) for t in self.tries} if self._hopeless(m)}
         self.aims += 1
         aims = AIMS[self.task]
-        if self.aims < 3 or self.task != "OpenDrawer":
+        if self.aims < 4 or self.task != "OpenDrawer":
             self.aim = aims[self.aims % len(aims)]
             self._say("aim", aim=self.aim)
         else:
             self._drop("nothing helped here")
 
-    def _drop(self, why):
+    def _hopeless(self, m):
+        """Two tries or more on this target, and it never had hold of anything: a new aim is no reason to expect better."""
+        words = [t["word"] for t in self.tries if base(t["id"]) == m and t["target"] == self.nth]
+        return len(words) >= 2 and not {"part", "short", "slipped"} & set(words)
+
+    def _drop(self, why, opened=False):
         f = self.first
-        self.gone.append((f.x, f.y, f.z, f))
+        self.nth += 1
+        self.gone.append((f.x, f.y, f.z, f, opened))
         self._say("target", why=why, left=[round(v, 3) for v in (f.x, f.y, f.z)])
         self.first, self.aim, self.aims, self.dull, self.struck, self.goal, self.gripped = None, (0.0, 0.0, 0.0), 0, 0, {}, None, False
 
@@ -148,7 +156,7 @@ class Rethink:
         """Every target in sight has been given up: start over, they deserve another try."""
         if self.gone:
             self._say("again", targets=len(self.gone))
-            self.gone = []
+            self.gone = [g for g in self.gone if g[4]] if not all(g[4] for g in self.gone) else []      # an open drawer that did not do it stays given up
 
     # ---- the next attempt
     def allowed(self, pool, frame):
@@ -174,7 +182,7 @@ class Rethink:
         An edge met too early once may be anything; met there again, it is the front."""
         if self.task != "OpenDrawer":
             return skill
-        met = any(t["word"] == "early" and base(t["id"]) == base(skill["id"]) and t["target"] == len(self.gone) for t in self.tries)
+        met = any(t["word"] == "early" and base(t["id"]) == base(skill["id"]) and t["target"] == self.nth for t in self.tries)
         ease = lambda s: dict(s, press=s.get("press", 0.0) + self.aim[1], **({"lip": 0.1} if met and "lip" in s else {}))
         return dict(skill, steps=[ease(s) if "probe" in s else s for s in skill["steps"]])
 

@@ -6,6 +6,7 @@ OUT/private/target.json: the true place and size of the handle, once.
 """
 import json
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -13,14 +14,20 @@ here = Path(__file__).resolve().parents[2] / "Q13-kitchen-track/candidate/kitche
 
 
 class Post:
-    """Carries the body's questions (task.stuck) to a mind and the answers back, as visit/mind/ask-N.json, ask-N.png and answer-N.json.
+    """Carries the body's questions (task.stuck) to a mind and the answers back, as visit/mind/ask-N.json, ask-N.png and answer-N.json
+    (or in the folder MINDBOX, when the mind sits at another machine).
     An answer always takes effect THINK ticks after the question, however fast or slow the mind was: the world waits for it there.
     MIND=list shows the attempts; MIND=nolist asks the same questions without them."""
     THINK = 15000                       # 30 s
 
     def __init__(self, show, header):
         self.show, self.header, self.log, self.due, self.seen = show, header, None, [], []
-        self.box = Path("mind"); self.box.mkdir()
+        self.kept = Path("mind"); self.kept.mkdir()         # what was asked and answered stays with the visit
+        self.box = Path(os.environ.get("MINDBOX") or "mind"); self.box.mkdir(parents=True, exist_ok=True)
+
+    def keep(self, name):
+        if not self.box.samefile(self.kept):
+            shutil.copyfile(self.box / name, self.kept / name)
 
     def tick(self, w, t):
         if t % 1000 == 0:
@@ -46,7 +53,9 @@ class Post:
             while not f.exists() and time.time() < end:
                 time.sleep(0.2)
             if f.exists():
+                time.sleep(0.5)
                 a = json.loads(f.read_text())
+                self.keep(f.name)
                 tmp = Path(f"state/inbox/mind-{d[1]}.tmp")
                 tmp.write_text(json.dumps({"name": "task.advice", "payload": {**a, "request": d[1]}}) + "\n")
                 tmp.rename(tmp.with_suffix(".jsonl"))
@@ -69,6 +78,7 @@ class Post:
         tmp = self.box / f"ask-{n}.tmp"
         tmp.write_text(json.dumps(p, indent=1))
         tmp.rename(tmp.with_suffix(".json"))
+        self.keep(f"ask-{n}.png"); self.keep(f"ask-{n}.json")
         self.due.append((p["tick"] + self.THINK, n))
 
 
