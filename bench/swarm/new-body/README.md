@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 3 gets up, walks to the counter and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 4 gets up, walks to the counter and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -71,3 +71,20 @@ Counter to sink with version 3, plain-kitchen seeds 90-99, first run: 9/10, no f
 | Neither | 38 | 29 |
 
 Rechecked on another machine with new placements: 19 of 20, no falls; the miss is the thin bar. So the wrist cameras are the upgrade that pays here, and touch adds little unless the camera is missing or the object slips. Not tried in a real kitchen, after walking, or with the shape unknown. Every caveat is in `grow/hands/REPORT.md`.
+
+## Version 4: the other getup network
+
+Two growers trained getting up separately. The second one to finish is better, and is now in the body. Both ran the same 200 starts, used for training by neither. "Clean" means up without ever sinking back, and no fall in the next 3 s.
+
+| Clean rises, 40 starts each | Version 3 (`grow/getup-2`) | Version 4 (`grow/getup`) |
+|---|---:|---:|
+| Open floor | 34 | 40 |
+| Beside counters | 38 | 36 |
+| Wedged, 23 to 32 cm from a box | 29 | 29 |
+| Cabinet at the feet | 39 | 40 |
+| Dropped limp from random poses | 28 | 40 |
+| **All** | **168/200** | **185/200** |
+
+Bench 49/49, median 1.46 s. In the same eight real kitchens it sank back in none (version 3: one), with no invalid ticks. Wedged starts stay the weak spot. Joints peak at 1.1 to 1.5 times their rated speed, which the simulator allows and a real robot would not.
+
+Counter to sink on plain-kitchen seeds 90-99, the same ones version 3 ran: 8/10 against 9/10, no falls, median 12.9 s against 17.2 s. A banana and a carton are missed.
