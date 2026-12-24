@@ -1,0 +1,28 @@
+From c539580b609be422e94b1bec7c5e241b6e2b9891 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:44:58 +0000
+Subject: [PATCH] Trust a new body less: wake on the second miss in a row, not
+ after three
+
+health started with ten free wins, so a plan in which every bet fails could
+miss three times and still count as healthy.
+---
+ hh/embody.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/hh/embody.py b/hh/embody.py
+index 5950a03..913dc28 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -41,7 +41,7 @@ class Loop:
+         self.last = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+         self.tried = defaultdict(set)  # subject -> ids
+-        self.health = [10, 0]  # the same for all bets together, over about the last 20
++        self.health = [4, 0]  # the same for all bets together, over about the last 20; starts on little trust
+         self.doubt = defaultdict(float)  # log evidence that a bet stating its `odds` is broken
+ 
+     def observe(self, subject, state):
+-- 
+2.43.0
+

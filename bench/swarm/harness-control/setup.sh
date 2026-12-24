@@ -16,7 +16,7 @@ for v in pick control; do
   [ -d /home/user/swarm/versions/$v ] && continue
   git clone -q $HH /home/user/swarm/versions/$v; git -C /home/user/swarm/versions/$v checkout -q d84542a
 done
-git -C /home/user/swarm/versions/control -c user.name=x -c user.email=x@example.com am -q "$H"/patches/0*.patch
+git -C /home/user/swarm/versions/control -c user.name=x -c user.email=x@example.com am -q "$H"/patches/000[1-4]*.patch
 [ -d /home/user/venv ] || { python3 -m venv /home/user/venv; /home/user/venv/bin/pip install -q mujoco numpy scipy gymnasium-robotics; }
 gcc -O3 -march=x86-64-v2 -shared -fPIC -o "$H/benches/pendulum/body/ctl.so" "$H/benches/pendulum/body_src/ctl.c" -lm
 echo "ready. The G1 benches also need their own fetch script, see bench/unitree_g1/README.md"

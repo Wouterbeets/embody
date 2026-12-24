@@ -14,7 +14,8 @@ def episode(a,seed):
     if arm.startswith("gag"):cfg.update(bet="gag",k=int(arm[3:]))
     if arm.startswith("bal"):cfg.update(bet="bal",k=int(arm[3:]))
     if a.tol:cfg["tol"]=json.loads(a.tol)
-    rd=Path(a.runs)/f"{Path(a.hh).name}_L{a.links}_{arm}_{a.null}{'_boost' if a.boost else ''}_f{a.flip}_{a.mind}_s{seed}";shutil.rmtree(rd,ignore_errors=True)
+    if a.tol1:cfg["tol1"]=a.tol1
+    rd=Path(a.runs)/f"{Path(a.hh).name}{a.tol1 or ''}_L{a.links}_{arm}_{a.null}{'_boost' if a.boost else ''}_f{a.flip}_{a.mind}_s{seed}";shutil.rmtree(rd,ignore_errors=True)
     body(rd/"body",a.links,cfg)
     mind=[PY,str(H/"minds"/f"{a.mind}.py")];env={**os.environ,"PYTHONPATH":a.hh}
     cmd=[PY,"-m","hh","run",str(H/"world.py"),"--world-python",PY,"--world-ro","/home/user/embody:/home/user/embody","--dir",str(rd),"--json","--max-wakes",str(a.max_wakes)]
@@ -36,7 +37,7 @@ def main():
     p=argparse.ArgumentParser();A=p.add_argument
     A("--hh",default="/home/user/hypothesis-harness");A("--seeds",default="1-6");A("--links",type=int,default=2);A("--arm",default="clock")
     A("--null",default="zero");A("--boost",action="store_true");A("--flip",type=int,default=-1);A("--mind",default="none");A("--steps",type=int,default=3000)
-    A("--max-wakes",type=int,default=3);A("--tol",default="");A("--runs",default="/tmp/pend_runs");A("--keep",action="store_true");A("--out",default="");a=p.parse_args()
+    A("--max-wakes",type=int,default=3);A("--tol",default="");A("--tol1",type=float,default=0);A("--runs",default="/tmp/pend_runs");A("--keep",action="store_true");A("--out",default="");a=p.parse_args()
     lo,_,hi=a.seeds.partition("-");res=[episode(a,s) for s in range(int(lo),int(hi or lo)+1)]
     b=[r["bench"] or {} for r in res]
     agg=dict(hh=a.hh,links=a.links,arm=a.arm,null=a.null,boost=a.boost,flip=a.flip,mind=a.mind,steps=a.steps,seeds=a.seeds,solved=f"{sum(bool(x.get('solved')) for x in b)}/{len(b)}",

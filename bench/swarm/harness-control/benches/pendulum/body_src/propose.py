@@ -7,6 +7,7 @@ bet: clock   expect {t+1}                      acts every tick, says nothing abo
      disc    expect {t+1, upright:true} within 1 once balanced, else clock
      self    clock bets, but the reflex checks {expect,tol,horizon} itself and offers {} on a violation
      band    needs a harness with ranges and `steer`: the bench guard itself, {t+10, vx and tip_z within tol}, acting every tick
+     band1   needs ranges: {t+1, vx within tol1}, a new physics bet on every tick
      tol     native tolerance if the harness has it (see FINDINGS)"""
 import ctypes as C, json, math, os
 D = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +18,7 @@ L.act.restype = L.tipz.restype = C.c_double
 L.predict.argtypes = [C.c_void_p, C.c_double, C.c_int, C.c_int, C.c_void_p]
 SGN, BET, KH, NULL = cfg.get("sign", 1), cfg["bet"], cfg.get("k", 1), {"zero": 1, "hold": 2}[cfg.get("null", "zero")]
 TOL, H = cfg.get("tol", {"vx": .06, "tip_z": .01}), 10
+T1 = cfg.get("tol1", .005)
 due = {}
 
 def propose(o):
@@ -44,6 +46,8 @@ def propose(o):
     elif BET == "gag": b.update(expect={"t": t + KH}, within=KH)
     elif BET == "disc" and o["upright"] and o["upright_ticks"] > 50: b["expect"]["upright"] = True
     elif BET == "bal" and o["upright"] and o["upright_ticks"] > 50: b.update(expect={"t": t + KH}, within=KH)
+    elif BET == "band1":
+        v = pred(1, 0)["vx"]; b["expect"]["vx"] = {"min": v - T1, "max": v + T1}
     elif BET == "band":
         if g: due["g"] = {"t": t + H, **{q: {"min": g[q] - TOL[q], "max": g[q] + TOL[q]} for q in g}}
         if "g" in due and due["g"]["t"] > t: b.update(expect=due["g"], within=due["g"]["t"] - t, steer=True)

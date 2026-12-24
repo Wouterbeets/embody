@@ -1,0 +1,14 @@
+{"probe": "expect:exact on noisy float (perfect model)", "verdict": "FAIL", "hit_rate": 0.0115, "noise_sd": 0.004, "rounding": 0.0001}
+{"probe": "expect:already-true goal (maintenance)", "verdict": "FAIL", "empty_wakes": 100, "acts": 0, "ticks": 100, "workaround": "pin the clock: expect {t: t+1, upright: true}"}
+{"probe": "within:actuation while a bet is open", "verdict": "FAIL", "acts": 10, "ticks": 100}
+{"probe": "until / void (exact flags)", "verdict": "ok", "until_ends_early": true, "void_unscored": true}
+{"probe": "until on a threshold (pitch crosses .5)", "verdict": "FAIL"}
+{"probe": "Laplace score: ticks of failure before switching after a flip", "verdict": "ok", "by_history": {"100": 4, "1000": 4, "10000": 4}}
+{"probe": "wake on miss: false wakes for a true 99% hypothesis", "verdict": "ok", "false_wakes": 0, "bets": 5000, "ticks_to_wake_when_broken": 3}
+{"probe": "expect on a nested sensor (imu.rpy.0)", "verdict": "ok", "kept": true}
+{"probe": "gate: dry run on the waking state only", "verdict": "note", "promoted_reflex_later_crashed": 1, "wakes": 2}
+{"probe": "gate: edit that loops forever", "verdict": "ok", "rejections": 1, "wall_s": 6.19}
+{"probe": "gate: changed helper module goes live after promotion", "verdict": "ok", "last_act": 2}
+{"probe": "log replay: bet left open by the last run is judged against a new world", "verdict": "ok", "spurious_misses": 0}
+{"probe": "log replay: scores rebuilt identically", "verdict": "ok"}
+{"probe": "500 Hz wall-clock world: 2 s mind wake at tick 1500", "verdict": "FAIL", "ticks": 4000, "ticks_with_fresh_act": 3013, "first_act_tick": 81, "longest_gap_ticks": 81, "lat_us_p50": 695, "lat_us_p99": 2096771, "wakes": 2, "missed": 1}

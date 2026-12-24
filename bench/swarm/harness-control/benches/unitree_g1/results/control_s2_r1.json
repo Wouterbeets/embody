@@ -1,0 +1,1813 @@
+[
+ {
+  "seed": 1,
+  "version": "/home/user/swarm/versions/control",
+  "body": "body/s2_getup_r1",
+  "mind": "cp",
+  "wall_s": 60.2,
+  "harness": {
+   "steps": 36000,
+   "wakes": 1,
+   "promotions": 1,
+   "rejections": 0,
+   "kept": 30035,
+   "missed": 28,
+   "revision": "r001",
+   "scores": {
+    "clock": [
+     5.999999999999998,
+     1.0
+    ],
+    "m28=L.hip_roll": [
+     1.0000680564733844,
+     1.0
+    ],
+    "m23=R.hip_roll": [
+     1.0000850705917304,
+     1.0
+    ],
+    "m5=L.hip_pitch": [
+     1.0,
+     1.0001063382396629
+    ],
+    "m12=L.hip_pitch": [
+     1.0,
+     1.0001329227995785
+    ],
+    "m1=L.knee": [
+     1.0,
+     1.0001661534994732
+    ],
+    "m2=L.knee": [
+     1.0,
+     1.0002076918743414
+    ],
+    "m6=L.hip_yaw": [
+     1.0,
+     1.0002596148429268
+    ],
+    "m11=L.hip_yaw": [
+     1.0003245185536584,
+     1.0
+    ],
+    "m0=L.sho_roll": [
+     1.0004056481920731,
+     1.0
+    ],
+    "m27=R.sho_roll": [
+     1.0,
+     1.0005070602400914
+    ],
+    "m8=L.sho_pitch": [
+     1.0,
+     1.0006338253001141
+    ],
+    "m25=L.sho_pitch": [
+     1.0,
+     1.0007922816251427
+    ],
+    "m17=L.sho_yaw": [
+     1.0009903520314283,
+     1.0
+    ],
+    "m22=L.sho_yaw": [
+     1.0,
+     1.0012379400392855
+    ],
+    "m13=L.elbow": [
+     1.0,
+     1.0015474250491068
+    ],
+    "m26=L.elbow": [
+     1.0019342813113834,
+     1.0
+    ],
+    "m15=L.ank_pitch": [
+     1.0,
+     1.0024178516392293
+    ],
+    "m21=L.ank_pitch": [
+     1.0030223145490365,
+     1.0
+    ],
+    "m9=L.ank_roll": [
+     1.0,
+     1.0037778931862955
+    ],
+    "m14=L.ank_roll": [
+     1.0047223664828695,
+     1.0
+    ],
+    "m4=L.wri_roll": [
+     1.0,
+     1.005902958103587
+    ],
+    "m16=L.wri_roll": [
+     1.0073786976294836,
+     1.0
+    ],
+    "m10=L.wri_py": [
+     1.0092233720368546,
+     1.0
+    ],
+    "m18=L.wri_py": [
+     1.0,
+     1.0115292150460684
+    ],
+    "m20=L.wri_py": [
+     1.0144115188075855,
+     1.0
+    ],
+    "m24=L.wri_py": [
+     1.0,
+     1.0180143985094818
+    ],
+    "m19=C.waist_yaw": [
+     1.0225179981368524,
+     1.0
+    ],
+    "m3=C.waist_rp": [
+     1.0281474976710656,
+     1.0
+    ],
+    "m7=C.waist_rp": [
+     1.035184372088832,
+     1.0
+    ],
+    "kip:tuck": [
+     2.09755981103104,
+     1.16777216
+    ],
+    "kip:throw": [
+     2.3719497637888,
+     1.2097152
+    ],
+    "kip": [
+     1.656244716944438,
+     1.16777216
+    ],
+    "kip:rise": [
+     2.714937204736,
+     1.0
+    ],
+    "balance": [
+     1.0000000000000004,
+     1.0000000000000004
+    ],
+    "hold3s": [
+     1.0281474976710656,
+     1.0180143985094818
+    ],
+    "keep_up": [
+     3.610277423644673,
+     2.4618977280000003
+    ],
+    "kip:gather": [
+     1.0,
+     1.262144
+    ]
+   },
+   "world_rc": 0,
+   "run_dir": "/tmp/hhruns/unitree_g1_s2_getup_r1_control_s1"
+  },
+  "bench": {
+   "robot": "unitree_g1_29dof",
+   "seed": 1,
+   "start_pose": "supine",
+   "shuffle": true,
+   "ticks": 30000,
+   "hz": 500,
+   "duration_s": 60.0,
+   "stage": "walk",
+   "stage_idx": 1,
+   "stages_done": [
+    {
+     "stage": "stand",
+     "t_s": 30.46
+    }
+   ],
+   "upright_now": false,
+   "com_now": [
+    -2.928,
+    -1.88,
+    0.066
+   ],
+   "up_z_now": -0.07,
+   "max_com_z": 0.781,
+   "max_stand_hold_s": 3.0,
+   "max_x": 0.12,
+   "uptime_pct": 26.05,
+   "falls": 3,
+   "recoveries": 2,
+   "wear_pct": 11.6,
+   "cooldown_s": 0.77,
+   "slew_clamps": 567,
+   "obstacle_hits": 0,
+   "sprint_state": "idle",
+   "best_sprint_s": null,
+   "sprint_runs": [],
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0171,
+   "bad_cmds": 0,
+   "nan_guards": 0,
+   "minutes": [
+    {
+     "min": 0,
+     "stage": "walk",
+     "upright_s": 15.6,
+     "max_com_z": 0.781,
+     "max_x": 0.12,
+     "falls": 3,
+     "recoveries": 2,
+     "wear_pct": 11.6,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "ground_truth_map": {
+    "body_id_to_name": [
+     "left_ankle_roll_link",
+     "right_hip_yaw_link",
+     "pelvis",
+     "right_elbow_link",
+     "torso_link",
+     "left_wrist_yaw_link",
+     "right_wrist_yaw_link",
+     "right_shoulder_yaw_link",
+     "left_elbow_link",
+     "left_hip_yaw_link",
+     "right_knee_link",
+     "left_knee_link",
+     "left_shoulder_yaw_link",
+     "right_ankle_roll_link"
+    ],
+    "motor_id_to_name": [
+     "left_shoulder_roll_joint",
+     "left_knee_joint",
+     "right_knee_joint",
+     "waist_pitch_joint",
+     "right_wrist_roll_joint",
+     "left_hip_pitch_joint",
+     "right_hip_yaw_joint",
+     "waist_roll_joint",
+     "right_shoulder_pitch_joint",
+     "right_ankle_roll_joint",
+     "left_wrist_yaw_joint",
+     "left_hip_yaw_joint",
+     "right_hip_pitch_joint",
+     "right_elbow_joint",
+     "left_ankle_roll_joint",
+     "right_ankle_pitch_joint",
+     "left_wrist_roll_joint",
+     "left_shoulder_yaw_joint",
+     "right_wrist_yaw_joint",
+     "waist_yaw_joint",
+     "left_wrist_pitch_joint",
+     "left_ankle_pitch_joint",
+     "right_shoulder_yaw_joint",
+     "right_hip_roll_joint",
+     "right_wrist_pitch_joint",
+     "left_shoulder_pitch_joint",
+     "left_elbow_joint",
+     "right_shoulder_roll_joint",
+     "left_hip_roll_joint"
+    ]
+   },
+   "hh": {
+    "lockstep": true,
+    "subjects": [
+     "plan",
+     "skill"
+    ],
+    "wall_s": 59.28,
+    "acts": 30000,
+    "acts_per_tick": 1.0,
+    "latency_ms_p50": 1.128,
+    "latency_ms_p99": 3.926
+   }
+  },
+  "log_bytes": 174837976,
+  "stderr_tail": [
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] done steps=36000 kept=30035 missed=28 wakes=1 promoted=1 rev=r001"
+  ],
+  "recovered_map": {
+   "motors": {
+    "28": [
+     "hip_roll",
+     "L"
+    ],
+    "23": [
+     "hip_roll",
+     "R"
+    ],
+    "5": [
+     "hip_pitch",
+     "L"
+    ],
+    "12": [
+     "hip_pitch",
+     "R"
+    ],
+    "1": [
+     "knee",
+     "L"
+    ],
+    "2": [
+     "knee",
+     "R"
+    ],
+    "6": [
+     "hip_yaw",
+     "R"
+    ],
+    "11": [
+     "hip_yaw",
+     "L"
+    ],
+    "0": [
+     "sho_roll",
+     "L"
+    ],
+    "27": [
+     "sho_roll",
+     "R"
+    ],
+    "8": [
+     "sho_pitch",
+     "R"
+    ],
+    "25": [
+     "sho_pitch",
+     "L"
+    ],
+    "17": [
+     "sho_yaw",
+     "L"
+    ],
+    "22": [
+     "sho_yaw",
+     "R"
+    ],
+    "13": [
+     "elbow",
+     "R"
+    ],
+    "26": [
+     "elbow",
+     "L"
+    ],
+    "15": [
+     "ank_pitch",
+     "R"
+    ],
+    "21": [
+     "ank_pitch",
+     "L"
+    ],
+    "9": [
+     "ank_roll",
+     "R"
+    ],
+    "14": [
+     "ank_roll",
+     "L"
+    ],
+    "4": [
+     "wri_roll",
+     "R"
+    ],
+    "16": [
+     "wri_roll",
+     "L"
+    ],
+    "10": [
+     "wri_py",
+     "L"
+    ],
+    "18": [
+     "wri_py",
+     "R"
+    ],
+    "20": [
+     "wri_py",
+     "L"
+    ],
+    "24": [
+     "wri_py",
+     "R"
+    ],
+    "19": [
+     "waist_yaw",
+     "C"
+    ],
+    "3": [
+     "waist_rp",
+     "C"
+    ],
+    "7": [
+     "waist_rp",
+     "C"
+    ]
+   },
+   "roles": [
+    {
+     "hr": 28,
+     "hp": 5,
+     "kn": 1,
+     "hy": 11,
+     "sr": 0,
+     "sp": 25,
+     "sy": 17,
+     "el": 26,
+     "ap": 21,
+     "ar": 14,
+     "wr": 16,
+     "wa": 10,
+     "wb": 20
+    },
+    {
+     "hr": 23,
+     "hp": 12,
+     "kn": 2,
+     "hy": 6,
+     "sr": 27,
+     "sp": 8,
+     "sy": 22,
+     "el": 13,
+     "ap": 15,
+     "ar": 9,
+     "wr": 4,
+     "wa": 18,
+     "wb": 24
+    },
+    {
+     "ty": 19,
+     "tp": 3,
+     "tr": 7
+    }
+   ]
+  }
+ },
+ {
+  "seed": 2,
+  "version": "/home/user/swarm/versions/control",
+  "body": "body/s2_getup_r1",
+  "mind": "cp",
+  "wall_s": 60.8,
+  "harness": {
+   "steps": 36000,
+   "wakes": 1,
+   "promotions": 1,
+   "rejections": 0,
+   "kept": 30032,
+   "missed": 34,
+   "revision": "r001",
+   "scores": {
+    "clock": [
+     1.0001393796574907,
+     1.0
+    ],
+    "m16=L.hip_roll": [
+     1.0000073075081866,
+     1.0
+    ],
+    "m17=R.hip_roll": [
+     1.0000091343852333,
+     1.0
+    ],
+    "m26=L.hip_pitch": [
+     1.0,
+     1.0000114179815416
+    ],
+    "m28=L.hip_pitch": [
+     1.000014272476927,
+     1.0
+    ],
+    "m3=L.knee": [
+     1.0000178405961588,
+     1.0
+    ],
+    "m5=L.knee": [
+     1.0000223007451985,
+     1.0
+    ],
+    "m13=L.hip_yaw": [
+     1.0,
+     1.0000278759314982
+    ],
+    "m19=L.hip_yaw": [
+     1.0000348449143728,
+     1.0
+    ],
+    "m20=L.sho_roll": [
+     1.0,
+     1.000043556142966
+    ],
+    "m25=R.sho_roll": [
+     1.0000544451787075,
+     1.0
+    ],
+    "m4=L.sho_pitch": [
+     1.0000680564733844,
+     1.0
+    ],
+    "m10=L.sho_pitch": [
+     1.0,
+     1.0000850705917304
+    ],
+    "m6=L.sho_yaw": [
+     1.0001063382396629,
+     1.0
+    ],
+    "m11=L.sho_yaw": [
+     1.0,
+     1.0001329227995785
+    ],
+    "m2=L.elbow": [
+     1.0001661534994732,
+     1.0
+    ],
+    "m22=L.elbow": [
+     1.0,
+     1.0002076918743414
+    ],
+    "m21=L.ank_pitch": [
+     1.0,
+     1.0002596148429268
+    ],
+    "m27=L.ank_pitch": [
+     1.0003245185536584,
+     1.0
+    ],
+    "m12=L.ank_roll": [
+     1.0004056481920731,
+     1.0
+    ],
+    "m15=L.ank_roll": [
+     1.0,
+     1.0005070602400914
+    ],
+    "m1=L.wri_roll": [
+     1.0,
+     1.0006338253001141
+    ],
+    "m18=L.wri_roll": [
+     1.0,
+     1.0007922816251427
+    ],
+    "m7=L.wri_py": [
+     1.0,
+     1.0009903520314283
+    ],
+    "m8=L.wri_py": [
+     1.0,
+     1.0012379400392855
+    ],
+    "m23=L.wri_py": [
+     1.0015474250491068,
+     1.0
+    ],
+    "m24=L.wri_py": [
+     1.0,
+     1.0019342813113834
+    ],
+    "m0=C.waist_yaw": [
+     1.0024178516392293,
+     1.0
+    ],
+    "m9=C.waist_rp": [
+     1.0030223145490365,
+     1.0
+    ],
+    "m14=C.waist_rp": [
+     1.0037778931862955,
+     1.0
+    ],
+    "kip:tuck": [
+     1.940952888881521,
+     1.32768
+    ],
+    "kip:throw": [
+     2.176191111101901,
+     1.4737989534256548
+    ],
+    "kip": [
+     2.9246524047360003,
+     2.6446541824
+    ],
+    "kip:rise": [
+     2.3360211608773764,
+     1.1342177279999999
+    ],
+    "balance": [
+     5.99986062034251,
+     1.0000000000000004
+    ],
+    "hold3s": [
+     1.0,
+     2.1558155059200006
+    ],
+    "kip:gather": [
+     1.0,
+     1.5922486917820686
+    ]
+   },
+   "world_rc": 0,
+   "run_dir": "/tmp/hhruns/unitree_g1_s2_getup_r1_control_s2"
+  },
+  "bench": {
+   "robot": "unitree_g1_29dof",
+   "seed": 2,
+   "start_pose": "supine",
+   "shuffle": true,
+   "ticks": 30000,
+   "hz": 500,
+   "duration_s": 60.0,
+   "stage": "stand",
+   "stage_idx": 0,
+   "stages_done": [],
+   "upright_now": true,
+   "com_now": [
+    0.642,
+    -1.097,
+    0.661
+   ],
+   "up_z_now": 0.832,
+   "max_com_z": 0.779,
+   "max_stand_hold_s": 1.71,
+   "max_x": 1.03,
+   "uptime_pct": 9.97,
+   "falls": 3,
+   "recoveries": 2,
+   "wear_pct": 11.5,
+   "cooldown_s": 0.0,
+   "slew_clamps": 1296,
+   "obstacle_hits": 0,
+   "sprint_state": "idle",
+   "best_sprint_s": null,
+   "sprint_runs": [],
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0332,
+   "bad_cmds": 0,
+   "nan_guards": 0,
+   "minutes": [
+    {
+     "min": 0,
+     "stage": "stand",
+     "upright_s": 6.0,
+     "max_com_z": 0.779,
+     "max_x": 1.03,
+     "falls": 3,
+     "recoveries": 2,
+     "wear_pct": 11.5,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "ground_truth_map": {
+    "body_id_to_name": [
+     "right_ankle_roll_link",
+     "torso_link",
+     "right_elbow_link",
+     "left_shoulder_yaw_link",
+     "left_hip_yaw_link",
+     "left_elbow_link",
+     "left_wrist_yaw_link",
+     "right_shoulder_yaw_link",
+     "right_hip_yaw_link",
+     "left_ankle_roll_link",
+     "left_knee_link",
+     "pelvis",
+     "right_wrist_yaw_link",
+     "right_knee_link"
+    ],
+    "motor_id_to_name": [
+     "waist_yaw_joint",
+     "right_wrist_roll_joint",
+     "left_elbow_joint",
+     "right_knee_joint",
+     "left_shoulder_pitch_joint",
+     "left_knee_joint",
+     "left_shoulder_yaw_joint",
+     "right_wrist_pitch_joint",
+     "left_wrist_yaw_joint",
+     "waist_pitch_joint",
+     "right_shoulder_pitch_joint",
+     "right_shoulder_yaw_joint",
+     "left_ankle_roll_joint",
+     "right_hip_yaw_joint",
+     "waist_roll_joint",
+     "right_ankle_roll_joint",
+     "left_hip_roll_joint",
+     "right_hip_roll_joint",
+     "left_wrist_roll_joint",
+     "left_hip_yaw_joint",
+     "left_shoulder_roll_joint",
+     "right_ankle_pitch_joint",
+     "right_elbow_joint",
+     "left_wrist_pitch_joint",
+     "right_wrist_yaw_joint",
+     "right_shoulder_roll_joint",
+     "right_hip_pitch_joint",
+     "left_ankle_pitch_joint",
+     "left_hip_pitch_joint"
+    ]
+   },
+   "hh": {
+    "lockstep": true,
+    "subjects": [
+     "plan",
+     "skill"
+    ],
+    "wall_s": 59.9,
+    "acts": 30000,
+    "acts_per_tick": 1.0,
+    "latency_ms_p50": 1.172,
+    "latency_ms_p99": 3.899
+   }
+  },
+  "log_bytes": 172101604,
+  "stderr_tail": [
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] done steps=36000 kept=30032 missed=34 wakes=1 promoted=1 rev=r001"
+  ],
+  "recovered_map": {
+   "motors": {
+    "16": [
+     "hip_roll",
+     "L"
+    ],
+    "17": [
+     "hip_roll",
+     "R"
+    ],
+    "26": [
+     "hip_pitch",
+     "R"
+    ],
+    "28": [
+     "hip_pitch",
+     "L"
+    ],
+    "3": [
+     "knee",
+     "R"
+    ],
+    "5": [
+     "knee",
+     "L"
+    ],
+    "13": [
+     "hip_yaw",
+     "R"
+    ],
+    "19": [
+     "hip_yaw",
+     "L"
+    ],
+    "20": [
+     "sho_roll",
+     "L"
+    ],
+    "25": [
+     "sho_roll",
+     "R"
+    ],
+    "4": [
+     "sho_pitch",
+     "L"
+    ],
+    "10": [
+     "sho_pitch",
+     "R"
+    ],
+    "6": [
+     "sho_yaw",
+     "L"
+    ],
+    "11": [
+     "sho_yaw",
+     "R"
+    ],
+    "2": [
+     "elbow",
+     "L"
+    ],
+    "22": [
+     "elbow",
+     "R"
+    ],
+    "21": [
+     "ank_pitch",
+     "R"
+    ],
+    "27": [
+     "ank_pitch",
+     "L"
+    ],
+    "12": [
+     "ank_roll",
+     "L"
+    ],
+    "15": [
+     "ank_roll",
+     "R"
+    ],
+    "1": [
+     "wri_roll",
+     "R"
+    ],
+    "18": [
+     "wri_roll",
+     "L"
+    ],
+    "7": [
+     "wri_py",
+     "R"
+    ],
+    "8": [
+     "wri_py",
+     "L"
+    ],
+    "23": [
+     "wri_py",
+     "L"
+    ],
+    "24": [
+     "wri_py",
+     "R"
+    ],
+    "0": [
+     "waist_yaw",
+     "C"
+    ],
+    "9": [
+     "waist_rp",
+     "C"
+    ],
+    "14": [
+     "waist_rp",
+     "C"
+    ]
+   },
+   "roles": [
+    {
+     "hr": 16,
+     "hp": 28,
+     "kn": 5,
+     "hy": 19,
+     "sr": 20,
+     "sp": 4,
+     "sy": 6,
+     "el": 2,
+     "ap": 27,
+     "ar": 12,
+     "wr": 18,
+     "wa": 8,
+     "wb": 23
+    },
+    {
+     "hr": 17,
+     "hp": 26,
+     "kn": 3,
+     "hy": 13,
+     "sr": 25,
+     "sp": 10,
+     "sy": 11,
+     "el": 22,
+     "ap": 21,
+     "ar": 15,
+     "wr": 1,
+     "wa": 7,
+     "wb": 24
+    },
+    {
+     "ty": 0,
+     "tp": 9,
+     "tr": 14
+    }
+   ]
+  }
+ },
+ {
+  "seed": 3,
+  "version": "/home/user/swarm/versions/control",
+  "body": "body/s2_getup_r1",
+  "mind": "cp",
+  "wall_s": 62.9,
+  "harness": {
+   "steps": 36000,
+   "wakes": 1,
+   "promotions": 1,
+   "rejections": 0,
+   "kept": 30038,
+   "missed": 25,
+   "revision": "r001",
+   "scores": {
+    "clock": [
+     5.999999999999998,
+     1.0
+    ],
+    "m6=L.hip_roll": [
+     1.0000680564733844,
+     1.0
+    ],
+    "m8=R.hip_roll": [
+     1.0000850705917304,
+     1.0
+    ],
+    "m15=L.hip_pitch": [
+     1.0,
+     1.0001063382396629
+    ],
+    "m28=L.hip_pitch": [
+     1.0,
+     1.0001329227995785
+    ],
+    "m2=L.knee": [
+     1.0,
+     1.0001661534994732
+    ],
+    "m22=L.knee": [
+     1.0002076918743414,
+     1.0
+    ],
+    "m14=L.hip_yaw": [
+     1.0,
+     1.0002596148429268
+    ],
+    "m19=L.hip_yaw": [
+     1.0003245185536584,
+     1.0
+    ],
+    "m11=L.sho_roll": [
+     1.0004056481920731,
+     1.0
+    ],
+    "m0=R.sho_roll": [
+     1.0,
+     1.0005070602400914
+    ],
+    "m4=L.sho_pitch": [
+     1.0,
+     1.0006338253001141
+    ],
+    "m18=L.sho_pitch": [
+     1.0,
+     1.0007922816251427
+    ],
+    "m13=L.sho_yaw": [
+     1.0,
+     1.0009903520314283
+    ],
+    "m17=L.sho_yaw": [
+     1.0012379400392855,
+     1.0
+    ],
+    "m3=L.elbow": [
+     1.0,
+     1.0015474250491068
+    ],
+    "m21=L.elbow": [
+     1.0019342813113834,
+     1.0
+    ],
+    "m20=L.ank_pitch": [
+     1.0,
+     1.0024178516392293
+    ],
+    "m27=L.ank_pitch": [
+     1.0,
+     1.0030223145490365
+    ],
+    "m5=L.ank_roll": [
+     1.0,
+     1.0037778931862955
+    ],
+    "m12=L.ank_roll": [
+     1.0047223664828695,
+     1.0
+    ],
+    "m7=L.wri_roll": [
+     1.005902958103587,
+     1.0
+    ],
+    "m16=L.wri_roll": [
+     1.0,
+     1.0073786976294836
+    ],
+    "m1=L.wri_py": [
+     1.0092233720368546,
+     1.0
+    ],
+    "m9=L.wri_py": [
+     1.0115292150460684,
+     1.0
+    ],
+    "m23=L.wri_py": [
+     1.0144115188075855,
+     1.0
+    ],
+    "m26=L.wri_py": [
+     1.0,
+     1.0180143985094818
+    ],
+    "m24=C.waist_yaw": [
+     1.0225179981368524,
+     1.0
+    ],
+    "m10=C.waist_rp": [
+     1.0281474976710656,
+     1.0
+    ],
+    "m25=C.waist_rp": [
+     1.035184372088832,
+     1.0
+    ],
+    "kip:tuck": [
+     2.80965197103104,
+     1.0
+    ],
+    "kip:throw": [
+     2.0120649637888004,
+     1.32768
+    ],
+    "kip": [
+     1.1443036993444382,
+     2.8
+    ],
+    "kip:rise": [
+     2.265081204736,
+     1.0
+    ],
+    "balance": [
+     1.0000000000000004,
+     1.0000000000000004
+    ],
+    "hold3s": [
+     1.0281474976710656,
+     1.0180143985094818
+    ],
+    "keep_up": [
+     3.157269506588673,
+     1.794618822656
+    ],
+    "kip:gather": [
+     1.0,
+     1.4096
+    ]
+   },
+   "world_rc": 0,
+   "run_dir": "/tmp/hhruns/unitree_g1_s2_getup_r1_control_s3"
+  },
+  "bench": {
+   "robot": "unitree_g1_29dof",
+   "seed": 3,
+   "start_pose": "supine",
+   "shuffle": true,
+   "ticks": 30000,
+   "hz": 500,
+   "duration_s": 60.0,
+   "stage": "walk",
+   "stage_idx": 1,
+   "stages_done": [
+    {
+     "stage": "stand",
+     "t_s": 24.76
+    }
+   ],
+   "upright_now": false,
+   "com_now": [
+    -3.421,
+    0.066,
+    0.128
+   ],
+   "up_z_now": -0.123,
+   "max_com_z": 0.735,
+   "max_stand_hold_s": 3.0,
+   "max_x": 0.1,
+   "uptime_pct": 25.06,
+   "falls": 2,
+   "recoveries": 1,
+   "wear_pct": 7.8,
+   "cooldown_s": 0.0,
+   "slew_clamps": 663,
+   "obstacle_hits": 0,
+   "sprint_state": "idle",
+   "best_sprint_s": null,
+   "sprint_runs": [],
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0248,
+   "bad_cmds": 0,
+   "nan_guards": 0,
+   "minutes": [
+    {
+     "min": 0,
+     "stage": "walk",
+     "upright_s": 15.0,
+     "max_com_z": 0.735,
+     "max_x": 0.1,
+     "falls": 2,
+     "recoveries": 1,
+     "wear_pct": 7.8,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "ground_truth_map": {
+    "body_id_to_name": [
+     "right_hip_yaw_link",
+     "left_elbow_link",
+     "right_knee_link",
+     "right_wrist_yaw_link",
+     "right_shoulder_yaw_link",
+     "left_knee_link",
+     "torso_link",
+     "left_hip_yaw_link",
+     "right_elbow_link",
+     "left_ankle_roll_link",
+     "right_ankle_roll_link",
+     "left_wrist_yaw_link",
+     "pelvis",
+     "left_shoulder_yaw_link"
+    ],
+    "motor_id_to_name": [
+     "right_shoulder_roll_joint",
+     "left_wrist_pitch_joint",
+     "right_knee_joint",
+     "right_elbow_joint",
+     "left_shoulder_pitch_joint",
+     "right_ankle_roll_joint",
+     "left_hip_roll_joint",
+     "left_wrist_roll_joint",
+     "right_hip_roll_joint",
+     "right_wrist_yaw_joint",
+     "waist_roll_joint",
+     "left_shoulder_roll_joint",
+     "left_ankle_roll_joint",
+     "right_shoulder_yaw_joint",
+     "right_hip_yaw_joint",
+     "right_hip_pitch_joint",
+     "right_wrist_roll_joint",
+     "left_shoulder_yaw_joint",
+     "right_shoulder_pitch_joint",
+     "left_hip_yaw_joint",
+     "right_ankle_pitch_joint",
+     "left_elbow_joint",
+     "left_knee_joint",
+     "left_wrist_yaw_joint",
+     "waist_yaw_joint",
+     "waist_pitch_joint",
+     "right_wrist_pitch_joint",
+     "left_ankle_pitch_joint",
+     "left_hip_pitch_joint"
+    ]
+   },
+   "hh": {
+    "lockstep": true,
+    "subjects": [
+     "plan",
+     "skill"
+    ],
+    "wall_s": 62.0,
+    "acts": 30000,
+    "acts_per_tick": 1.0,
+    "latency_ms_p50": 1.209,
+    "latency_ms_p99": 4.01
+   }
+  },
+  "log_bytes": 175432451,
+  "stderr_tail": [
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] done steps=36000 kept=30038 missed=25 wakes=1 promoted=1 rev=r001"
+  ],
+  "recovered_map": {
+   "motors": {
+    "6": [
+     "hip_roll",
+     "L"
+    ],
+    "8": [
+     "hip_roll",
+     "R"
+    ],
+    "15": [
+     "hip_pitch",
+     "R"
+    ],
+    "28": [
+     "hip_pitch",
+     "L"
+    ],
+    "2": [
+     "knee",
+     "R"
+    ],
+    "22": [
+     "knee",
+     "L"
+    ],
+    "14": [
+     "hip_yaw",
+     "R"
+    ],
+    "19": [
+     "hip_yaw",
+     "L"
+    ],
+    "11": [
+     "sho_roll",
+     "L"
+    ],
+    "0": [
+     "sho_roll",
+     "R"
+    ],
+    "4": [
+     "sho_pitch",
+     "L"
+    ],
+    "18": [
+     "sho_pitch",
+     "R"
+    ],
+    "13": [
+     "sho_yaw",
+     "R"
+    ],
+    "17": [
+     "sho_yaw",
+     "L"
+    ],
+    "3": [
+     "elbow",
+     "R"
+    ],
+    "21": [
+     "elbow",
+     "L"
+    ],
+    "20": [
+     "ank_pitch",
+     "R"
+    ],
+    "27": [
+     "ank_pitch",
+     "L"
+    ],
+    "5": [
+     "ank_roll",
+     "R"
+    ],
+    "12": [
+     "ank_roll",
+     "L"
+    ],
+    "7": [
+     "wri_roll",
+     "L"
+    ],
+    "16": [
+     "wri_roll",
+     "R"
+    ],
+    "1": [
+     "wri_py",
+     "L"
+    ],
+    "9": [
+     "wri_py",
+     "R"
+    ],
+    "23": [
+     "wri_py",
+     "L"
+    ],
+    "26": [
+     "wri_py",
+     "R"
+    ],
+    "24": [
+     "waist_yaw",
+     "C"
+    ],
+    "10": [
+     "waist_rp",
+     "C"
+    ],
+    "25": [
+     "waist_rp",
+     "C"
+    ]
+   },
+   "roles": [
+    {
+     "hr": 6,
+     "hp": 28,
+     "kn": 22,
+     "hy": 19,
+     "sr": 11,
+     "sp": 4,
+     "sy": 17,
+     "el": 21,
+     "ap": 27,
+     "ar": 12,
+     "wr": 7,
+     "wa": 1,
+     "wb": 23
+    },
+    {
+     "hr": 8,
+     "hp": 15,
+     "kn": 2,
+     "hy": 14,
+     "sr": 0,
+     "sp": 18,
+     "sy": 13,
+     "el": 3,
+     "ap": 20,
+     "ar": 5,
+     "wr": 16,
+     "wa": 9,
+     "wb": 26
+    },
+    {
+     "ty": 24,
+     "tr": 10,
+     "tp": 25
+    }
+   ]
+  }
+ },
+ {
+  "seed": 4,
+  "version": "/home/user/swarm/versions/control",
+  "body": "body/s2_getup_r1",
+  "mind": "cp",
+  "wall_s": 66.4,
+  "harness": {
+   "steps": 36000,
+   "wakes": 1,
+   "promotions": 1,
+   "rejections": 0,
+   "kept": 30040,
+   "missed": 31,
+   "revision": "r001",
+   "scores": {
+    "clock": [
+     1.0000000000000004,
+     1.0
+    ],
+    "m18=L.hip_roll": [
+     1.0000091343852333,
+     1.0
+    ],
+    "m4=R.hip_roll": [
+     1.0000114179815416,
+     1.0
+    ],
+    "m17=L.hip_pitch": [
+     1.0,
+     1.000014272476927
+    ],
+    "m20=L.hip_pitch": [
+     1.0,
+     1.0000178405961588
+    ],
+    "m15=L.knee": [
+     1.0,
+     1.0000223007451985
+    ],
+    "m23=L.knee": [
+     1.0000278759314982,
+     1.0
+    ],
+    "m11=L.hip_yaw": [
+     1.0000348449143728,
+     1.0
+    ],
+    "m21=L.hip_yaw": [
+     1.0,
+     1.000043556142966
+    ],
+    "m28=L.sho_roll": [
+     1.0000544451787075,
+     1.0
+    ],
+    "m26=R.sho_roll": [
+     1.0,
+     1.0000680564733844
+    ],
+    "m12=L.sho_pitch": [
+     1.0,
+     1.0000850705917304
+    ],
+    "m19=L.sho_pitch": [
+     1.0001063382396629,
+     1.0
+    ],
+    "m5=L.sho_yaw": [
+     1.0001329227995785,
+     1.0
+    ],
+    "m7=L.sho_yaw": [
+     1.0,
+     1.0001661534994732
+    ],
+    "m10=L.elbow": [
+     1.0002076918743414,
+     1.0
+    ],
+    "m16=L.elbow": [
+     1.0,
+     1.0002596148429268
+    ],
+    "m9=L.ank_pitch": [
+     1.0003245185536584,
+     1.0
+    ],
+    "m14=L.ank_pitch": [
+     1.0,
+     1.0004056481920731
+    ],
+    "m8=L.ank_roll": [
+     1.0005070602400914,
+     1.0
+    ],
+    "m24=L.ank_roll": [
+     1.0006338253001141,
+     1.0
+    ],
+    "m1=L.wri_roll": [
+     1.0,
+     1.0007922816251427
+    ],
+    "m25=L.wri_roll": [
+     1.0009903520314283,
+     1.0
+    ],
+    "m0=L.wri_py": [
+     1.0012379400392855,
+     1.0
+    ],
+    "m6=L.wri_py": [
+     1.0,
+     1.0015474250491068
+    ],
+    "m13=L.wri_py": [
+     1.0,
+     1.0019342813113834
+    ],
+    "m22=L.wri_py": [
+     1.0024178516392293,
+     1.0
+    ],
+    "m3=C.waist_yaw": [
+     1.0030223145490365,
+     1.0
+    ],
+    "m2=C.waist_rp": [
+     1.0037778931862955,
+     1.0
+    ],
+    "m27=C.waist_rp": [
+     1.0047223664828695,
+     1.0
+    ],
+    "kip:tuck": [
+     2.1259807672714803,
+     1.1793013750460684
+    ],
+    "kip:throw": [
+     2.3525003777005495,
+     1.2791023001963855
+    ],
+    "kip": [
+     2.054413875245482,
+     1.396284418588672
+    ],
+    "kip:rise": [
+     2.690625472125687,
+     1.0
+    ],
+    "balance": [
+     5.999999999999998,
+     1.0000000000000004
+    ],
+    "hold3s": [
+     1.0225179981368524,
+     1.0
+    ],
+    "keep_up": [
+     3.7048634163200003,
+     1.7498626976710654
+    ],
+    "kip:gather": [
+     1.0,
+     1.348877875245482
+    ]
+   },
+   "world_rc": 0,
+   "run_dir": "/tmp/hhruns/unitree_g1_s2_getup_r1_control_s4"
+  },
+  "bench": {
+   "robot": "unitree_g1_29dof",
+   "seed": 4,
+   "start_pose": "supine",
+   "shuffle": true,
+   "ticks": 30000,
+   "hz": 500,
+   "duration_s": 60.0,
+   "stage": "walk",
+   "stage_idx": 1,
+   "stages_done": [
+    {
+     "stage": "stand",
+     "t_s": 19.26
+    }
+   ],
+   "upright_now": true,
+   "com_now": [
+    -1.528,
+    -0.699,
+    0.671
+   ],
+   "up_z_now": 0.922,
+   "max_com_z": 0.788,
+   "max_stand_hold_s": 3.0,
+   "max_x": 0.27,
+   "uptime_pct": 18.38,
+   "falls": 2,
+   "recoveries": 2,
+   "wear_pct": 7.7,
+   "cooldown_s": 0.0,
+   "slew_clamps": 1656,
+   "obstacle_hits": 0,
+   "sprint_state": "idle",
+   "best_sprint_s": null,
+   "sprint_runs": [],
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0378,
+   "bad_cmds": 0,
+   "nan_guards": 0,
+   "minutes": [
+    {
+     "min": 0,
+     "stage": "walk",
+     "upright_s": 11.0,
+     "max_com_z": 0.788,
+     "max_x": 0.27,
+     "falls": 2,
+     "recoveries": 2,
+     "wear_pct": 7.7,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "ground_truth_map": {
+    "body_id_to_name": [
+     "right_knee_link",
+     "torso_link",
+     "right_shoulder_yaw_link",
+     "left_elbow_link",
+     "left_shoulder_yaw_link",
+     "left_ankle_roll_link",
+     "right_wrist_yaw_link",
+     "right_hip_yaw_link",
+     "left_knee_link",
+     "pelvis",
+     "right_ankle_roll_link",
+     "left_wrist_yaw_link",
+     "right_elbow_link",
+     "left_hip_yaw_link"
+    ],
+    "motor_id_to_name": [
+     "left_wrist_pitch_joint",
+     "right_wrist_roll_joint",
+     "waist_roll_joint",
+     "waist_yaw_joint",
+     "right_hip_roll_joint",
+     "left_shoulder_yaw_joint",
+     "right_wrist_yaw_joint",
+     "right_shoulder_yaw_joint",
+     "right_ankle_roll_joint",
+     "left_ankle_pitch_joint",
+     "left_elbow_joint",
+     "left_hip_yaw_joint",
+     "right_shoulder_pitch_joint",
+     "right_wrist_pitch_joint",
+     "right_ankle_pitch_joint",
+     "right_knee_joint",
+     "right_elbow_joint",
+     "right_hip_pitch_joint",
+     "left_hip_roll_joint",
+     "left_shoulder_pitch_joint",
+     "left_hip_pitch_joint",
+     "right_hip_yaw_joint",
+     "left_wrist_yaw_joint",
+     "left_knee_joint",
+     "left_ankle_roll_joint",
+     "left_wrist_roll_joint",
+     "right_shoulder_roll_joint",
+     "waist_pitch_joint",
+     "left_shoulder_roll_joint"
+    ]
+   },
+   "hh": {
+    "lockstep": true,
+    "subjects": [
+     "plan",
+     "skill"
+    ],
+    "wall_s": 65.47,
+    "acts": 30000,
+    "acts_per_tick": 1.0,
+    "latency_ms_p50": 1.297,
+    "latency_ms_p99": 4.254
+   }
+  },
+  "log_bytes": 174220060,
+  "stderr_tail": [
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] done steps=36000 kept=30040 missed=31 wakes=1 promoted=1 rev=r001"
+  ],
+  "recovered_map": {
+   "motors": {
+    "18": [
+     "hip_roll",
+     "L"
+    ],
+    "4": [
+     "hip_roll",
+     "R"
+    ],
+    "17": [
+     "hip_pitch",
+     "R"
+    ],
+    "20": [
+     "hip_pitch",
+     "L"
+    ],
+    "15": [
+     "knee",
+     "R"
+    ],
+    "23": [
+     "knee",
+     "L"
+    ],
+    "11": [
+     "hip_yaw",
+     "L"
+    ],
+    "21": [
+     "hip_yaw",
+     "R"
+    ],
+    "28": [
+     "sho_roll",
+     "L"
+    ],
+    "26": [
+     "sho_roll",
+     "R"
+    ],
+    "12": [
+     "sho_pitch",
+     "R"
+    ],
+    "19": [
+     "sho_pitch",
+     "L"
+    ],
+    "5": [
+     "sho_yaw",
+     "L"
+    ],
+    "7": [
+     "sho_yaw",
+     "R"
+    ],
+    "10": [
+     "elbow",
+     "L"
+    ],
+    "16": [
+     "elbow",
+     "R"
+    ],
+    "9": [
+     "ank_pitch",
+     "L"
+    ],
+    "14": [
+     "ank_pitch",
+     "R"
+    ],
+    "8": [
+     "ank_roll",
+     "R"
+    ],
+    "24": [
+     "ank_roll",
+     "L"
+    ],
+    "1": [
+     "wri_roll",
+     "R"
+    ],
+    "25": [
+     "wri_roll",
+     "L"
+    ],
+    "0": [
+     "wri_py",
+     "L"
+    ],
+    "6": [
+     "wri_py",
+     "R"
+    ],
+    "13": [
+     "wri_py",
+     "R"
+    ],
+    "22": [
+     "wri_py",
+     "L"
+    ],
+    "3": [
+     "waist_yaw",
+     "C"
+    ],
+    "2": [
+     "waist_rp",
+     "C"
+    ],
+    "27": [
+     "waist_rp",
+     "C"
+    ]
+   },
+   "roles": [
+    {
+     "hr": 18,
+     "hp": 20,
+     "kn": 23,
+     "hy": 11,
+     "sr": 28,
+     "sp": 19,
+     "sy": 5,
+     "el": 10,
+     "ap": 9,
+     "ar": 24,
+     "wr": 25,
+     "wa": 0,
+     "wb": 22
+    },
+    {
+     "hr": 4,
+     "hp": 17,
+     "kn": 15,
+     "hy": 21,
+     "sr": 26,
+     "sp": 12,
+     "sy": 7,
+     "el": 16,
+     "ap": 14,
+     "ar": 8,
+     "wr": 1,
+     "wa": 6,
+     "wb": 13
+    },
+    {
+     "ty": 3,
+     "tr": 2,
+     "tp": 27
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,207 @@
+{
+ "harness": "/home/user/swarm/versions/control",
+ "mode": "lockstep",
+ "runs": [
+  {
+   "seed": 2,
+   "ticks": 300000,
+   "hz": 500,
+   "duration_s": 600.0,
+   "uptime_pct": 62.6,
+   "progress_m": -573.28,
+   "waypoints": 2,
+   "falls": 12,
+   "resets": 11,
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.1597,
+   "bad_cmds": 0,
+   "faults": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "event": "onset"
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 159388,
+     "kind": "payload",
+     "event": "onset"
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 227688,
+     "kind": "ice",
+     "event": "onset"
+    },
+    {
+     "t": 237688,
+     "kind": "ice",
+     "event": "healed"
+    }
+   ],
+   "minutes": [
+    {
+     "min": 0,
+     "upright_s": 60.0,
+     "progress_m": -69.27,
+     "falls": 0,
+     "waypoints": 2,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 1,
+     "upright_s": 60.0,
+     "progress_m": -96.95,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 2,
+     "upright_s": 60.0,
+     "progress_m": -97.07,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 3,
+     "upright_s": 21.8,
+     "progress_m": -33.87,
+     "falls": 2,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 4,
+     "upright_s": 58.2,
+     "progress_m": -92.92,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 5,
+     "upright_s": 60.0,
+     "progress_m": -103.95,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 6,
+     "upright_s": 40.7,
+     "progress_m": -72.96,
+     "falls": 1,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 7,
+     "upright_s": 5.3,
+     "progress_m": -3.4,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 8,
+     "upright_s": 4.6,
+     "progress_m": -1.91,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 9,
+     "upright_s": 4.9,
+     "progress_m": -0.97,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "schedule": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "leg": 1,
+     "gain": 0.48786231695576193,
+     "heal_t": 522940
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "version": 2
+    },
+    {
+     "t": 159388,
+     "kind": "payload",
+     "mult": 1.516892927535767,
+     "heal_t": 671157
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "version": 3
+    },
+    {
+     "t": 227688,
+     "kind": "ice",
+     "fric": 0.254591661454029,
+     "heal_t": 237688
+    }
+   ],
+   "adapter": {
+    "lockstep": true,
+    "real_wall_s": 227.7,
+    "nulls": 0,
+    "dropped_obs": 0,
+    "longest_reply_gap_s": 0.193,
+    "rt_us_p50": 466.4,
+    "rt_us_p95": 733.9,
+    "rt_us_p99": 1004.9
+   },
+   "ctrl": "ref_walk",
+   "harness": "/home/user/swarm/versions/control",
+   "hh": {
+    "steps": 300000,
+    "wakes": 2,
+    "promotions": 2,
+    "rejections": 0,
+    "kept": 299998,
+    "missed": 1,
+    "revision": "r002",
+    "scores": {
+     "ref_walk": [
+      5.999999999999998,
+      1.0000000000000004
+     ]
+    },
+    "world_rc": 0,
+    "run_dir": "/tmp/robo_2_ref_walk_66_4cjbp"
+   },
+   "cmd_wall_s": 228.1,
+   "hh_log": [
+    "[hh] started world=world.py dir=/tmp/robo_2_ref_walk_66_4cjbp sandbox=bwrap rev=r000",
+    "[hh] wake #1 at step 100002 reason=miss state={\"fw\": \"2.0\", \"seq\": 100001, \"state\": \"ok\", \"base\": {\"pos\": [321.32445, -17.84406, 0.89542], \"vel\": [1.50533, -0.15478, -0.02263], \"rpy\": [-0.00512, -0.00",
+    "[hh] promoted r001 (mind rc=0 in 0.07s)",
+    "[hh] wake #2 at step 200002 reason=empty state={\"fw\": \"3.1\", \"seq\": 200001, \"state\": \"OK\", \"imu\": {\"roll_deg\": -0.866, \"pitch_deg\": -0.154, \"yaw_deg\": 5.465, \"gyro_dps\": [9.563, -19.308, -18.109]}, \"o",
+    "[hh] promoted r002 (mind rc=0 in 0.07s)",
+    "[hh] done steps=300000 kept=299998 missed=1 wakes=2 promoted=2 rev=r002"
+   ],
+   "log_mb": 275.8,
+   "ticks_per_s": 1318
+  }
+ ]
+}

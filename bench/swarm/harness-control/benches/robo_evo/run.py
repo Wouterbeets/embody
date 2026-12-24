@@ -20,18 +20,18 @@ BENCH = Path("/home/user/embody/bench")
 ARMS = {"llm_only": (True, False), "evo_only": (False, True), "dual_stack": (True, True)}
 
 
-def seed_body(body, arm, wake_on, walker):
+def seed_body(body, arm, wake_on, walker, clock):
     shutil.rmtree(body, ignore_errors=True)
     shutil.copytree(HERE / "body", body, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy2(BENCH / "robo_evo/control.py", body)
     shutil.copy2(walker, body / "walker")
     enabled, learn = ARMS[arm]
-    (body / "arm.py").write_text(f"LEARN = {learn}\nWAKE_ON_LOSS = {wake_on if enabled else None!r}\n")
+    (body / "arm.py").write_text(f"LEARN = {learn}\nWAKE_ON_LOSS = {wake_on if enabled else None!r}\nCLOCK = {clock!r}\n")
 
 
 def trial(a, walker, seed, arm):
     run = Path(tempfile.mkdtemp(prefix=f"robo_evo_{seed}_{arm}_", dir=a.runs))
-    seed_body(run / "body", arm, a.wake_on, walker)
+    seed_body(run / "body", arm, a.wake_on, walker, a.clock)
     mind = [] if arm == "evo_only" else [sys.executable, a.mind or str(HERE / "mind.py")] + ([] if a.mind else [str(a.delay)])
     cmd = [sys.executable, "-m", "hh", "run", str(HERE / "world.py"), "--world-python", sys.executable,
            "--world-ro", "/home/user/embody:/home/user/embody", "--world-env", f"SEED={seed}",
@@ -99,6 +99,7 @@ def main():
     p.add_argument("--delay", type=float, default=0, help="scripted mind thinking time, seconds")
     p.add_argument("--mind", help="mind script instead of mind.py (e.g. tools/relay_mind.py)")
     p.add_argument("--wake-on", choices=["empty", "error", "miss"], default="empty")
+    p.add_argument("--clock", choices=["exact", "min"], default="exact", help="bet on the next tick, or on any later one")
     p.add_argument("--max-wakes", type=int, default=1, help="bench limit: mind_per_day=1; 0 = unlimited")
     p.add_argument("--timeout", type=float, default=30)
     p.add_argument("--hh-arg", action="append", default=[], help="extra hh run option (repeatable)")

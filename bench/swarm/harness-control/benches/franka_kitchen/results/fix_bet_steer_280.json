@@ -1,0 +1,1257 @@
+{
+ "hh": "/home/user/swarm/versions/fix",
+ "args": {
+  "hh": "/home/user/swarm/versions/fix",
+  "seeds": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "noise": [
+   0,
+   1
+  ],
+  "steps": [
+   280
+  ],
+  "mode": "bet",
+  "config": "{\"steer\":true}",
+  "chain": false,
+  "realtime": false,
+  "mind": [
+   "true"
+  ],
+  "env": [],
+  "mind_sh": "",
+  "hh_args": [],
+  "body": "body_r3",
+  "keep": "",
+  "out": "results/fix_bet_steer_280.json"
+ },
+ "rows": [
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 0,
+   "seed": 1,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 28,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0024178516392293,
+      1.0
+     ],
+     "kettle/push": [
+      1.0030223145490365,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.0037778931862955,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0047223664828695,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.005902958103587,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0073786976294836,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0092233720368546,
+      1.0
+     ],
+     "hold": [
+      5.953883139815727,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 1,
+    "motor_noise": false,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.8,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.44,
+     "kettle": 0.57,
+     "bottom burner": 0.85,
+     "top burner": 0.97,
+     "light switch": 1.09,
+     "slide cabinet": 1.22,
+     "hinge cabinet": 1.66
+    },
+    "dists": {
+     "microwave": 0.1171,
+     "kettle": 0.2624,
+     "bottom burner": 0.0241,
+     "top burner": 0.0568,
+     "light switch": 0.0048,
+     "slide cabinet": 0.2524,
+     "hinge cabinet": 0.1462
+    },
+    "done_step": {
+     "microwave": 45,
+     "kettle": 70,
+     "bottom burner": 125,
+     "top burner": 147,
+     "light switch": 169,
+     "slide cabinet": 200,
+     "hinge cabinet": 259
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.17,
+    "act_ms_p99": 16.16
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 0,
+   "seed": 2,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 28,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0024178516392293,
+      1.0
+     ],
+     "kettle/push": [
+      1.0030223145490365,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.0037778931862955,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0047223664828695,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.005902958103587,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0073786976294836,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0092233720368546,
+      1.0
+     ],
+     "hold": [
+      5.953883139815727,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 2,
+    "motor_noise": false,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.73,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.44,
+     "kettle": 0.56,
+     "bottom burner": 0.87,
+     "top burner": 0.98,
+     "light switch": 1.09,
+     "slide cabinet": 1.22,
+     "hinge cabinet": 1.58
+    },
+    "dists": {
+     "microwave": 0.1163,
+     "kettle": 0.2631,
+     "bottom burner": 0.0194,
+     "top burner": 0.0507,
+     "light switch": 0.0038,
+     "slide cabinet": 0.255,
+     "hinge cabinet": 0.1461
+    },
+    "done_step": {
+     "microwave": 46,
+     "kettle": 70,
+     "bottom burner": 126,
+     "top burner": 147,
+     "light switch": 169,
+     "slide cabinet": 200,
+     "hinge cabinet": 259
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 1.95,
+    "act_ms_p99": 12.85
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 0,
+   "seed": 3,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 26,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0037778931862955,
+      1.0
+     ],
+     "kettle/push": [
+      1.0047223664828695,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.005902958103587,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0073786976294836,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.0092233720368546,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0115292150460684,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0144115188075855,
+      1.0
+     ],
+     "hold": [
+      5.927942405962073,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 3,
+    "motor_noise": false,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.98,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.32,
+     "kettle": 0.45,
+     "bottom burner": 0.76,
+     "top burner": 0.88,
+     "light switch": 1.06,
+     "slide cabinet": 1.25,
+     "hinge cabinet": 1.79
+    },
+    "dists": {
+     "microwave": 0.1145,
+     "kettle": 0.2567,
+     "bottom burner": 0.0082,
+     "top burner": 0.0617,
+     "light switch": 0.0038,
+     "slide cabinet": 0.2549,
+     "hinge cabinet": 0.1555
+    },
+    "done_step": {
+     "microwave": 46,
+     "kettle": 72,
+     "bottom burner": 128,
+     "top burner": 149,
+     "light switch": 171,
+     "slide cabinet": 202,
+     "hinge cabinet": 261
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.27,
+    "act_ms_p99": 14.81
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 0,
+   "seed": 4,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 26,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0037778931862955,
+      1.0
+     ],
+     "kettle/push": [
+      1.0047223664828695,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.005902958103587,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0073786976294836,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.0092233720368546,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0115292150460684,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0144115188075855,
+      1.0
+     ],
+     "hold": [
+      5.927942405962073,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 4,
+    "motor_noise": false,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 2.15,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.39,
+     "kettle": 0.64,
+     "bottom burner": 1.1,
+     "top burner": 1.31,
+     "light switch": 1.51,
+     "slide cabinet": 1.74,
+     "hinge cabinet": 2.03
+    },
+    "dists": {
+     "microwave": 0.1154,
+     "kettle": 0.2554,
+     "bottom burner": 0.0139,
+     "top burner": 0.0554,
+     "light switch": 0.0037,
+     "slide cabinet": 0.2518,
+     "hinge cabinet": 0.1566
+    },
+    "done_step": {
+     "microwave": 46,
+     "kettle": 72,
+     "bottom burner": 127,
+     "top burner": 149,
+     "light switch": 171,
+     "slide cabinet": 202,
+     "hinge cabinet": 261
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.42,
+    "act_ms_p99": 14.59
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 0,
+   "seed": 5,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 28,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0024178516392293,
+      1.0
+     ],
+     "kettle/push": [
+      1.0030223145490365,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.0037778931862955,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0047223664828695,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.005902958103587,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0073786976294836,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0092233720368546,
+      1.0
+     ],
+     "hold": [
+      5.953883139815727,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 5,
+    "motor_noise": false,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.88,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.5,
+     "kettle": 0.72,
+     "bottom burner": 1.05,
+     "top burner": 1.18,
+     "light switch": 1.29,
+     "slide cabinet": 1.46,
+     "hinge cabinet": 1.77
+    },
+    "dists": {
+     "microwave": 0.112,
+     "kettle": 0.2622,
+     "bottom burner": 0.0138,
+     "top burner": 0.0548,
+     "light switch": 0.0032,
+     "slide cabinet": 0.2554,
+     "hinge cabinet": 0.1459
+    },
+    "done_step": {
+     "microwave": 45,
+     "kettle": 70,
+     "bottom burner": 126,
+     "top burner": 147,
+     "light switch": 169,
+     "slide cabinet": 200,
+     "hinge cabinet": 259
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.14,
+    "act_ms_p99": 14.33
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 0,
+   "seed": 6,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 28,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0024178516392293,
+      1.0
+     ],
+     "kettle/push": [
+      1.0030223145490365,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.0037778931862955,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0047223664828695,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.005902958103587,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0073786976294836,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0092233720368546,
+      1.0
+     ],
+     "hold": [
+      5.953883139815727,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 6,
+    "motor_noise": false,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.94,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.55,
+     "kettle": 0.71,
+     "bottom burner": 0.96,
+     "top burner": 1.07,
+     "light switch": 1.16,
+     "slide cabinet": 1.31,
+     "hinge cabinet": 1.69
+    },
+    "dists": {
+     "microwave": 0.115,
+     "kettle": 0.2609,
+     "bottom burner": 0.0116,
+     "top burner": 0.056,
+     "light switch": 0.0024,
+     "slide cabinet": 0.2556,
+     "hinge cabinet": 0.1455
+    },
+    "done_step": {
+     "microwave": 46,
+     "kettle": 71,
+     "bottom burner": 125,
+     "top burner": 147,
+     "light switch": 169,
+     "slide cabinet": 200,
+     "hinge cabinet": 259
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.23,
+    "act_ms_p99": 12.95
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 1,
+   "seed": 1,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 6,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.32768,
+      1.0
+     ],
+     "kettle/push": [
+      1.4096,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.512,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.6400000000000001,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.8,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      2.0,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 1,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 2.05,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 6,
+    "best_episode_score": 6,
+    "ever_score": 6,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.37,
+     "kettle": 0.64,
+     "bottom burner": 0.98,
+     "top burner": 1.21,
+     "light switch": 1.44,
+     "slide cabinet": 1.71
+    },
+    "dists": {
+     "microwave": 0.2099,
+     "kettle": 0.2701,
+     "bottom burner": 0.083,
+     "top burner": 0.1063,
+     "light switch": 0.0262,
+     "slide cabinet": 0.2585,
+     "hinge cabinet": 1.4452
+    },
+    "done_step": {
+     "microwave": 43,
+     "kettle": 99,
+     "bottom burner": 155,
+     "top burner": 181,
+     "light switch": 204,
+     "slide cabinet": 238
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 3.04,
+    "act_ms_p99": 14.79
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 1,
+   "seed": 2,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 26,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0037778931862955,
+      1.0
+     ],
+     "kettle/push": [
+      1.0047223664828695,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.005902958103587,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0073786976294836,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.0092233720368546,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0115292150460684,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0144115188075855,
+      1.0
+     ],
+     "hold": [
+      5.927942405962073,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 2,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 2.21,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.41,
+     "kettle": 0.54,
+     "bottom burner": 1.04,
+     "top burner": 1.21,
+     "light switch": 1.45,
+     "slide cabinet": 1.76,
+     "hinge cabinet": 2.1
+    },
+    "dists": {
+     "microwave": 0.1623,
+     "kettle": 0.2448,
+     "bottom burner": 0.0213,
+     "top burner": 0.1235,
+     "light switch": 0.0063,
+     "slide cabinet": 0.2529,
+     "hinge cabinet": 0.1453
+    },
+    "done_step": {
+     "microwave": 43,
+     "kettle": 68,
+     "bottom burner": 123,
+     "top burner": 144,
+     "light switch": 166,
+     "slide cabinet": 201,
+     "hinge cabinet": 261
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.91,
+    "act_ms_p99": 13.65
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 1,
+   "seed": 3,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 22,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0092233720368546,
+      1.0
+     ],
+     "kettle/push": [
+      1.0115292150460684,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.0144115188075855,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0180143985094818,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.0225179981368524,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0281474976710656,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.035184372088832,
+      1.0
+     ],
+     "hold": [
+      5.824078139555841,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 3,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.93,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.52,
+     "kettle": 0.76,
+     "bottom burner": 1.14,
+     "top burner": 1.25,
+     "light switch": 1.36,
+     "slide cabinet": 1.52,
+     "hinge cabinet": 1.83
+    },
+    "dists": {
+     "microwave": 0.1478,
+     "kettle": 0.2556,
+     "bottom burner": 0.0646,
+     "top burner": 0.0603,
+     "light switch": 0.0244,
+     "slide cabinet": 0.2536,
+     "hinge cabinet": 0.1773
+    },
+    "done_step": {
+     "microwave": 46,
+     "kettle": 71,
+     "bottom burner": 127,
+     "top burner": 149,
+     "light switch": 171,
+     "slide cabinet": 204,
+     "hinge cabinet": 265
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.02,
+    "act_ms_p99": 13.79
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 1,
+   "seed": 4,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 26,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.0037778931862955,
+      1.0
+     ],
+     "kettle/push": [
+      1.0047223664828695,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.005902958103587,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0073786976294836,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.0092233720368546,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0115292150460684,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0144115188075855,
+      1.0
+     ],
+     "hold": [
+      5.927942405962073,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 4,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.95,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.62,
+     "kettle": 0.87,
+     "bottom burner": 1.16,
+     "top burner": 1.28,
+     "light switch": 1.39,
+     "slide cabinet": 1.54,
+     "hinge cabinet": 1.84
+    },
+    "dists": {
+     "microwave": 0.1036,
+     "kettle": 0.2631,
+     "bottom burner": 0.0177,
+     "top burner": 0.0935,
+     "light switch": 0.0063,
+     "slide cabinet": 0.2554,
+     "hinge cabinet": 0.1485
+    },
+    "done_step": {
+     "microwave": 46,
+     "kettle": 71,
+     "bottom burner": 125,
+     "top burner": 147,
+     "light switch": 168,
+     "slide cabinet": 201,
+     "hinge cabinet": 261
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.14,
+    "act_ms_p99": 11.18
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 1,
+   "seed": 5,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 24,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.005902958103587,
+      1.0
+     ],
+     "kettle/push": [
+      1.0073786976294836,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.0092233720368546,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.0115292150460684,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.0144115188075855,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.0180143985094818,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      1.0225179981368524,
+      1.0
+     ],
+     "hold": [
+      5.887410009315738,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 5,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.43,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.34,
+     "kettle": 0.5,
+     "bottom burner": 0.74,
+     "top burner": 0.84,
+     "light switch": 0.93,
+     "slide cabinet": 1.07,
+     "hinge cabinet": 1.34
+    },
+    "dists": {
+     "microwave": 0.142,
+     "kettle": 0.2865,
+     "bottom burner": 0.0818,
+     "top burner": 0.1248,
+     "light switch": 0.0208,
+     "slide cabinet": 0.2564,
+     "hinge cabinet": 0.1736
+    },
+    "done_step": {
+     "microwave": 46,
+     "kettle": 77,
+     "bottom burner": 130,
+     "top burner": 152,
+     "light switch": 173,
+     "slide cabinet": 204,
+     "hinge cabinet": 263
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 1.98,
+    "act_ms_p99": 4.15
+   }
+  },
+  {
+   "mode": "bet",
+   "steps": 280,
+   "noise": 1,
+   "seed": 6,
+   "hh": {
+    "steps": 281,
+    "wakes": 0,
+    "promotions": 0,
+    "rejections": 0,
+    "kept": 7,
+    "missed": 0,
+    "scores": {
+     "microwave/grasp": [
+      1.262144,
+      1.0
+     ],
+     "kettle/push": [
+      1.32768,
+      1.0
+     ],
+     "bottom_burner/tip": [
+      1.4096,
+      1.0
+     ],
+     "top_burner/tip": [
+      1.512,
+      1.0
+     ],
+     "light_switch/swipe": [
+      1.6400000000000001,
+      1.0
+     ],
+     "slide_cabinet/push": [
+      1.8,
+      1.0
+     ],
+     "hinge_cabinet/grasp": [
+      2.0,
+      1.0
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 6,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.42,
+    "cmd_count": 280,
+    "bad_cmds": 0,
+    "current_score": 7,
+    "best_episode_score": 7,
+    "ever_score": 7,
+    "total_tasks": 7,
+    "completed_now": [
+     "microwave",
+     "kettle",
+     "bottom burner",
+     "top burner",
+     "light switch",
+     "slide cabinet",
+     "hinge cabinet"
+    ],
+    "completed_ever": {
+     "microwave": 0.33,
+     "kettle": 0.46,
+     "bottom burner": 0.72,
+     "top burner": 0.83,
+     "light switch": 0.93,
+     "slide cabinet": 1.07,
+     "hinge cabinet": 1.42
+    },
+    "dists": {
+     "microwave": 0.1186,
+     "kettle": 0.2588,
+     "bottom burner": 0.0645,
+     "top burner": 0.0092,
+     "light switch": 0.0173,
+     "slide cabinet": 0.2574,
+     "hinge cabinet": 0.27
+    },
+    "done_step": {
+     "microwave": 51,
+     "kettle": 76,
+     "bottom burner": 132,
+     "top burner": 155,
+     "light switch": 177,
+     "slide cabinet": 208,
+     "hinge cabinet": 280
+    },
+    "null_acts": 0,
+    "stale_ticks": 0,
+    "act_ms_p50": 2.01,
+    "act_ms_p99": 3.79
+   }
+  }
+ ]
+}

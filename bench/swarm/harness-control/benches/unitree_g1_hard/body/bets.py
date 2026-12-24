@@ -6,6 +6,8 @@ def expectation(kind, state, obs, trim):
     clock = {"t": t + 1}
     if kind == "clock":
         return {"expect": clock}
+    if kind == "min":  # the next line or any later one: skipped ticks are not misses (needs ranges)
+        return {"expect": {"t": {"min": t + 1}}}
     if kind == "seq":  # the next line, whichever tick it carries (needs the adapter's SEQ=1)
         return {"expect": {"n": state["n"] + 1}}
     if kind == "status":  # honest: still upright next tick (flat packets only: expect sees top-level keys)

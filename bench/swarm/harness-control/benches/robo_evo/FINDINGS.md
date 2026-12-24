@@ -18,6 +18,6 @@
 Real-time runs were made on a machine shared with other jobs.
 
 ## Failures by primitive
-- **swap**: a promoted body is a new process, so what the old one had learned in memory (tuner state, gait phase) is gone. That is the whole gap between 74.97 / 53.88 / 79.97 and the no-harness runs: resetting both parts without the harness gives exactly the harness numbers. There is no supported place for a body to keep state. Fix: a small state file or value that survives the swap.
+- **swap**: a promoted body is a new process, so the gait restarts from nothing in the middle of a step. That is the whole gap to the no-harness runs: resetting tuner and gait without the harness gives exactly the harness numbers, resetting only the tuner costs nothing. The gait lives in a compiled child process, so handing over a saved value would not be enough. Fix: let a body keep a helper process across a swap.
 - **wake**: the world is not read while the mind works (238 to 301 wakes with an instant mind in real time, about a third of the uptime).
 - **max wakes**: false wakes and real ones share one budget.

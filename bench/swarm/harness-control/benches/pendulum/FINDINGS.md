@@ -74,3 +74,17 @@ Lockstep freezes the world while the mind works. In real time the pole falls wit
 
 ## Reproduce
 `run.py --hh <harness> --links 2 --arm clock|exact1|exact10|gagK|balK|disc|self --seeds 1-6 [--flip 1500 --mind repair] --out f.json`; batches: cells.sh, flips.sh, bal.sh, high.sh, cal.sh; all rows: results/TABLE.txt; plans: offline/plan.py (2, 3 links), plan2.py (4-7), then export.py.
+
+## Improved harness (`pick`), added later
+Two bets that base cannot make. `band` is the bench's own guard: `vx` and `tip_z` inside a range 10 ticks ahead, acting on every tick (`steer`). `band1` bets on `vx` one tick ahead, within 0.005, with a new bet on every tick. The tolerance was picked on seeds 13 and 14.
+
+| Links | balanced, `band1`, seeds 1-6 / 7-12 | flip at 1500, `band` | flip at 1500, `band1` | flip at 500, `band1` | wake delay, `band1`, ticks |
+|---|---|---|---|---|---|
+| 2 | 6/6, 6/6 | 6/6, 6/6 | 6/6, 6/6 | 6/6, 6/6 | 20 to 66 |
+| 3 | 6/6, 6/6 | 6/6, 6/6 | 6/6, 6/6 | 6/6, 6/6 | 8 to 16 |
+| 4 | 6/6, 6/6 | 6/6, 6/6 | 6/6, 6/6 | 6/6, 6/6 | 4 to 7 |
+| 5 | 6/6, 6/6 | 5/6, 6/6 | 6/6, 6/6 | 6/6, 6/6 | 2 to 9 |
+| 6 | 6/6, 6/6 | 1/6, 2/6 | 6/6, 6/6 | 6/6, 6/6 | 1 to 4 |
+| 7 | 6/6, 6/6 | 0/6, 0/6 | 4/6, 5/6 | 6/6, 6/6 | 1 |
+
+No false wake in any `band1` run. `control` gives the same recoveries as `pick` with `band` on seeds 1-6. Two things differ between the arms: `band1` also uses `minds/repair_fast.py`, which weighs the newest tick most. The first `band` flip runs (files without `fixedmind`) scored 0/6 from 4 links up because the repair script ignored `steer` actions. That was the script's fault, not the harness's.

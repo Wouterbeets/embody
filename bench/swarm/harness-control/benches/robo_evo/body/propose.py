@@ -11,7 +11,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from arm import LEARN, WAKE_ON_LOSS
+from arm import CLOCK, LEARN, WAKE_ON_LOSS
 from control import Search, decode, resolve
 
 MAPPING = None
@@ -55,6 +55,8 @@ def propose(state):
         raise ValueError("no joint stream at the expected paths; diagnose the live packet")
     if not act["decoded"] and WAKE_ON_LOSS == "miss":
         return {"stream_lost": {"act": act, "expect": {"tick": -1}}}  # keep acting, fail on purpose next tick
+    if CLOCK == "min":  # any later tick will do (needs ranges)
+        return {"walk": {"act": act, "expect": {"tick": {"min": t + 1}}}}
     if "n" in state:  # deliveries are numbered: ticks may be skipped, the next delivery may not
         return {"walk": {"act": act, "expect": {"n": state["n"] + 1}}}
     return {"walk": {"act": act, "expect": {"tick": t + 1}}}
