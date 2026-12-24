@@ -8,11 +8,12 @@ Each kitchen gets one visit: 8 tasks in a fixed order, each starting with the ro
 
 ## Results
 
-Kitchens 12, 24, 30, 42, 48 and 60 are running or queued. This is one visit per kitchen, and visits vary: a second visit to Kitchen 54 was still at 6 tasks after 300 seconds, where the one below had finished.
+Kitchen 42 is still running. This is one visit per kitchen, and visits vary: a second visit to Kitchen 54 was still at 6 tasks after 300 seconds, where the one below had finished.
 
 | Kitchen | Visited before | Held | Falls | Invalid ticks | Simulated time | Ended because | Slowest task held | Stopped at |
 |---:|---|---:|---:|---:|---:|---|---|---|
 | 6 | yes, overnight | 8/8 | 0 | 0 | 401 s | all_held | TurnOnSinkFaucet, 186 s |  |
+| 12 | no | 0/8 | 0 | 0 | 900 s | cap |  | OpenDrawer |
 | 18 | no | 4/8 | 1 | 17663 | 170 s | left_the_world | StartCoffeeMachine, 19 s | OpenMicrowave |
 | 24 | no | 6/8 | 0 | 13 | 900 s | cap | TurnOnSinkFaucet, 39 s | OpenCabinet |
 | 30 | no | 6/8 | 0 | 0 | 900 s | cap | OpenMicrowave, 42 s | OpenCabinet |
