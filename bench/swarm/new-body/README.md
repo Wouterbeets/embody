@@ -58,3 +58,16 @@ Only the getup network changed, retrained with a cabinet front at the soles. The
 The kitchen comparison also includes version 2's new servo and planted stance, so not all of it is the getup. In kitchen 27 it still rose, slid 25 cm backwards and sat down once. The grower's own fresh trials are less flattering than the bench: about 1 in 7 open-floor rises and 1 in 4 wedged ones sink back once.
 
 Counter to sink with version 3, plain-kitchen seeds 90-99, first run: 9/10, no falls, median 17.2 s. The miss is a carton. Over the three sets of fresh seeds that is 28 of 30, with the stand-in detector and the simulator's pelvis position.
+
+## Hands (a grown part, not in the body yet)
+
+`grow/hands/` lifts single objects off a bare counter, from planted legs, told the object's shape and a place that is 2 cm wrong. No training, numpy only.
+
+| Senses on, 50 lifts each | Place 2 cm wrong | Place 4 cm wrong |
+|---|---:|---:|
+| Touch and wrist cameras | 50 | 45 |
+| Wrist cameras only | 49 | 42 |
+| Touch only | 46 | 28 |
+| Neither | 38 | 29 |
+
+Rechecked on another machine with new placements: 19 of 20, no falls; the miss is the thin bar. So the wrist cameras are the upgrade that pays here, and touch adds little unless the camera is missing or the object slips. Not tried in a real kitchen, after walking, or with the shape unknown. Every caveat is in `grow/hands/REPORT.md`.
