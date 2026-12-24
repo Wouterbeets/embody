@@ -59,6 +59,7 @@ class WristCfg:                 # RealSense D405, one per wrist
     size: tuple = (212, 120)    # half of the camera's 424x240 mode, both ways
     fovy: float = 58.0          # deg                                                             datasheet
     near: float = 0.07          # m                                                               datasheet
+    clip: float = 0.01          # m, nothing nearer is drawn                                      so that its own hand stays whole
     far: float = 1.0            # m, beyond this depth is thrown away                             datasheet ideal range is 0.5
     depth: tuple = (0.0005, 0.02)  # sigma = a + b z^2: 5.5 mm at 0.5 m, inside the +-2 % given    datasheet
     colour: float = 3.0         # grey levels (1 sigma)                                           assumption
@@ -309,12 +310,14 @@ class Wrist:
         m, c, b = self.m, self.cfg, self.link[side]
         R, p = self.pose[side]
         T = d.xmat[b].reshape(3, 3)
-        keep = d.cam_xpos[0].copy(), d.cam_xmat[0].copy(), float(m.cam_fovy[0])
+        keep, znear = (d.cam_xpos[0].copy(), d.cam_xmat[0].copy(), float(m.cam_fovy[0])), float(m.vis.map.znear)
         try:
+            m.vis.map.znear = c.clip / m.stat.extent      # MuJoCo's own limit grows with the scene: 8 cm in a kitchen
             d.cam_xpos[0], d.cam_xmat[0], m.cam_fovy[0] = d.xpos[b] + T @ p, (T @ R).ravel(), c.fovy
             rgb, z = self._draw(d)
         finally:
             d.cam_xpos[0], d.cam_xmat[0], m.cam_fovy[0] = keep
+            m.vis.map.znear = znear
         rgb = np.clip(rgb + self.rng.normal(0, c.colour, rgb.shape), 0, 255).astype(np.uint8)
         gy, gx = np.gradient(z)
         edge = np.hypot(gx, gy) > 0.02 + 0.1 * z         # stereo has no answer where depth jumps

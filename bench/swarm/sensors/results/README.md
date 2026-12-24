@@ -55,6 +55,10 @@ The sink task in 15 real kitchens (13 to 29 without the held-out 18 and 24), 120
 
 **Held-out kitchens.** The lidar body and the wrist body were each run once in Kitchen 6, on the sink task (finished at 62.6 s and 19.3 s). A visit of the plain champion ran for a few minutes in Kitchen 12 and was stopped and deleted without a result. Nothing was changed because of any of them.
 
+## A fault found afterwards
+
+In every run on this page the wrist cameras drew nothing nearer than about 8 cm, a limit of MuJoCo that grows with the size of the scene, so they saw past parts of their own hand. A D405 gives depth from 7 cm and would have been blocked by them. Since then `g1_senses.py` draws from 1 cm (tested in `test_senses.py`; the old version fails). What it changes in the results is not known yet. The arms without wrist cameras are not touched by it.
+
 ## Earlier runs, on the kitchen before its repairs
 
 **These `dev_` runs were made with the head camera and lidar 10 mm too low** (fixed since in `plain_kitchen.py`, `rev_1_0_waist`). The champion and lidar were repeated (`practice_*`); do not compare these with newer runs.

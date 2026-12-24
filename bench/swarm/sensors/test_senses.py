@@ -126,6 +126,28 @@ def test_wrist_frames_arrive_late_and_whole():
     w.close()
 
 
+def test_the_wrist_camera_does_not_look_through_its_own_hand():
+    """MuJoCo clips whatever is nearer than a share of the scene's size: 8 cm in a kitchen."""
+    w = PlainKitchen(0, ("wrist",), supine=False, out_dir=tempfile.mkdtemp())
+    cam, m, d = w.rig.wrist, w.m, w.d
+    before, (wd, h) = float(m.vis.map.znear), cam.cfg.size
+    _, z = cam.shoot(d, "r")
+    b, (R, p) = cam.link["r"], cam.pose["r"]
+    T, f, g, near, through = d.xmat[b].reshape(3, 3), h / 2 / math.tan(math.radians(cam.cfg.fovy) / 2), np.zeros(1, np.int32), 0, 0
+    groups = np.array([1, 1, 1, 0, 0, 0], np.uint8)       # what a picture shows
+    for r in range(2, h, 6):
+        for c in range(2, wd, 6):
+            u = np.array([(c + 0.5 - wd / 2) / f, -(r + 0.5 - h / 2) / f, -1.0])
+            n = np.linalg.norm(u)
+            hit = mujoco.mj_ray(m, d, d.xpos[b] + T @ p, T @ R @ u / n, groups, 1, -1, g) / n
+            if 0.015 < hit < 0.065:
+                near += 1
+                through += z[r, c] > (hit + 0.03) * 1e4
+    assert near > 20 and through <= 0.1 * near, (near, through)
+    assert m.vis.map.znear == before
+    w.close()
+
+
 def test_the_robot_is_the_one_the_bodies_know():
     """Every link sits where a rev 1.0 G1 has it, whatever the waist does: 1 mm. Straight up, nothing has moved from the menagerie model."""
     w = PlainKitchen(3)
