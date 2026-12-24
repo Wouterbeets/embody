@@ -12,7 +12,7 @@ A mind that knows both on arrival should spend its 60 trials on other things.
 | Arm | Also gets |
 |---|---|
 | cold | nothing |
-| notes | the robo12 digest as it stood at the start (14 cards), saved as [notes-1.md](notes-1.md) |
+| notes | the robo12 digest as it stood at the start (11 cards), saved as [notes-1.md](notes-1.md) |
 | code | the champion's `controller.py` and `ref_walk.c` |
 | both | the digest and the champion's files |
 
@@ -59,3 +59,15 @@ They are scored on 72 newly drawn trials, together with the 8 `notes` and `cold`
 
 Every mind's tool calls are searched for paths outside its folder, simulators and other minds' folders. Any hit is reported, and the results are given with and without that body. Final bodies are
 read for anything that uses more than the state.
+
+## Changes after the start
+
+Both written after wave 2 of 4, before any body had been scored on fresh trials.
+
+- **A second score.** A colleague's audit of this track found the same hole as above and proposed `uptime * progress / 80`, where standing still earns 0. The minds of waves 1 and 2 had already been
+  told the original score, so instructions and main score stay as they are, in both generations: changing the prompt between generations would mix two effects. The proposed score is reported as a second
+  analysis, added later.
+- **Isolation.** Some minds put scratch files in the machine's shared temporary folder, where a later mind could have found them. From wave 3 on, finished folders and the temporary folder are cleared away between waves,
+  and from wave 4 on every file opened on the machine is recorded (the recorder failed to start for wave 3). For waves 1 to 3 there is no such record.
+- **Wave 4 was started twice.** A usage limit stopped its four minds after about five minutes, at 10 to 39 practice trials. Their folders are set aside unscored, and four fresh minds with new folders and full budgets
+  took their place, one per arm.
