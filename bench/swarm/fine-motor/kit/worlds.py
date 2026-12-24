@@ -95,7 +95,7 @@ def forces(model, data, groups):
 
 
 class World:
-    dt, blur, hinge_noise, every = 0.02, 1.0, False, 6
+    dt, blur, hinge_noise, every, full = 0.02, 1.0, False, 6, False
 
     def __init__(self, eyes='exact', touch=False):
         self.tier, self.touch = eyes, touch
@@ -142,13 +142,17 @@ class World:
 class DexJoCo(World):
     """action: 23 numbers per arm = flange target pos(3), quat wxyz(4), 16 finger angle targets. Right arm first."""
 
-    def __init__(self, task, eyes='exact', touch=False, dynamics=False):
+    def __init__(self, task, eyes='exact', touch=False, dynamics=False, full=False):
         super().__init__(eyes, touch)
         mod = importlib.import_module('dexjoco.envs.' + task)
         cls = next(v for k, v in vars(mod).items() if k.endswith('Env') and isinstance(v, type))
-        self.env = cls(render_mode='none', randomize_dynamics=dynamics)
-        self.limit, self.task = mod.MAX_EPISODE_STEPS, task
-        m = self.env.model
+        self.env = cls(render_mode='none', randomize_dynamics=dynamics, randomize=full)
+        self.limit, self.task, self.full = mod.MAX_EPISODE_STEPS, task, full
+        m, d = self.env.model, self.env.data
+        if full:                                # where the camera that rand-full moves would normally stand
+            mujoco.mj_forward(m, d)
+            c = self.env.front_camera_id
+            self.unmoved = d.cam_xpos[c].copy(), d.cam_xmat[c].reshape(3, 3).copy()
         self.two = task.startswith('bimanual_')
         self.sides = {'R': '_right', 'L': '_left'} if self.two else {'R': ''}
         self.camera = 'front' if 'front' in [m.camera(i).name for i in range(m.ncam)] else 'back'
@@ -403,13 +407,15 @@ class Aloha(World):
         return self.look(raw), win or self.t >= self.limit, win
 
 
-def make(task, eyes='exact', touch=False, dynamics=False, hold=False, blur=1.0, hinges=False, every=6):
-    world = pick(task, eyes, touch, dynamics, hold)
+def make(task, eyes='exact', touch=False, dynamics=False, hold=False, blur=1.0, hinges=False, every=6, full=False):
+    world = pick(task, eyes, touch, dynamics, hold, full)
     world.blur, world.hinge_noise, world.every = blur, hinges, every
     return world
 
 
-def pick(task, eyes, touch, dynamics, hold):
+def pick(task, eyes, touch, dynamics, hold, full=False):
+    if full and (':' in task or task in ('insertion', 'transfer_cube') or task.startswith(('HandManipulate', 'Adroit'))):
+        raise ValueError('rand-full is a DexJoCo setting')
     if hold and task not in ('insertion', 'transfer_cube'):
         raise ValueError('the hold rule is only written for ALOHA')
     if task.startswith(('HandManipulate', 'Adroit')):
@@ -420,4 +426,4 @@ def pick(task, eyes, touch, dynamics, hold):
         from g1_table import FLOOR, STAND, G1Table
         who, task = task.split(':')
         return G1Table(task, eyes, touch, dynamics, FLOOR if who == 'g1floor' else STAND)
-    return DexJoCo(task, eyes, touch, dynamics)
+    return DexJoCo(task, eyes, touch, dynamics, full)

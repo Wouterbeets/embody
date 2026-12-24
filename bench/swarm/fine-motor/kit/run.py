@@ -95,6 +95,7 @@ def main():
     a.add_argument('--eyes', default='exact', choices=['exact', 'camera', 'covered', 'pixels'])
     a.add_argument('--touch', action='store_true')
     a.add_argument('--dynamics', action='store_true', help='DexJoCo rand-dynamics')
+    a.add_argument('--full', action='store_true', help='DexJoCo rand-full: one camera moved, lights and table top changed')
     a.add_argument('--hold', action='store_true', help='ALOHA: the stricter rule in worlds.py, done and still done for 0.5 s')
     a.add_argument('--hinges', action='store_true', help='joint angles of objects go through the camera tier too (DexJoCo)')
     a.add_argument('--every', type=int, default=6, help='pixels: ticks of 20 ms between sets of pictures')
@@ -111,7 +112,7 @@ def main():
     else:
         seeds = [b + i for b in CONFIRM for i in range(50)] if a.confirm else list(range(DEV, DEV + 20))
     kw = {'eyes': a.eyes, 'touch': a.touch} | ({'dynamics': True} if a.dynamics else {}) \
-        | ({'hold': True} if a.hold else {}) | ({'hinges': True} if a.hinges else {}) | ({'blur': a.blur} if a.blur != 1 else {}) \
+        | ({'hold': True} if a.hold else {}) | ({'full': True} if a.full else {}) | ({'hinges': True} if a.hinges else {}) | ({'blur': a.blur} if a.blur != 1 else {}) \
         | ({'every': a.every} if a.every != 6 else {})
     jobs = [(a.body, a.task, kw, s, a.clip if s == seeds[0] else None) for s in seeds]
     began = time.time()

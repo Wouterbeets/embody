@@ -13,7 +13,10 @@ Table height and hinge angles come out of the same fit, so in this tier obs hold
 
 Pictures are what DexJoCo renders for its policies: its cameras, its lights and shadows, 640 x 640, here averaged down to 320 x 320.
 Learning uses the simulator's true poses as labels, on practice seeds (100000 and up) played by our own bodies. No human demonstrations.
-The cameras stand where the benchmark's `rand-obj` setting puts them. `rand-full` moves them, and this does not handle that yet.
+The cameras stand where the benchmark's `rand-obj` setting puts them.
+
+With --full after any command (run.py too): the benchmark's `rand-full` setting, which moves one camera and changes lights and table top.
+The network then also finds the robot's own joints in each picture. The robot knows where those are, so they tell where the moved camera stands.
 """
 import gc
 import json
@@ -32,8 +35,10 @@ from scipy.spatial.transform import Rotation  # noqa: E402
 
 HOME = Path(os.environ.get('FM_EYES', Path(__file__).resolve().parent.parent))     # weights: HOME/TASK/eye.npz
 DATA = Path(os.environ.get('FM_HOME', Path.home() / 'fm')) / 'pictures'
+LOST = 4.                                   # the same, above which we do not trust where we think the moved camera stands
 SHAKY = .5                                  # weighted squared error per mark above which a pose is tried again from other turns
 PRINTED = {'bimanual_unlock_ipad': 'btn_'}   # task -> glued-on bodies whose middles are marks too: print shows better than corners
+ARM = ('link0', 'link2', 'link3', 'link4', 'link5', 'link7', 'allegro_palm', 'ff_tip', 'mf_tip', 'rf_tip', 'th_tip')   # the robot's own marks
 GRID, SHOT = 160, 640                       # heat map cells per side, rendered pixels per side
 
 
@@ -141,6 +146,15 @@ class Scene:
             more = 6 if k in self.round else len(self.parts[k][1])
             self.slices[k], n = slice(n, n + more), n + more
         self.slices['table'], self.n = slice(n, n + 9), n + 9
+        self.moved, self.found = None, None             # rand-full: the camera that moves, and where we think it stands
+        if getattr(world, 'full', False):
+            self.moved = m.camera(world.env.front_camera_id).name
+            self.arm = [m.body(k + tail).id for tail in world.sides.values() for k in ARM]
+            self.slices['robot'], self.n = slice(self.n, self.n + len(self.arm)), self.n + len(self.arm)
+
+    def robot(self):
+        """Where the robot's own marks are: its joint readings say so."""
+        return self.w.sim()[1].xpos[self.arm].copy()
 
     def limbs(self, root, pos, rot, bends):
         """Pose of every part of a tree, from its root's pose and its joints' readings."""
@@ -174,13 +188,17 @@ class Scene:
         """World position of every mark for a camera at `eye`, from the simulator. For labels only."""
         d = self.w.sim()[1]
         out = [self.spots(k, d.xpos[b], Rotation.from_matrix(d.xmat[b].reshape(3, 3)), eye) for k, (b, _) in self.parts.items()]
-        return np.concatenate(out + [d.site('table_top').xpos + self.table[1]])
+        return np.concatenate(out + [d.site('table_top').xpos + self.table[1]] + ([self.robot()] if self.moved else []))
 
     def camera(self, name):
         """Position, axes and focal length in cells. A wrist camera moves with the flange, which the arm's own joints give."""
         m, d = self.w.sim()
         c = m.camera(name).id
         return d.cam_xpos[c].copy(), d.cam_xmat[c].reshape(3, 3).copy(), GRID / 2 / np.tan(np.radians(m.cam_fovy[c]) / 2)
+
+    def known(self, name):
+        """The camera as the eye may know it: the moved one has to be worked out from pictures."""
+        return self.found if name == self.moved else self.camera(name)
 
     def shoot(self, name):
         """What the benchmark's policy would be shown, averaged 2 x 2, as (160, 160, 12) bytes."""
@@ -378,13 +396,59 @@ class Fitter:
         return out, sight, float(self.last.get('table', (z0, 0))[0])
 
 
+class Finder:
+    """Works out where the moved camera stands from the robot's own marks and the table's, over the looks of one episode."""
+
+    def __init__(self, scene, usual):
+        self.scene, self.usual, self.looks, self.v, self.start = scene, usual, deque(maxlen=12), None, None
+        m = scene.w.sim()[0]
+        self.f = GRID / 2 / np.tan(np.radians(m.cam_fovy[m.camera(scene.moved).id]) / 2)
+
+    def place(self, v, start):
+        return start[0] + v[:3], (Rotation.from_rotvec(v[3:6]) * start[1]).as_matrix(), self.f
+
+    def solve(self, start, v, tries):
+        points, where, w = (np.concatenate(x) for x in zip(*self.looks))
+        flat = np.tile(np.r_[np.ones(9), np.zeros(len(self.scene.arm))], len(self.looks))[:, None] * [0, 0, 1.]    # the table's height is unknown too
+
+        def miss(v):
+            return np.append(((project(points + flat * v[6], self.place(v, start))[0] - where) * w[:, None]).ravel(), v[6] / .03)
+        fit = least_squares(miss, v, loss='soft_l1', max_nfev=tries, x_scale=[.1] * 3 + [.1] * 3 + [.02])
+        return fit.x, fit.cost / max(1, (w > 0).sum())
+
+    def __call__(self, where, wide, sure):
+        s = self.scene
+        if len(where) < s.n:                            # an eye that never learned the robot's marks: believe the camera has not moved
+            return self.usual_place()
+        pick = np.r_[s.slices['table'], s.slices['robot']]
+        w = np.where(sure[pick] > .3, sure[pick], 0) / np.hypot(wide[pick], .25)
+        table = s.table[1] + self.usual['spot'] + [0, 0, self.usual['table']]
+        self.looks.append((np.concatenate([table, s.robot()]), where[pick], w))
+        if (w > 0).sum() < 6 and self.v is None:
+            return None
+        cost = np.inf
+        if self.v is not None:
+            self.v, cost = self.solve(self.start, self.v, 10)
+        if cost > LOST:                                 # start again from places the camera stood in during practice
+            for pos, quat in self.usual['stands']:
+                start = np.array(pos), Rotation.from_quat(quat, scalar_first=True)
+                v, c = self.solve(start, np.zeros(7), 30)
+                if c < cost:
+                    self.start, self.v, cost = start, v, c
+        return self.place(self.v, self.start) if cost < LOST else None
+
+    def usual_place(self):
+        pos, axes = self.scene.w.unmoved
+        return pos, axes, self.f
+
+
 class PixelEyes:
     """Stands in for Eyes in worlds.DexJoCo. Takes a set of pictures every `every` ticks; poses arrive `late` ticks after."""
 
     def __init__(self, world, every=6, late=4):
         os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1')
         import jax
-        file = np.load(HOME / world.task / 'eye.npz')
+        file = np.load(HOME / world.task / os.environ.get('FM_EYE', 'eye-full.npz' if world.full else 'eye.npz'))
         self.net = {k: file[k].astype(np.float32) for k in file.files if k != 'usual'}
         self.usual = json.loads(str(file['usual']))
         self.scene, self.every, self.late = Scene(world), every, late
@@ -393,12 +457,16 @@ class PixelEyes:
 
     def begin(self):
         self.fit, self.queue, self.shown, self.tick = Fitter(self.scene, self.usual), deque(), None, 0
+        self.finder = Finder(self.scene, self.usual) if self.scene.moved else None
 
     def glance(self):
         cams = self.scene.cams
         x = np.stack([self.scene.shoot(c) for c in cams]).astype(np.float32) / 255 - .5
         heat, gone = map(np.asarray, self.run(self.net, x, np.arange(len(cams))))
-        return self.fit([(self.scene.camera(c), *read(heat[i], gone[i])) for i, c in enumerate(cams)])
+        seen = [read(heat[i], gone[i]) for i in range(len(cams))]
+        if self.finder:
+            self.scene.found = self.finder(*seen[cams.index(self.scene.moved)])
+        return self.fit([(self.scene.known(c), *x) for c, x in zip(cams, seen) if self.scene.known(c) is not None])
 
     def __call__(self):
         if self.tick % self.every == 0:
@@ -429,16 +497,18 @@ def bend(m, joint, poses):
 
 # ---- practice: gather pictures, learn, check -------------------------------------------------------------------------
 KEPT = {}
+FULL = '--full' in sys.argv
+TAIL = '-full' if FULL else ''
 
 
 def practice(job):
     """One practice episode: a picture from a random camera every few ticks, with the marks' true places."""
-    task, body, seed = job
+    task, body, seed, full = job
     from run import Loop, load, plain
     from types import SimpleNamespace
     from worlds import make
     rng = np.random.default_rng(seed)
-    kw = {'eyes': 'camera', 'touch': False, 'blur': float(rng.choice([.5, 1, 3, 6])), 'hinges': True}
+    kw = {'eyes': 'camera', 'touch': False, 'blur': float(rng.choice([.5, 1, 3, 6])), 'hinges': True, 'full': full}
     if task not in KEPT:                            # loading a model takes seconds and memory: one per process
         KEPT[task] = make(task, **kw)
         KEPT[task].scene = Scene(KEPT[task])
@@ -448,12 +518,16 @@ def practice(job):
     mind.reset(obs, SimpleNamespace(dt=world.dt, limit=world.limit, task=task))
     first = {k: [x.tolist() for x in (world.sim()[1].xpos[b], world.sim()[1].xquat[b])] for k, (b, _) in scene.parts.items()}
     first |= {'table': float(world.sim()[1].site('table_top').xpos[2]), 'spot': (world.sim()[1].site('table_top').xpos * [1, 1, 0]).tolist()}
+    if full:
+        c = world.sim()[0].camera(scene.moved)
+        first['stand'] = [c.pos.tolist(), c.quat.tolist()]
     wait, nudge = int(os.environ.get('FM_AFTER', 0)), np.zeros(3)     # FM_AFTER: start taking pictures at this step, for a stage that few show
     if wait:
         wait += int(rng.integers(0, 60))
     while not done and len(out) < 30:          # spread to about step 700, so that the end of a long task is in the pictures too
         if world.t >= wait:
-            for c in rng.choice(len(scene.cams), min(2, len(scene.cams)), False):
+            often = np.array([2. if c == scene.moved else 1. for c in scene.cams])      # the moved camera needs the most practice
+            for c in rng.choice(len(scene.cams), min(2, len(scene.cams)), False, often / often.sum()):
                 cam = scene.camera(scene.cams[c])
                 where, depth = project(scene.truth(cam[0]), cam)
                 where[depth < .02] = -99
@@ -476,23 +550,23 @@ def gather(task, bodies, total=9000):
     from multiprocessing import get_context
     DATA.mkdir(parents=True, exist_ok=True)
     began, n, firsts, pics, cams, spots = time.time(), 0, [], None, [], []
-    if (DATA / f'{task}.npz').exists():             # carry on from an earlier, interrupted or smaller, round
-        old = np.load(DATA / f'{task}.npz')
+    if (DATA / f'{task}{TAIL}.npz').exists():             # carry on from an earlier, interrupted or smaller, round
+        old = np.load(DATA / f'{task}{TAIL}.npz')
         n, firsts, cams, spots = int(old['n']), json.loads(str(old['firsts'])), list(old['cam']), list(old['where'])
-        had = np.load(DATA / f'{task}.npy', mmap_mode='r')
+        had = np.load(DATA / f'{task}{TAIL}.npy', mmap_mode='r')
         if len(had) < total:
-            pics = np.lib.format.open_memmap(DATA / f'{task}.new.npy', 'w+', np.uint8, (total, *had.shape[1:]))
+            pics = np.lib.format.open_memmap(DATA / f'{task}{TAIL}.new.npy', 'w+', np.uint8, (total, *had.shape[1:]))
             pics[:n] = had[:n]
-            (DATA / f'{task}.new.npy').rename(DATA / f'{task}.npy')
+            (DATA / f'{task}{TAIL}.new.npy').rename(DATA / f'{task}{TAIL}.npy')
         else:
-            pics = np.load(DATA / f'{task}.npy', mmap_mode='r+')
-    jobs = [(task, bodies[i % len(bodies)], 100000 + len(firsts) + i) for i in range(total // 4)]
+            pics = np.load(DATA / f'{task}{TAIL}.npy', mmap_mode='r+')
+    jobs = [(task, bodies[i % len(bodies)], 100000 + len(firsts) + i, FULL) for i in range(total // 4)]
     with get_context('spawn').Pool(os.cpu_count()) as pool:
         for out, first in pool.imap_unordered(practice, jobs):
             firsts.append(first)
             for img, c, where in out:
                 if pics is None:
-                    pics = np.lib.format.open_memmap(DATA / f'{task}.npy', 'w+', np.uint8, (total, *img.shape))
+                    pics = np.lib.format.open_memmap(DATA / f'{task}{TAIL}.npy', 'w+', np.uint8, (total, *img.shape))
                 if n < total:
                     pics[n] = img
                     cams.append(c), spots.append(where)
@@ -507,24 +581,27 @@ def gather(task, bodies, total=9000):
 
 def note(task, n, cams, spots, firsts):
     usual = {k: [np.mean([f[k][0] for f in firsts], 0).tolist(), np.median([f[k][1] for f in firsts], 0).tolist()]
-             for k in firsts[0] if k not in ('table', 'spot')}
+             for k in firsts[0] if k not in ('table', 'spot', 'stand')}
     for k in usual:
         usual[k][1] = (np.array(usual[k][1]) / np.linalg.norm(usual[k][1])).tolist()
     usual |= {'table': float(np.mean([f['table'] for f in firsts])), 'spot': firsts[0]['spot']}
-    np.savez(DATA / f'{task}.npz', cam=np.array(cams), where=np.array(spots), usual=json.dumps(usual), firsts=json.dumps(firsts), n=n)
+    if 'stand' in firsts[0]:                        # a dozen places far apart, to start the search from
+        stands = np.array([f['stand'][0] for f in firsts])
+        usual['stands'] = [firsts[int(np.argmin(np.linalg.norm(stands - p, axis=1)))]['stand'] for p in spread(stands, 12)]
+    np.savez(DATA / f'{task}{TAIL}.npz', cam=np.array(cams), where=np.array(spots), usual=json.dumps(usual), firsts=json.dumps(firsts), n=n)
 
 
 def learn(task, minutes=30, begin=None, batch=8, rate=2e-3):
     import jax
     import jax.numpy as jnp
     import optax
-    pics, info = np.load(DATA / f'{task}.npy', mmap_mode='r'), np.load(DATA / f'{task}.npz')
+    pics, info = np.load(DATA / f'{task}{TAIL}.npy', mmap_mode='r'), np.load(DATA / f'{task}{TAIL}.npz')
     n, cam, where = int(info['n']), info['cam'], info['where']
     held = min(400, n // 10)                         # the last episodes are kept aside
     net = start(0, where.shape[1], int(cam.max()) + 1)
     def save(p):
         (HOME / task).mkdir(exist_ok=True)
-        np.savez_compressed(HOME / task / 'eye.npz', usual=str(info['usual']), **{k: np.asarray(a).astype(np.float16) for k, a in p.items()})
+        np.savez_compressed(HOME / task / f'eye{TAIL}.npz', usual=str(info['usual']), **{k: np.asarray(a).astype(np.float16) for k, a in p.items()})
     if begin:                                       # borrow a neighbour's eye; its last layers are for other marks
         old = np.load(begin)
         net |= {k: old[k].astype(np.float32) for k in net if k in old.files and old[k].shape == net[k].shape
@@ -580,12 +657,12 @@ def learn(task, minutes=30, begin=None, batch=8, rate=2e-3):
 
 
 def compare(job):
-    task, body, seed = job
+    task, body, seed, full = job
     from run import Loop, load, plain
     from types import SimpleNamespace
     from worlds import make
     gc.collect()
-    world, mind, loop = make(task, eyes='pixels'), load(body)(), Loop()
+    world, mind, loop = make(task, eyes='pixels', full=full), load(body)(), Loop()
     obs, done, rows = world.reset(seed), False, []
     mind.reset(obs, SimpleNamespace(dt=world.dt, limit=world.limit, task=task))
     eyes, d = world.eyes, world.sim()[1]
@@ -595,6 +672,10 @@ def compare(job):
             for k, (b, _) in eyes.scene.parts.items():
                 turn = Rotation.from_quat(poses[k][1], scalar_first=True).inv() * Rotation.from_quat(d.xquat[b], scalar_first=True)
                 rows.append((k, good[k], 1000 * np.linalg.norm(poses[k][0] - d.xpos[b]), np.degrees(turn.magnitude())))
+            if eyes.scene.moved:
+                (p0, a0, _), found = eyes.scene.camera(eyes.scene.moved), eyes.scene.found
+                rows.append(('moved camera', found is not None, 1000 * np.linalg.norm(found[0] - p0) if found else np.nan,
+                             np.degrees(np.arccos(np.clip((np.trace(found[1].T @ a0) - 1) / 2, -1, 1))) if found else np.nan))
             rows.append(('table', True, 1000 * abs(table - d.site('table_top').xpos[2]), 0))
         state = plain(mind.sense(obs))
         loop.tick(state, mind.propose)
@@ -605,7 +686,7 @@ def compare(job):
 def check(task, body, episodes=12):
     from multiprocessing import get_context
     with get_context('spawn').Pool(os.cpu_count()) as pool:
-        runs = pool.map(compare, [(task, body, 90000 + i) for i in range(episodes)])
+        runs = pool.map(compare, [(task, body, 90000 + i, FULL) for i in range(episodes)])
     rows = [r for *_, x in runs for r in x]
     print('won', sum(r[1] for r in runs), 'of', episodes, 'steps', [r[2] for r in runs])
     for k in dict.fromkeys(r[0] for r in rows):
@@ -618,9 +699,9 @@ if __name__ == '__main__':
     for v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS'):
         os.environ[v] = '1'
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    what, task, *rest = sys.argv[1:]
+    what, task, *rest = [x for x in sys.argv[1:] if x != '--full']
     if what == 'gather':
-        gather(task, rest)
+        gather(task, rest, int(os.environ.get('FM_PICTURES', 12000 if FULL else 9000)))
     elif what == 'learn':
         learn(task, *([float(rest[0])] + rest[1:2] if rest else []))
     else:
