@@ -156,7 +156,8 @@ class Memory:
             self.x[i], self.a[i], self.p[i], self.g[i], self.len[i], self.fell[i] = x[k], a[k], p[k], g[k], length[k], fell[k]
             self.i, self.n = (i + 1) % len(self.len), min(self.n + 1, len(self.len))
 
-    def batch(self, rng, b, hindsight, progress):
+    def batch(self, rng, b, hindsight, progress, gamma):
+        # progress is paid as a discounted potential, so coming and going earns nothing
         e = rng.integers(self.n, size=b)
         L = self.len[e]
         t = (rng.random(b) * L).astype(int)
@@ -167,7 +168,7 @@ class Memory:
         goal = np.where(her[:, None], self.p[e, np.minimum(f, L)], self.g[e])
         p0, p1 = self.p[e, t], self.p[e, t + 1]
         end = self.fell[e] & (t + 1 == L)
-        r = np.where(won(p1, goal) & ~end, 0., -1.) + progress * np.where(end, 0, left(p0, goal) - left(p1, goal))
+        r = np.where(won(p1, goal) & ~end, 0., -1.) + progress * (left(p0, goal) - gamma * np.where(end, 0, left(p1, goal)))
         return (np.concatenate([self.x[e, t], feel.goal_view(p0, goal)], 1), self.a[e, t], r.astype(np.float32),
                 np.concatenate([self.x[e, t + 1], feel.goal_view(p1, goal)], 1), end.astype(np.float32),
                 np.clip(rng.normal(size=(b, 20), scale=.1), -.25, .25).astype(np.float32))
@@ -373,10 +374,10 @@ def main():
         if mem.n * T > 20000:
             b = a.batch * a.updates
             b2 = int(b * a.plan_share) if shown and shown.n else 0
-            z = mem.batch(rng, b - b2, a.hindsight, a.progress)
+            z = mem.batch(rng, b - b2, a.hindsight, a.progress, a.gamma)
             if b2:
                 mix = rng.permutation(b)
-                z = [np.concatenate(u)[mix] for u in zip(z, shown.batch(rng, b2, a.hindsight, a.progress))]
+                z = [np.concatenate(u)[mix] for u in zip(z, shown.batch(rng, b2, a.hindsight, a.progress, a.gamma))]
             s, ql, al, tm = update(s, [u.reshape((a.updates, a.batch) + u.shape[1:]) for u in z], mean.astype(np.float32), std.astype(np.float32),
                                    a.lr if step < .7 * a.steps else a.lr * .3)
             ups += 1
