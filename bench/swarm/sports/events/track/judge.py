@@ -109,7 +109,7 @@ def attempt(job):
         import imageio
         imageio.mimwrite(video, frames, fps=25, macro_block_size=1, quality=7)
     kept = sum(r["kept"] for r in rows)
-    return {"seed": seed, "height": height, **res, **(sk.plan or {}), "stayed_up": not fell, "top_speed": round(top, 2), "peak_joint_speed": round(float(peak), 2),
+    return {"seed": seed, "height": height, **res, **(sk.plan or {}), "stayed_up": not fell, "standing_at_end": bool(ev.qpos[0, 2] > .6 and ev.R[0, 2, 2] > .85), "top_speed": round(top, 2), "peak_joint_speed": round(float(peak), 2),
             "bets_kept": kept, "bets_missed": len(rows) - kept, "clock": round(clock, 2), "wall_s": round(time.time() - t0, 1), "wakes": wakes}
 
 
@@ -119,13 +119,14 @@ def ladder(job):
     h, best, misses, log = start, 0.0, 0, []
     while misses < 3 and h < 2:
         r = attempt((event, seed + 1000 * misses, h, None))
-        log.append({k: r[k] for k in ("height", "result", "why", "stayed_up")} | {"try": misses + 1})
+        log.append({k: r[k] for k in ("height", "result", "why", "stayed_up", "standing_at_end")} | {"try": misses + 1})
         wakes = r["wakes"]
         if r["result"]:
             best, misses, h = h, 0, round(h + .05, 2)
         else:
             misses += 1
-    return {"seed": seed, "result": best, "tries": log, "wakes": wakes, "stayed_up": all(x["stayed_up"] for x in log if x["result"]), "why": ""}
+    return {"seed": seed, "result": best, "tries": log, "wakes": wakes, "stayed_up": all(x["stayed_up"] for x in log if x["result"]),
+            "standing_at_end": all(x["standing_at_end"] for x in log if x["result"]), "why": ""}
 
 
 def main():
@@ -148,7 +149,7 @@ def main():
     val = np.array([r["result"] or 0 for r in res] if zero or climb else good or [np.nan], float)
     top = {"event": a.event, "seeds": a.seeds, "valid": len(good), "of": len(res), "mean": round(float(val.mean()), 3), "sd": round(float(val.std()), 3),
            "best": float(val.min() if a.event == "sprint" else val.max()), "worst": float(val.max() if a.event == "sprint" else val.min()),
-           "stayed_up": sum(r["stayed_up"] for r in res)}
+           "stayed_up": sum(r["stayed_up"] for r in res), "standing_at_end": sum(r.get("standing_at_end", False) for r in res)}
     print(json.dumps(top))
     for r in res:
         print(json.dumps({k: v for k, v in r.items() if k not in ("wakes", "tries")}))

@@ -46,7 +46,7 @@ class World(Jump):
 class Skills:
     NETS = {"run": "sprint.npz", "spring": "standing.npz", "leap": "running.npz", "over": "high.npz", "catch": "pace.npz"}
     THINK, FULL = True, True
-    ABSORB = 6                      # decisions the jump skill keeps after touching down
+    ABSORB = 15                     # decisions the jump skill keeps after touching down
 
     def __init__(self, ev, event):
         self.ev, self.event, self.nets, self.plan = ev, event, {}, None
@@ -54,11 +54,12 @@ class Skills:
 
     def facts(self):
         e = self.ev
+        jump = self.event != "sprint"
         self.touched |= bool(e.info[0, 5])
         x, v = float(e.qpos[0, 0]), float(e.qvel[0, 0])
         return {"up": not bool(e.fallen()[0]), "mark": int(x // 10), "speed": round(v, 2), "x": round(x, 2),
-                "near": self.event in JUMP_AT and x > JUMP_AT[self.event], "airborne": bool(e.air[0] and not e.landed[0]),
-                "landed": bool(e.landed[0]), "absorbed": bool(e.landed[0] and e.since[0] >= self.ABSORB),
+                "near": self.event in JUMP_AT and x > JUMP_AT[self.event], "airborne": bool(e.air[0]),
+                "landed": bool(jump and e.landed[0]), "absorbed": bool(jump and e.landed[0] and e.since[0] >= self.ABSORB),
                 "as_planned": self.as_planned(),
                 "still": bool(np.hypot(*e.qvel[0, :2]) < 0.3)}
 

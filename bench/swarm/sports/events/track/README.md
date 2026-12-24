@@ -20,5 +20,6 @@ measured torque-speed curves, so a joint cannot drive itself past its no-load sp
 | Running long jump | As above with a run-up of at most 40 m, leaving the ground from one foot. | Same |
 | High jump | A free 2 kg bar, 4 m long and 30 mm thick, rests on two pegs. Run-up at most 15 m, leaving the ground from one foot. No mat. Good if the whole robot passes and the bar still lies on its pegs 2 s later. | Highest bar cleared, 5 cm steps, three misses in a row and out |
 
-Also reported for each jump: did the robot stay on its feet for 2 s after landing. Every seed counts, failed ones too.
+Also reported for each jump, 2 s after landing: `stayed_up`, nothing but the feet ever touched the ground, and `standing_at_end`,
+it is upright again, perhaps after going down on a knee. Every seed counts, failed ones too.
 
