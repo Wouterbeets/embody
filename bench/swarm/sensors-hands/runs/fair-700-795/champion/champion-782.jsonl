@@ -1,0 +1,15 @@
+{"tick": 420, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.767, -0.484, 0.958, 0.0], "scene": {"gap": 0.53, "edge": 0.159, "seen": true}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 2070, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.795, -0.455, 0.963, 0.0], "scene": {"gap": 0.611, "edge": 0.196, "seen": true}}}
+{"tick": 4086, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 4086, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.795, -0.455, 0.963, 0.0], "scene": {"gap": 0.611, "edge": 0.196, "seen": true}}}
+{"tick": 5285, "name": "hand", "payload": ["sweep_blade", 1, 0.011]}
+{"tick": 5785, "name": "hand", "payload": ["sweep_blade", 2, 0.006]}
+{"tick": 6126, "name": "hand", "payload": ["sweep_blade", "bar", 3, 0.085]}
+{"tick": 6376, "name": "hand", "payload": ["sweep_blade", 4, 0.005]}
+{"tick": 6676, "name": "hand", "payload": ["sweep_blade", 5, 0.018]}
+{"tick": 7076, "name": "hand", "payload": ["sweep_blade", 6, 0.015]}
+{"tick": 8227, "name": "hand", "payload": ["sweep_blade", "missed", 7]}
+{"tick": 9719, "name": "result", "payload": {"id": "sweep_blade", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 9720, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [0.795, -0.455, 0.963, 0.0], "scene": {"gap": 0.611, "edge": 0.196, "seen": true}}}
+{"tick": 9724, "name": "receipt", "payload": {"seed": 782, "arm": "champion", "held": true, "held_s": 19.4, "first_true_s": 18.4, "falls": 0, "sim_s": 19.4, "wall_s": 19.2, "target": "bottle", "errors": [], "tries": ["sweep_blade"], "by": "sweep_blade", "carried": false, "rim_z": 0.001, "air_s": 0.0, "peak_N": 15.125, "far_z": 0.003, "actions": "fc096d87e38349ce"}}

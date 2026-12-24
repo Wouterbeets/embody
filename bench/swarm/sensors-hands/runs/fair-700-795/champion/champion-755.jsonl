@@ -1,0 +1,14 @@
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 620, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [-0.831, -0.43, 0.961, 0.0], "scene": {"gap": -0.62, "edge": 0.22, "seen": false}}}
+{"tick": 1599, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 3121, "name": "result", "payload": {"id": "gaze", "kept": true, "role": "look", "owns": "body", "failed": false, "expect": {"derived.gaze_home": true}}}
+{"tick": 4320, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.431, -0.504, 0.933, 0.0], "scene": {"gap": 0.643, "edge": 0.145, "seen": true}}}
+{"tick": 7364, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 7364, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.431, -0.504, 0.933, 0.0], "scene": {"gap": 0.643, "edge": 0.145, "seen": true}}}
+{"tick": 8563, "name": "hand", "payload": ["sweep_blade", 1, 0.02]}
+{"tick": 9063, "name": "hand", "payload": ["sweep_blade", 2, 0.015]}
+{"tick": 9958, "name": "hand", "payload": ["sweep_blade", "touch", 3, [0.094, 0.071, -0.001]]}
+{"tick": 11619, "name": "hand", "payload": ["sweep_blade", 4, 0.11]}
+{"tick": 12347, "name": "result", "payload": {"id": "sweep_blade", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 12348, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [0.431, -0.504, 0.933, 0.0], "scene": {"gap": 0.643, "edge": 0.145, "seen": true}}}
+{"tick": 12352, "name": "receipt", "payload": {"seed": 755, "arm": "champion", "held": true, "held_s": 24.7, "first_true_s": 23.7, "falls": 0, "sim_s": 24.7, "wall_s": 37.4, "target": "sponge", "errors": [], "tries": ["sweep_blade"], "by": "sweep_blade", "carried": false, "rim_z": 0.0, "air_s": 0.0, "peak_N": 8.176, "far_z": 0.001, "actions": "03ffd41f7a8c8f63"}}

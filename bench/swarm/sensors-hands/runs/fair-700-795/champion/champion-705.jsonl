@@ -1,0 +1,16 @@
+{"tick": 420, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.765, -0.488, 0.94, 0.0], "scene": {"gap": 0.472, "edge": 0.164, "seen": true}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 2070, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.794, -0.453, 0.95, 0.0], "scene": {"gap": 0.562, "edge": 0.198, "seen": true}}}
+{"tick": 4206, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 4206, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.804, -0.441, 0.948, 0.0], "scene": {"gap": 0.569, "edge": 0.208, "seen": true}}}
+{"tick": 5405, "name": "hand", "payload": ["sweep_blade", 1, 0.014]}
+{"tick": 5905, "name": "hand", "payload": ["sweep_blade", 2, 0.02]}
+{"tick": 6400, "name": "hand", "payload": ["sweep_blade", "bar", 3, 0.067]}
+{"tick": 6650, "name": "hand", "payload": ["sweep_blade", 4, 0.007]}
+{"tick": 6950, "name": "hand", "payload": ["sweep_blade", 5, 0.018]}
+{"tick": 7350, "name": "hand", "payload": ["sweep_blade", 6, 0.01]}
+{"tick": 8501, "name": "hand", "payload": ["sweep_blade", "missed", 7]}
+{"tick": 10192, "name": "hand", "payload": ["sweep_blade", 8, 0.093]}
+{"tick": 10969, "name": "result", "payload": {"id": "sweep_blade", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 10970, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [0.804, -0.441, 0.948, 0.0], "scene": {"gap": 0.569, "edge": 0.208, "seen": true}}}
+{"tick": 10974, "name": "receipt", "payload": {"seed": 705, "arm": "champion", "held": true, "held_s": 21.9, "first_true_s": 20.9, "falls": 0, "sim_s": 21.9, "wall_s": 22.8, "target": "can", "errors": [], "tries": ["sweep_blade"], "by": "sweep_blade", "carried": false, "rim_z": 0.002, "air_s": 0.0, "peak_N": 13.756, "far_z": 0.005, "actions": "c800499f246cbfd9"}}

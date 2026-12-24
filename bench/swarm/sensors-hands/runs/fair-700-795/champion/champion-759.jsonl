@@ -1,0 +1,67 @@
+{"tick": 420, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.327, -0.508, 0.965, 0.0], "scene": {"gap": 0.486, "edge": 0.17, "seen": true}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 2070, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.363, -0.469, 0.955, 0.0], "scene": {"gap": 0.511, "edge": 0.183, "seen": true}}}
+{"tick": 4214, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 4214, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.366, -0.464, 0.952, 0.0], "scene": {"gap": 0.512, "edge": 0.187, "seen": true}}}
+{"tick": 5413, "name": "hand", "payload": ["sweep_blade", 1, 0.015]}
+{"tick": 5918, "name": "hand", "payload": ["sweep_blade", 2, 0.02]}
+{"tick": 6591, "name": "hand", "payload": ["sweep_blade", "touch", 3, [0.085, 0.071, 0.034]]}
+{"tick": 7952, "name": "hand", "payload": ["sweep_blade", 4, 0.046]}
+{"tick": 8602, "name": "hand", "payload": ["sweep_blade", 5, 0.069]}
+{"tick": 9264, "name": "hand", "payload": ["sweep_blade", 6, 0.02]}
+{"tick": 10014, "name": "hand", "payload": ["sweep_blade", 7, 0.007]}
+{"tick": 10765, "name": "result", "payload": {"id": "sweep_blade", "kept": false, "role": "attempt", "owns": "body", "failed": true, "expect": {"derived.task_held": true}}}
+{"tick": 10765, "name": "task.miss", "payload": {"id": "sweep_blade", "failed": true, "tipping": false, "seg": 7, "log": [[2, 0.02], ["touch", 3, [0.085, 0.071, 0.034]], [4, 0.046], [5, 0.069], [6, 0.02], [7, 0.007]], "offset": [0.0, 0.0, 0.0342], "frame": [0.366, -0.464, 0.952, 0.0]}}
+{"tick": 10765, "name": "task.phase", "payload": {"from": "ACT", "to": "SEARCH", "frame": [0.366, -0.464, 0.952, 0.0], "scene": {"gap": 0.512, "edge": 0.187, "seen": true}}}
+{"tick": 10959, "name": "hand", "payload": ["withdraw", 0, 0.019]}
+{"tick": 11168, "name": "hand", "payload": ["withdraw", 1, 0.02]}
+{"tick": 11343, "name": "hand", "payload": ["withdraw", 2, 0.01]}
+{"tick": 11518, "name": "hand", "payload": ["withdraw", 3, 0.002]}
+{"tick": 11706, "name": "hand", "payload": ["withdraw", 4, 0.02]}
+{"tick": 11931, "name": "hand", "payload": ["withdraw", 5, 0.055]}
+{"tick": 12205, "name": "hand", "payload": ["withdraw", 6, 0.107]}
+{"tick": 12389, "name": "hand", "payload": ["withdraw", 7, 0.019]}
+{"tick": 12605, "name": "hand", "payload": ["withdraw", 8, 0.019]}
+{"tick": 12791, "name": "hand", "payload": ["withdraw", 9, 0.02]}
+{"tick": 13492, "name": "result", "payload": {"id": "withdraw", "kept": true, "role": "withdraw", "owns": "body", "failed": false, "expect": {"derived.task_clear": true}}}
+{"tick": 13492, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.268, -0.325, 0.954, 0.0], "scene": {"gap": 0.412, "edge": 0.325, "seen": true}}}
+{"tick": 14926, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 16929, "name": "result", "payload": {"id": "gaze", "kept": true, "role": "look", "owns": "body", "failed": false, "expect": {"derived.gaze_home": true}}}
+{"tick": 18440, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 20042, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.268, -0.325, 0.952, 0.0], "scene": {"gap": 0.411, "edge": 0.325, "seen": true}}}
+{"tick": 20443, "name": "result", "payload": {"id": "gaze", "kept": true, "role": "look", "owns": "body", "failed": false, "expect": {"derived.gaze_home": true}}}
+{"tick": 22701, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 22701, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.268, -0.325, 0.952, 0.0], "scene": {"gap": 0.411, "edge": 0.325, "seen": true}}}
+{"tick": 23900, "name": "hand", "payload": ["sweep_wide", 1, 0.022]}
+{"tick": 24436, "name": "hand", "payload": ["sweep_wide", 2, 0.019]}
+{"tick": 25587, "name": "hand", "payload": ["sweep_wide", "missed", 3]}
+{"tick": 27068, "name": "hand", "payload": ["sweep_wide", 4, 0.073]}
+{"tick": 27718, "name": "hand", "payload": ["sweep_wide", 5, 0.046]}
+{"tick": 28294, "name": "hand", "payload": ["sweep_wide", 6, 0.02]}
+{"tick": 29044, "name": "hand", "payload": ["sweep_wide", 7, 0.002]}
+{"tick": 29795, "name": "result", "payload": {"id": "sweep_wide", "kept": false, "role": "attempt", "owns": "body", "failed": true, "expect": {"derived.task_held": true}}}
+{"tick": 29795, "name": "task.miss", "payload": {"id": "sweep_wide", "failed": true, "tipping": false, "seg": 7, "log": [[2, 0.019], ["missed", 3], [4, 0.073], [5, 0.046], [6, 0.02], [7, 0.002]], "offset": [0.0, 0.0, 0.0], "frame": [0.268, -0.325, 0.952, 0.0]}}
+{"tick": 29795, "name": "task.phase", "payload": {"from": "ACT", "to": "SEARCH", "frame": [0.268, -0.325, 0.952, 0.0], "scene": {"gap": 0.411, "edge": 0.325, "seen": true}}}
+{"tick": 29994, "name": "hand", "payload": ["withdraw", 0, 0.019]}
+{"tick": 30263, "name": "hand", "payload": ["withdraw", 1, 0.019]}
+{"tick": 30438, "name": "hand", "payload": ["withdraw", 2, 0.012]}
+{"tick": 30613, "name": "hand", "payload": ["withdraw", 3, 0.016]}
+{"tick": 30788, "name": "hand", "payload": ["withdraw", 4, 0.011]}
+{"tick": 30963, "name": "hand", "payload": ["withdraw", 5, 0.008]}
+{"tick": 31138, "name": "hand", "payload": ["withdraw", 6, 0.007]}
+{"tick": 31363, "name": "hand", "payload": ["withdraw", 7, 0.052]}
+{"tick": 31588, "name": "hand", "payload": ["withdraw", 8, 0.053]}
+{"tick": 31795, "name": "hand", "payload": ["withdraw", 9, 0.019]}
+{"tick": 31970, "name": "hand", "payload": ["withdraw", 10, 0.011]}
+{"tick": 32671, "name": "result", "payload": {"id": "withdraw", "kept": true, "role": "withdraw", "owns": "body", "failed": false, "expect": {"derived.task_clear": true}}}
+{"tick": 32671, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.281, -0.16, 0.952, 0.0], "scene": {"gap": 0.423, "edge": 0.49, "seen": false}}}
+{"tick": 34144, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 36147, "name": "result", "payload": {"id": "gaze", "kept": true, "role": "look", "owns": "body", "failed": false, "expect": {"derived.gaze_home": true}}}
+{"tick": 37660, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 39262, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.283, -0.119, 0.952, 0.0], "scene": {"gap": 0.425, "edge": 0.532, "seen": false}}}
+{"tick": 39663, "name": "result", "payload": {"id": "gaze", "kept": true, "role": "look", "owns": "body", "failed": false, "expect": {"derived.gaze_home": true}}}
+{"tick": 41789, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 41789, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.283, -0.119, 0.952, 0.0], "scene": {"gap": 0.425, "edge": 0.532, "seen": false}}}
+{"tick": 43688, "name": "hand", "payload": ["sweep_blade", 1, 0.027]}
+{"tick": 44288, "name": "hand", "payload": ["sweep_blade", 2, 0.017]}
+{"tick": 45000, "name": "receipt", "payload": {"seed": 759, "arm": "champion", "held": false, "held_s": null, "first_true_s": null, "falls": 0, "sim_s": 90.0, "wall_s": 134.4, "target": "cup", "errors": [], "tries": ["sweep_blade", "sweep_wide"], "by": null, "carried": false, "rim_z": null, "air_s": 0.0, "peak_N": 28.831, "far_z": 0.015, "actions": "f6bd31c91ea4360a"}}

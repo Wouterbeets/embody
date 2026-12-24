@@ -35,8 +35,23 @@ The four last columns count carried, of 16.
 
 - **The faulty rule:** without cells, grasp.py calls the hand empty when the fingers pass a fixed angle. They pass it around a thin thing too, so the hand puts down what it holds ([WHY.md](runs/thin-500-563/WHY.md)).
 - **Touch beats `blind`** (38 kitchens to 0), but that measures the rule. Against `trust` it carried 2 that `trust` did not, and `trust` 8 that touch did not (p = 0.11). By the rule fixed beforehand, touch is not shown to help; the count leans the other way.
-- **What this leaves standing:** the touch grasp against the champion on seeds 100-131. The gain there is the grasp motion's as far as these tests can tell. `trust` has not been played on those seeds or against the champion.
+- **What this leaves standing:** the touch grasp against the champion on seeds 100-131. The grasp motion alone also beats the champion, see the next section.
 - `trust` lives in `bench_thin.py`; grasp.py is unchanged, so `GRASP=blind` still has the faulty rule.
+
+## The corrected grasp without touch beats the champion (seeds 700-795)
+
+Rules pushed first ([PREREG-FAIR.md](PREREG-FAIR.md)). 96 kitchens, the usual eight objects, no touch, lidar or wrist cameras in either arm.
+
+| arm | finished | carried over the rim | first try | median time | highest contact force: median, worst |
+|---|---|---|---|---|---|
+| champion (pushes) | 75 / 96 | 0 | 70 | 21.4 s | 12 N, 70 N |
+| grasp without touch, corrected (`fair`) | **89 / 96** | **87** | **86** | 23.7 s | 15 N, 23 N |
+
+- **Confirmed:** 20 kitchens only the grasp finished, 6 only the champion (p = 0.009). No falls.
+- **Where the gain is:** cans and cups 12 of 12 each against 7 of 12, bananas 9 against 5. The other objects are level to within one. These counts are small and were not part of the rule.
+- **Its 7 misses:** 3 bananas, 2 apples, a potato, a sponge.
+- **Not a test of touch.** The touch grasp was not played on these seeds.
+- `fair` lives in `bench_fair.py`: `GRASP=blind` with the empty-hand rule for picking from above removed. grasp.py itself still has that rule.
 
 ## How it works
 
@@ -62,6 +77,8 @@ PYTHONPATH=../sensors python bench.py --body BODY --arm touch --seed 3 --out run
 python score.py runs/confirm-100-131
 PYTHONPATH=../sensors python bench_thin.py --body BODY --arm trust --seed 500 --out runs/x     # touch, blind or trust
 python score_thin.py runs/thin-500-563
+PYTHONPATH=../sensors python bench_fair.py --body BODY --arm fair --seed 700 --out runs/x      # champion: the champion's own body
+python score_fair.py runs/fair-700-795
 PYTHONPATH=../sensors python test_grasp.py BODY
 ```
 
