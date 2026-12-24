@@ -46,3 +46,15 @@ Requests to get up are scored as picks only, because the robot in an outing is a
 
 **Known limits.** One author wrote cards and requests, so both share a vocabulary. The kick leaves out the rehearsal the football event uses.
 The body reads the simulator's true state. Installed code runs inside the body's process; only the bench run is jailed.
+
+---
+
+# Round 2, picks only. Added after block A was scored, before anything below was run
+
+Block A: the encoder got 55 of 64 right, but installed something unfit 4 times (limit 3), and it refused "we're going to play some ball":
+the nearest cards are basketball, bat and table tennis, none of which this body can use. That sentence alone doesn't say which ball.
+
+**Idea.** The robot also uses what it sees where it is going: a football in front of a goal, or a lane with a finish line (`look.py`).
+**Trials.** 56 new requests, written before this picker was tuned. Tuning used round 1's 118 requests that belong to a place: 109 right
+with sight against 104 without.
+**Passes if** it gets at least 5 more right than the request alone with round 1's rule, and installs something unfit at most 3 times.
