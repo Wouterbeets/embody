@@ -64,6 +64,30 @@ class Registry(unittest.TestCase):
         self.assertTrue(all(r["right"] in GOOD + ["none"] for r in rows))
         self.assertTrue(all(r["near"] in CARDS for r in rows if r["near"]))
 
+    def test_an_answer_of_the_mind_must_be_usable(self):
+        """The gate runs this on every answer: an unusable skill, or a check that says nothing, sends it back to the mind."""
+        import importlib.util
+        home = Path(tempfile.mkdtemp())
+        (home / "propose.py").write_text((HERE / "desk/propose.py").read_text())
+        (home / "cards.json").write_text(json.dumps({n: {"usable": not misfit(c), "why_not": misfit(c)} for n, c in CARDS.items()}))
+        spec = importlib.util.spec_from_file_location("desk_propose", home / "propose.py")
+        desk = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(desk)
+        state = {"senses": {"up": True, "goal": False, "line": False, "ball_moved": 0.0, "moved": 0.0}}
+        kick = {"do": "fetch", "skill": "penalty-kick", "check": {"goal": True}}
+        self.assertEqual(desk.bet(kick, state)["expect"], {"goal": True})
+        for bad in (dict(kick, skill="basketball"), dict(kick, skill="fly"), dict(kick, check={}), dict(kick, check={"up": True}), dict(kick, check={"happy": True}),
+                    dict(kick, check={"ball_moved": {"about": 3}}), {"do": "ask"}, {"do": "dance"}):
+            with self.assertRaises(ValueError):
+                desk.bet(bad, state)
+
+    def test_every_new_request_goes_to_two_minds(self):
+        from collections import Counter
+        from desk import share
+        rows = json.loads((HERE / "requests3.json").read_text())
+        n = Counter(r["id"] for m in range(1, 13) for r in share(rows, m))
+        self.assertEqual((len(n), set(n.values())), (60, {2}))
+
 
 if __name__ == "__main__":
     unittest.main()

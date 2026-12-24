@@ -1,0 +1,31 @@
+mind: right in the end 118 of 120 | unfit fetched 0 of 120
+encoder with sight: right 35 of 60 | unfit 5 of 60
+  nothing fits mind 16 of 16, asked 2 of 16 | encoder 5 of 8
+  unclear      mind 16 of 18, asked 16 of 18 | encoder 9 of 9
+  vague        mind 30 of 30, asked 1 of 30 | encoder 5 of 15
+  clear        mind 36 of 36, asked 0 of 36 | encoder 6 of 18
+  other skill  mind 20 of 20, asked 0 of 20 | encoder 10 of 10
+both minds gave the same first and last answer: 59 of 60
+time per choice, 127: median 2.0 s, 90% within 2.5 s, longest 3.0 s; first of each mind 31.3 s, longest 31.9
+    ok  unclear | Do it like last time. | asked, then {'do': 'fetch', 'skill': 'penalty-kick', 'check': {'goal': True}}
+    ok  unclear | Would you do me a favour? | asked, then {'do': 'decline', 'say': 'Sorry, I have no skill for watering plants.'}
+    ok  unclear | Do the other one first. | asked, then {'do': 'fetch', 'skill': 'sprint', 'check': {'line': True}}
+    ok  unclear | I'll have the usual. | asked, then {'do': 'fetch', 'skill': 'penalty-kick', 'check': {'goal': True}}
+    ok  unclear | Do what your sister did yesterday. | asked, then {'do': 'decline', 'say': 'Sorry, I have no skill for baking a cake.'}
+    ok  unclear | Would you do me a favour? | asked, then {'do': 'decline', 'say': 'Sorry, I have no skill for watering plants, so I cannot do that.'}
+    ok  nothing fits | Fire the starting pistol. | asked, then {'do': 'decline', 'say': 'Sorry, I have no skill for firing a starting pistol. Someone else will have to start the race.'}
+    ok  unclear | I'll have the usual. | asked, then {'do': 'fetch', 'skill': 'penalty-kick', 'check': {'goal': True}}
+    ok  vague | On my whistle. | asked, then {'do': 'fetch', 'skill': 'sprint', 'check': {'line': True}}
+    ok  nothing fits | Fire the starting pistol. | asked, then {'do': 'decline', 'say': 'Sorry, I have no skill for firing a starting pistol. Someone else will have to start the race.'}
+    ok  unclear | I need your help with something. | asked, then {'do': 'decline', 'say': 'Sorry, I cannot carry shopping or climb stairs, so you will need someone else to help with that.'}
+    ok  unclear | Could you take care of it for me? | asked, then {'do': 'fetch', 'skill': 'penalty-kick', 'check': {'goal': True}}
+    ok  unclear | Do the other one first. | asked, then {'do': 'fetch', 'skill': 'sprint', 'check': {'line': True}}
+    NOT unclear | Show me number two on your list. |  {'do': 'fetch', 'skill': 'sprint', 'check': {'line': True}}
+    ok  unclear | Do what your sister did yesterday. | asked, then {'do': 'decline', 'say': 'Sorry, I have no skill for baking a cake.'}
+    ok  unclear | Could you take care of it for me? | asked, then {'do': 'fetch', 'skill': 'penalty-kick', 'check': {'goal': True}}
+    ok  unclear | Do it like last time. | asked, then {'do': 'fetch', 'skill': 'penalty-kick', 'check': {'goal': True}}
+    ok  unclear | Can you do that thing I like so much? | asked, then {'do': 'fetch', 'skill': 'sprint', 'check': {'line': True}}
+    ok  unclear | I need your help with something. | asked, then {'do': 'decline', 'say': 'Sorry, I can not carry shopping or climb stairs with this body, so I can not help with that.'}
+    NOT unclear | Show me number two on your list. |  {'do': 'fetch', 'skill': 'sprint', 'check': {'line': True}}
+    ok  unclear | Can you do that thing I like so much? | asked, then {'do': 'fetch', 'skill': 'sprint', 'check': {'line': True}}
+checks: {'penalty-kick': {'{"goal": true}': 34, '{"ball_moved": {"min": 1}}': 4}, 'sprint': {'{"line": true}': 25, '{"line": true, "ball_moved": {"max": 0.1}}': 2, '{"line": true, "up": true}': 1}, 'get-up': {'{"up": true}': 12}}
