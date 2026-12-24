@@ -355,6 +355,16 @@ class Player:
         if eye:
             eye.net = StandInNet(world, seed)
             world.on_frame = [eye.net.shoot]
+        aim = self.body.ctx.modules.get("wrist")
+        if world.rig and world.rig.wrist and hasattr(aim, "wants"):
+            self.draw_on_demand(world.rig.wrist, aim.wants)
+
+    @staticmethod
+    def draw_on_demand(cam, wants):
+        """Draw a wrist picture only while the body would look at it: drawing costs more than the physics, and an unseen picture changes nothing."""
+        draw, (w, h) = cam.shoot, cam.cfg.size
+        blank = np.zeros((h, w, 3), np.uint8), np.zeros((h, w), np.uint16)
+        cam.shoot = lambda d, side: draw(d, side) if wants(side) else blank
 
     def run(self, seconds, watch=None):
         """-> receipt. Stops one second after the hold, like the kitchen's advance to the next task."""

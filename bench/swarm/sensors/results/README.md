@@ -1,0 +1,16 @@
+# Results so far
+
+One line per kitchen of `plain_kitchen.py` (90 simulated seconds, MuJoCo 3.3.1), body: the K54 champion with `lidar/` added. Not RoboCasa scores: a stand-in replaces the trained eye.
+
+| file | what the body gets | kitchens finished |
+|---|---|---|
+| `dev_base` | the champion's usual wire state, exact pose included | 22 of 32 |
+| `dev_nobeams` | the same, waist beams blanked | 24 of 32 (4 won, 2 lost: no difference shown) |
+| `dev_pose_full` | pose and beams worked out from lidar, IMU and legs | 23 of 32 (5 won, 4 lost: level) |
+| `dev_pose_legs` | IMU and legs only, no lidar | 11 of 12 (the champion: 9 of the same 12); drifts up to 22 cm and 6.3° |
+| `dev_pose_upright` | lidar mounted upright, as on the older G1 | 11 of 12; pose as good, beams useless |
+| `dev_pose_noisy` | lidar with twice the noise and half the points | 10 of 12; loses many frames, error up to 13 cm |
+
+None of these differs from the champion by more than luck. The lidar's worth is that the simulator's exact pose is no longer needed: median error 2.2 cm and 0.2°, worst 4.4 cm and 0.81°, no frame lost in 15,877.
+
+The planned comparison of every sense, alone and together, is in `../COMPARISON-PREREG.md`.
