@@ -6,6 +6,7 @@
 import json
 import subprocess
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "kit" / "lowrack"))
@@ -46,7 +47,7 @@ def film(params, seed):
     ren = mujoco.Renderer(w.m, H, W)
     ren.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION] = 0
     cam = mujoco.MjvCamera()
-    cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (.18, 0, .55), 2.3, (125, -125)[w.trial["side"]], -8
+    cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (.18, 0, .62), 2.6, (125, -125)[w.trial["side"]], -8
     frames, k, going = [], 0, True
     while going or len(frames) < 8 * FPS:
         if going:
@@ -61,7 +62,9 @@ def film(params, seed):
 
 if __name__ == "__main__":
     left, right, seed, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
-    films = [film(json.loads(Path(p).read_text())["fresh"]["1920"]["params"], seed) for p in (left, right)]
+    jobs = [(json.loads(Path(p).read_text())["fresh"]["1920"]["params"], seed) for p in (left, right)]
+    with Pool(2) as pool:
+        films = pool.starmap(film, jobs)
     print([r for _, r in films])
     big, small = ImageFont.truetype(FONT, 30), ImageFont.truetype(FONT, 20)
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{2 * W}x{H}", "-r", str(FPS),
