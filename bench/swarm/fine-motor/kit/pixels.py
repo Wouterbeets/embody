@@ -375,7 +375,10 @@ class Fitter:
                         mid = guess[0] + guess[1].apply(own.mean(0))
                         other = settle(scene, root, views, (mid + turn.apply(guess[0] - mid), turn * guess[1], guess[2]), (.3, 3., 3.))
                         best, cost = min((best, cost), other, key=lambda f: f[1])
-                self.last[root] = guess = best
+                if scene.moved and cost > LOST:         # the marks do not fit this shape in any pose: do not claim to see it
+                    good |= {k: False for k in names}
+                else:
+                    self.last[root] = guess = best
             for k, (pos, rot) in scene.limbs(root, *guess).items():
                 poses[k] = pos, rot
         out, sight = {}, {}
