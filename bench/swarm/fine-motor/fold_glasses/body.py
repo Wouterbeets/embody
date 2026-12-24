@@ -6,6 +6,9 @@
 4. The hand closes over the glasses, thumb behind the lenses as an anvil, fingers on the temples. The grip finishes
    the fold and keeps it folded.
 5. Lift, carry over the case wall, lower. If the case does not seem to count them as in, let go.
+
+When the hand hides the glasses, `imagine` fills in: pushed lenses stay in front of the finger, a swept temple is where
+the finger is, and gripped glasses go where the hand goes. A hand closed on 5 to 8 cm is holding folded glasses.
 """
 import numpy as np
 from scipy.optimize import least_squares
@@ -61,7 +64,8 @@ def close(finger, amount):
 
 SQUEEZE = -.01                     # where the fingertips aim behind the thumb: how hard they press
 ANVIL = reach('th', np.array([.006, 0, .137]), [1.39, 1., .1, 1.2])   # the thumb stays put and the fingers come to it
-SHUTTING = {'ff': path('ff', -.045), 'mf': path('mf', 0), 'rf': path('rf', .045)}
+SHUTTING = {'ff': path('ff', -.045), 'mf': path('mf', 0)}
+FULL = .050, .078                  # thumb to middle fingertip when the folded glasses are between them; empty is .02
 GRIP_Z = .032                      # height of the thumb tip when it closes on the lenses
 UP = [0, .1, 0, 0]                 # a finger out of the way
 POINT = [0, 1.57, 0, 0]            # a finger pointing at the table
@@ -79,13 +83,28 @@ class Body:
         self.touch = obs['touch'] is not None
         self.dt, self.table = world.dt, obs['table_z']
         self.fingers = np.r_[UP, UP, UP, ASIDE]
+        self.mind, self.carried, self.sweeping, self.hidden = {}, None, None, False
+        self.coming_down = False
+        self.rest, self.extra, self.ramp = None, 0., 0.
+        self.shut, self.back_off = [False, False], False
         self.shape, self.stay, self.dropped = None, 0, 0
         self.grip, self.closed, self.held, self.over = 0., False, False, False
 
     # ---- what is where -------------------------------------------------------------------------
     def look(self, obs):
-        p, q = obs['things']['glass']
-        r = R.from_quat(q, scalar_first=True)
+        self.pos, self.rot = obs['R']['pos'], R.from_quat(obs['R']['quat'], scalar_first=True)
+        self.q = obs['R']['fingers']
+        self.feel = obs['touch']
+        seen = obs.get('seen', {})
+        for name, (p, q) in obs['things'].items():
+            if seen.get(name, True) or name not in self.mind:
+                self.mind[name] = p, R.from_quat(q, scalar_first=True)
+        self.hidden = not seen.get('glass', True)
+        if self.hidden:
+            self.imagine(seen)
+        else:
+            self.carried = None
+        p, r = self.mind['glass']
         m = r.as_matrix()
         out = -m[:, 2]                         # from the lenses toward the temple tips when open
         self.lean = np.arcsin(np.clip(m[2, 2], -1, 1))   # >0: lenses' top tips toward the temples
@@ -98,17 +117,52 @@ class Body:
         self.foot = p + m @ [.004, -.0603, .053]
         self.fold = []
         for i, name in enumerate(('link_0', 'link_1')):
-            rel = r.inv() * R.from_quat(obs['things'][name][1], scalar_first=True)
+            rel = r.inv() * self.mind[name][1]
             self.fold.append(rel.as_rotvec()[1] * (-1, 1)[i])
         self.frame = m
-        ends = [self.hinge[i] + R.from_quat(obs['things'][n][1], scalar_first=True).apply([0, -.03, -.21])
+        ends = [self.hinge[i] + self.mind[n][1].apply([0, -.03, -.21])
                 for i, n in enumerate(('link_0', 'link_1'))]
         self.low = min(k[2] for k in ends + [p + m @ [x, y, .053] for x in (-.117, .125) for y in (-.06, .027)]) - self.table
-        self.case = obs['things']['open_box'][0]
-        self.case_yaw = R.from_quat(obs['things']['open_box'][1], scalar_first=True).as_euler('xyz')[2]
-        self.pos, self.rot = obs['R']['pos'], R.from_quat(obs['R']['quat'], scalar_first=True)
-        self.q = obs['R']['fingers']
-        self.feel = obs['touch']
+        self.case = self.mind['open_box'][0]
+        self.case_yaw = self.mind['open_box'][1].as_euler('xyz')[2]
+
+    def imagine(self, seen):
+        """The hand covers the glasses. A swept temple is where the finger is; gripped glasses go where the hand goes."""
+        p, r = self.mind['glass']
+        gap = np.linalg.norm(self.tipw('mf') - self.tipw('th'))
+        if self.closed and self.grip >= 1 and FULL[0] < gap < FULL[1]:
+            if self.carried is None:           # shut and upright between thumb and fingers, bottom still on the table
+                yaw = self.rot * DOWN.inv()
+                now = yaw * R.from_matrix(np.array([[0, 0, -1], [-1, 0, 0], [0, 1, 0]]))
+                m = now.as_matrix()
+                old = p + r.as_matrix() @ [.004, -.016, .053]
+                e = -m[:, 2]
+                plate = old + e * ((self.tipw('th') + .0145 * e - old) @ e)
+                plate[2] = self.table + .044
+                self.carried = self.rot.inv().apply(plate - self.pos), self.rot.inv() * now
+            plate = self.pos + self.rot.apply(self.carried[0])
+            now = self.rot * self.carried[1]
+            self.mind['glass'] = plate - now.apply([.004, -.016, .053]), now
+            for i, n in enumerate(('link_0', 'link_1')):
+                self.mind[n] = self.mind[n][0], now * R.from_rotvec([0, (-1, 1)[i] * 1.27, 0])
+        elif self.shape == 'behind' and self.tipw('mf')[2] < self.table + .05:
+            m = r.as_matrix()                  # pushed from behind, the lenses stay in front of the finger
+            e = -m[:, 2] * [1, 1, 0]
+            push = (self.tipw('mf') + .0145 * e - p - m @ [.004, -.016, .053]) @ e
+            if 0 < push < .1:
+                for n, (x, y) in self.mind.items():
+                    if n != 'open_box':
+                        self.mind[n] = x + push * e, y
+        elif self.sweeping is not None:
+            i, n = self.sweeping, f'link_{self.sweeping}'
+            rel = (r.inv() * self.mind[n][1]).as_rotvec()[1] * (-1, 1)[i]
+            m = r.as_matrix()
+            hinge = p + m @ ([-.1152, .0128, .0522], [.1237, .0128, .0529])[i]
+            e, l = -m[:, 2] * [1, 1, 0], -m[:, 0] * [1, 1, 0] * (1, -1)[i]
+            d = self.tipw(('rf', 'ff')[i]) - hinge
+            angle = np.arctan2(-d @ l, d @ e) + .012 / max(np.hypot(d @ l, d @ e), .05)
+            if rel < angle < 1.6:
+                self.mind[n] = self.mind[n][0], r * R.from_rotvec([0, (-1, 1)[i] * angle, 0])
 
     def tipw(self, f):
         return self.pos + self.rot.apply(tip(f, self.q[SLOT[f]]))
@@ -122,18 +176,36 @@ class Body:
         outward = np.cos(angle) * self.side(i) + np.sin(angle) * self.e
         return self.hinge[i] + r * along + gap * outward
 
+    def reach_down(self):
+        return min(self.tipw(f)[2] for f in SLOT) - self.table
+
+    def pressed(self, obs):
+        high = self.reach_down() > CLEAR - .02
+        if high or self.rest is None:
+            self.rest = self.foot[2]
+        if self.closed or high:
+            return False
+        bump = self.touch and self.coming_down and max(self.feel['Rff'], self.feel['Rrf']) > .3
+        return bool(self.foot[2] - self.rest > .035 or bump)
+
     # ---- bets ----------------------------------------------------------------------------------
     def sense(self, obs):
         self.look(obs)
-        s = {'subject': 'hand'}
+        # A finger that came down on a temple instead of beside it tips the lenses off the table.
+        s = {'subject': 'hand', 'pinned': self.pressed(obs)}
+        if s['pinned'] and not self.back_off:
+            self.extra = min(self.extra + .012, .03)
+        self.back_off = s['pinned'] or self.back_off and self.reach_down() < CLEAR - .015
         for i in (0, 1):
             f = self.tipw(('rf', 'ff')[i])
             a, d = self.fold[i], f - self.hinge[i]
             along = np.cos(a) * self.e - np.sin(a) * self.side(i)
             outward = np.cos(a) * self.side(i) + np.sin(a) * self.e
-            s[f'shut{i}'] = bool(a > SHUT[i])
-            s[f'beside{i}'] = bool(f[2] - self.table < .045 and 0 < d @ outward < .06 and .04 < d @ along < .22)
-        s['folded'] = bool(min(self.fold) > FOLDED)
+            # Unseen, the angle is a guess, so go further. Once shut, a noisy angle must not reopen the question.
+            self.shut[i] = a > SHUT[i] + ((.25, .1)[i] if self.hidden else 0) - ((.03, .35)[i] if self.shut[i] else 0)
+            s[f'shut{i}'] = bool(self.shut[i])
+            s[f'beside{i}'] = bool(not s['pinned'] and f[2] - self.table < .045 and 0 < d @ outward < .09 and .04 < d @ along < .22)
+        s['folded'] = bool(min(self.fold) > FOLDED - (.12 if self.held else 0))
         tips = {f: self.tipw(f) for f in SLOT}
         between = (tips['mf'] - self.hold) @ self.e > .01 and (tips['th'] - self.hold) @ self.e < 0
         low = tips['th'][2] - self.table < GRIP_Z + .008
@@ -146,6 +218,7 @@ class Body:
         lag = np.abs(self.fingers - self.q)
         mid = self.frame.T @ ((tips['mf'] + tips['th']) / 2 - self.plate)   # the grip, seen from the lenses
         near = bool(abs(mid[0]) < .125 and abs(mid[1]) < .06 and -.07 < mid[2] < .03)
+        near = near and not self.hidden or self.hidden and FULL[0] < np.linalg.norm(tips['mf'] - tips['th']) < FULL[1]
         if self.touch:
             firm = self.feel['Rth'] > .5 and self.feel['Rff'] + self.feel['Rmf'] + self.feel['Rrf'] > .5
         else:
@@ -158,7 +231,7 @@ class Body:
         s['inside'] = bool(np.abs(d[:2]).max() < .13 and -.045 < d[2] < .018)
         self.stay = self.stay + 1 if s['inside'] and s['folded'] else 0
         s['stayed'] = self.stay > 52
-        s['let_go'] = self.dropped > 25
+        s['let_go'] = self.dropped > (80 if self.hidden else 25)
         s['early'] = obs['t'] < 400
         return s
 
@@ -167,13 +240,14 @@ class Body:
             return None
         if s['inside'] and s['folded'] and not s['stayed']:
             return {'rest': {'act': 'rest', 'expect': {'stayed': True}, 'within': 60},
-                    'release': {'act': 'release', 'expect': {'let_go': True}, 'within': 40, 'want': .9}}
-        if s['stayed']:                        # it should have counted by now: our eyes must be off, so drop them in
-            return {'release': {'act': 'release', 'expect': {'let_go': True}, 'within': 40}}
+                    'release': {'act': 'release', 'expect': {'let_go': True}, 'within': 85, 'want': .9}}
+        # Still here after 50 ticks in the case? Then our eyes are off. Let go, and rise until the glasses can be seen.
+        if s['stayed'] or 0 < self.dropped and not s['let_go']:
+            return {'release': {'act': 'release', 'expect': {'let_go': True}, 'within': 85}}
         if self.closed and s['gripped'] and s['folded']:
             if s['over']:
                 return {'lower': {'act': 'lower', 'expect': {'inside': True}, 'within': 80},
-                        'release': {'act': 'release', 'expect': {'let_go': True}, 'within': 40, 'want': .9}}
+                        'release': {'act': 'release', 'expect': {'let_go': True}, 'within': 85, 'want': .9}}
             if s['risen']:
                 return {'carry': {'act': 'carry', 'expect': {'over': True}, 'within': 200}}
             return {'lift': {'act': 'lift', 'expect': {'risen': True}, 'within': 100}}
@@ -184,8 +258,8 @@ class Body:
         for i in (1, 0):
             if not s[f'shut{i}'] and not s['astride']:
                 if s[f'beside{i}']:
-                    return {f'sweep{i}': {'act': f'sweep{i}', 'expect': {f'shut{i}': True}, 'within': 200},
-                            f'sweep{i}_near': {'act': f'sweep{i}_near', 'expect': {f'shut{i}': True}, 'within': 200, 'want': .9}}
+                    return {f'sweep{i}': {'act': f'sweep{i}', 'expect': {f'shut{i}': True}, 'within': 200, 'until': {'pinned': True}},
+                            f'sweep{i}_near': {'act': f'sweep{i}_near', 'expect': {f'shut{i}': True}, 'within': 200, 'until': {'pinned': True}, 'want': .9}}
                 return {f'drop{i}': {'act': f'drop{i}', 'expect': {f'beside{i}': True}, 'within': 150}}
         if s['astride']:
             return {'pinch': {'act': 'pinch', 'expect': {'gripped': True, 'folded': True}, 'within': 120}}
@@ -221,11 +295,13 @@ class Body:
             name, i = name[:-1], int(name[-1])
         shape = {'drop': 'drop' + str(i), 'behind': 'behind', 'straddle': 'straddle'}.get(name)
         if shape and shape != self.shape:      # change the fingers only above the glasses, or they hook them
-            if min(self.tipw(f)[2] for f in SLOT) < self.table + CLEAR - .015:
+            if self.reach_down() < CLEAR - .015:
                 if self.closed:
-                    self.closed, self.fingers = False, np.r_[close('ff', 0), close('mf', 0), close('rf', 0), ANVIL]
+                    self.closed, self.fingers = False, np.r_[close('ff', 0), close('mf', 0), UP, ANVIL]
                 return np.r_[self.drive(self.pos + [0, 0, .1], self.rot), self.fingers]
-            self.shape = shape
+            self.shape, self.sweeping, self.coming_down = shape, None, False
+        if self.back_off and name in ('drop', 'behind'):
+            return np.r_[self.drive(self.pos + [0, 0, .1], self.rot), self.fingers]
         if name in ('drop', 'sweep'):
             self.closed, self.grip = False, 0
             f = ('rf', 'ff')[i]
@@ -233,14 +309,18 @@ class Body:
             self.fingers[SLOT[f]] = POINT
             rot, r = self.hand(self.yaw), .10 if act.endswith('near') else .15
             a = self.fold[i]
+            self.sweeping = i
+            self.coming_down = name == 'drop' and self.tipw(f)[2] < self.table + CLEAR - .02
             if name == 'drop':
-                goal = self.spot(i, a, r, .035)
+                goal = self.spot(i, a, r, .04 + self.extra)
+                self.ramp = a - .1
                 goal[2] = self.table + .018
                 arm = self.carry_tip(f, POINT, goal, rot)
             else:
-                goal = self.spot(i, a + .25, r, .012)
+                self.ramp = min(self.ramp + .011, a + .7, SHUT[i] + .4)   # keep leaning on it: the eyes may be off
+                goal = self.spot(i, self.ramp, r, .012)
                 goal[2] = self.table + .018
-                arm = self.carry_tip(f, POINT, goal, rot, direct=True, speed=.08)
+                arm = self.carry_tip(f, POINT, goal, rot, direct=True, speed=.12)
         elif name in ('behind', 'nudge'):
             self.fingers = np.r_[UP, POINT, UP, ASIDE]
             rot = self.hand(self.yaw)
@@ -261,18 +341,16 @@ class Body:
             else:
                 self.closed, self.grip = True, min(1, self.grip + .04)
                 self.fingers[:8] = np.r_[close('ff', self.grip), close('mf', self.grip)]
-                ring = close('rf', 1) if min(self.fold) > 1 else UP
-                self.fingers[8:12] += np.clip(ring - self.fingers[8:12], -.07, .07)
                 if self.anchor is None:
                     self.anchor = np.r_[self.pos[:2], self.table + GRIP_Z - rot.apply(tip('th', ANVIL))[2]]
                 arm = self.drive(self.anchor, rot)
         else:
             if name == 'release':
                 self.dropped += 1
-                self.closed = self.dropped < 25
-                self.fingers[:12] = np.r_[close('ff', .3), close('mf', .3), close('rf', .3)]
+                self.closed = self.dropped < 2
+                self.fingers[:12] = np.r_[close('ff', .15), close('mf', .15), UP]
                 self.fingers[12:] = ANVIL - [0, 0, .3, .3]
-                goal, rot = self.pos + [0, 0, .03 if self.dropped > 12 else 0], self.rot
+                goal, rot = self.pos + [0, 0, .04 if self.dropped > 12 else 0], self.rot
             elif name == 'lift':
                 goal = self.pos + [0, 0, .05]
                 rot = self.rot
