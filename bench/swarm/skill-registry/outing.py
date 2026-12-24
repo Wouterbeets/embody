@@ -20,7 +20,7 @@ from lean import TICK, Body, load
 from picker import RULE, Meaning, Words, cards, misfit, shortlist
 
 sys.path.insert(0, str(install.HH))
-from hh.embody import Loop
+from hh.embody import Loop, holds
 
 FALLEN = "I have fallen over and I am lying on the ground."      # what the body asks the registry for when it is down
 MISSES, LIMIT, STAND = 3, 150.0, 60                               # misses in a row before a skill is taken out; s; ticks of standing before a try
@@ -38,17 +38,20 @@ class Over(Exception):
 
 
 class Outing:
-    def __init__(self, seed, request, place="ball", arm="lean", shove=False, swap=None, extra=None):
-        """swap: {card: {file: path}} broken packages. extra: cards put on top of the list, for those trials."""
+    def __init__(self, seed, request, place="ball", arm="lean", shove=False, swap=None, extra=None, mind=None, truth=None):
+        """mind: {"skill", "check", "s"} decided by a mind for this request in `s` seconds; skill None fetches nothing. The check belongs to the
+        request: a skill that wins its own bet and fails the check did something else, and is set aside. truth: the sense that says whether
+        the person got what they wanted; for the score only.
+        swap: {card: {file: path}} broken packages. extra: cards put on top of the list, for those trials."""
         self.b, self.arm, self.request, self.swap = Body(seed, place), arm, request, swap or {}
         self.index = {**cards(), **(extra or {})}
         self.top = list(extra or {})
         self.tmp = Path(tempfile.mkdtemp(prefix="outing-"))
         self.dir = install.new_body(self.tmp)
         self.loop, self.skills, self.jobs, self.busy_until = Loop(), {}, {}, 0
-        self.misses, self.removed, self.log, self.wait, self.lying, self.rising = {}, [], [], 0, 0, False
+        self.aside, self.misses, self.removed, self.log, self.wait, self.lying, self.rising = [], {}, [], [], 0, 0, False
         self.shove = int(self.b.rng.integers(120, 250)) if shove else None
-        self.act_ms = []
+        self.act_ms, self.mind, self.check, self.truth = [], mind, (mind or {}).get("check"), truth or {"ball": "goal", "track": "line"}[place]
         if arm != "lean":
             for n, c in self.index.items():
                 if c["files"] and not misfit(c):
@@ -168,6 +171,7 @@ class Outing:
         sk = self.skills[name]
         try:
             sk.begin()
+            self.met = self.got = False
             while True:
                 t0 = time.perf_counter()
                 q = sk.act()
@@ -176,7 +180,10 @@ class Outing:
                     raise ValueError("not a number")
                 self.step(q)
                 sk.after()
-                r = self.loop.tick(b.facts(True), lambda s: {})["result"]
+                now = b.facts(True)
+                self.met |= bool(self.check) and holds(now, self.check)
+                self.got |= now[self.truth]
+                r = self.loop.tick(now, lambda s: {})["result"]
                 if r:
                     return r["kept"]
         except Over:
@@ -192,7 +199,10 @@ class Outing:
         b = self.b
         res = {"request": self.request, "arm": self.arm, "place": b.place}
         done, first, tries, reached, played = False, None, 0, None, []
-        usable, passed, spent = self.pick(self.request)
+        if self.mind:
+            usable, passed, spent = [self.mind["skill"]] if self.mind["skill"] else [], {}, self.mind["s"]
+        else:
+            usable, passed, spent = self.pick(self.request)
         if self.top:
             usable = self.top + [u for u in usable if u not in self.top]
         if self.arm == "bets":
@@ -223,13 +233,20 @@ class Outing:
                     continue
                 name, tries = self.now, tries + 1
                 played.append(name)
-                self.note("try", skill=name, kept=bool(ok))
+                other = self.check and ok and not self.met              # it did what it promised, and that is not what was asked
+                ok = self.met if self.check else ok
+                self.note("try", skill=name, kept=bool(ok), got=self.got, **({"other": True} if other else {}))
                 first = bool(ok) if first is None else first
                 if ok:
                     done = True
                     break
+                if other:
+                    self.note("set aside", skill=name, why="won its own bet, failed the request's check")
+                    usable.remove(name); self.aside.append(name)
+                    if usable and usable[0] not in self.skills:
+                        self.order(usable[0])
                 self.misses[name] = self.misses.get(name, 0) + 1
-                if self.misses[name] >= MISSES:
+                if self.misses[name] >= MISSES and not other:
                     self.drop(name, f"{MISSES} misses")
                     usable.remove(name)
                 b.put_ball(False)
@@ -247,7 +264,7 @@ class Outing:
                     self.stand(STAND * 2)
             if done:
                 f = b.facts()
-                res["asked"] = f["goal"] if b.place == "ball" else f["line"]        # what the person wanted, not what the skill bet on
+                res["asked"] = f[self.truth]      # what the person wanted, not what the skill bet on
                 res["done_at_s"] = round(b.t * TICK, 2)
                 res["after_arrival_s"] = round((b.t - reached) * TICK, 2)
                 falls = b.falls
@@ -264,7 +281,7 @@ class Outing:
         finally:
             shutil.rmtree(self.tmp, ignore_errors=True)
         return {"asked": False, **res, "ok": done, "first_try": bool(first), "tries": tries, "played": played, "falls": b.falls, "lying_s": round(self.lying * TICK, 2), "waited_s": round(self.wait * TICK, 2),
-                "installed": [x["skill"] for x in self.log if x["what"] == "installed"], "removed": self.removed, "up": b.up(),
+                "installed": [x["skill"] for x in self.log if x["what"] == "installed"], "removed": self.removed, "aside": self.aside, "up": b.up(),
                 "act_ms_p99": round(float(np.percentile(self.act_ms, 99)), 2) if self.act_ms else None, "end_s": round(b.t * TICK, 2), "log": self.log}
 
 

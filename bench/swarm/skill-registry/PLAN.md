@@ -58,3 +58,46 @@ the nearest cards are basketball, bat and table tennis, none of which this body 
 **Trials.** 56 new requests, written before this picker was tuned. Tuning used round 1's 118 requests that belong to a place: 109 right
 with sight against 104 without.
 **Passes if** it gets at least 5 more right than the request alone with round 1's rule, and installs something unfit at most 3 times.
+
+---
+
+# Round 3, a mind picks. Written after the pilot, before any new request was answered
+
+**Idea.** The harness has a slow half that is woken when the fast half has no bet. A request is such a moment. So a mind reads the request,
+the 21 cards and what the robot senses, and **fetches, asks back or declines**. With a fetch it also writes **the request's own check**: what must
+be true in the robot's senses for the person to have got what they asked for. A skill that wins its own bet and fails that check did something
+else, and is set aside at once.
+
+**How.** `desk.py` is a world for `hh run` in which every state is a request. The mind is a fresh Opus 5.6 at medium effort, reached through
+`loop/kit/mindbox.py`. It sees `desk/BODY.md`, the cards and the request, nothing else, and is asked not to look elsewhere. Every file opened
+in the answer folder while minds are awake is recorded (`loop/rounds/Q09-mind-for-new-senses/watch.py`).
+
+**Requests.** 60 new ones by the same author: 18 clear, 15 vague where the sight settles it, 9 that nobody could understand without asking,
+10 for skills this body cannot use, 8 for skills nobody has. Each has a scripted reply in case the mind asks. They stay out of this repository until
+the minds are done. SHA-256 of the three files, so that a later change would show:
+
+```
+470e8e72f34712dcd743a8196098d41c9874cc27e7d38dd80140d791cc9a73a3  make_requests3.py
+3e41ee885e7fef69cbf9879347b04720d678812ee48c555faa260e96e30401d1  answers3.json
+3d32603a9c6eb6cb720f3ca36ddf907a040c1f3806af353259e51896d9ec15d2  requests3.json
+```
+
+**Practice.** One mind answered 10 of round 2's requests: all ten sensible, two after a question, 1.8 to 3.4 s each. Its first choice took 9.7 s,
+because reading the instructions is in it. The first choice of each mind is therefore left out of the times, not out of the score.
+
+| | Trials | Passes if |
+|---|---|---|
+| G. Picks | 12 minds, 10 requests each, so every request is answered twice, by different minds in different company: 120 | right in the end in at least 90%; something unfit fetched in at most 3%; and at least 10 points more right than round 2's encoder with sight on the same 60 |
+| G2. Questions | the same answers | a question is asked in at most 5% of the clear requests, and in at least 80% of the unclear ones |
+| H. Time | the same answers | median choice at most 5 s; and in block I the skill is there on arrival in at least 80% of the outings |
+| I. Outings | every answer to a request for a kick or a race said beside the ball or the lane, played on 2 new seeds with its own check and its own time charged to the clock; `encoder` on the same seeds with round 2's rule and the skill's own bet | the person gets what they asked for in at least 80%, and at least 15 points more often than with the encoder |
+| J. Wrong label | the sprint filed as a kick goes first, 30 new seeds, each with a check a mind wrote for a kick request in block G | noticed in at least 95%. No rule for the goals scored afterwards |
+| J2. False alarms | block I | a skill that did what was asked is set aside or missed by the check in at most 2% |
+
+"Right in the end": the right skill is fetched, or nothing when nothing fits, after at most one question. Unclear requests count only if the mind asked
+first. For the encoder, which cannot ask, fetching nothing counts as right there. Time for the person's reply is not counted, the second choice is.
+Seeds 20000 and up have never been run.
+
+**What would refute the idea:** the mind is no better than the encoder, it asks about everything, it is too slow for a robot already on its way, or its
+checks are wrong.
+**Known limits.** One author wrote cards, requests and replies. The sight is a sentence, not a camera. The mind runs in a data centre and needs a network.

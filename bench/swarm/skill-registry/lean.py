@@ -87,7 +87,8 @@ class Body:
 
     def facts(self, ready=False):
         return {"up": self.up(), "calm": self.calm_for >= 10, "ready": ready, "goal": self.goal,
-                "line": bool(np.hypot(*(self.r.pos[0, :2] - self.start)) > RACE)}
+                "line": bool(np.hypot(*(self.r.pos[0, :2] - self.start)) > RACE), "moved": round(float(np.hypot(*(self.r.pos[0, :2] - self.start))), 2),
+                "ball_moved": round(float(np.hypot(*self.p.ball[0, :2])), 2)}
 
     # ---- one decision
     def step(self, q):
