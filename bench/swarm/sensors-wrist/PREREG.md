@@ -24,7 +24,7 @@ Question: do wrist cameras help the kitchen champion aim its hand, and does that
    body believes, in every trial above and in all development runs. Measured here: 10.0 mm. That is the size of the aim error the module removes, so the
    first run cannot tell help from repair. It stays on record as `runs/first-*`.
 2. The repair (commit 253e760) lowered the head around the camera: the camera then sat inside the head and saw nothing else (4800 of 4800 rays, 0
-   sightings). A second run, blind body, seeds 400 to 412, was stopped when this was found; it is void, and those seeds are used up.
+   sightings). A second run, blind body, seeds from 400 on, was stopped when this was found; it is void.
 3. The run that counts uses 253e760 with the head left in place (`kitchen-head.patch`). Checked: links and head camera agree with the body to 0.0 mm at
    three postures, 8 % of the picture is the robot itself and 3 to 5 things are sighted per picture, as before the first repair.
 

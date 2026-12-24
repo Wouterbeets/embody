@@ -71,13 +71,20 @@ def test_finds_a_box_and_the_worktop():
         assert eye.add(k + 1, flat(cam), HAND, wrist.OWN, F) == -1      # that picture is not there yet
     table, things = eye.things()
     assert abs(table - TABLE) < 0.002 and len(things) == 1, (table, things)
-    x, y, hx, hy, high, whole = things[0]
+    x, y, hx, hy, high, whole, hidden = things[0]
     assert whole and abs(x - 0.085) < 0.008 and abs(y - 0.025) < 0.01 and abs(hx - 0.035) < 0.01 and abs(high - 0.08) < 0.01, things
+    assert not hidden & 4, hidden                                     # its near side was in plain sight
     put(path, 99 | BUSY, 20, np.zeros((H, W)))
     assert eye.add(20, flat(cam), HAND, wrist.OWN, F) == -1             # being written
     eye.clear()
     assert eye.things() == (0.0, [])
     eye.close()
+
+
+def test_middle_of_a_half_hidden_thing():
+    b = wrist.WristAim._behind
+    assert b(0.03, 1, 0) == 0.03 - wrist.HIDE and b(0.01, 1, 0) == 0 and b(-0.03, 0, 1) == wrist.HIDE - 0.03
+    assert b(0.03, 0, 1) == b(0.03, 0, 0) == b(0.03, 1, 1) == 0.03
 
 
 def test_blind_or_broken_it_leaves_the_skill_alone():

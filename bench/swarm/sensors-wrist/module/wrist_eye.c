@@ -29,6 +29,7 @@ typedef struct {
     float up[N * N], flat[N * N], top[N * N], hist[HB];
     float table;             /* worktop height in the world, 0 while unknown */
     int16_t mark[N * N];
+    int hidden[8];           /* per thing found: the sides on which it runs into what no picture showed; bits x low, x high, y low, y high */
 } eye;
 
 void *wrist_open(const char *path) {
@@ -66,6 +67,16 @@ int64_t wrist_tick(void *h) {
     memcpy(&tick, e->mm + 16, 8);
     if (!seq || seq & BUSY || *(const uint32_t *)e->mm != MAGIC || __atomic_load_n((const uint64_t *)(e->mm + 8), __ATOMIC_ACQUIRE) != seq) return -1;
     return (int64_t)tick;
+}
+
+/* Is the map blank for 3 cm beyond cell (x, y) in this direction? Less is the seam that stereo leaves around everything. */
+static int blank(const eye *e, int x, int y, int dx, int dy) {
+    for (int k = 1; k <= 6; k++) {
+        int a = x + k * dx, b = y + k * dy;
+        if (a < 0 || b < 0 || a >= N || b >= N) return 1;
+        if (e->up[b * N + a] || e->flat[b * N + a]) return 0;
+    }
+    return 1;
 }
 
 static void find_table(eye *e) {
@@ -152,9 +163,23 @@ int wrist_things(void *h, float *out, int most) {
             }
         }
         if (cells < 12) continue;
+        if (found < 8) {
+            int bits = 0;
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+                if (e->mark[y * N + x] != 2) continue;
+                if (x == x0 && blank(e, x, y, -1, 0)) bits |= 1;
+                if (x == x1 && blank(e, x, y, 1, 0)) bits |= 2;
+                if (y == y0 && blank(e, x, y, 0, -1)) bits |= 4;
+                if (y == y1 && blank(e, x, y, 0, 1)) bits |= 8;
+            }
+            e->hidden[found] = bits;
+        }
         float o = -N * CELL * 0.5f, *r = out + 8 * found++;
         r[0] = o + x0 * CELL; r[1] = o + (x1 + 1) * CELL; r[2] = o + y0 * CELL; r[3] = o + (y1 + 1) * CELL;
         r[4] = o + (sx / cells + 0.5f) * CELL; r[5] = o + (sy / cells + 0.5f) * CELL; r[6] = high; r[7] = edge ? -cells : cells;
     }
     return found;
 }
+
+/* The hidden sides of the i-th thing of the last wrist_things (i < 8). */
+int wrist_hidden(void *h, int i) { return ((eye *)h)->hidden[i & 7]; }

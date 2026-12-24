@@ -10,6 +10,8 @@ same place from 30 cm, so the depth picture alone settles three things the head 
   width   -> the hand comes down clear of its side, not on its shoulder
   worktop its height -> a hand stopped above it stands on the thing and must hop
 The end of the stroke belongs to the sink, not to the object, so it stays where it was planned.
+
+Works for the sweeps of skills.json and for the grasps of sensors-hands/grasp.py (skills with a "grasp" key), which only need the place.
 """
 from __future__ import annotations
 
@@ -28,10 +30,13 @@ PICTURES = 6            # pictures with the thing in them before the hand believ
 NEAR = 0.24             # m from where the hand was sent: further off it is another thing
 WIDE, HIGH = 0.13, 0.32  # half size and height (m) of the largest thing a hand sweeps; the wall and the tap are larger or run off the map
 MOST = 0.20             # m the hand may be moved, each way
+FLAT = 0.05             # m: a higher thing shows its whole top beside the hand
+HIDE = 0.02             # m the middle of a half-hidden thing may lie from the middle of what was seen
 SLEW = 0.35             # m/s
 CLEAR = 0.055           # m from the side of the thing to the middle of the hand coming down: half a hand with its thumb
 TIP_UP = 0.018          # m above the worktop at which the fingertip frame stands when the hand rests on it
 BAR = 0.035             # m higher than that: it stands on the thing
+CARRY = 0.30            # m/s with the thing in the hand, as in grasp.py
 SPEED = 0.22            # m/s along the worktop, as in pickplace.py
 
 
@@ -58,7 +63,7 @@ class Eye:
         L = self.L = ctypes.CDLL(str(Path(__file__).with_name("libwrist_eye.so")))
         ptr = ctypes.c_void_p
         for name, res, args in (("open", ptr, [ctypes.c_char_p]), ("close", None, [ptr]), ("clear", None, [ptr]), ("table", ctypes.c_float, [ptr]),
-                                ("add", ctypes.c_int, [ptr, ctypes.c_int64, ptr, ptr, ptr, ctypes.c_float]), ("things", ctypes.c_int, [ptr, ptr, ctypes.c_int])):
+                                ("add", ctypes.c_int, [ptr, ctypes.c_int64, ptr, ptr, ptr, ctypes.c_float]), ("things", ctypes.c_int, [ptr, ptr, ctypes.c_int]), ("hidden", ctypes.c_int, [ptr, ctypes.c_int])):
             f = getattr(L, "wrist_" + name)
             f.restype, f.argtypes = res, args
         self.h = L.wrist_open(path.encode())
@@ -74,10 +79,10 @@ class Eye:
         return self.L.wrist_add(self.h, tick, box(cam), box(hand), box(own), focal)
 
     def things(self):
-        """-> worktop height or 0, [(x, y, half width, half depth, height, whole)] in map axes"""
+        """-> worktop height or 0, [(x, y, half width, half depth, height, whole, hidden sides)] in map axes"""
         n, o = self.L.wrist_things(self.h, self.out, 8), self.out
         rows = [o[8 * i:8 * i + 8] for i in range(n)]
-        return self.L.wrist_table(self.h), [((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2, r[6], r[7] > 0) for r in rows]
+        return self.L.wrist_table(self.h), [((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2, r[6], r[7] > 0, self.L.wrist_hidden(self.h, i)) for i, r in enumerate(rows)]
 
     def close(self):
         self.L.wrist_close(self.h)
@@ -106,14 +111,16 @@ class WristAim:
 
     # ------------------------------------------------------------ what the task is doing
     @staticmethod
-    def _mine(task):
-        return task.acting and task.name == TASK and any("probe" in s for s in task.skill["steps"]) and "dip" not in task.skill
+    def _down(skill):
+        """Index of the step that takes the hand down to the worktop: a probe, or a grasp's stroke that ends on touch. None: there is none."""
+        return next((i for i, s in enumerate(skill["steps"]) if "probe" in s or "feel" in s), None)
 
-    @staticmethod
-    def _stage(servo):
+    def _mine(self, task):
+        return task.acting and task.name == TASK and self._down(task.skill) is not None and "dip" not in task.skill
+
+    def _stage(self, servo):
         """over: on the way to the place, the hand may still be moved; down: it feels for the worktop; done: it pushes."""
-        steps = servo.skill["steps"]
-        k = next((i for i, s in enumerate(steps) if "probe" in s), -1)
+        k = self._down(servo.skill)
         return "park" if servo.i < 1 else "over" if servo.i < k else "down" if servo.i == k else "done"
 
     # ------------------------------------------------------------ tick
@@ -183,10 +190,12 @@ class WristAim:
         """Slide the servo's frame under the hand to where the thing is, and outward until the hand clears its side."""
         if self.seen < PICTURES:
             return
-        x, y, half, _, _, _ = self.thing
+        x, y, half, _, high, _, hidden = self.thing
+        if servo.skill.get("grasp") == "top" and high < FLAT:       # the hand hides the near end of a flat thing: its middle then lies further that way
+            x, y = self._behind(x, hidden & 1, hidden & 2), self._behind(y, hidden & 4, 0)      # beyond it lies only its own shadow
         s = 1.0 if servo.side == "r" else -1.0
-        drop = next(q["to"][0] for q in reversed(servo.skill["steps"][:self._probe(servo)]) if "to" in q)     # how far beside the middle it comes down
-        out = max(0.0, half + CLEAR - abs(drop))
+        drop = next(q["to"][0] for q in reversed(servo.skill["steps"][:self._down(servo.skill)]) if "to" in q)     # how far beside the middle it comes down
+        out = 0.0 if "grasp" in servo.skill else max(0.0, half + CLEAR - abs(drop))
         self.goal = [clamp(x + s * out, -MOST, MOST), clamp(y, -MOST, MOST)]
         self.believes = self.at.out((x, y, 0.0))[:2]
         gap = [g - v for g, v in zip(self.goal, self.shift)]
@@ -197,8 +206,13 @@ class WristAim:
         servo.frame = Frame(self.at.x + dx, self.at.y + dy, self.at.z, self.at.yaw)
 
     @staticmethod
-    def _probe(servo):
-        return next(i for i, q in enumerate(servo.skill["steps"]) if "probe" in q)
+    def _behind(v, low, high):
+        """The middle of a thing of which one end was not seen: toward where the head camera put it (0), but not by more than HIDE."""
+        if low and not high and v > 0:
+            return max(0.0, v - HIDE)
+        if high and not low and v < 0:
+            return min(0.0, v + HIDE)
+        return v
 
     def _settle(self, servo):
         """The hand goes down: size the rest of the skill for where it now stands."""
@@ -206,12 +220,19 @@ class WristAim:
         note = {"pictures": self.pictures, "seen": self.seen, "table": round(self.table, 4), "shift": [round(v, 4) for v in self.shift],
                 "thing": self.thing and [round(v, 3) for v in self.thing[:5]]}
         self.events.append({"name": "wrist.aim", "payload": note})
-        k, steps = self._probe(servo), list(servo.skill["steps"])
-        if self.table:
-            steps[k] = servo.seg = dict(steps[k], at=[0.0, 0.0, self.table + TIP_UP - self.at.z], bar=BAR)
-        if self.seen >= PICTURES and "by" in steps[k + 1]:
-            bx, by, bz = steps[k + 1]["by"]
+        k, steps, grasp = self._down(servo.skill), list(servo.skill["steps"]), "grasp" in servo.skill
+        if self.table and "probe" in steps[k]:
+            up = steps[k]["at"][2] if grasp else TIP_UP         # a grasp says itself how high its hand rests on the worktop
+            steps[k] = servo.seg = dict(steps[k], at=[0.0, 0.0, self.table + up - self.at.z], **({} if grasp else {"bar": BAR}))
+        j = next((i for i in range(k + 1, len(steps)) if "by" in steps[i] and "carry" in steps[i] and abs(steps[i]["by"][0]) > 0.02), None) if grasp else k + 1
+        if self.seen >= PICTURES and j is not None and "by" in steps[j]:       # the stroke to the sink
+            bx, by, bz = steps[j]["by"]
             bx -= self.shift[0]
-            by = max(0.0, by - self.shift[1]) if by > 0 else by
-            steps[k + 1] = dict(steps[k + 1], by=[round(bx, 3), round(by, 3), bz], t=round(abs(bx) / SPEED, 2))
+            if grasp:
+                by -= self.shift[1]
+                t = 0.4 + math.hypot(bx, by) / CARRY
+            else:
+                by = max(0.0, by - self.shift[1]) if by > 0 else by
+                t = abs(bx) / SPEED
+            steps[j] = dict(steps[j], by=[round(bx, 3), round(by, 3), bz], t=round(t, 2))
         servo.skill = dict(servo.skill, steps=steps)

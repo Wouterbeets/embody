@@ -111,7 +111,7 @@ def one(a):
     from g1_senses import SenseCfg
     from plain_kitchen import PlainKitchen, Player
     out = tempfile.mkdtemp(dir="/dev/shm") if a.wrist else None
-    w = PlainKitchen(a.seed, ("wrist",) if a.wrist else (), out_dir=out, cfg=SenseCfg())
+    w = PlainKitchen(a.seed, ("tactile",) * a.touch + ("wrist",) * a.wrist, out_dir=out, cfg=SenseCfg())
     p = Player(w, a.body, a.seed)
     task = p.body.ctx.modules["task"]
     look = Watch(w)
@@ -133,7 +133,7 @@ def one(a):
         cam.shoot = shoot
     out_ = p.run(a.seconds, watch=lambda w, s, b: look(w, s, b, task))
     w.close()
-    line = {"seed": a.seed, "wrist": a.wrist, "off": a.off, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
+    line = {"seed": a.seed, "wrist": a.wrist, "touch": a.touch, "off": a.off, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
     print(json.dumps(line, default=float))
 
 
@@ -143,6 +143,7 @@ def main():
     ap.add_argument("--seeds", default="0")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--wrist", action="store_true")
+    ap.add_argument("--touch", action="store_true", help="hand cells too, for a body with the grasp of sensors-hands")
     ap.add_argument("--off", type=float, default=0.0)
     ap.add_argument("--seconds", type=float, default=90)
     ap.add_argument("--jobs", type=int, default=4)
@@ -158,7 +159,7 @@ def main():
         while todo and len(live) < a.jobs:
             s = todo.pop(0)
             f = tempfile.TemporaryFile("w+")
-            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off)] + ["--wrist"] * a.wrist
+            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off)] + ["--wrist"] * a.wrist + ["--touch"] * a.touch
             live[s] = subprocess.Popen(cmd, stdout=f, env=env), f
         for s, (proc, f) in list(live.items()):
             if proc.poll() is not None:
