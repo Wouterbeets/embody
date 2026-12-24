@@ -23,6 +23,7 @@ import inspect
 import json
 import math
 import os
+import platform
 import random
 import re
 import secrets
@@ -404,6 +405,16 @@ def unedited(track, exam):
         raise SystemExit("the track's rule, its world or the simulator's version changed after the freeze: judge with the ones it was frozen with")
 
 
+def machine():
+    """The kind of processor. Bodies that compile for the machine they run on score a little differently on another kind."""
+    try:
+        lines = Path("/proc/cpuinfo").read_text().split("\n\n")[0].splitlines()
+        about = sorted(x for x in lines if x.startswith(("model name", "flags", "CPU implementer", "CPU part", "Features")))
+    except OSError:
+        about = [platform.machine(), platform.processor()]
+    return hashlib.sha256("\n".join(about).encode()).hexdigest()[:16]
+
+
 def score_both(spec, track, exam, drawn, d, workers):
     """Both sealed bodies on the same trials, resuming whatever was finished. Returns the two score lists."""
     got, trials = [], drawn["trials"]
@@ -441,6 +452,12 @@ def cmd_judge(a):
         raise SystemExit(f"already judged: {d / 'verdict.json'}")
     exam = read(d / "exam.json")
     unedited(track, exam)
+    try:
+        create(d / "machine.json", {"machine": machine()})
+    except FileExistsError:
+        if read(d / "machine.json")["machine"] != machine():
+            raise SystemExit("this exam was begun on another kind of processor, where bodies may score differently: finish it there, "
+                             "or start it over by deleting everything in it but exam.json and replay/trials.json") from None
     seed = int(exam["nonce"][:8], 16)
     v = decide(spec, *score_both(spec, track, exam, exam, d, a.workers), exam["exam_of_reign"], seed=seed)
     if v["promote"]:

@@ -180,6 +180,16 @@ class Records(Toy):
             self.in_process("judge", "toy/001")
         self.assertIn("not the ones that were drawn", str(e.exception))
 
+    def test_an_exam_is_not_finished_on_another_kind_of_machine(self):
+        self.start()
+        with self.fake([], lambda n: n == 30 and self.fail("killed")), self.assertRaises(AssertionError):
+            self.in_process("judge", "toy/001")
+        with self.fake([]), mock.patch.object(loop, "machine", lambda: "another", create=True), self.assertRaises(SystemExit) as e:
+            self.in_process("judge", "toy/001")
+        self.assertIn("another kind of processor", str(e.exception))
+        with self.fake([]):
+            self.in_process("judge", "toy/001")
+
     def test_trials_run_in_an_order_that_says_nothing(self):
         self.start()
         seen, trials = [], [(f, s) for f in "ab" for s in range(20)]
