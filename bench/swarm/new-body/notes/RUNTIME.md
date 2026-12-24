@@ -11,10 +11,11 @@
 **Rules**
 1. No simulator truth beyond the state dict. Benches and training rewards may use truth.
 2. The notes are your only heritage. **Never open the previous body**: no `science` branch of the embody repository, no `bench/kitchen*`, no `/mnt/project-files/swarm/loop/`, `kitchen-setup/`, `sensors/hands/` or `sensors/wrist/`, and no downloaded G1 policies from the internet. One look spoils the experiment.
-3. Beside each weight file store its reward terms, curriculum, training minutes, samples and bench result. The last generation did not, and it had to be guessed.
-4. Log with clock times. Milestones are compared with `TIMELINE.md`.
-5. A failed idea is a result. Write down what it was and its numbers.
+3. Kitchens 6, 12, 18 ... 60 are held out for the final comparison. Use any others. See `kitchen/README.md`.
+4. Beside each weight file store its reward terms, curriculum, training minutes, samples and bench result. The last generation did not, and it had to be guessed.
+5. Log with clock times. Milestones are compared with `TIMELINE.md`.
+6. A failed idea is a result. Write down what it was and its numbers.
 
 The previous body scores getup 12/12 (median 1.68 s), counter 8/8, push 6/8 and walk 9/9 in `rig/bench_loco.py`. That is the bar.
 
-**Known gaps in the rig.** `batch.py` leaves out self-contact. Two growers lost most first tries in the judged world to hands striking hips; `grow/getup-2/selfcol.py` adds it. `g1_world` carries no `senses`; for those use `sensors/plain_kitchen.py`. The lidar in `sensors/g1_senses.py` can look through a worktop edge (3 cm too far) with the torso excluded; cast rays one at a time.
+**Known gaps in the rig.** `batch.py` leaves out self-contact. Two growers lost most first tries in the judged world to hands striking hips; `grow/getup-2/selfcol.py` adds it. `g1_world` carries no `senses`; for those use `sensors/plain_kitchen.py`. Use the `sensors/` files from 24 December 13:06 UTC or later: older ones have a lidar that looks through worktop edges, and a head camera 10 mm too low.
