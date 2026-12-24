@@ -683,7 +683,7 @@ class TaskRung:
             self.born = {**self.born, "fixed": [f.x, f.y, f.z, f.yaw], "door": self.door, "tried": self.tried}
         self.acting, self.after, self.skill, self.yaw0 = s["id"], 0, s, state["derived"]["yaw"]
         self.pace, self.stalled, self.faults = [], False, 0
-        self.servo.start(self.think.eased(s), self.think.nudged(self.frame) if self.think.on else self.frame, state, self.ctx.senses.kin)
+        self.servo.start(self.think.eased(s), self.think.nudged(self.frame, "out" in s) if self.think.on else self.frame, state, self.ctx.senses.kin)
         self.ledger.begin(s, self.frame, self.tick)
         self._to("ACT")
 

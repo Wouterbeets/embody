@@ -176,14 +176,17 @@ class Rethink:
             return pool
         return [s for s in pool if base(s["id"]) not in self.struck and s["id"] not in self.struck] or pool
 
-    def nudged(self, f):
+    def nudged(self, f, over=False):
+        """Where the hand goes: the frame and the change of aim. The grip over a drawer's edge was never what failed, so it stays as it is."""
+        if over:
+            return f
         dx, dy = f.turn_out(self.aim[0], 0.0 if self.task == "OpenDrawer" else self.aim[1])
         return Frame(f.x + dx, f.y + dy, f.z + self.aim[2], f.yaw)
 
     def eased(self, skill):
         """The hand feels for a drawer's front anyway, so a deeper aim means to stay pressed into it by that much while the fingers close.
         An edge met too early once may be anything; met there again, it is the front."""
-        if self.task != "OpenDrawer":
+        if self.task != "OpenDrawer" or "out" in skill:
             return skill
         met = any(t["word"] == "early" and base(t["id"]) == base(skill["id"]) and t["target"] == self.nth for t in self.tries)
         ease = lambda s: dict(s, press=s.get("press", 0.0) + self.aim[1], **({"lip": 0.1} if met and "lip" in s else {}))
