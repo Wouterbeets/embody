@@ -1,55 +1,64 @@
-"""The grown eye (retina.py, eye.npz) behind the questions this body asks: observe, find, facing, table, forget, scene."""
+"""The grown eye (retina.py, eye.npz) behind the questions this body asks of an eye: find, facing, front, forget, scene.
+
+It reads the head camera and the lidar itself. What is added here: loose things stand on the worktop and sinks lie in it, which steadies both.
+"""
 import math
 
 import numpy as np
 
-from retina import Eye as Retina
+import retina
 
-KIND = dict(drawer="drawer_handle", door="door_handle", appliance="appliance_handle", mw_handle="mw_handle", mw_start="mw_start", mw_stop="mw_stop",
-            coffee="coffee_button", faucet="lever", spout="spout", sink="sink", object="object")
-CLASSES = tuple(KIND)
+KIND = {"drawer": "drawer_handle", "door": "door_handle", "appliance": "appliance_handle", "coffee": "coffee_button", "faucet": "lever"}
 
 
 class Sight:
     net = None
 
     def __init__(self, threaded=True, wrists=0.0):
-        self.sight, self.table, self.told = Retina(threaded=threaded, wrists=wrists), None, 0
+        self.eye = retina.Eye(threaded=threaded, wrists=wrists)
+        self.scene()
 
     def scene(self):
-        self.sight.scene()
+        self.eye.scene()
         self.table = None
 
     def forget(self, *classes):
-        self.sight.forget(*(KIND[c] for c in classes))
+        self.eye.forget(*(KIND.get(c, c) for c in classes))
 
     def observe(self, ctx):
-        self.sight.tick(ctx.state)
-        t = self.sight.tick_seen
-        if t - self.told >= 100:
-            self.told = t
-            ctx.tell("eye.raw", tick_seen=t, cloud=[len(self.sight.cloud), sum(len(c[1]) for c in self.sight.cloud)], fault=repr(getattr(self.sight, "fault", "")), senses=sorted(ctx.state.get("senses") or {}), seen=[(f.kind, np.round(f.room, 3).tolist(), round(f.score, 2)) for f in self.sight.seen.get("head", ()) if f.kind in ("lever", "spout", "coffee_button")],
-                     kept=[(f.kind, np.round(f.room, 3).tolist(), round(f.doubt, 3), round(f.votes, 1)) for f in self.sight.things if f.kind in ("lever", "spout", "coffee_button")])
+        self.eye.tick(ctx.state)
+        if ctx.s.tick % 500 == 0:                                         # for reading a visit afterwards
+            ctx.tell("eye.raw", tick=ctx.s.tick, cloud=len(self.eye.cloud), kept=[(t.kind, np.round(t.room, 3).tolist(), round(t.doubt, 3), round(t.votes, 1))
+                                                                                 for t in list(self.eye.things) if t.kind in ("lever", "coffee_button")][:6])
 
-    def _height(self, name):
-        """Loose things stand on the worktop, sinks lie in it: (height, how sure)."""
-        return None if self.table is None else {"object": (self.table + 0.05, 0.035), "sink": (self.table, 0.01)}.get(name)
-
-    def find(self, cls, votes=1.5):
-        """-> [(point in the room, doubt in metres on the floor plan, votes, last seen)], best first."""
-        out, up = [], self._height(cls)
-        for t in self.sight.things:
-            if t.kind == KIND[cls] and t.votes >= votes:
-                p, C = t.room, t.cov
-                if up:                                                     # the height is known: slide along the ray until it fits
-                    g = C[:, 2] / (C[2, 2] + up[1] ** 2)
-                    p, C = p + g * (up[0] - p[2]), C - np.outer(g, C[2])
-                out.append((p, math.sqrt(np.linalg.eigvalsh(C[:2, :2])[-1]) + 0.005, t.votes, t.last))
-        return out
+    def _things(self, cls, votes):
+        return [t for t in list(self.eye.things) if t.kind == KIND.get(cls, cls) and t.votes >= votes]
 
     def facing(self, cls, votes=2.5):
-        """Heading (rad, world) in which the best thing of this class faces its user, or None while the sightings are few or disagree."""
-        t = next((t for t in self.sight.things if t.kind == KIND[cls] and t.votes >= votes), None)
-        if t is None or t.front is None or math.hypot(*t.front[:2]) < 0.7:
-            return None
-        return math.atan2(t.front[1], t.front[0])
+        """Heading (rad, world) in which the best thing of this class faces its user, or None while it is not clear."""
+        f = next((t.front for t in self._things(cls, votes)), None)
+        return None if f is None or math.hypot(f[0], f[1]) < 0.7 else math.atan2(f[1], f[0])
+
+    def front(self, cls, place, votes=1.5):
+        """Outward normal in the room of the thing of this class at this place, or None."""
+        near = min(self._things(cls, votes), key=lambda t: np.linalg.norm(t.room - place), default=None)
+        return None if near is None or np.linalg.norm(near.room - place) > 0.05 else near.front
+
+    def find(self, cls, votes=1.5):
+        """-> [(point, doubt in metres on the floor plan, votes, last seen)], best first. A sink is one, however many marks it got."""
+        up, tight = (0.05, 0.035) if cls == "object" else (0.0, 0.01)
+        out, table = [], self.table if cls in ("object", "sink") else None
+        for t in self._things(cls, votes):
+            p, C = t.room, t.cov
+            if table is not None:
+                if cls == "object" and p[2] < table - 0.03:
+                    continue                                              # the bottom of the basin, or what already lies in it
+                g = C[:, 2] / (C[2, 2] + tight ** 2)                      # the height is known: slide along the ray until it fits
+                p, C = p + g * (table + up - p[2]), C - np.outer(g, C[2])
+            out.append((p, math.sqrt(np.linalg.eigvalsh(C[:2, :2])[-1]) + 0.005, t.votes, t.last))
+        if cls == "sink" and len(out) > 1:
+            one = [np.linalg.norm(f[0][:2] - out[0][0][:2]) < 0.45 for f in out]
+            mine = [f for f, y in zip(out, one) if y]
+            n = sum(f[2] for f in mine)
+            out = [(sum(f[2] * f[0] for f in mine) / n, min(f[1] for f in mine), n, max(f[3] for f in mine))] + [f for f, y in zip(out, one) if not y]
+        return out

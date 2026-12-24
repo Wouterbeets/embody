@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 7 gets up, opens and closes a drawer and turns on the faucet with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 8 gets up, opens and closes a drawer, turns on the faucet and starts the coffee machine with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -150,6 +150,21 @@ Version 7 has the eye's second weights, working lidar and the first faucet skill
 | 38 | missed | blocked | blocked | | 0 |
 
 None of these was used to tune the faucet. Kitchens 45 and 52 still miss open drawer (32 s each). Bench 49/49.
+
+## Version 8: coffee, and skills in phases
+
+The skills now have one form ([SKILL-FORM.md](body/SKILL-FORM.md)): each phase is a bet with what it expects, what voids it and how long it may take, and a missed phase leaves one log line with its name, reason and numbers. The next try changes the way, the hand or the distance.
+
+Scoring runner, own eye and lidar, seed 777, 90 s for four tasks in a row. Seconds are for each task:
+
+| Kitchen | Open drawer | Close drawer | Faucet | Coffee | Falls |
+|---|---:|---:|---:|---:|---:|
+| 49 | 14.3 | 11.4 | 11.3 | 11.6 | 0 |
+| 50 | 13.8 | 1.0 | 18.7 | 13.0 | 0 |
+| 38 | 23.9 | 20.6 | missed | blocked | 2 |
+| 40 | 13.2 | 9.9 | missed | blocked | 1 |
+
+Kitchen 38's drawer, missed by version 7, holds. Kitchen 40's faucet, held by version 7, is lost: the lever is very short and close to the spout, and the hand sweeps past it. In kitchen 50 the drawer to close was already shut. Bench 49/49.
 
 ## Three walkers
 

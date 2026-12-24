@@ -320,9 +320,9 @@ class Hand:
 
     def _guarded(self, stop, seconds=6.0, ticks=12):
         """Let a move run until stop() has said so for some ticks on end. -> True if it was stopped."""
-        n = -60                                              # the start of a move feels like a push
+        n = 0
         while self.a.moving(self.side) and seconds > 0:
-            n = n + 1 if n < 0 or stop() else 0
+            n = n + 1 if stop() else 0
             if n >= ticks:
                 self.a.halt(self.side)
                 return True

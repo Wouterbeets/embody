@@ -1,0 +1,45 @@
+{
+ "floor": "fixed",
+ "layout": 38,
+ "style": 38,
+ "seed": 777,
+ "body": "body v8",
+ "body_sha": "7d4d39e5064023f6",
+ "reason": "cap",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine"
+ ],
+ "held": 2,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 11940,
+   "ep": 1,
+   "wall": 23.878,
+   "took_s": 23.9
+  },
+  "CloseDrawer": {
+   "tick": 22256,
+   "ep": 2,
+   "wall": 44.51,
+   "took_s": 20.6
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer"
+ ],
+ "falls": 2,
+ "falls_by_task": {
+  "CloseDrawer": 1,
+  "TurnOnSinkFaucet": 1
+ },
+ "invalid": 0,
+ "stuck_on": "TurnOnSinkFaucet",
+ "sim_s": 90.0,
+ "real_s": 867.1,
+ "load_s": 15.5,
+ "sim_hz": 52
+}
