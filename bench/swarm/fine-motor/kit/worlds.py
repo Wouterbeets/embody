@@ -115,6 +115,8 @@ class World:
         m, d = self.sim()
         if getattr(self, '_shot', None) is None:
             m.vis.global_.offwidth = m.vis.global_.offheight = max(size, m.vis.global_.offwidth)
+            if 'FM_SHADOW' in os.environ:       # practice pictures only: 1024 draws two-armed scenes in half the time, shadow edges a little coarser
+                m.vis.quality.shadowsize = int(os.environ['FM_SHADOW'])
             self._shot = mujoco.Renderer(m, size, size)
         if hasattr(self.env, 'update_screen_texture') and getattr(self, '_screen_at', None) != (id(self.eyes), self.t):
             self._screen_at = id(self.eyes), self.t         # the photograph task's camera shows what it sees on its own screen

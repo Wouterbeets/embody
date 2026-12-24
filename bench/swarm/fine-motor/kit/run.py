@@ -88,6 +88,7 @@ def episode(job):
 
 
 def main():
+    os.environ.pop('FM_SHADOW', None)           # scores use the benchmark's full pictures
     a = argparse.ArgumentParser()
     a.add_argument('body')
     a.add_argument('task')
