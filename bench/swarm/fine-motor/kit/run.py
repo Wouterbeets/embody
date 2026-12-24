@@ -13,6 +13,7 @@ body.py defines class Body with
 The mind does not run here. Every missed bet is written down as a wake for whoever rewrites the body next.
 """
 import argparse
+import gc
 import hashlib
 import importlib.util
 import json
@@ -55,6 +56,7 @@ def load(path):
 
 def episode(job):
     path, task, kw, seed, clip = job
+    gc.collect()  # the last episode's model sits in a reference cycle, up to 250 MB each
     world = make(task, **kw)
     body, loop, frames, wakes, bets = load(path)(), Loop(), [], [], Counter()
     out = {'seed': seed, 'success': False, 'error': None}
