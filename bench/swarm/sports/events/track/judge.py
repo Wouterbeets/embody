@@ -118,7 +118,7 @@ def ladder(job):
     event, seed, start, video = job
     h, best, misses, log = start, 0.0, 0, []
     while misses < 3 and h < 2:
-        r = attempt((event, seed + 1000 * misses, h, None))
+        r = attempt((event, seed + 100000 * misses, h, None))
         log.append({k: r[k] for k in ("height", "result", "why", "stayed_up", "standing_at_end")} | {"try": misses + 1})
         wakes = r["wakes"]
         if r["result"]:
