@@ -1,7 +1,7 @@
 """Evolution strategy (CMA-ES) on whole trials: evolve.py OUT.json START.json|champion GROUPS [--pop N --per N --sigma S --gens N ...]
 
 GROUPS: letters from b (gait and steering numbers), m (lean, foot yaw, torque tables), s (changes of the gait while turning),
-l (changes of the gait with the measured delay), p (the predictor). --measure lets the predictor use the measured delay.
+l (changes of the gait with the measured delay), p (the predictor), e (ticks before the first turn). --measure lets the predictor use the measured delay.
 Every generation draws new trials and plays all its bodies on the same ones. A checkpoint is written each generation; the same
 command continues from it. Search trials are short: 18 s, faults early, at most 3 falls, physics mode 1.
 """
@@ -55,9 +55,10 @@ def main():
     p.add_argument("--price", type=float, default=.03), p.add_argument("--seed0", type=int, default=220000), p.add_argument("--maxfalls", type=int, default=3)
     p.add_argument("--slide", type=float, default=.45), p.add_argument("--effort", type=float, default=.175), p.add_argument("--steps", type=float, default=5.2)
     p.add_argument("--ramp", type=int, default=20, help="generations until the delays have their full size; they start at 30%%")
+    p.add_argument("--check", type=int, default=16, help="trials per family, every tenth generation")
     p.add_argument("--measure", action="store_true")
     a = p.parse_args()
-    ids = np.array(BASE * ("b" in a.groups) + MORE * ("m" in a.groups) + SLOPES * ("s" in a.groups) + LATER * ("l" in a.groups) + PREDICT * ("p" in a.groups))
+    ids = np.array(BASE * ("b" in a.groups) + [52] * ("e" in a.groups) + MORE * ("m" in a.groups) + SLOPES * ("s" in a.groups) + LATER * ("l" in a.groups) + PREDICT * ("p" in a.groups))
     scale, n = steps(ids), len(ids)
     out = Path(a.out)
     full = fast.P0.copy() if a.start == "champion" else np.array(json.load(open(a.start))["p"])
@@ -78,7 +79,7 @@ def main():
     cm = min(1 - c1, 2 * (eff - 2 + 1 / eff) / ((n + 2) ** 2 + eff))
     damp, chi = 1 + cs + 2 * max(0, np.sqrt((eff - 1) / (n + 1)) - 1), np.sqrt(n) * (1 - 1 / (4 * n) + 1 / (21 * n * n))
     kw = dict(mode=a.mode, seconds=a.seconds, maxfalls=a.maxfalls)
-    check = [(f, 600000 + i) for f in fast.FAMILIES[:5] for i in range(16)]
+    check = [(f, 600000 + i) for f in fast.FAMILIES[:5] for i in range(a.check)]
     half = a.pop // 2
     while gen < a.gens:
         start = time.time()

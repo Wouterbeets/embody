@@ -9,7 +9,7 @@ enum { TURN = NG, EASE, EASE_TURN, OFF0, SETTLE, BRAKE, SPEEDUP,     /* steering
        TAB, SLOPE = TAB + 6 * KN,                                    /* torque tables; change of each gait number at full turn */
        LATER = SLOPE + NG,                                           /* change of each gait number, and of EASE, per 10 ms of measured delay above 10 */
        AGE = LATER + NG + 1, TAU, AHEAD, FORCE, KSW, KST = KSW + 6, BP = KST + 6, BR, MEASURE,           /* the predictor */
-       ESCAPE, NP };                                                 /* seconds to walk straight after circling a waypoint */
+       ESCAPE, NP };                                                 /* seconds to walk straight after circling a waypoint; 0, because it didn't help */
 
 #define DT .002
 typedef struct { double x, y, z, vx, vy, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2]; } State;
