@@ -1,0 +1,324 @@
+{
+ "env": "h1-basketball-v0",
+ "seeds": "1000:1010",
+ "episodes": 10,
+ "mean": 1230.4,
+ "sd": 292.7,
+ "min": 352.37,
+ "max": 1334.06,
+ "falls": 1,
+ "bets_kept": 79,
+ "bets_missed": 1,
+ "runs": [
+  {
+   "seed": 1000,
+   "return": 1326.47,
+   "steps": 470,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8223,
+    "reward_hand_proximity": 0.9019,
+    "reward_ball_success": 0.6455,
+    "stand_reward": 0.9714,
+    "small_control": 0.8841,
+    "success_subtasks": 0.983,
+    "success": 0.0021
+   },
+   "final": {
+    "up": false,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 38,
+    "aimed": true,
+    "dist": 1.21,
+    "gap": 0.03,
+    "touched": true
+   },
+   "wall_s": 4.3
+  },
+  {
+   "seed": 1001,
+   "return": 1331.12,
+   "steps": 471,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8262,
+    "reward_hand_proximity": 0.9038,
+    "reward_ball_success": 0.653,
+    "stand_reward": 0.9768,
+    "small_control": 0.8863,
+    "success_subtasks": 0.9809,
+    "success": 0.0021
+   },
+   "final": {
+    "up": false,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 6,
+    "aimed": true,
+    "dist": 1.16,
+    "gap": 0.023,
+    "touched": true
+   },
+   "wall_s": 3.3
+  },
+  {
+   "seed": 1002,
+   "return": 1330.33,
+   "steps": 468,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8426,
+    "reward_hand_proximity": 0.909,
+    "reward_ball_success": 0.6572,
+    "stand_reward": 0.9697,
+    "small_control": 0.886,
+    "success_subtasks": 0.9808,
+    "success": 0.0021
+   },
+   "final": {
+    "up": false,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 32,
+    "aimed": true,
+    "dist": 1.27,
+    "gap": 0.025,
+    "touched": true
+   },
+   "wall_s": 3.6
+  },
+  {
+   "seed": 1003,
+   "return": 1325.93,
+   "steps": 468,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8332,
+    "reward_hand_proximity": 0.9078,
+    "reward_ball_success": 0.6475,
+    "stand_reward": 0.9699,
+    "small_control": 0.884,
+    "success_subtasks": 0.9829,
+    "success": 0.0021
+   },
+   "final": {
+    "up": false,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 19,
+    "aimed": true,
+    "dist": 1.16,
+    "gap": 0.028,
+    "touched": true
+   },
+   "wall_s": 3.3
+  },
+  {
+   "seed": 1004,
+   "return": 1334.06,
+   "steps": 470,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8384,
+    "reward_hand_proximity": 0.9088,
+    "reward_ball_success": 0.6604,
+    "stand_reward": 0.9893,
+    "small_control": 0.8845,
+    "success_subtasks": 0.9809,
+    "success": 0.0021
+   },
+   "final": {
+    "up": true,
+    "ball": "loose",
+    "metre": 2,
+    "near": false,
+    "late": true,
+    "sure": true,
+    "tried": 23,
+    "aimed": true,
+    "dist": 1.79,
+    "gap": 0.031,
+    "touched": true
+   },
+   "wall_s": 3.4
+  },
+  {
+   "seed": 1005,
+   "return": 1327.55,
+   "steps": 471,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8186,
+    "reward_hand_proximity": 0.9037,
+    "reward_ball_success": 0.6431,
+    "stand_reward": 0.9897,
+    "small_control": 0.885,
+    "success_subtasks": 0.983,
+    "success": 0.0021
+   },
+   "final": {
+    "up": true,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 14,
+    "aimed": true,
+    "dist": 1.65,
+    "gap": 0.033,
+    "touched": true
+   },
+   "wall_s": 3.1
+  },
+  {
+   "seed": 1006,
+   "return": 1325.69,
+   "steps": 470,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8206,
+    "reward_hand_proximity": 0.9033,
+    "reward_ball_success": 0.6438,
+    "stand_reward": 0.9671,
+    "small_control": 0.8853,
+    "success_subtasks": 0.983,
+    "success": 0.0021
+   },
+   "final": {
+    "up": false,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 6,
+    "aimed": true,
+    "dist": 1.16,
+    "gap": 0.037,
+    "touched": true
+   },
+   "wall_s": 2.5
+  },
+  {
+   "seed": 1007,
+   "return": 352.37,
+   "steps": 496,
+   "fell": true,
+   "bets_kept": 7,
+   "bets_missed": 1,
+   "terms": {
+    "per_timestep_reward": 0.7104,
+    "reward_hand_proximity": 0.8598,
+    "reward_ball_success": 0.6658,
+    "stand_reward": 0.9853,
+    "small_control": 0.8837,
+    "success_subtasks": 0.9839,
+    "success": 0.0
+   },
+   "final": {
+    "up": true,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 50,
+    "aimed": false,
+    "dist": 1.35,
+    "gap": 0.059,
+    "touched": true
+   },
+   "wall_s": 3.9
+  },
+  {
+   "seed": 1008,
+   "return": 1324.35,
+   "steps": 470,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8178,
+    "reward_hand_proximity": 0.9039,
+    "reward_ball_success": 0.6404,
+    "stand_reward": 0.9662,
+    "small_control": 0.8846,
+    "success_subtasks": 0.983,
+    "success": 0.0021
+   },
+   "final": {
+    "up": false,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 14,
+    "aimed": true,
+    "dist": 1.18,
+    "gap": 0.013,
+    "touched": true
+   },
+   "wall_s": 1.8
+  },
+  {
+   "seed": 1009,
+   "return": 1326.31,
+   "steps": 465,
+   "fell": false,
+   "bets_kept": 8,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 2.8523,
+    "reward_hand_proximity": 0.9118,
+    "reward_ball_success": 0.6533,
+    "stand_reward": 0.9647,
+    "small_control": 0.8843,
+    "success_subtasks": 0.9806,
+    "success": 0.0022
+   },
+   "final": {
+    "up": false,
+    "ball": "loose",
+    "metre": 2,
+    "near": true,
+    "late": true,
+    "sure": true,
+    "tried": 30,
+    "aimed": true,
+    "dist": 1.08,
+    "gap": 0.04,
+    "touched": true
+   },
+   "wall_s": 2.0
+  }
+ ]
+}
