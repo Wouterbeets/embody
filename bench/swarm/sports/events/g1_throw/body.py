@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from aim import command
+from aim import command, invert
 from swing import flight
 
 HERE = Path(__file__).parent
@@ -21,8 +21,7 @@ class Body:
         self.T, self.event = thrower, event
         self.f = swing
         self.cal = json.loads((HERE / "calibration.json").read_text())[event]
-        self.shift = np.zeros(2)               # what this robot has learned about its own misses, in metres
-        self.seen = 0
+        self.misses = []                       # what this robot has learned: (metres long, radians left) of every throw so far
 
     def plan(self, target=None):
         """The command for this throw and what it should produce."""
@@ -32,8 +31,11 @@ class Body:
         if self.event != "aim":
             self.want = dict(speed=c["speed"], angle=c["angle"], land=np.array(c["land"]))
             return self.f["x"], {}
-        aim = np.array(target) - self.shift
-        d, b = math.hypot(*aim), math.atan2(aim[1], aim[0])
+        d, b = math.hypot(*target), math.atan2(target[1], target[0])
+        if self.misses:                        # shrink towards zero: one throw says a lot about length, little about direction
+            m, n = np.sum(self.misses, 0), len(self.misses)
+            d, b = d - m[0] / (n + c["doubt"][0]), b - m[1] / (n + c["doubt"][1])
+        self.aimed = d, b
         self.cmd = invert(c["map"], d, b)
         x, kw = command(self.f["z"], *self.cmd)
         u = np.array([1, d, d * d])
@@ -58,19 +60,5 @@ class Body:
         return A @ np.r_[1, raw, v]
 
     def learn(self, landed):
-        """After an accuracy throw: move the next aim by a share of the miss."""
-        self.seen += 1
-        self.shift += (np.array(landed) - self.want["land"] ) * self.cal.get("gain", 0) / self.seen ** .5
-
-
-def features(d, b):
-    return np.array([1, d, d * d, b, b * d, b * b])
-
-
-def invert(M, d, b):
-    """Commanded distance and bearing whose average landing is (d, b)."""
-    M, c = np.array(M), np.array([d, b])
-    for _ in range(20):
-        c = c + .8 * (np.array([d, b]) - M @ features(*c))
-        c = np.clip(c, [1.5, -.6], [10, .6])
-    return c
+        """After an accuracy throw: how far off was it from where this command lands on average?"""
+        self.misses.append((math.hypot(*landed) - self.aimed[0], math.atan2(landed[1], landed[0]) - self.aimed[1]))

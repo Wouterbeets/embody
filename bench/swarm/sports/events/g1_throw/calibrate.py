@@ -12,8 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from aim import command
-from body import features
+from aim import command, features
 from swing import flight, load
 
 HERE = Path(__file__).parent
@@ -35,7 +34,7 @@ def one(a):
 def main(event):
     rng = np.random.default_rng(7)
     n = 300 if event == "aim" else 60
-    jobs = [(int(s), rng.uniform(2.6, 8.6), rng.uniform(-.32, .32)) for s in rng.integers(0, 900, n)]
+    jobs = [(int(s), rng.uniform(-1, 8.8), rng.uniform(-.32, .32)) for s in rng.integers(0, 900, n)]
     with Pool(4, start, (event,)) as p:
         R = [r for r in p.map(one, jobs, chunksize=4) if r]
     lag = round(float(np.median([r["t"] - r["rel"] for r in R])), 3)
@@ -59,7 +58,7 @@ def main(event):
         rad = np.hypot(*land.T); U = np.stack([np.ones_like(rad), rad, rad ** 2], 1)
         polar = np.stack([rad, np.arctan2(land[:, 1], land[:, 0])], 1)
         P = np.linalg.lstsq(X, polar, rcond=None)[0]
-        c.update(map=P.T.round(5).tolist(), spread=round(float(np.linalg.norm(X @ M - land, axis=1).mean()), 3), gain=.4,
+        c.update(map=P.T.round(5).tolist(), spread=round(float(np.linalg.norm(X @ M - land, axis=1).mean()), 3), doubt=[.4, 5.0],
                  speed=np.linalg.lstsq(U, hs, rcond=None)[0].round(4).tolist(), angle=np.linalg.lstsq(U, ha, rcond=None)[0].round(4).tolist())
     else:
         c.update(speed=round(float(hs.mean()), 3), angle=round(float(ha.mean()), 2), land=land.mean(0).round(3).tolist(),

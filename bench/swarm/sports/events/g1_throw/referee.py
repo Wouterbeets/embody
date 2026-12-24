@@ -93,7 +93,7 @@ def episode(a):
             i = count[0]; count[0] += 1
             body.watch(t, out.rel)
             if body.hand is not None and "call" not in state:
-                state["call"] = body.predict()
+                state["call"] = target if target is not None else body.predict()
             if i % TICK == 0:
                 s = facts(out, t); k = loop.tick(s, propose)
                 if k["result"]:

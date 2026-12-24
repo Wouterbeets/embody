@@ -5,6 +5,7 @@
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1"); os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import argparse
+import json
 import math
 import pickle
 import time
@@ -34,6 +35,20 @@ def command(z, dist, bearing):
     return x, dict(stretch=max(.8, stretch), yaw=-.5 + .2 * e[3] + .1 * e[4] * u + bearing * (1 + .5 * e[5]), step_in=.08, home=-.55)
 
 
+def features(d, b):
+    u, w = (d - 5.5) / 2.5, b / .3
+    return np.array([1, u, u * u, u ** 3, w, w * u, w * w, w * u * u, w * w * u, w ** 3])
+
+
+def invert(M, d, b):
+    """Commanded distance and bearing whose average landing is (d, b)."""
+    M, c = np.array(M), np.array([d, b])
+    for _ in range(20):
+        c = c + .8 * (np.array([d, b]) - M @ features(*c))
+        c = np.clip(c, [-1, -.6], [10, .6])
+    return c
+
+
 def targets(rng):
     lo = [3, 4, 5, 6, 7, 3]
     return [(rng.uniform(a, a + (1 if i < 5 else 5)), rng.uniform(-math.radians(15), math.radians(15))) for i, a in enumerate(lo)]
@@ -52,21 +67,22 @@ def score(r, dist, bearing):
     return s - 15 * max(0, r["overspeed"] - 1) - max(0, r["line"] + .02) * 15 - (.5 if r["foul"] else 0) - (.3 if r.get("rehit") else 0)
 
 
-def start():
-    global T
+def start(landing_map=None):
+    global T, MAP
+    MAP = landing_map
     T = Thrower("ball", STANCE)
 
 
 def one(a):
     z, dist, bearing, seed = a
-    x, kw = command(z, dist, bearing)
+    x, kw = command(z, *(invert(MAP, dist, bearing) if MAP else (dist, bearing)))
     r = T.play(x, seed=seed, end=6 if AFTER else END, after=AFTER, quick=QUICK, **kw)
     return score(r, dist, bearing), error(r, dist, bearing), r["fall"] or r["foul"]
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--init"); p.add_argument("--resume"); p.add_argument("--rounds", type=int, default=1); p.add_argument("--minutes", type=float, default=15)
+    p.add_argument("--init"); p.add_argument("--resume"); p.add_argument("--map"); p.add_argument("--rounds", type=int, default=1); p.add_argument("--minutes", type=float, default=15)
     p.add_argument("--sigma", type=float, default=.1); p.add_argument("--pop", type=int, default=28)
     p.add_argument("--procs", type=int, default=4); p.add_argument("--out", required=True)
     a = p.parse_args()
@@ -77,7 +93,7 @@ if __name__ == "__main__":
     if a.resume: es = pickle.load(open(a.resume, "rb"))
     rng, t0, gen = np.random.default_rng(0), time.time(), 0
     check = [(*t, 900 + s) for s in range(12) for t in targets(np.random.default_rng(900 + s))]
-    with Pool(a.procs, start) as pool:
+    with Pool(a.procs, start, (json.load(open(a.map))["aim"]["map"] if a.map else None,)) as pool:
         def report(z):
             r = np.array(pool.map(one, [(z, *c) for c in check]))
             return r[:, 0].mean(), f"score {r[:, 0].mean():6.2f} error {r[:, 1].mean():.3f} median {np.median(r[:, 1]):.3f} fouls {int(r[:, 2].sum())}/{len(r)}"
