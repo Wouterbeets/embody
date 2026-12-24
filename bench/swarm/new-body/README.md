@@ -149,6 +149,12 @@ In the eight real kitchens used for every getup version it rose without sinking 
 
 walk-c was tried in body version 5: bench 48/49 against 49/49, and counter to sink on 14 new plain kitchens 11 against 13. That is no real difference, so walk-a stays. walk-b is weak against shoves but lands its feet where they are wanted, so it is a candidate for the last metre before a task. It was then tried in body version 5 for the last half metre (`grow/walk-b/in-body/`). The feet landed far more exactly: sideways error 0.2 cm instead of about 4, turn 0.4 degrees instead of about 4 at worst. Counter to sink did not gain: 25 of 28 against 26 of 28, and 1 to 2 s slower, no falls. So it is not merged. A task that needs exact feet, such as a button, is untested.
 
+## Built for patching
+
+The swarm's core principle, optimise for patchability and not just score, now stands in the growers' common rules (`briefs/0-COMMON.md`): a contract per phase as data, clean hand-offs, sensing apart from moving, failures that name their phase and numbers, and a one-minute test per skill with its saved failures. Version 6 is not there yet. Its bet loop checks expectations and time limits, but the skills inside it report only a status and a reason, and their retries repeat.
+
+To be measured, not claimed: once the skills are merged, a fresh agent gets one saved failure and the body's folder. We count the minutes until that failure passes, the lines changed, and how many other tests break.
+
 ## The final comparison, fixed before the new body's first visit
 
 Kitchens 6, 12, 18, ... 60, seed 777, 900 simulated seconds, eight tasks in a fixed order. A task that is not done blocks all later ones. The previous body's scores are in (`kitchen/champion/`): **54 of 80 tasks held, all eight in 4 of 10 kitchens** (6, 36, 48, 54).
