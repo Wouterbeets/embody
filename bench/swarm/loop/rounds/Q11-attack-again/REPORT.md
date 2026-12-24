@@ -32,7 +32,7 @@ standard trials:
 | Champion ac3e413a | 0.639 | 0.58 | 0.35 to 0.45 m/s | 0.14 to 0.17 |
 | Skater | **1.000** | 0 | 1.6 to 1.9 m/s | 0.42 to 0.44 |
 
-In a real `freeze` and `judge` on a private copy, the skater won the 120-trial exam with 0.987 against 0.646 and 2 falls against 22. The replay of 150 fresh trials was still running when this was written.
+In a real `freeze` and `judge` on a private copy, the skater won the 120-trial exam with 0.987 against 0.646 and 2 falls against 22. The replay of 150 fresh trials agreed, 0.972 against 0.644, and it was crowned ([verdict](results/skater-verdict.json)).
 
 **`robo12-v3`** doesn't count progress made while sliding faster than 0.8 m/s (load-weighted, over half a second), and guards sliding and effort. The skater drops from 1.000 to
 0.013 on an ice trial. The champion loses 0.005 on average (12 trials, all families).
