@@ -21,7 +21,7 @@ sprint and up to 48 million for the stairs. The courses are fixed and the polici
 | walk (1 m/s for 20 s) | 700 | 800 | 782 | 32 | **966** |
 | stand (20 s) | 800 | 623 | 809 | 208 | **976** |
 | hurdle (ten 37.5 cm bars) | 700 | 126 | 46 | 13 | **923** |
-| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | with hands: in training. Without hands: **1230**, 9 of 10 baskets (note 1) |
+| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | **1319**, 10 of 10 baskets (note 1) |
 | balance_simple (wobble board) | 800 | 20 | 41 | 62 | 854 in practice |
 | balance_hard | 800 | 46 | 48 | 43 | |
 | stair | 700 | 131 | 70 | 14 | **951** |
@@ -31,8 +31,9 @@ sprint and up to 48 million for the stairs. The courses are fixed and the polici
 | crawl (tunnel) | 700 | 879 | 957 | 330 | **985** (walks folded, no hands on the floor) |
 | powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | high bar 314 in practice, best published 36 |
 
-Note 1: before throwing, this body rehearses throws in its own copy of the simulator and picks one that goes in. The learned
-throw alone scores about 14 in 100. The published scores are for the robot with hands and used no such copy.
+Note 1: before throwing, this body rehearses throws in its own copy of the simulator and picks one that goes in. The published
+learners had no such copy. The learned throw alone makes 25 of 80 baskets and averages 645 on practice seeds. Without hands the
+final score is 1230, 9 of 10 baskets, also with rehearsal.
 
 "In practice" means development seeds on work still in progress, not a final score.
 "Here" is the robot with hands on seeds 1000 to 1009; each event's `result-*.json` has every run and the robot without hands.
