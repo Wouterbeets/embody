@@ -1,0 +1,109 @@
+// The inner loop of one throw: servo, balance, finger release, air, and what the referee watches. Built by rig.py.
+#include <math.h>
+#include <string.h>
+#include <mujoco/mujoco.h>
+#define NU 43
+#define PI 3.14159265358979
+
+typedef struct {
+  // layout of the model
+  int q0, v0, root, oq, ov, palm, obj_body, obj_geom, floor, nfeet, feet[8], foot_body[2], fing[7], pitch[2], roll[2], javelin;
+  double kp[NU], kd[NU], tau[NU], x1[NU], x2[NU], grip[3], close[7], open[7];
+  double radius, mass, half, fin;
+  // this throw
+  double soon, late, lag, ca, sa, mark, bal[4], turn, p0[3], rel;
+  int i, have_p0, nT;
+  // what was seen
+  int out, landed, fall, rehit, broken;
+  double last_t, last_p[3], last_v[3], land[3], axis[3], t_land, t_fall, line, pitch_now, up, peak_speed[NU];
+} Ctx;
+
+static void air(const Ctx* c, const mjModel* m, mjData* d) {
+  mjtNum* w = d->xfrc_applied + 6 * c->obj_body;
+  const mjtNum* v = d->qvel + c->ov;
+  double speed = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), area = PI * c->radius * c->radius;
+  if (!c->javelin) {
+    for (int k = 0; k < 3; k++) w[k] = -0.5 * 1.2 * 0.5 * area * speed * v[k];
+    return;
+  }
+  const mjtNum* R = d->xmat + 9 * c->obj_body;
+  mjtNum b[3], f[3] = {0, 0, -0.5 * 1.2 * 0.2 * area * speed}, t[3] = {0, 0, 0};
+  mju_mulMatTVec3(b, R, v);
+  f[2] *= b[2];
+  for (int k = 0; k < 10; k++) {                       // ten strips of the shaft, the first carries the fins
+    double z = c->half * .9 * (-1 + 2 * k / 9.0), px = b[0] + v[4] * z, py = b[1] - v[3] * z;
+    double s = 0.5 * 1.2 * 1.1 * 2 * c->radius * c->half / 5 * sqrt(px * px + py * py);
+    if (!k) s += 0.5 * 1.2 * 3.0 * c->fin * speed;
+    f[0] -= s * px; f[1] -= s * py; t[0] += z * s * py; t[1] -= z * s * px;
+  }
+  mju_mulMatVec3(w, R, f); mju_mulMatVec3(w + 3, R, t);
+}
+
+// Servo one step towards q.
+void servo(Ctx* c, const mjModel* m, mjData* d, const double* q) {
+  air(c, m, d);
+  for (int j = 0; j < NU; j++) {
+    double v = d->qvel[c->v0 + j], a = fabs(v), t = c->kp[j] * (q[j] - d->qpos[c->q0 + j]) - c->kd[j] * v, lim = c->tau[j];
+    if (t * v > 0) lim *= mju_clip((c->x2[j] - a) / (c->x2[j] - c->x1[j]), 0, 1);
+    d->ctrl[j] = mju_clip(t, -lim, lim);
+    if (a > c->peak_speed[j]) c->peak_speed[j] = a;
+  }
+  mj_step(m, d);
+}
+
+static int foot(const Ctx* c, const mjModel* m, int g) { int b = m->geom_bodyid[g]; return b == c->foot_body[0] || b == c->foot_body[1]; }
+
+// Up to n steps of the throw, following table T (nT rows). Returns 0 when the throw is over.
+int run(Ctx* c, const mjModel* m, mjData* d, const double* T, int n, double end, double after) {
+  const double dt = m->opt.timestep;
+  const int check = mju_max(1, round(.004 / dt));
+  double q[NU];
+  for (int s = 0; s < n; s++, c->i++) {
+    double t = c->i * dt;
+    if (t > end || (after > 0 && c->landed && t > c->t_land + after)) return 0;
+    memcpy(q, T + NU * (c->i < c->nT ? c->i : c->nT - 1), sizeof q);
+    if (c->rel > 8 && t > c->soon - .01) {             // which way is the hand going, from the joint angles
+      mjtNum p[3];
+      mju_mulMatVec3(p, d->xmat + 9 * c->palm, c->grip); mju_addTo3(p, d->xpos + 3 * c->palm);
+      if (c->have_p0) {
+        double vx = (p[0] - c->p0[0]) / dt, vy = (p[1] - c->p0[1]) / dt, vz = (p[2] - c->p0[2]) / dt;
+        double now = c->ca * atan2(vy, vx) + c->sa * atan2(vz, hypot(vx, vy)), was = c->turn;
+        c->turn = now;
+        if ((t > c->soon && was < c->mark && c->mark <= now && now - was < 1 && vx > 2) || t > c->late) c->rel = t;
+      }
+      c->have_p0 = 1; mju_copy3(c->p0, p);
+    }
+    for (int k = 0; k < 7; k++) q[c->fing[k]] = t > c->rel + (k < 3 ? 0 : c->lag) ? c->open[k] : c->close[k];
+    const mjtNum* r = d->qpos + c->root;
+    double w = r[3], x = r[4], y = r[5], z = r[6], pit = 2 * (w * y - x * z), rol = 2 * (w * x + y * z);
+    for (int k = 0; k < 2; k++) {
+      q[c->pitch[k]] += c->bal[0] * pit + c->bal[1] * d->qvel[4];
+      q[c->roll[k]] += c->bal[2] * rol + c->bal[3] * d->qvel[3];
+    }
+    servo(c, m, d, q);
+    if (d->warning[mjWARN_BADQACC].number || d->warning[mjWARN_BADQPOS].number || d->warning[mjWARN_BADQVEL].number) {
+      c->broken = c->fall = 1; c->t_fall = t; return 0;
+    }
+    c->up = 1 - 2 * (r[4] * r[4] + r[5] * r[5]);
+    if (c->i % check && (c->landed || d->qpos[c->oq + 2] >= .4)) continue;    // every step near the ground
+    int ground = 0, held = 0, body = 0;
+    for (int k = 0; k < d->ncon; k++) {
+      int a = d->contact[k].geom[0], b = d->contact[k].geom[1], f = a == c->floor || b == c->floor, o = a == c->obj_geom || b == c->obj_geom;
+      if (f && o) ground = 1; else if (o) held = 1; else if (f && !foot(c, m, a == c->floor ? b : a)) body = 1;
+    }
+    if (!c->out) {
+      if (held || t < .2) { c->last_t = t; mju_copy3(c->last_p, d->qpos + c->oq); mju_copy3(c->last_v, d->qvel + c->ov); }
+      else if (t - c->last_t > .03) c->out = 1;
+    } else if (held && !c->landed) c->rehit = 1;
+    if (ground && !c->landed) {
+      c->landed = c->out = 1; c->t_land = t; mju_copy3(c->land, d->qpos + c->oq);
+      const mjtNum* R = d->xmat + 9 * c->obj_body;
+      for (int k = 0; k < 3; k++) c->axis[k] = R[3 * k + 2];
+      if (c->javelin) mju_addToScl3(c->land, c->axis, c->axis[2] > 0 ? -c->half : c->half);   // the lower end marks
+    }
+    for (int k = 0; k < c->nfeet; k++) c->line = mju_max(c->line, d->geom_xpos[3 * c->feet[k]] + .005);
+    if ((body || r[2] < .4 || c->up < .5) && !c->fall) { c->fall = 1; c->t_fall = t; }
+    if (c->fall && c->landed) return 0;
+  }
+  return 1;
+}

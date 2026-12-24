@@ -49,7 +49,7 @@ def score(r):
     else:
         s -= .15 * min(r["spin"], 3) + .3 * min(r["drift"], 2) + 1.5 * (1 - r["up"])
     s -= max(0, r["line"] + .02) * 15 + (.5 if r["foul"] else 0) + (.5 if r.get("rehit") else 0)
-    if "axis" in r and KIND == "javelin":
+    if KIND == "javelin" and r["land"] is not None:
         s -= 2 * max(0, .25 + r["axis"][2])          # the point must come down first
     return s
 

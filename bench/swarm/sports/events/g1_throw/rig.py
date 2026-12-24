@@ -5,8 +5,11 @@ publishes (unitree_rl_lab/unitree_actuators.py and g1_29dof_with_hand_rev_1_0.ur
 falling to zero at X2 in the direction of motion. No weld, no actuator on the object. Air acts on the object only:
 sphere drag (Cd 0.5) for the ball, strip theory plus a small tail fin for the javelin.
 """
+import ctypes
 import math
 import os
+import re
+import subprocess
 from pathlib import Path
 
 import mujoco
@@ -76,6 +79,32 @@ def build(obj="ball", friction=0.9):
     return s.compile()
 
 
+def compile_c():
+    """throw.c against the pip package's own libmujoco; its struct becomes a ctypes class of the same layout."""
+    src, pkg = Path(__file__).with_name("throw.c"), Path(mujoco.__file__).parent
+    lib = Path(os.environ.get("TMPDIR", "/tmp")) / f"g1_throw_{src.stat().st_mtime_ns}.so"
+    if not lib.exists():
+        tmp = lib.with_suffix(f".{os.getpid()}")
+        subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", str(src), "-o", str(tmp), f"-I{pkg}/include",
+                        f"-L{pkg}", f"-l:libmujoco.so.{mujoco.__version__}", f"-Wl,-rpath,{pkg}", "-lm"], check=True)
+        tmp.rename(lib)
+    text = re.sub(r"//.*", "", src.read_text())
+    body = re.search(r"typedef struct \{(.*?)\} Ctx;", text, re.S).group(1)
+    fields = []
+    for kind, names in re.findall(r"(int|double) ([^;]+);", body):
+        for n in names.split(","):
+            n, _, size = n.strip().rstrip("]").partition("[")
+            t = ctypes.c_int if kind == "int" else ctypes.c_double
+            fields.append((n, t * (43 if size == "NU" else int(size)) if size else t))
+    L = ctypes.CDLL(str(lib))
+    L.servo.argtypes = [ctypes.c_void_p] * 4
+    L.run.argtypes = [ctypes.c_void_p] * 4 + [ctypes.c_int, ctypes.c_double, ctypes.c_double]
+    return L, type("Ctx", (ctypes.Structure,), {"_fields_": fields})
+
+
+LIB, Ctx = compile_c()
+
+
 class G1:
     """Joint targets in, torques out. `self.names` gives the 43 motor names in order."""
 
@@ -83,6 +112,7 @@ class G1:
         self.kind = obj
         self.m = m = build(obj)
         self.d = mujoco.MjData(m)
+        self.c = Ctx()
         self.names = [m.actuator(i).name.replace("_joint", "") for i in range(m.nu)]
         self.ix = {n: i for i, n in enumerate(self.names)}
         P = np.array([motor(n) for n in self.names], float)
@@ -98,56 +128,24 @@ class G1:
         self.floor, self.obj = m.geom("floor").id, m.geom("obj").id
         self.foot_body = [m.body(f"{s}_ankle_roll_link").id for s in ("left", "right")]
         self.palm = m.body("right_wrist_yaw_link").id
-        self.foot_geom = np.isin(m.geom_bodyid, self.foot_body)
-        self.robot_geom = m.body_rootid[m.geom_bodyid] == m.body("pelvis").id
-        self.feet = [g for g in range(m.ngeom) if self.foot_geom[g] and m.geom_contype[g]]
+        self.feet = [g for g in range(m.ngeom) if m.geom_bodyid[g] in self.foot_body and m.geom_contype[g]]
         self.obj_body = m.body("obj").id
-        self.wind = self.d.xfrc_applied[self.obj_body]
-        L = JAVELIN["half"]
-        self.strips = np.linspace(-L * .9, L * .9, 10)
-        self.strip_c = np.full(10, 0.5 * 1.2 * 1.1 * 2 * JAVELIN["radius"] * L / 5)
-        self.fin_c = 0.5 * 1.2 * 3.0 * JAVELIN["fin"]
         self.mass0, self.inertia0, self.fric0 = m.body_mass.copy(), m.body_inertia.copy(), m.geom_friction.copy()
         self.tau0 = self.tau.copy()
+        c, o = self.c, BALL if obj == "ball" else JAVELIN
+        for k in ("q0", "v0", "root", "oq", "ov", "palm", "obj_body", "floor"):
+            setattr(c, k, int(getattr(self, k)))
+        c.obj_geom, c.nfeet, c.foot_body[:] = self.obj, len(self.feet), self.foot_body
+        c.feet[:len(self.feet)] = self.feet
+        c.javelin, c.mass, c.radius, c.half, c.fin = obj == "javelin", o["mass"], o["radius"], o.get("half", 0), o.get("fin", 0)
+        for k in ("kp", "kd", "x1", "x2"):
+            getattr(c, k)[:] = getattr(self, k)
+        self.strength(self.tau0)
+
+    def strength(self, tau):
+        self.tau = np.array(tau)
+        self.c.tau[:] = self.tau
 
     def step(self, target):
-        d = self.d
-        q, v = d.qpos[self.q0:self.q0 + 43], d.qvel[self.v0:self.v0 + 43]
-        self.air()
-        t = self.kp * (target - q) - self.kd * v
-        room = np.clip((self.x2 - np.abs(v)) / (self.x2 - self.x1), 0, 1) * self.tau
-        lim = np.where(t * v > 0, room, self.tau)
-        d.ctrl[:] = np.clip(t, -lim, lim)
-        mujoco.mj_step(self.m, d)
-
-    def air(self):
-        d, w = self.d, self.wind
-        vx, vy, vz = d.qvel[self.ov:self.ov + 3].tolist()
-        speed = math.sqrt(vx * vx + vy * vy + vz * vz)
-        if self.kind == "ball":
-            c = -0.5 * 1.2 * 0.5 * math.pi * BALL["radius"] ** 2 * speed
-            w[0], w[1], w[2] = c * vx, c * vy, c * vz
-        else:
-            R = d.xmat[self.obj_body].reshape(3, 3)
-            v = R.T @ d.qvel[self.ov:self.ov + 3]
-            wx, wy, _ = d.qvel[self.ov + 3:self.ov + 6]
-            z = self.strips
-            px, py = v[0] + wy * z, v[1] - wx * z       # crosswise speed of each strip, body frame
-            c = self.strip_c * np.hypot(px, py)
-            c[0] += self.fin_c * speed
-            fx, fy = -c * px, -c * py
-            fz = -0.5 * 1.2 * 0.2 * math.pi * JAVELIN["radius"] ** 2 * speed * v[2]
-            w[:3] = R @ np.array([fx.sum(), fy.sum(), fz])
-            w[3:] = R @ np.array([-(z * fy).sum(), (z * fx).sum(), 0])
-
-    def touching(self):
-        """(object on floor, object on robot, non-foot robot part on floor)"""
-        c = self.d.contact
-        if self.d.ncon == 0:
-            return False, False, False
-        g = c.geom[:self.d.ncon]
-        a, b = g[:, 0], g[:, 1]
-        fl = (a == self.floor) | (b == self.floor)
-        ob = (a == self.obj) | (b == self.obj)
-        other = np.where(a == self.floor, b, a)
-        return bool((fl & ob).any()), bool((ob & ~fl).any()), bool((fl & ~ob & ~self.foot_geom[other]).any())
+        """One servo step towards 43 joint targets."""
+        LIB.servo(ctypes.byref(self.c), self.m._address, self.d._address, np.ascontiguousarray(target, float).ctypes.data)

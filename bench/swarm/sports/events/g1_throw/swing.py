@@ -3,19 +3,19 @@
 The robot stands behind the line x = 0 with the left foot ahead. Knots are joint targets in radians, straight lines
 between them. The fingers open when the hand's direction of travel, known from the joint angles, reaches a set angle. Fast enough for a search: about 0.15 s per throw on one core.
 """
+import ctypes
 import math
 
 import mujoco
 import numpy as np
 from scipy.optimize import least_squares
 
-from rig import ARM, DT, FINGERS, G1, JAVELIN, LEG
+from rig import ARM, DT, FINGERS, G1, LEG, LIB
 
 UP = ["waist_yaw", "waist_roll", "waist_pitch"] + ["right_" + a for a in ARM]
 LEFT = ["left_" + a for a in ARM[:4]]
 LEGS = [f"{s}_{j}" for s in ("left", "right") for j in LEG]
 TIMES1 = np.array([0, .15, .75, .85, .93, 1.01, 1.09, 1.17, 1.32, 2.0])   # s; start pose until .15, wound up at .75
-CHECK = max(1, round(.004 / DT))
 UPK, LEGK = [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8]
 CLOSE = dict(thumb_0=0, thumb_1=-.6, thumb_2=-1.5, middle_0=1.3, middle_1=1.5, index_0=1.3, index_1=1.5)
 OPEN = dict(thumb_0=0, thumb_1=.7, thumb_2=0, middle_0=0, middle_1=0, index_0=0, index_1=0)
@@ -93,15 +93,17 @@ class Thrower:
         and object, seed and throw number together the start angles."""
         g, m, d = self.g, self.m, self.d
         mujoco.mj_resetData(m, d)
-        m.body_mass[:], m.body_inertia[:], m.geom_friction[:], g.tau[:] = g.mass0, g.inertia0, g.fric0, g.tau0
+        m.body_mass[:], m.body_inertia[:], m.geom_friction[:] = g.mass0, g.inertia0, g.fric0
         q = (self.base if q is None else q).copy()
+        tau = g.tau0
         if seed is not None:
             r = np.random.default_rng(seed)
             k = r.uniform(.95, 1.05)
             m.body_mass[g.obj_body] *= k; m.body_inertia[g.obj_body] *= k
             m.geom_friction[g.obj, 0] = r.uniform(.8, 1.0)
-            g.tau[:29] *= r.uniform(.97, 1.03, 29)
+            tau = g.tau0.copy(); tau[:29] *= r.uniform(.97, 1.03, 29)
             q[self.up + self.left + self.legs] += np.random.default_rng((seed, throw)).normal(0, .01, 26)
+        g.strength(tau)
         q = np.clip(q, g.lo, g.hi); q[self.fing] = self.grip_q
         d.qpos[g.root:g.root + 7] = [*self.start, 1, 0, 0, 0]
         d.qpos[g.q0:g.q0 + 43] = q
@@ -132,63 +134,25 @@ class Thrower:
         t = np.arange(int(TIMES[-1] / DT) + 1) * DT
         return np.stack([np.interp(t, TIMES, K[:, j]) for j in range(43)], 1), a["misc"]
 
-    def play(self, x, seed=None, end=2.8, hook=None, release=None, stretch=1.0, yaw=0.0, throw=0, after=None):
-        """One throw. Returns the measurements the rules need. `after` ends it that long after landing instead of at `end`."""
-        g, m, d = self.g, self.m, self.d
+    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0):
+        """One throw. Returns the measurements the rules need. `after` ends it that long after landing instead of at `end`.
+        `hook(self, t, ctx)` runs after every step."""
+        g, d, c = self.g, self.d, self.g.c
         T, misc = self.table(x, stretch, yaw)
         self.reset(seed, T[0], throw)
-        soon, rel = .75 + (.2 + .1 * misc[0]) * stretch, 9.0      # let go when the hand's direction of travel gets there
-        ca, sa, mark, turn, p0 = math.cos(misc[6]), math.sin(misc[6]), .5 * misc[7], -9., None
-        if release is not None: rel = release
-        lag = .03 * misc[1] * stretch
-        kp, kd, rp, rd = .9 + .3 * misc[2], .05 + .03 * misc[3], .9 + .3 * misc[4], .05 + .03 * misc[5]
-        out = dict(land=None, out=None, foul=False, fall=False, peak=0.0, line=-9., rel=rel)
-        fi, op = np.array(self.fing), self.open
-        n = int(end / DT)
-        for i in range(n):
-            t = i * DT
-            q = T[min(i, len(T) - 1)].copy()
-            q[fi] = self.close
-            if rel == 9.0 and t > soon - .01:
-                R = d.xmat[g.palm]
-                p = d.xpos[g.palm] + R.reshape(3, 3) @ self.grip_x
-                if p0 is not None:
-                    vx, vy, vz = ((p - p0) / DT).tolist()
-                    s, s0 = ca * math.atan2(vy, vx) + sa * math.atan2(vz, math.hypot(vx, vy)), turn
-                    turn = s
-                    if t > soon and s0 < mark <= s and s - s0 < 1 and vx > 2 or t > TIMES1[7] * stretch + .3: rel = out["rel"] = t
-                p0 = p
-            if t > rel: q[fi[:3]] = op[:3]
-            if t > rel + lag: q[fi[3:]] = op[3:]
-            w, a, b, c = d.qpos[g.root + 3:g.root + 7].tolist()
-            pitch, roll = 2 * (w * b - a * c), 2 * (w * a + b * c)
-            wx, wy = d.qvel[3], d.qvel[4]
-            q[self.pitch] += kp * pitch + kd * wy
-            q[self.roll] += rp * roll + rd * wx
-            g.step(q)
-            if hook: hook(self, t, out)
-            if after and out["land"] is not None and t > out["t_land"] + after: break
-            if i % CHECK == 0 or (out["land"] is None and d.qpos[g.oq + 2] < .4):   # every step near the ground
-                fl, held, body = g.touching()
-                if out["out"] is None:
-                    if held or t < .2: last = t, d.qpos[g.oq:g.oq + 3].copy(), d.qvel[g.ov:g.ov + 3].copy()
-                    elif t - last[0] > .03: out["out"] = last
-                elif held and out["land"] is None: out["rehit"] = True
-                if fl and out["land"] is None:
-                    out["land"], out["t_land"] = d.qpos[g.oq:g.oq + 3].copy(), t
-                    if out["out"] is None: out["out"] = last
-                    if g.kind == "javelin":                    # the mark is where the lower end touches
-                        out["axis"] = ax = d.xmat[g.obj_body].reshape(3, 3)[:, 2].copy()
-                        out["land"] -= np.sign(ax[2]) * JAVELIN["half"] * ax
-                if i % (4 * CHECK) == 0:
-                    out["line"] = max(out["line"], max(d.geom_xpos[f][0] for f in g.feet) + .005)
-                z, up = d.qpos[g.root + 2], 1 - 2 * (a * a + b * b)
-                if body or z < .4 or up < .5:
-                    if not out["fall"]: out["fall"], out["t_fall"] = True, t
-                    if out["land"] is not None: break
-        if d.warning[mujoco.mjtWarning.mjWARN_BADQACC].number or d.warning[mujoco.mjtWarning.mjWARN_BADQPOS].number:
-            out.update(land=None, fall=True, t_fall=t, broken=True)      # a blown-up simulation never scores
-        out["foul"] = out["line"] > 0
-        out["end"], out["up"], out["z"] = t, 1 - 2 * (a * a + b * b), d.qpos[g.root + 2]
-        out["spin"] = float(np.linalg.norm(d.qvel[3:6])); out["drift"] = float(np.linalg.norm(d.qvel[:2]))
-        return out
+        # let go when the hand's direction of travel gets there, `late` if it never does
+        c.soon, c.late, c.lag = .75 + (.2 + .1 * misc[0]) * stretch, TIMES1[7] * stretch + .3, .03 * misc[1] * stretch
+        c.ca, c.sa, c.mark = math.cos(misc[6]), math.sin(misc[6]), .5 * misc[7]
+        c.bal[:] = .9 + .3 * misc[2], .05 + .03 * misc[3], .9 + .3 * misc[4], .05 + .03 * misc[5]
+        c.fing[:], c.close[:], c.open[:], c.pitch[:], c.roll[:], c.grip[:] = self.fing, self.close, self.open, self.pitch, self.roll, self.grip_x
+        c.turn, c.rel, c.i, c.have_p0, c.nT = -9.0, 9.0, 0, 0, len(T)
+        c.out = c.landed = c.fall = c.rehit = c.broken = 0
+        c.line, c.up, c.peak_speed[:] = -9.0, 1.0, [0.0] * 43
+        args = ctypes.byref(c), self.m._address, d._address, T.ctypes.data
+        while LIB.run(*args, 1 if hook else 1 << 30, end, after):
+            if hook: hook(self, c.i * DT, c)
+        ok = not c.broken
+        return dict(land=np.array(c.land) if c.landed and ok else None, t_land=c.t_land, axis=np.array(c.axis), rel=c.rel,
+                    out=(c.last_t, np.array(c.last_p), np.array(c.last_v)) if c.out and ok else None, rehit=bool(c.rehit),
+                    fall=bool(c.fall), t_fall=c.t_fall, broken=not ok, line=c.line, foul=c.line > 0, end=c.i * DT, up=c.up,
+                    spin=float(np.linalg.norm(d.qvel[3:6])), drift=float(np.linalg.norm(d.qvel[:2])), peak_speed=np.array(c.peak_speed))

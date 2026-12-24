@@ -71,9 +71,9 @@ def episode(a):
                 p, v = body.hand
                 f.update(phase="flight", speed_ok=bool(abs(np.linalg.norm(v) - want["speed"]) < SPEED),
                          angle_ok=bool(abs(math.degrees(math.atan2(v[2], math.hypot(v[0], v[1]))) - want["angle"]) < ANGLE))
-            if out["land"] is not None:
-                f.update(phase="down", near=bool(np.linalg.norm(out["land"][:2] - state["call"]) < NEAR[event]),
-                         still=bool(t > out["t_land"] + 1.9))
+            if out.landed:
+                f.update(phase="down", near=bool(np.linalg.norm(np.array(out.land[:2]) - state["call"]) < NEAR[event]),
+                         still=bool(t > out.t_land + 1.9))
             return f
 
         def propose(s):
@@ -87,7 +87,7 @@ def episode(a):
 
         def hook(_, t, out):
             i = count[0]; count[0] += 1
-            body.watch(t, out["rel"])
+            body.watch(t, out.rel)
             if body.hand is not None and "call" not in state:
                 state["call"] = body.predict()
             if i % TICK == 0:
@@ -98,7 +98,7 @@ def episode(a):
                         p, v = body.hand if body.hand else (np.zeros(3), np.zeros(3))
                         wakes.append(dict(seed=seed, **row, facts=s, want={q: np.round(z, 2).tolist() for q, z in want.items()},
                                           release_v=np.round(v, 2).tolist(), call=np.round(state.get("call", [0, 0]), 2).tolist(),
-                                          landed=None if out["land"] is None else np.round(out["land"][:2], 2).tolist()))
+                                          landed=np.round(out.land[:2], 2).tolist() if out.landed else None))
             if shot and i % 25 == 0: shot()
 
         r = T.play(x, seed=seed, throw=n, end=6, hook=hook, after=2.0, **kw)
