@@ -6,7 +6,7 @@
     loop.py run TRACK BODY [--dev N]            score one body on practice trials, keeping every event log
     loop.py compare A.json B.json                  paired practice comparison; decides nothing
     loop.py freeze TRACK BODY --note "..."         spend one exam: seal the body, then draw fresh trials
-    loop.py judge EXAM                             run what is missing, apply the rule, promote or reject
+    loop.py judge EXAM                             run what is missing, apply the rule, replay a winner, promote or reject
     loop.py lesson FILE.md | digest TRACK          file a lesson card | print a track's cards for a new mind
     loop.py distill LOG...                         squeeze raw event logs into facts to write cards from
     loop.py board                                  rebuild BOARD.md from the records
@@ -38,6 +38,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 HOME = Path(os.environ.get("LOOP_HOME", HERE / "state")).resolve()
 REIGN_ALPHA = 0.10          # chance that luck alone dethrones a champion, over its whole reign
+REPLAY = 150                # fresh trials a winner must hold its gain on: 60 can't show a disaster that strikes 2% of trials
 DEV_LIMIT = 1_000_000       # practice seeds sit below this, exam seeds at or above it
 FLIPS = 20_000
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}\Z")
@@ -62,7 +63,11 @@ def sign_flip_p(diffs, seed=0, flips=FLIPS):
 
 
 def decide(spec, champion, candidate, k, seed=0):
-    """Apply a track's rule to two complete score lists. Returns the verdict and every reason against."""
+    """Apply a track's rule to two complete score lists. Returns the verdict and every reason against.
+
+    k is the exam's number within the reign. For a winner's replay it is None: luck was ruled out by the exam, and the
+    replay asks if the gain, the families and the guards still hold on many more trials.
+    """
     a, b = ({(t["family"], t["seed"]): t for t in x} for x in (champion, candidate))
     if set(a) != set(b) or len(a) != len(champion) or len(b) != len(candidate):
         raise ValueError("both bodies must have been scored exactly once on the same trials")
@@ -73,8 +78,10 @@ def decide(spec, champion, candidate, k, seed=0):
     if len({len(v) for v in fams.values()}) != 1:
         raise ValueError("families must have equal numbers of trials")
     diffs = [d for v in fams.values() for d in v]
-    alpha, n = exam_alpha(k), max(FLIPS, math.ceil(20 / exam_alpha(k)))
-    gain, p = statistics.fmean(diffs), sign_flip_p(diffs, seed, n)
+    gain, alpha, p = statistics.fmean(diffs), None, None
+    if k is not None:
+        alpha = exam_alpha(k)
+        p = sign_flip_p(diffs, seed, max(FLIPS, math.ceil(20 / alpha)))
     by_family = {f: statistics.fmean(v) for f, v in fams.items()}
     guards = {}
     for name, limit in spec.get("guards", {}).items():
@@ -82,7 +89,7 @@ def decide(spec, champion, candidate, k, seed=0):
     against = []
     if gain < spec["min_gain"]:
         against.append(f"gain {gain:+.4f} is below the track's minimum {spec['min_gain']}")
-    if p > alpha:
+    if k is not None and p > alpha:
         against.append(f"p = {p:.4f} does not beat {alpha:.4f}, the bar for exam {k} of this reign")
     against += [f"{f} got worse by {-g:.4f} (limit {spec['family_loss']})" for f, g in by_family.items() if -g > spec["family_loss"]]
     against += [f"guard {n} rose by {g['harm']:.4f} (limit {g['limit']})" for n, g in guards.items() if g["harm"] > g["limit"]]
@@ -339,6 +346,12 @@ def cmd_compare(a):
     print(json.dumps({"by_family": v["by_family"], "guards": v["guards"]}, indent=1))
 
 
+def draw(nonce, families, n):
+    """Fresh trials nobody could have practised on."""
+    return [(f, DEV_LIMIT + int.from_bytes(hashlib.sha256(f"{nonce}:{f}:{i}".encode()).digest()[:4], "big"))
+            for f in families for i in range(n)]
+
+
 def cmd_freeze(a):
     spec, track = spec_of(a.track), a.track
     king = reigns(track)[-1]
@@ -353,9 +366,7 @@ def cmd_freeze(a):
         raise SystemExit("this exact body already had its exam")
     k = 1 + sum(e["reign"] == king["reign"] for e in done)
     nonce = secrets.token_hex(16)
-    n = spec["trials_per_family"]
-    trials = [(f, DEV_LIMIT + int.from_bytes(hashlib.sha256(f"{nonce}:{f}:{i}".encode()).digest()[:4], "big"))
-              for f in spec["families"] for i in range(n)]
+    trials = draw(nonce, spec["families"], spec["trials_per_family"])
     eid = f"{len(done) + 1:03d}"
     path = HOME / track / "exams" / eid / "exam.json"
     create(path,
@@ -367,21 +378,15 @@ def cmd_freeze(a):
     print(f"{track}/{eid}: exam {k} of reign {king['reign']}, {len(trials)} fresh trials, needs p <= {exam_alpha(k):.4f}")
 
 
-def cmd_judge(a):
-    track, eid = a.exam.split("/")
-    spec, d = spec_of(track), HOME / track / "exams" / eid
-    if (d / "verdict.json").exists():
-        raise SystemExit(f"already judged: {d / 'verdict.json'}")
-    exam = read(d / "exam.json")
-    if exam.get("world", world_of(spec)) != world_of(spec):
-        raise SystemExit("the track's rule, its world or the simulator's version changed after the freeze: judge with the ones it was frozen with")
-    got = {}
+def score_both(spec, track, exam, trials, d, workers):
+    """Both sealed bodies on the same trials, resuming whatever was finished. Returns the two score lists."""
+    got = []
     for who in ("champion", "candidate"):
         path, body = d / f"{who}.json", HOME / track / "bodies" / exam[who][:16]
         if digest_of(body) != exam[who]:
             raise SystemExit(f"the sealed {who} was changed after the freeze")
         if not path.exists():
-            scored = run_all(spec, body, [tuple(t) for t in exam["trials"]], d / "logs" / who, a.workers, d / "trials" / who)
+            scored = run_all(spec, body, [tuple(t) for t in trials], d / "logs" / who, workers, d / "trials" / who)
             broken = [t for t in scored if "error" in t]
             if any("body_error" in t for t in broken) and len(broken) < len(scored):
                 broken = [t for t in broken if "body_error" not in t]       # a champion may crash now and then, but not always
@@ -391,10 +396,32 @@ def cmd_judge(a):
             if any(t.get("cage", "full") != "full" for t in scored):
                 raise SystemExit("this machine can't close the cage around a body (it needs root on Linux): judge on another one")
             create_or_agree(path, scored)
-        got[who] = read(path)
-        if sorted((t["family"], t["seed"]) for t in got[who]) != sorted(tuple(t) for t in exam["trials"]):
+        got.append(read(path))
+        if sorted((t["family"], t["seed"]) for t in got[-1]) != sorted(tuple(t) for t in trials):
             raise SystemExit(f"{path} does not hold exactly the frozen trials")
-    v = decide(spec, got["champion"], got["candidate"], exam["exam_of_reign"], seed=int(exam["nonce"][:8], 16))
+    return got
+
+
+def cmd_judge(a):
+    track, eid = a.exam.split("/")
+    spec, d = spec_of(track), HOME / track / "exams" / eid
+    if (d / "verdict.json").exists():
+        raise SystemExit(f"already judged: {d / 'verdict.json'}")
+    exam = read(d / "exam.json")
+    if exam.get("world", world_of(spec)) != world_of(spec):
+        raise SystemExit("the track's rule, its world or the simulator's version changed after the freeze: judge with the ones it was frozen with")
+    seed = int(exam["nonce"][:8], 16)
+    v = decide(spec, *score_both(spec, track, exam, exam["trials"], d, a.workers), exam["exam_of_reign"], seed=seed)
+    if v["promote"]:
+        path = d / "replay" / "trials.json"
+        nonce = secrets.token_hex(16)       # drawn only now, so the replay is fresh for the exam's winner too
+        try:
+            create(path, {"nonce": nonce, "trials": draw(nonce, spec["families"], math.ceil(REPLAY / len(spec["families"])))})
+        except FileExistsError:
+            pass
+        settle(path)
+        again = decide(spec, *score_both(spec, track, exam, read(path)["trials"], path.parent, a.workers), None)
+        v.update(promote=again["promote"], against=[f"replay: {x}" for x in again["against"]], replay=again)
     v.update(id=eid, track=track, candidate_sha=exam["candidate"], note=exam["note"], at=stamp())
     if v["promote"]:
         reign = exam["reign"] + 1
@@ -429,7 +456,7 @@ def cmd_lesson(a):
 
 
 def cards(track):
-    for t in dict.fromkeys((track, "all")):
+    for t in dict.fromkeys((track, re.sub(r"-v\d+\Z", "", track), "all")):      # a new version of a track keeps the old one's lessons
         for p in sorted((HOME / "lessons" / t).glob("*.md")):
             yield p, *parse_card(p.read_text())
 
@@ -507,7 +534,7 @@ def board():
                 continue
             v = read(v)
             rows.append(f"| {e['id']} | {e['note']} | {v['champion']:.3f} | {v['candidate']:.3f} | {v['gain']:+.3f} (p {max(v['p'], .0001):.4f}, bar {v['alpha']:.4f}) | "
-                        + ("**promoted**" if v["promote"] else "rejected: " + "; ".join(v["against"])) + " |")
+                        + (f"replay {v['replay']['gain']:+.3f}; " if "replay" in v else "") + ("**promoted**" if v["promote"] else "rejected: " + "; ".join(v["against"])) + " |")
         if rows:
             out += ["| Exam | Candidate | Champion score | Candidate score | Gain | Verdict |", "|---|---|---:|---:|---|---|", *rows, ""]
         got = [read(p) for p in sorted(d.glob("practice/*/practice.json"))]

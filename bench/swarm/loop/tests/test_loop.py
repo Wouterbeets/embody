@@ -54,6 +54,14 @@ class Rule(unittest.TestCase):
     def test_guard(self):
         self.assertFalse(self.judge(.1, .1, harm=.2)["promote"])
 
+    def test_replay_sees_a_rare_disaster(self):
+        spec, n = dict(SPEC, min_gain=.01, guards={}), 75
+        base = {f: [.9] * n for f in "ab"}
+        cand = {f: [.92] * (n - 2) + [0, 0] for f in "ab"}      # better in 146 of 150 trials, and lost in 4
+        short = [rows({f: x[f][:12] for f in "ab"}) for x in (base, cand)]
+        self.assertTrue(loop.decide(spec, *short, 1)["promote"])
+        self.assertFalse(loop.decide(spec, rows(base), rows(cand), None)["promote"])
+
     def test_missing_or_foreign_trials_are_refused(self):
         good = rows(self.base)
         for bad in (good[:-1], good + good[:1], [dict(t, seed=t["seed"] + 1) for t in good]):
@@ -98,7 +106,10 @@ class WholeLoop(unittest.TestCase):
         out = self.cli("freeze", "toy", better, "--note", "better")
         self.assertIn("exam 2 of reign 0", out)
         (Path(better) / "play.py").write_text("raise SystemExit(1)")        # later edits don't reach the sealed copy
-        self.assertTrue(json.loads(self.cli("judge", "toy/002"))["promote"])
+        v = json.loads(self.cli("judge", "toy/002"))
+        self.assertEqual((v["promote"], v["trials"], v["replay"]["trials"]), (True, 24, loop.REPLAY))
+        first, again = (json.loads((self.tmp / "home/toy/exams/002" / p).read_text())["trials"] for p in ("exam.json", "replay/trials.json"))
+        self.assertFalse({tuple(x) for x in first} & {tuple(x) for x in again})
 
         crash = self.tmp / "crash"
         crash.mkdir()
@@ -113,6 +124,22 @@ class WholeLoop(unittest.TestCase):
         board = self.cli("board")
         for text in ("reign 1", "**promoted**", "uneven", "b got worse"):
             self.assertIn(text, board)
+
+    def test_a_winner_that_fails_its_replay_is_rejected(self):
+        self.cli("init", "toy", str(self.tmp / "spec.json"), self.body("c", {"a": 0, "b": 0}))
+        d = Path(self.body("lucky", {"a": .3, "b": .3}))
+        count = self.tmp / "count"                              # this toy can see how many trials it has had; a caged body can't
+        count.mkdir()
+        play = d / "play.py"
+        play.write_text(play.read_text().replace("open(log", f"import os; open({str(count)!r} + '/' + f + s, 'w')\n"
+                                                             f"if len(os.listdir({str(count)!r})) > 24: score = 0\nopen(log"))
+        self.cli("freeze", "toy", str(d), "--note", "lucky")
+        v = json.loads(self.cli("judge", "toy/001"))
+        self.assertFalse(v["promote"])
+        self.assertGreater(v["gain"], .2)
+        self.assertTrue(all(x.startswith("replay: ") for x in v["against"]))
+        self.assertEqual(len(list((self.tmp / "home/toy/champions").iterdir())), 1)
+        self.assertIn("exam 2 of reign 0", self.cli("freeze", "toy", self.body("n", {"a": .1, "b": .1}), "--note", "next"))
 
     def test_tampering_after_freeze_is_caught(self):
         self.cli("init", "toy", str(self.tmp / "spec.json"), self.body("c", {"a": 0, "b": 0}))

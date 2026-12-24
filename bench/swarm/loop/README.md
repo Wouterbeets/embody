@@ -24,10 +24,15 @@ what it learned either way, and starts the next round from there.
 3. **Champion and candidate play the same trials.** A crash or a hang scores zero. A trial can't go missing.
 4. **All of these must hold:** the mean gain reaches the track's minimum; the gain beats luck (sign-flip test on pairs); no family
    of trials gets worse than its limit; no guard, such as falls, rises above its limit.
-5. **Each failed attempt raises the bar.** The k-th exam against a champion must reach p <= 0.10 / (k(k+1)), that is 0.05, 0.017, 0.008.
-   These add up to 0.10, so luck dethrones a champion at most about one reign in ten, however many ideas the swarm throws at it.
+5. **A winner must win again.** Both bodies replay 150 more fresh trials, drawn only after the exam was won. The gain, the families and
+   the guards must all hold again. This is there for rare disasters: a body that is a little better almost always and loses everything in 2%
+   of its trials passes a 60-trial exam 30% of the time, and exam plus replay 6% (simulated, for its first exam).
+6. **Each failed attempt raises the bar.** The k-th exam against a champion must reach p <= 0.10 / (k(k+1)), that is 0.05, 0.017, 0.008.
+   These add up to 0.10, so ordinary luck dethrones a champion at most about one reign in ten, however many ideas the swarm throws at
+   it. Rare disasters are the exception: the test assumes that luck is symmetric, and theirs isn't. The replay makes them rarer, not
+   impossible.
    That is why a round sends its best candidate, not all of them.
-6. **Families only accumulate.** A new kind of trouble becomes a new track version with the old families still in it.
+7. **Families only accumulate.** A new kind of trouble becomes a new track version with the old families still in it.
 
 What the rule does not protect against: a world that is wrong, a score that rewards the wrong thing, or practice trials too
 narrow to teach anything. Hence the standing job of attacking the loop itself ([queue/Q07](queue/Q07-attack-the-loop.md)).
@@ -36,8 +41,9 @@ narrow to teach anything. Hence the standing job of attacking the loop itself ([
 
 | Track | Body | One exam | Runs without |
 |---|---|---|---|
-| `g1-floor` | 43-motor Unitree G1, starts lying down, then follows walking commands | 120 episodes, about 3 minutes on 4 cores | kitchen files, GPU |
-| `robo12` | 12-motor walker from `bench/robo`, one surprise fault per trial | 144 episodes, about 4 minutes | GPU |
+| `g1-floor` | 43-motor Unitree G1, starts lying down, then follows walking commands | 120 episodes, 4 to 5 minutes on 4 cores; a winner's replay 300 more | kitchen files, GPU |
+| `robo12-v2` | 12-motor walker from `bench/robo`, one surprise fault per trial; score is time upright x progress | 240 episodes, about 7 minutes; a winner's replay 300 more | GPU |
+| `robo12` | closed: its score paid 0.50 for standing still, more than its champion earned | | |
 
 The G1 here is MuJoCo Menagerie's, not RoboCasa's. Its first champion is the kitchen champion's own get-up and walking
 networks, copied unchanged from `bench/kitchen60/runs/2-unknown-k54/body`. Simulation only.
@@ -47,10 +53,10 @@ networks, copied unchanged from `bench/kitchen60/runs/2-unknown-k54/body`. Simul
 ```sh
 pip install mujoco==4.2.0 mujoco-menagerie==2026.12.10  # scores depend on the version
 export LOOP_HOME=/path/to/state                       # one shared folder for every machine
-python loop.py digest robo12                          # what is already known
-python loop.py run robo12 my_body --note "one idea"   # practice, with logs
+python loop.py digest robo12-v2                       # what is already known
+python loop.py run robo12-v2 my_body --note "one idea" # practice, with logs
 python loop.py compare champion.json mine.json
-python loop.py freeze robo12 my_body --note "one idea" && python loop.py judge robo12/001
+python loop.py freeze robo12-v2 my_body --note "one idea" && python loop.py judge robo12-v2/001
 python loop.py board
 python -m unittest discover -s tests
 ```

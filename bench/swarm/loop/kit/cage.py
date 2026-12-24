@@ -137,7 +137,7 @@ def build(folder):
         show(p, root)
     for p in hide:
         mount("hidden", root / p.lstrip("/"), "tmpfs", RDONLY, "size=4k")
-    (root / "tmp").mkdir()
+    (root / "tmp").mkdir(exist_ok=True)      # there already when this Python lives under /tmp
     (root / "tmp").chmod(0o1777)
     (root / "proc").mkdir()
     shutil.copytree(folder, root / "body", ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.so", ".git"))
