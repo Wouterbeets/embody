@@ -88,7 +88,7 @@ def practice_model(robot):
             e.set("qpos", " ".join(e.get("qpos").split()[:28]))
     world = ET.Element("worldbody")
     for j in (0, 1):
-        bar = ET.SubElement(world, "body", name=f"bar{j}", pos=f"{GAP * j} 0 0")
+        bar = ET.SubElement(world, "body", name=f"bar{j}", mocap="true", pos=f"{GAP * j} 0 0")
         ET.SubElement(bar, "geom", type="box", size=" ".join(map(str, HALF)))
     tree.getroot().insert(len(tree.getroot()) - 1, world)
     save(tree, ASSETS / f"{robot}_pos_hurdle_practice.xml")
@@ -96,6 +96,7 @@ def practice_model(robot):
 
 
 class Train(Body):
+    SELF = True                                            # limbs can hit each other: hands strike the thighs otherwise
     ROBOTS = ("h1", "h1hand")                              # one policy for both; each core practises with one of them
     TOUCH = ("ankle", "knee")
     START, LIMIT = 0.03, 0.39                              # first height of the bars, and the highest
@@ -107,10 +108,15 @@ class Train(Body):
         self.MODEL = practice_model(self.ROBOTS[seed % len(self.ROBOTS)])
         super().__init__(count, seed, **kw)
 
+    def speed_up(self):
+        if self.SELF:
+            self.m.opt.timestep, self.substeps = 0.004, 5
+        else:
+            super().speed_up()
+
     def setup(self):
         super().setup()
-        m, k = self.m, self.k
-        self.bar_body = np.array([m.body("bar0").id, m.body("bar1").id])
+        k = self.k
         self.level = np.full(k, float(self.START))
         self.passed, self.clean = np.zeros(k, bool), np.zeros(k, bool)
         self.count, self.hits, self.dirty = np.zeros(k, int), np.zeros(k, int), np.zeros(k, bool)
@@ -168,10 +174,8 @@ class Train(Body):
         q, m = self.ctrl(act), self.m
         for i, d in enumerate(self.d):
             n = self.next[i]
-            m.body_pos[self.bar_body, 0] = GAP * (n - 1), GAP * n
-            m.body_pos[self.bar_body, 2] = np.where(self.h[i] > 0.01, self.h[i] - HALF[2], -5)
-            if n > BARS:
-                m.body_pos[self.bar_body[1], 2] = -5
+            d.mocap_pos[:, 0] = GAP * (n - 1), GAP * n
+            d.mocap_pos[:, 2] = np.where(self.h[i] > 0.01, self.h[i] - HALF[2], -5)
             d.ctrl[:] = self.rest
             d.ctrl[self.act_id] = q[i]
             mujoco.mj_step(m, d, self.substeps)
