@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T20:23:47Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T20:37:53Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -25,11 +25,11 @@ Practice runs: 6. Best five, on practice trials only:
 
 Version 2 of g1-floor. 43-motor G1: get up from a random lying pose, then follow walking commands that start at 6 to 8 s and last 2 to 4 s each. Its senses are 4 to 20 ms late and noisy. Families change what the controller is never told: a shove, 4 to 9 kg on the torso, a slippery floor, one weak leg. Two new ones ask for more: spot (step to an exact place and stand there), hands (walk while another controller holds 1 kg in each hand).
 
-**Champion:** reign 0, `cafd388f1997cab1`, Q06: last layer and motor gains of the walking network, tuned on a CPU
+**Champion:** reign 1, `5a081edf9a38977d`, Q17: Q06's network merged with regrown reflexes, waist damping that allows for late senses
 
 | Exam | Candidate | Champion score | Candidate score | Gain | Verdict |
 |---|---|---:|---:|---|---|
-| 001 | Q17: Q06's network merged with regrown reflexes, waist damping that allows for late senses | | | | open |
+| 001 | Q17: Q06's network merged with regrown reflexes, waist damping that allows for late senses | 0.849 | 0.867 | +0.018 (p 0.0003, bar 0.0500) | replay +0.031; **promoted** |
 
 ## robo12
 
@@ -189,6 +189,7 @@ Practice runs: 2. Best five, on practice trials only:
 | robo12 | practice | Telling the steered walker it is 0.3 m/s faster removes most falls and also raises the score | not tested on the other three families |
 | robo12 | practice | Removing a sudden false tilt with the gyro is worth more than first measured | as in gyro-finds-tilt-bias: slow bias, bias that begins while down, a biased gyro; none of these was tested |
 | robo12 | practice | After an unknown telemetry format the reference walker is limp to the end of the trial, every time | with any reader for the new format |
+| robo12 | practice | The ice family of robo12, versions 1 to 3, changes nothing: no walker has ever met a slippery floor | in g1-floor, where the friction of all geoms is lowered; there slippery really is slippery |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
 | robo12 | refuted | On robo12-v2 a body that skates on fast, sliding taps beats every walker | under robo12-v3, where progress made while sliding faster than 0.8 m/s doesn't count: the skater drops to 0.01 on an ice trial |
 | robo12 | practice | A search on robo12-v2 finds skating, not walking | when progress on sliding feet doesn't count, which robo12-v3 is meant to ensure |

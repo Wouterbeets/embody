@@ -1,5 +1,7 @@
 # Queue
 
+Every brief below has been taken.
+
 One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15, Q18 and Q20 need the kitchen files.
 
 | Brief | Question | Track |
