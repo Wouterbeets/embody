@@ -1,6 +1,6 @@
 # Hidden reality: how few real tries does a robot need?
 
-**Status: in development. Nothing here is a result yet.** The plan, the pass rule and the final realities come later and will be frozen first.
+**Status: frozen, final test running.** The plan and pass rule are in [PLAN.md](PLAN.md), their hashes in `FROZEN.txt`, and the final realities were drawn after that.
 
 One simulator plays reality. It has hidden faults: weak motors, late commands, a load, slippery floor, sticky joints, and quirks that the
 learner's simulator has no setting for. The learner has its own simulator, which is wrong, and may practise there as much as it likes. It gets 30 real tries at most.

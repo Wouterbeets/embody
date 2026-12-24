@@ -1,4 +1,4 @@
-# Plan for the final test (draft until `FROZEN.txt` exists)
+# Plan for the final test (frozen; hashes in `FROZEN.txt`)
 
 **Question.** With a handful of real tries, does correcting the simulator from its mismatches beat the obvious other uses of those tries, and how many does it need?
 
@@ -31,6 +31,10 @@ The unit of the statistics is a reality, not a walk.
 
 Reported either way, without a pass mark: the same comparisons at 3 and 30 tries; the share of the gap from `randomised, longer` to `ceiling` that is closed; falls while learning;
 how good the bets were (predicted against sensed score, before each batch); and the 20 corrected numbers against the truth.
+
+`calibrate` corrects its simulator twice. First from 40 ms windows: restart from the sensed state, predict, compare. Then from whole tries: it doubts the fitted numbers, replays its tries in 48
+nearby worlds, and practises in the 8 where they go as they really went. The second step was added in rehearsal, after windows alone kept promising safe walks that ended in falls.
+`windows`, the version without it, runs after the main methods on the same realities as a comparison, without a pass mark and only if time allows.
 
 **Fixed in advance.** One machine, one run per method and reality, no repeats. A crashed method is resumed from its last finished file; if it can't finish, that reality counts as a score of 0 for it. No reality is dropped.
 If time forces a stop, only complete realities in the drawn order count, and the report says so.
