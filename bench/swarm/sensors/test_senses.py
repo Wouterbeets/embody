@@ -1,0 +1,99 @@
+"""python test_senses.py   (about 10 s; needs MUJOCO_GL=egl or osmesa for the wrist cameras)"""
+import math
+import tempfile
+
+import mujoco
+import numpy as np
+
+from g1_senses import DT, SenseCfg, SenseRig, read_frame
+from plain_kitchen import TOP, PlainKitchen, g1_xml
+
+
+def standing(extra=lambda s: None):
+    s = mujoco.MjSpec.from_file(g1_xml())
+    s.worldbody.add_camera(name="spare", pos=[1, 0, 1])
+    extra(s)
+    m = s.compile()
+    d = mujoco.MjData(m)
+    d.qpos[2] = 0.79
+    mujoco.mj_forward(m, d)
+    return m, d
+
+
+def test_tactile_feels_only_the_palm_side():
+    """A ball pressed on the index pad reads there, about as hard as it presses; the same ball behind the finger reads nothing."""
+    for sign, feels in ((-1, True), (1, False)):
+        def ball(s):
+            s.worldbody.add_body(name="ball", pos=[0, 0, 5]).add_geom(type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[0.02, 0, 0])
+        m, d = standing(ball)
+        cfg = SenseCfg()
+        cfg.tactile.gain, cfg.tactile.noise = 0.0, (0.0, 0.0)
+        rig = SenseRig(m, d, ("tactile",), cfg=cfg)
+        b, k = m.body("left_hand_index_1_link").id, m.body("ball").id
+        R = d.xmat[b].reshape(3, 3)
+        cell = rig.tactile.pos[0][14:18].mean(0)
+        at = d.xpos[b] + R @ np.array([cell[0], cell[1] - 0.0195 if sign < 0 else 0.0085 + 0.0195, 0.0])
+        m.body_pos[k] = at                       # a body welded to the world, 0.5 mm into the finger
+        mujoco.mj_forward(m, d)
+        w, push = np.zeros(6), 0.0
+        for i in range(d.ncon):
+            if k in (m.geom_bodyid[d.contact[i].geom1], m.geom_bodyid[d.contact[i].geom2]):
+                mujoco.mj_contactForce(m, d, i, w)
+                push += w[0]
+        f = rig.tactile.sample(d)
+        assert push > 0.5, push
+        assert f[1].sum() == 0
+        if feels:
+            assert f[0].argmax() in range(14, 18) and 0.4 * push < f[0].sum() <= min(push, 4 * 24.5) * 1.01, (push, f[0])
+        else:
+            assert f[0].sum() == 0, f[0]
+
+
+def test_lidar_sees_the_worktop_where_it_is():
+    w = PlainKitchen(1, ("lidar",), supine=False)
+    for t in range(1, 111):
+        out = w.rig.step(t)
+    tick, pts = w.rig.frames["lidar"]
+    R, p = w.rig.lidar.pose(w.d)
+    P = pts[:, :3].astype(float) @ R.T + p
+    sx, front = w.scene["sink"][0], w.scene["front"]
+    near = P[(abs(P[:, 0] - sx) > 0.3) & (abs(P[:, 0] - sx) < 1.0) & (P[:, 1] > front + 0.02) & (P[:, 1] < -0.05) & (abs(P[:, 2] - TOP) < 0.08)]
+    assert out["lidar"]["n"] == len(pts) > 3000 and len(near) > 60 and abs(np.median(near[:, 2]) - TOP) < 0.012, (len(near), np.median(near[:, 2]))
+    assert np.linalg.norm(pts[:, :3], axis=1).min() > 0.05
+    assert set(np.unique(pts[:, 3]).round()) == {float(10 * k) for k in range(10)}
+
+
+def test_same_seed_same_readings_whatever_else_is_on():
+    a, b = (PlainKitchen(2, s, supine=False) for s in (("tactile", "imu"), ("imu",)))
+    for t in range(60):
+        x, y = a.rig.step(t), b.rig.step(t)
+    assert x["imu"] == y["imu"]
+
+
+def test_imu_at_rest_feels_gravity():
+    m, d = standing()
+    rig = SenseRig(m, d, ("imu",))
+    acc = np.mean([rig.step(t)["imu"]["acc"] for t in range(200)], 0)
+    assert abs(np.linalg.norm(acc) - 9.81) < 0.15
+
+
+def test_wrist_frames_arrive_late_and_whole():
+    w = PlainKitchen(0, ("wrist",), supine=False, out_dir=tempfile.mkdtemp())
+    c, first = w.rig.cfg.wrist, None
+    for t in range(1, 60):
+        out = w.rig.step(t)
+        if "wrist_r" in out and first is None:
+            first = t, out["wrist_r"]
+    assert first[0] - first[1]["tick"] == c.delay
+    seq, tick, h, wd, raw = read_frame(out["wrist_r"]["path"])
+    assert (seq, tick, h, wd) == (out["wrist_r"]["seq"], out["wrist_r"]["tick"], *c.size[::-1]) and len(raw) == h * wd * 5
+    z = np.frombuffer(raw[h * wd * 3:], np.uint16) * 1e-4
+    assert z[z > 0].min() >= c.near - 1e-3 and z.max() <= c.far
+    w.close()
+
+
+if __name__ == "__main__":
+    for name, f in list(globals().items()):
+        if name.startswith("test_"):
+            f()
+            print("ok", name)
