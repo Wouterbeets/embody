@@ -224,7 +224,7 @@ class G1:
     """
 
     HORIZON, EXTRA = 1000, 0
-    HIDDEN, FREEZE_NORM = (512, 256, 128), True        # read by kit/ppo.py
+    HIDDEN, CRITIC, FREEZE_NORM = (512, 256, 128), (256, 256, 128), True        # read by kit/ppo.py
     FRICTION, MASS, STRENGTH = (0.8, 1.1), (-1.0, 1.0), (0.95, 1.05)     # drawn per body: shoe grip, kg on the torso, motor strength
     NOISE = 0.02
     CLOCK = True                                       # the half-stride mirror; events without a gait set it False

@@ -100,9 +100,9 @@ def main():
         pipes.append(here)
     [p.recv() for p in pipes]
 
-    def net(out, gain):
+    def net(out, gain, hidden=sizes[1:-1]):
         layers, n = [], no
-        for h in sizes[1:-1]:
+        for h in hidden:
             layers += [nn.Linear(n, h), nn.ELU()]; n = h
         layers.append(nn.Linear(n, out))
         layers[-1].weight.data.mul_(gain); layers[-1].bias.data.zero_()
@@ -111,7 +111,7 @@ def main():
     class AC(nn.Module):
         def __init__(self):
             super().__init__()
-            self.pi, self.vf = net(na, 0.05), net(1, 1.0)
+            self.pi, self.vf = net(na, 0.05), net(1, 1.0, getattr(probe, "CRITIC", sizes[1:-1]))
             self.logstd = nn.Parameter(torch.full((na,), float(np.log(a.std))))
             for n, v in (("mean", torch.zeros(no)), ("var", torch.ones(no)), ("count", torch.tensor(1e-4)),
                          ("rvar", torch.tensor(1.0)), ("steps", torch.tensor(0.0))):
@@ -134,7 +134,9 @@ def main():
         ac.load_state_dict(new)
         if a.std != 0.5:
             ac.logstd.data.fill_(float(np.log(a.std)))
-    opt = torch.optim.Adam(ac.parameters(), lr)
+    # after --warm the policy moves slowly; the critic keeps its own, faster rate so that it can follow
+    actor = [*ac.pi.parameters(), ac.logstd] if a.warm else list(ac.parameters())
+    opt, critic = torch.optim.Adam(actor, lr), torch.optim.Adam(ac.vf.parameters(), 5e-4)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     log, T, best, t0, it = (out / "train.jsonl").open("a"), T, -1e9, time.time(), 0
     recent = []
@@ -168,14 +170,17 @@ def main():
             var = (ac.var * ac.count + fo.var(0) * n + d ** 2 * ac.count * n / tot) / tot
             old_norm = (ac.mean.clone(), ac.var.clone())
         fa, fl, fadv, fret = A.reshape(-1, na), L.reshape(-1), adv.reshape(-1), ret.reshape(-1)
+        fit = float(1 - (fret - V.reshape(-1)).var() / (fret.var() + 1e-8))              # how much of the returns the critic explains
         fadv = (fadv - fadv.mean()) / (fadv.std() + 1e-8)
         fn, kls = ac.norm(fo), []
         with torch.no_grad():
             mu0, ls0 = ac.pi(fn), ac.logstd.clone()
         t2 = time.time()
         if a.warm and it == a.warm:                      # the critic's idle KL drove the rate to its ceiling; hand over gently
-            lr, opt = 2e-5, torch.optim.Adam(ac.parameters(), 2e-5)
+            lr, opt = 2e-5, torch.optim.Adam(actor, 2e-5)
         for _ in range(a.epochs):
+            if it >= a.warm and lr <= a.lrmin and kls and np.mean(kls[-3:]) > 2 * a.kl:
+                break                                        # the rate cannot go lower: stop early instead
             for idx in torch.randperm(n).split(a.batch):
                 mu, ls = ac.pi(fn[idx]), ac.logstd
                 lp = (-0.5 * ((fa[idx] - mu) / ls.exp()) ** 2 - ls).sum(1)
@@ -183,7 +188,12 @@ def main():
                 loss_pi = -torch.min(ratio * fadv[idx], ratio.clamp(0.8, 1.2) * fadv[idx]).mean()
                 loss_v = (ac.vf(fn[idx])[:, 0] - fret[idx]).pow(2).mean()
                 loss = 0.5 * loss_v if it < a.warm else loss_pi + 0.5 * loss_v - a.ent * ls.sum() + 1e-3 * mu.pow(2).mean()
-                opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(ac.parameters(), 1.0); opt.step()
+                opt.zero_grad(); critic.zero_grad(); loss.backward()
+                nn.utils.clip_grad_norm_(actor, 1.0)
+                if it >= a.warm:
+                    opt.step()
+                if a.warm:
+                    nn.utils.clip_grad_norm_(ac.vf.parameters(), 1.0); critic.step()
                 with torch.no_grad():
                     kl = (ls - ls0 + (ls0.exp() ** 2 + (mu0[idx] - mu) ** 2) / (2 * ls.exp() ** 2) - 0.5).sum(1).mean().item()
                 kls.append(kl)
@@ -194,7 +204,7 @@ def main():
         if not frozen and (it < 200 or it % 5 == 0):
             ac.mean.copy_(ac.mean + d * n / tot); ac.var.copy_(var); ac.count.copy_(torch.clamp(tot, max=5e6))
         if it < 5:
-            ac.rvar.copy_((R.var() * 20 + 1e-6))
+            ac.rvar.copy_(torch.maximum(R.var() * 20 + 1e-6, (R.mean() / (1 - a.gamma) / 10) ** 2 if a.warm else R.new_zeros(())))
         ac.steps += n
         it += 1
         recent = recent[-100:]
@@ -202,7 +212,7 @@ def main():
             keys = recent[-1].keys()
             row = {"it": it, "min": round((time.time() - t0) / 60, 1), "Msteps": round(float(ac.steps) / 1e6, 2),
                    "sps": int(n / (time.time() - t1)), "sim": round((t2 - t1) / (time.time() - t1), 2),
-                   "std": round(float(ac.logstd.exp().mean()), 3), "lr": round(lr, 6), "kl": round(float(np.mean(kls)), 4),
+                   "std": round(float(ac.logstd.exp().mean()), 3), "lr": round(lr, 6), "kl": round(float(np.mean(kls)), 4), "fit": round(fit, 2),
                    **{k: round(float(np.mean([r.get(k, 0) for r in recent])), 3) for k in keys}}
             print(json.dumps(row), flush=True); log.write(json.dumps(row) + "\n"); log.flush()
             torch.save(ac.state_dict(), out / "policy.pt")

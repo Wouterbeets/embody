@@ -104,6 +104,7 @@ def attempt(job):
         res["feet"] = int(ev.last_foot[0].sum())
         res["why"] = "" if res["result"] else "bar down" if not lies else "did not pass" if not beyond else "two feet"
     if frames:
+        vid.close()
         import imageio
         imageio.mimwrite(video, frames, fps=25, macro_block_size=1, quality=7)
     kept = sum(r["kept"] for r in rows)

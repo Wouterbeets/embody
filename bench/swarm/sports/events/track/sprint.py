@@ -34,7 +34,7 @@ class Train(Body):
 
     def reward(self):
         v, w = self.qvel[:, :3], self.qvel[:, 3:6]
-        down = self.fallen() | (np.abs(self.qpos[:, 1]) > 0.8) | (self.info[:, 4] > 0) & self.TOUCH
-        r = 0.5 * v[:, 0] + 0.3 - self.SMOOTH * ((self.last - self.prev) ** 2).mean(1) - 0.3 * np.abs(self.qpos[:, 1]) \
+        down = self.fallen() | (np.abs(self.qpos[:, 1]) > 0.6) | (self.info[:, 4] > 0) & self.TOUCH
+        r = 0.5 * v[:, 0] + 0.3 - self.SMOOTH * ((self.last - self.prev) ** 2).mean(1) - 1.5 * np.abs(self.qpos[:, 1]) \
             - 0.02 * (w[:, 0] ** 2 + w[:, 2] ** 2) - 0.0005 * self.info[:, 7] - 10 * down
         return r, down, {"official": 0.02 * v[:, 0], "dist": self.qpos[:, 0].copy(), "speed": v[:, 0].copy()}
