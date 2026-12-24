@@ -1,0 +1,53 @@
+{
+ "id": "rep2-k13-4-StartCoffeeMachine",
+ "body": "body",
+ "task": "StartCoffeeMachine",
+ "kitchen": 13,
+ "scene": 1077,
+ "cap_s": 150,
+ "watch": true,
+ "score": 0.91203,
+ "guards": {
+  "falls": 1,
+  "invalid": 25
+ },
+ "held_s": 65.978,
+ "sim_s": 66.0,
+ "real_s": 275.6,
+ "load_s": 8.9,
+ "reason": "all_held",
+ "total_s": 287.1,
+ "receipt": {
+  "floor": "fixed",
+  "layout": 13,
+  "style": 13,
+  "seed": 1077,
+  "body_sha": "7874cb4dc2d7cea4",
+  "reason": "all_held",
+  "tasks": [
+   "StartCoffeeMachine"
+  ],
+  "held": 1,
+  "holds": {
+   "StartCoffeeMachine": {
+    "tick": 32989,
+    "ep": 1,
+    "wall": 65.976,
+    "took_s": 66.0
+   }
+  },
+  "first_true": [
+   "StartCoffeeMachine"
+  ],
+  "falls": 1,
+  "falls_by_task": {
+   "StartCoffeeMachine": 1
+  },
+  "invalid": 25,
+  "stuck_on": null,
+  "sim_s": 66.0,
+  "real_s": 275.6,
+  "load_s": 8.9,
+  "sim_hz": 120
+ }
+}

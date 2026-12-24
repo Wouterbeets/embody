@@ -29,7 +29,8 @@ HELD_OUT = frozenset(range(6, 61, 6))
 EXAM = tuple(k for k in range(12, 61) if k % 6 in (3, 5))        # 15, 17, 21, 23, ... 59: sixteen kitchens that nobody has practised in
 PRACTICE = tuple(k for k in range(1, 61) if k not in HELD_OUT and k not in EXAM)
 CAP_S, HELD, SPEED = 150.0, 0.8, 0.2        # a held task pays HELD, plus up to SPEED for being quick
-SLOTS, SPARE = 3, 3                         # visits at once on a 16 GB machine; scenes to fall back on when one can't be built
+SLOTS, SPARE = 3, 5                         # visits at once on a 16 GB machine; scenes to fall back on when one can't be built
+HOLD = 500                                  # ticks a task must stay done
 SCENES = 100_000                            # scene seeds; the runner's own chain uses 777 + 100 x task
 
 
@@ -86,6 +87,11 @@ def visit(body, task, kitchen, scene, out, cap_s, runner=RUNNER):
     return json.loads(receipt.read_text()) if receipt.exists() else None
 
 
+def given(rec):
+    """Done before any body could have moved: held from the first tenth of a second. Kitchen 50 can start with the drawer to close already shut."""
+    return any(h["tick"] <= HOLD + 50 for h in rec["holds"].values())
+
+
 def result(rec, task, cap_s):
     held = rec["holds"].get(task)
     at = held and held["tick"] * 0.002
@@ -105,15 +111,15 @@ def main(body, family, seed, log=None, cap_s=CAP_S):
     place = slot()      # held until we exit
     with tempfile.TemporaryDirectory(prefix="kitchen-") as tmp:
         made = ready(body, tmp)
-        for spare in range(SPARE):          # some scenes have no room for the task: both bodies then get the same next one
+        for spare in range(SPARE):          # a scene without room for the task, or already done, is void: both bodies then get the same next one
             out = Path(tmp) / f"visit{spare}"
             out.mkdir()
             rec = visit(made, family, kitchen, scene + spare * SCENES, out, float(cap_s))
-            if rec:
+            if rec and not given(rec):
                 break
         else:
             sys.stderr.write((out / "world.log").read_text()[-1500:])
-            raise SystemExit(f"kitchen {kitchen}, scene {scene}, {family}: no scene")
+            raise SystemExit(f"kitchen {kitchen}, scene {scene}, {family}: no usable scene")
         got = result(rec, family, float(cap_s))
         if log:
             with open(log, "w") as f:
