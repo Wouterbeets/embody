@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T15:26:26Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T15:47:26Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -51,6 +51,12 @@ Practice runs: 4. Best five, on practice trials only:
 - 0.507 `f7fb5c06` Q02: slower, slower still in long turns, turning at 0.8 rad/s
 - 0.355 `1bc3c693` Q01: steering walker that reads renamed telemetry and removes a false tilt
 - 0.288 `06e323f1` champion 0
+
+## robo12-v3
+
+bench/robo's 12-motor walker following its route for 40 s, one unannounced fault per family. The score is time upright times progress along the route at 2 m/s, so standing still earns nothing. Progress made while the loaded feet slide faster than 0.8 m/s (mean of half a second) doesn't count: version 2 paid full marks for skating.
+
+**Champion:** reign 0, `ac3e413a8a66fcec`, reign 1 of robo12-v2: steers through corners, reads renamed telemetry, removes a false tilt
 
 ## Lessons
 

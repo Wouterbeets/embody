@@ -88,6 +88,7 @@ def decide(spec, champion, candidate, k, seed=0):
     guards = {}
     for name, limit in spec.get("guards", {}).items():
         guards[name] = {"harm": statistics.fmean(b[x]["guards"][name] - a[x]["guards"][name] for x in keys), "limit": limit}
+    ceilings = {n: {"mean": statistics.fmean(b[x]["guards"][n] for x in keys), "limit": c} for n, c in spec.get("ceilings", {}).items()}
     against = []
     if gain < spec["min_gain"]:
         against.append(f"gain {gain:+.4f} is below the track's minimum {spec['min_gain']}")
@@ -95,9 +96,10 @@ def decide(spec, champion, candidate, k, seed=0):
         against.append(f"p = {p:.4f} does not beat {alpha:.4f}, the bar for exam {k} of this reign")
     against += [f"{f} got worse by {-g:.4f} (limit {spec['family_loss']})" for f, g in by_family.items() if -g > spec["family_loss"]]
     against += [f"guard {n} rose by {g['harm']:.4f} (limit {g['limit']})" for n, g in guards.items() if g["harm"] > g["limit"]]
+    against += [f"{n} is {c['mean']:.4f} (never above {c['limit']})" for n, c in ceilings.items() if c["mean"] > c["limit"]]
     return {"promote": not against, "against": against, "gain": gain, "p": p, "alpha": alpha, "exam_of_reign": k,
             "trials": len(diffs), "champion": statistics.fmean(t["score"] for t in champion),
-            "candidate": statistics.fmean(t["score"] for t in candidate), "by_family": by_family, "guards": guards}
+            "candidate": statistics.fmean(t["score"] for t in candidate), "by_family": by_family, "guards": guards, "ceilings": ceilings}
 
 
 def draw(nonce, families, n):

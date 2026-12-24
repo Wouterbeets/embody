@@ -54,6 +54,12 @@ class Rule(unittest.TestCase):
     def test_guard(self):
         self.assertFalse(self.judge(.1, .1, harm=.2)["promote"])
 
+    def test_a_ceiling_does_not_move_with_the_champion(self):
+        spec = dict(SPEC, ceilings={"harm": .15})
+        better = {f: [x + .1 for x in self.base[f]] for f in "ab"}
+        for start, end, ok in ((0, .09, True), (.09, .14, True), (.1, .18, False)):     # every step is within the guard's 0.1
+            self.assertEqual(loop.decide(spec, rows(self.base, start), rows(better, end), 1)["promote"], ok)
+
     def test_replay_sees_a_rare_disaster(self):
         spec, n = dict(SPEC, min_gain=.01, guards={}), 75
         base = {f: [.9] * n for f in "ab"}

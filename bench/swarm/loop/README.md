@@ -24,7 +24,8 @@ what it learned either way, and starts the next round from there.
 3. **Champion and candidate play the same trials,** in random order and on one kind of processor. A crash, a hang or a senseless command
    is the body's own fault and never stops the judge, so no champion can make itself impossible to examine. A trial can't go missing.
 4. **All of these must hold:** the mean gain reaches the track's minimum; the gain beats luck (sign-flip test on pairs); no family
-   of trials gets worse than its limit; no guard, such as falls, rises above its limit.
+   of trials gets worse than its limit; no guard, such as falls, rises above its limit. Guards compare with the
+   reigning champion; a ceiling, such as how much feet may slide, never moves, so harm can't creep up reign by reign.
 5. **A winner must win again.** Both bodies replay 150 more fresh trials, drawn only after the exam was won. The gain, the families and
    the guards must all hold again. This is there for rare disasters: a body that is a little better almost always and loses everything in 2%
    of its trials passes a 60-trial exam 30% of the time, and exam plus replay 6% (simulated, for its first exam).
@@ -44,7 +45,8 @@ narrow to teach anything. Nor does it stop slow drift: every promotion may cost 
 | Track | Body | One exam | Runs without |
 |---|---|---|---|
 | `g1-floor` | 43-motor Unitree G1, starts lying down, then follows walking commands | 120 episodes, 4 to 5 minutes on 4 cores; a winner's replay 300 more | kitchen files, GPU |
-| `robo12-v2` | closed for exams: a search found a body that skates to full marks; `robo12-v3` is being built. Its reign-1 champion does walk | 240 episodes, about 7 minutes; a winner's replay 300 more | GPU |
+| `robo12-v3` | 12-motor walker from `bench/robo`, one surprise fault per trial; score is time upright x progress, and progress on sliding feet doesn't count | 240 episodes, about 7 minutes; a winner's replay 300 more | GPU |
+| `robo12-v2` | closed: a search found a body that skates to full marks | | |
 | `robo12` | closed: its score paid 0.50 for standing still, more than its champion earned | | |
 
 The G1 here is MuJoCo Menagerie's, not RoboCasa's. Its first champion is the kitchen champion's own get-up and walking
@@ -55,10 +57,10 @@ networks, copied unchanged from `bench/kitchen60/runs/2-unknown-k54/body`. Simul
 ```sh
 pip install mujoco==4.2.0 mujoco-menagerie==2026.12.10  # scores depend on the version
 export LOOP_HOME=/path/to/state                       # one shared folder for every machine
-python loop.py digest robo12-v2                       # what is already known
-python loop.py run robo12-v2 my_body --note "one idea" # practice, with logs
+python loop.py digest robo12-v3                       # what is already known
+python loop.py run robo12-v3 my_body --note "one idea" # practice, with logs
 python loop.py compare champion.json mine.json
-python loop.py freeze robo12-v2 my_body --note "one idea" && python loop.py judge robo12-v2/001
+python loop.py freeze robo12-v3 my_body --note "one idea" && python loop.py judge robo12-v3/001
 python loop.py board
 python -m unittest discover -s tests
 ```

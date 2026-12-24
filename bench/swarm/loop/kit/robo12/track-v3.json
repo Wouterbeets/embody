@@ -6,6 +6,7 @@
  "min_gain": 0.03,
  "family_loss": 0.05,
  "guards": {"falls": 0.5, "slide": 0.1, "effort": 0.05},
+ "ceilings": {"slide": 0.48, "effort": 0.2},
  "worst": {"falls": 20, "slide": 2, "effort": 1},
  "timeout_s": 180,
  "world": ["../../../robo/world.py", "../../../robo/model.py"]
