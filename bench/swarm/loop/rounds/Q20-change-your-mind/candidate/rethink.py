@@ -153,7 +153,11 @@ class Rethink:
         self.nth += 1
         self.gone.append((f.x, f.y, f.z, f, opened))
         self._say("target", why=why, left=[round(v, 3) for v in (f.x, f.y, f.z)])
-        self.first, self.aim, self.aims, self.dull, self.struck, self.goal, self.gripped, self.low = None, (0.0, 0.0, 0.0), 0, 0, {}, None, False, 0.0
+        self.first, self.dull, self.struck, self.goal, self.gripped = None, 0, {}, None, False
+        if not opened:                          # what opened the wrong one is what to begin with at the next
+            self.aim, self.aims, self.low = (0.0, 0.0, 0.0), 0, 0.0
+        won = [t["id"] for t in self.tries if t["word"] == "part" and base(t["id"]) != "drawer_rim"]
+        self.keep = won[-1] if opened and won else None
 
     def none_left(self):
         """Every target in sight has been given up: start over, they deserve another try."""
