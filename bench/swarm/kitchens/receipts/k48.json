@@ -1,0 +1,90 @@
+{
+ "floor": "fixed",
+ "layout": 48,
+ "style": 48,
+ "seed": 777,
+ "body": "/home/user/embody/bench/kitchen60/runs/2-unknown-k54/body",
+ "body_sha": "3724213addd4b468",
+ "reason": "all_held",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 8,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 6890,
+   "ep": 1,
+   "wall": 13.778,
+   "took_s": 13.8
+  },
+  "CloseDrawer": {
+   "tick": 17910,
+   "ep": 2,
+   "wall": 35.818,
+   "took_s": 22.0
+  },
+  "TurnOnSinkFaucet": {
+   "tick": 259124,
+   "ep": 3,
+   "wall": 518.246,
+   "took_s": 482.4
+  },
+  "StartCoffeeMachine": {
+   "tick": 266843,
+   "ep": 4,
+   "wall": 533.684,
+   "took_s": 15.4
+  },
+  "OpenMicrowave": {
+   "tick": 346710,
+   "ep": 5,
+   "wall": 693.418,
+   "took_s": 159.7
+  },
+  "TurnOnMicrowave": {
+   "tick": 355629,
+   "ep": 6,
+   "wall": 711.256,
+   "took_s": 17.8
+  },
+  "OpenCabinet": {
+   "tick": 420067,
+   "ep": 7,
+   "wall": 840.132,
+   "took_s": 128.9
+  },
+  "PickPlaceCounterToSink": {
+   "tick": 429659,
+   "ep": 8,
+   "wall": 859.316,
+   "took_s": 19.2
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "falls": 2,
+ "falls_by_task": {
+  "OpenMicrowave": 2
+ },
+ "invalid": 8,
+ "stuck_on": null,
+ "sim_s": 859.3,
+ "real_s": 4348.8,
+ "load_s": 25.8,
+ "sim_hz": 99
+}
