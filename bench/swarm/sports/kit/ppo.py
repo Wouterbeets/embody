@@ -18,11 +18,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 
 def load(path, overrides=()):
+    """path/to/event.py, or path/to/event.py:ClassName when one file holds several events."""
+    path, _, name = str(path).partition(":")
     spec = importlib.util.spec_from_file_location("event_" + Path(path).parent.name, path)
     mod = importlib.util.module_from_spec(spec)
     sys.path.insert(0, str(Path(path).resolve().parent))
     spec.loader.exec_module(mod)
-    cls = mod.Train if hasattr(mod, "Train") else mod.Body
+    cls = getattr(mod, name) if name else mod.Train if hasattr(mod, "Train") else mod.Body
     for kv in overrides:
         k, v = kv.split("=", 1)
         setattr(cls, k, json.loads(v))
@@ -34,34 +36,40 @@ def shared(shape, dtype=np.float32):
     return np.frombuffer(raw, dtype).reshape(shape)
 
 
-def worker(path, overrides, lo, hi, seed, buf, pipe):
+def worker(path, overrides, lo, hi, seed, buf, weights, pipe):
+    """Rolls out whole batches with its own copy of the network, so the cores only meet once per iteration."""
     ev = load(path, overrides)(hi - lo, seed)
-    obs, act, rew, done, cut, last = (b[lo:hi] for b in buf)
-    ep_r, ep_o = np.zeros(ev.k), np.zeros(ev.k)
+    obs, act, logp, rew, done, cut, last = (b[:, lo:hi] for b in buf)
+    ep_r, ep_o, T = np.zeros(ev.k), np.zeros(ev.k), len(act)
     ev.t[:] = ev.rng.integers(0, ev.HORIZON // 2, ev.k)        # spread the resets out
-    obs[:] = ev.obs()
+    o = ev.obs()
     pipe.send(None)
     while True:
-        msg = pipe.recv()
-        if msg == "stop":
-            return
-        if isinstance(msg, float):
-            ev.progress = msg
-        ev.step(act)
-        r, dead, info = ev.reward()
-        late = ev.t >= ev.HORIZON
-        ep_r += r
-        ep_o += info.pop("official", 0)
-        rew[:], done[:], cut[:] = r, dead, late & ~dead
-        o = ev.obs()
-        last[:] = o
-        log = []
-        for i in np.flatnonzero(dead | late):
-            log.append({"ret": float(ep_r[i]), "official": float(ep_o[i]), "len": int(ev.t[i]),
-                        **{k: float(v[i]) for k, v in info.items()}})
-            ep_r[i] = ep_o[i] = 0
-            ev.reset(i)
-        obs[:] = ev.obs() if log else o
+        ev.progress = pipe.recv()
+        pi, sd, log = Policy.of([w.copy() for w in weights[:-1]]), np.exp(weights[-1]), []
+        for t in range(T):
+            obs[t] = o
+            eps = ev.rng.standard_normal(act[t].shape, np.float32)
+            act[t] = pi(o) + sd * eps
+            logp[t] = (-0.5 * eps ** 2 - weights[-1]).sum(1)
+            ev.step(act[t])
+            r, dead, info = ev.reward()
+            late = ev.t >= ev.HORIZON
+            ep_r += r
+            ep_o += info.pop("official", 0)
+            rew[t], done[t], cut[t] = r, dead, late & ~dead
+            o = ev.obs()
+            over = np.flatnonzero(dead | late)
+            if len(over):
+                last[t] = o
+            for i in over:
+                log.append({"ret": float(ep_r[i]), "official": float(ep_o[i]), "len": int(ev.t[i]),
+                            **{k: float(v[i]) for k, v in info.items()}})
+                ep_r[i] = ep_o[i] = 0
+                ev.reset(i)
+            if len(over):
+                o = ev.obs()
+        obs[T] = o
         pipe.send(log)
 
 
@@ -82,18 +90,19 @@ def main():
     torch.set_num_threads(a.cores)
     probe = load(a.event, a.set)(1, 0)
     no, na, E = probe.nobs, probe.nact, a.envs
-    buf = [shared((E, no)), shared((E, na)), shared((E,)), shared((E,)), shared((E,)), shared((E, no))]
-    obs, act, rew, done, cut, last = buf
+    T, sizes = a.steps, (no, 256, 256, 128, na)
+    buf = [shared((T + 1, E, no)), shared((T, E, na)), *(shared((T, E)) for _ in range(4)), shared((T, E, no))]
+    weights = [shared((no,)), shared((no,))] + [shared(s) for i, o in zip(sizes, sizes[1:]) for s in ((o, i), (o,))] + [shared((na,))]
     pipes, edges = [], np.linspace(0, E, a.cores + 1).astype(int)
     for c in range(a.cores):
         here, there = mp.Pipe()
-        mp.Process(target=worker, args=(a.event, a.set, edges[c], edges[c + 1], a.seed * 1000 + c + 1, buf, there), daemon=True).start()
+        mp.Process(target=worker, args=(a.event, a.set, edges[c], edges[c + 1], a.seed * 1000 + c + 1, buf, weights, there), daemon=True).start()
         pipes.append(here)
     [p.recv() for p in pipes]
 
     def net(out, gain):
         layers, n = [], no
-        for h in (256, 256, 128):
+        for h in sizes[1:-1]:
             layers += [nn.Linear(n, h), nn.ELU()]; n = h
         layers.append(nn.Linear(n, out))
         layers[-1].weight.data.mul_(gain); layers[-1].bias.data.zero_()
@@ -127,27 +136,25 @@ def main():
             ac.logstd.data.fill_(float(np.log(a.std)))
     opt = torch.optim.Adam(ac.parameters(), lr)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    log, T, best, t0, it = (out / "train.jsonl").open("a"), a.steps, -1e9, time.time(), 0
+    log, T, best, t0, it = (out / "train.jsonl").open("a"), T, -1e9, time.time(), 0
     recent = []
-    O, A, L, R, D, C, V, Vlast = (torch.zeros(T, E, *s) for s in ((no,), (na,), (), (), (), (), (), ()))
+    whole, A, L, R, D, C, last = (torch.from_numpy(b) for b in buf)
+    O = whole[:T]
+    lin = [l for l in ac.pi if hasattr(l, "weight")]
     while time.time() - t0 < a.hours * 3600:
         progress = float((time.time() - t0) / (a.hours * 3600))
         t1 = time.time()
         with torch.no_grad():
-            for t in range(T):
-                o = torch.from_numpy(obs.copy()); n = ac.norm(o)
-                mu, std = ac.pi(n), ac.logstd.exp()
-                x = mu + std * torch.randn_like(mu)
-                O[t], A[t], V[t] = o, x, ac.vf(n)[:, 0]
-                L[t] = (-0.5 * ((x - mu) / std) ** 2 - ac.logstd).sum(1)
-                act[:] = x.numpy()
-                [p.send(progress) for p in pipes]
-                for p in pipes:
-                    recent += p.recv()
-                R[t], D[t], C[t] = (torch.from_numpy(b.copy()) for b in (rew, done, cut))
-                if C[t].any():
-                    Vlast[t] = ac.vf(ac.norm(torch.from_numpy(last.copy())))[:, 0]
-            vn = ac.vf(ac.norm(torch.from_numpy(obs.copy())))[:, 0]
+            for w, p in zip(weights, [ac.mean, (ac.var + 1e-6).sqrt(), *(x for l in lin for x in (l.weight, l.bias)), ac.logstd]):
+                w[:] = p.numpy()
+            [p.send(progress) for p in pipes]
+            for p in pipes:
+                recent += p.recv()
+            V = ac.vf(ac.norm(whole.reshape(-1, no)))[:, 0].reshape(T + 1, E)
+            V, vn = V[:T], V[T]
+            Vlast, late = torch.zeros(T, E), C > 0
+            if late.any():
+                Vlast[late] = ac.vf(ac.norm(last[late]))[:, 0]
             scale = ac.rvar.sqrt()
             adv, g = torch.zeros(T, E), torch.zeros(E)
             for t in reversed(range(T)):
@@ -217,6 +224,13 @@ class Policy:
         z = np.load(path)
         self.mean, self.sd = z["mean"], np.sqrt(z["var"] + 1e-6)
         self.layers = [(z[f"w{i}"].T, z[f"b{i}"]) for i in range(sum(k[0] == "w" for k in z.files))]
+
+    @classmethod
+    def of(cls, arrays):
+        self = cls.__new__(cls)
+        self.mean, self.sd, *rest = arrays
+        self.layers = [(w.T, b) for w, b in zip(rest[::2], rest[1::2])]
+        return self
 
     def __call__(self, obs):
         x = np.clip((obs - self.mean) / self.sd, -8, 8)

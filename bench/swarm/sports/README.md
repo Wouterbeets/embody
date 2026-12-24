@@ -52,7 +52,7 @@ cp /tmp/run1/best.npz events/run/policy.npz
 
 - `kit/h1.py`: batched H1 bodies, official reward terms, gait clock. The policy sees every second half-stride
   mirrored, so left and right are exactly symmetric. Subclass `Event` for a new event (`events/run/event.py` is 25 lines).
-- `kit/ppo.py`: the trainer, about 5,000 steps a second on four cores. `--init` continues from another policy, also
+- `kit/ppo.py`: the trainer, about 7,000 steps a second on four cores; `event.py:Class` picks one event of several in a file. `--init` continues from another policy, also
   when the event appended observations. `--set KEY=VALUE` overrides class attributes, `--set FAST=false` finishes on
   the exact physics (3x slower).
 - `kit/referee.py`: official scoring with the betting loop, video, and `wakes.jsonl` with every failed bet.
