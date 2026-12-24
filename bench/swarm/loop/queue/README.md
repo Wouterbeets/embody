@@ -24,6 +24,8 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q18](Q18-open-the-cabinet.md) | Can the kitchen champion open every wall cabinet? | kitchens |
 | [Q19](Q19-late-motors.md) | Can the walker live with motors and senses that lag? | robo12, a new version |
 | [Q20](Q20-change-your-mind.md) | Can the robot notice that a move keeps failing, and try another? | kitchens |
+| [Q21](Q21-do-notes-compound-again.md) | Do notes compound? Eight bodies per arm instead of four | robo12-v3 |
+| [Q22](Q22-tune-the-thinker.md) | Does the walker that plans beat the one that plays a rhythm, once its numbers are searched too? | robo12, version 4 |
 
-Waiting on an answer first: cheaper minds with notes against stronger minds without (needs Q03); a longer lineage on the winning
-recipe (Q03); better hands for the two weakest kitchen tasks (Q13).
+Waiting on an answer first: cheaper minds with notes against stronger minds without, and a longer lineage on the winning
+recipe (both need Q21); better hands for the two weakest kitchen tasks (Q13).
