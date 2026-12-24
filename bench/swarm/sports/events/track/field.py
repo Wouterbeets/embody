@@ -172,7 +172,7 @@ class High(Jump, Bank):
         one = self.last_foot.sum(1) == 1
         apex = self.com[:, 2] + np.maximum(self.com_v[:, 2], 0) ** 2 / (2 * G)
         ok = self.air & ~self.landed & one
-        gain = np.where(ok, np.maximum(apex - np.maximum(self.reach, 0.75), 0), 0)
+        gain = np.where(ok, np.maximum(apex - np.maximum(self.reach, 0.68), 0), 0)
         self.reach = np.where(ok, np.maximum(self.reach, apex), self.reach)
         first = passed & ~self.over
         self.over |= passed

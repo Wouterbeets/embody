@@ -7,8 +7,8 @@ The robot is MuJoCo Menagerie's `g1_with_hands.xml` (pinned; masses, limits and 
 - **Motors**: PD at 500 Hz, torque cut by Unitree's *measured* torque-speed curves (unitree_rl_lab, unitree_actuators.py) and
   each motor's own reflected inertia from the same file. Past the no-load speed a motor gives nothing, neither drive nor brake.
 - **Shoes on a track**: foot friction 1.0 (menagerie has 0.6). The ground is an infinitely deep plane.
-`train=True` welds the fingers, replaces link meshes by fitted capsules and boxes, turns self-contact off, drops
-the 0.3 N m joint friction and steps at 4 ms.
+`train=True` welds the fingers, replaces link meshes by fitted capsules and boxes, keeps self-contact only between
+hands and trunk or legs and between the legs, drops the 0.3 N m joint friction and steps at 4 ms.
 Judge with `train=False`: real link shapes, self-contact, moving fingers, 2 ms.
 """
 import ctypes
@@ -88,10 +88,15 @@ def build(arena="", train=False, fingers=None, friction=1.0, dt=None, asset="", 
             elif train and kind == "collision":
                 g.set("type", "box" if body.get("name") in ("pelvis", "torso_link") else "capsule")
                 g.set("group", "3")
-            if train and kind != "visual":
-                g.set("contype", "2"); g.set("conaffinity", "1")
     if train and not fingers:
         weld_hands(root, src)
+    if train:                      # bits: 1 ground, 2 robot on ground, 4 hands and forearms on trunk and legs, 8 left leg on right leg
+        for body in root.iter("body"):
+            n = body.get("name")
+            arm, leg = "elbow" in n or "wrist" in n, "hip_yaw" in n or "knee" in n or "ankle" in n
+            for g in body.findall("geom"):
+                g.set("contype", str(2 + 4 * arm + 8 * (leg and "left" in n)))
+                g.set("conaffinity", str(1 + 4 * (leg or "hip" in n or n in ("pelvis", "torso_link")) + 8 * (leg and "right" in n)))
     opt = root.find("option")
     opt.attrib.clear()
     opt.set("timestep", str(dt or (0.004 if train else 0.002)))
@@ -138,6 +143,11 @@ def weld_hands(root, src):
             body.remove(e)
         f = lambda v: " ".join(f"{x:.8g}" for x in v)
         ET.SubElement(body, "inertial", pos=f(c), mass=f([mass.sum()]), fullinertia=f([I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]))
+        for b in ids[1:]:                                                     # the fingers keep their shape, as capsules
+            q = np.zeros(4)
+            mujoco.mju_mat2Quat(q, (R.T @ d.xmat[b].reshape(3, 3)).ravel())
+            ET.SubElement(body, "geom", {"class": "collision", "type": "capsule", "group": "3", "mesh": m.body(b).name,
+                                         "pos": f(R.T @ (d.xpos[b] - d.xpos[w])), "quat": f(q)})
         for child in body.findall("body"):
             body.remove(child)
 
