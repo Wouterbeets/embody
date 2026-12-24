@@ -94,6 +94,17 @@ class Story(unittest.TestCase):
         g = d.ctx.bus.goal
         self.assertEqual((round(g.x, 2), round(g.y, 2), g.yaw, d.mode), (.55, 2.2, 0., "leave"))
 
+    def test_remembers_the_drawer_it_opened(self):
+        d, task = self.body(go=True, remember=True)
+        from robot_core import Frame
+        self.plan(d, "OpenDrawer", "CloseDrawer")
+        d._mode("do"); task.acting, task.frame, task.servo = "pull", Frame.facing(2., 3., .8, 0., 1.), types.SimpleNamespace(meas=(0., -.3, 0.))
+        self.run_ticks(d, HOLD, ["OpenDrawer"])
+        self.assertEqual(d.step["do"], "CloseDrawer")
+        d._mode("do"); self.run_ticks(d, 1)
+        x, y, z, _ = task.born["fixed"]
+        self.assertEqual((round(x, 3), round(y, 3), z, task.born["tried"]), (2., 2.7, .8, 0))
+
     def test_later_once(self):
         d, _ = self.body(later=True)
         self.plan(d, "OpenCabinet", "OpenDrawer")

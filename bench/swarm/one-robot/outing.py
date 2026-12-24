@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One outing of the one robot: a house that stays as it leaves it, a story, and a referee. Lockstep: the world waits for the body every 2 ms.
 
-  MUJOCO_GL=egl python outing.py --layout 54 --out OUT [--story story.json] [--lessons go,withdraw,back,map,later] [--cap-s 900]
+  MUJOCO_GL=egl python outing.py --layout 54 --out OUT [--story story.json] [--lessons go,withdraw,back,remember,map,later] [--cap-s 900]
 
 What the world gives the body: its own joints, pose and touch as in the kitchen champion's runs, the head camera, where the ball is, and for each
 job whether it is done right now (RoboCasa's own rule). The plan carries a floor plan: where RoboCasa would stand it for each job.
@@ -23,7 +23,7 @@ from pathlib import Path
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--layout", type=int, required=True); ap.add_argument("--style", type=int); ap.add_argument("--seed", type=int, default=777)
-ap.add_argument("--out", required=True); ap.add_argument("--story"); ap.add_argument("--lessons", default="go,withdraw,back,map,later")
+ap.add_argument("--out", required=True); ap.add_argument("--story"); ap.add_argument("--lessons", default="go,withdraw,back,remember,map,later")
 ap.add_argument("--cap-s", type=float, default=900., help="simulated seconds")
 ap.add_argument("--mind", action="store_true", help="a mind plans: letters go to OUT/mind/letter-N.md, its answer is awaited in OUT/mind/plan-N.json (the world stands still meanwhile)")
 ap.add_argument("--say", help="with --mind: what the robot is told, in plain words")

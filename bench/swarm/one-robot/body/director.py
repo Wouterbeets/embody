@@ -8,6 +8,7 @@ below are what it takes to use it in a house instead. Each can be switched off (
   go        walk to where the job is done first, and tell the skill where it stands
   withdraw  when a job is done, take the hand back the way it came before leaving
   back      step straight back from the furniture, arms in, before turning to go anywhere: turning against a counter hooks an arm on it
+  remember  the drawer it has just pulled open is where the hand let go of it: no need to look for it among the others
   map       keep the map of what is in the way from one job to the next
   later     a step that will not work is left for the end, then tried once more
 """
@@ -22,6 +23,7 @@ HOLD = 501                      # valid true ticks in a row that count as done, 
 BUDGET = 45000                  # ticks a step may take (90 s): rather move on and come back than be stuck on one job
 STUCK = 3                       # blocked walks to one place before starting the job from wherever we are
 ROOM, LEAVE = .45, 3000         # m to step back from where a job is done, and ticks to try
+PULL = (.25, .36)               # m an open drawer's handle stands out, at least and at most
 AWAY = .15                      # m further back from the fixture after each blocked walk
 
 
@@ -31,7 +33,7 @@ class Director:
         self.on = json.loads(LESSONS.read_text()) if LESSONS.exists() else {}
         self.steps, self.step, self.mode, self.turn = [], None, "idle", 0
         self.t = self.held = self.stuck = 0
-        self.hand = False
+        self.hand, self.pulled = False, None        # a hand is out; the drawer we pulled last
         self.events, self.tick = [], 0
         self.last = self.out = None                 # the job whose furniture we may still be standing against
         self.said = []                              # the same, spoken aloud: goes out with the next command
@@ -94,6 +96,9 @@ class Director:
                 self.held = self.held + 1 if true and self.mode == "do" else 0
             task = self.ctx.task
             if task.acting:
+                if s["do"] == "OpenDrawer":             # the handle now: where it was, moved out as far as the hand has pulled it
+                    f = task.frame
+                    self.pulled = f.turn_out(0., max(-PULL[1], min(-PULL[0], task.servo.meas[1]))), f
                 self.hand = True                        # a hand is out there, also after the skill has called it done
             elif task.leaving or state["body"]["fallen"]:
                 self.hand = False
@@ -105,7 +110,7 @@ class Director:
                     task.leaving, task.toppling, self.mode, self.hand = "due", False, "clear", False
                 else:
                     self._next("done")
-            elif self.t > BUDGET:
+            elif self.t > BUDGET and not task.acting or self.t > 1.5 * BUDGET:      # not in the middle of a try
                 self._next("failed")
             elif self.mode == "leave":
                 if self._backed(state) or self.t > LEAVE:
@@ -121,6 +126,9 @@ class Director:
                          "success": self.mode == "do" and bool(state.get("jobs", {}).get(name))}
         if self.mode == "do" and self.lesson("go") and s.get("at") and name != "Shoot" and (self.ctx.task.born or {}).get("ep") != ep:
             self.ctx.task.born = {"ep": ep, "task": name, "spawn": list(s["at"])}      # as if laid down here: what the skill knows about its place
+            if name == "CloseDrawer" and self.pulled and self.lesson("remember"):
+                (dx, dy), f = self.pulled
+                self.ctx.task.born.update(fixed=[f.x + dx, f.y + dy, f.z, f.yaw], tried=0)
 
     def _backed(self, state):
         """How far behind the place of the last job are we? Far enough to turn round, or arrived there."""
