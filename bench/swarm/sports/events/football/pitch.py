@@ -77,8 +77,9 @@ def add_g1(scene, prefix, pos, yaw, fast, tumble):
     scene.attach(robot, prefix=prefix, frame=frame)
 
 
-def build(robots=(("", (0, 0, 0), 0.0),), fast=False, goal=True, dt=None, line_x=SPOT, tumble=False):
-    """robots: (name prefix, position, yaw). tumble: a fast model whose whole body may hit the ground. The ball spot is the origin and the goal line is x = line_x."""
+def build(robots=(("", (0, 0, 0), 0.0),), fast=False, goal=True, dt=None, line_x=SPOT, tumble=False, draw=False):
+    """robots: (name prefix, position, yaw). tumble: a fast model whose whole body may hit the ground.
+    draw: keep the mesh search trees that rendering may want (three times slower steps). The ball spot is the origin and the goal line is x = line_x."""
     s = mujoco.MjSpec()
     s.option.timestep = dt or (0.0025 if fast else 0.001)
     s.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
@@ -137,6 +138,7 @@ def build(robots=(("", (0, 0, 0), 0.0),), fast=False, goal=True, dt=None, line_x
     m = s.compile()
     if fast:
         m.dof_frictionloss[:] = 0                    # advance.c applies it
+    if not draw:
         skip_mesh_trees(m)
     return m
 
@@ -198,7 +200,7 @@ def _library():
 class _Rig(ctypes.Structure):
     _fields_ = [(n, ctypes.c_int) for n in ("n", "ball_v", "ball_q", "ball_geom")] + \
                [(n, ctypes.c_void_p) for n in ("qa", "va", "kp", "kd", "y1", "y2", "x1", "x2", "tag")] + \
-               [(n, ctypes.c_double) for n in ("drag", "net_x", "dry")]
+               [(n, ctypes.c_double) for n in ("drag", "net_x", "dry", "near")]
 
 
 class Physics:
@@ -226,7 +228,7 @@ class Physics:
         j = m.body_jntadr[m.body("ball").id]
         self.bq, self.bv = int(m.jnt_qposadr[j]), int(m.jnt_dofadr[j])
         self.rig = _Rig(len(self.a["qa"]), self.bv, self.bq, ball, *(self.a[f].ctypes.data for f in ("qa", "va", "kp", "kd", "y1", "y2", "x1", "x2", "tag")),
-                        DRAG, line_x + 0.9, 0.0 if m.dof_frictionloss.any() else 0.3)
+                        DRAG, line_x + 0.9, *((0.0, 0.0) if m.dof_frictionloss.any() else (0.3, 1.2)))
         self.ptr = (ctypes.c_void_p * self.k)(*(d._address for d in datas))
         self.touch, self.peak = np.zeros(self.k, np.int32), np.zeros((self.k, self.rig.n))
         self.lib = _library()

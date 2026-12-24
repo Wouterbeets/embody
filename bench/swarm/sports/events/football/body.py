@@ -31,7 +31,7 @@ class Kicker:
 
     def facts(self):
         f = {"up": bool(self.r.pos[0, 2] > 0.55 and self.r.R[0, 2, 2] > 0.7), "kick": self.plan is not None,
-             "struck": bool(self.s.t0[0] >= 0), "launch": None, "line": None, "over": self.t >= self.end()}
+             "struck": bool(self.s.t0[0] >= 0), "launch": None, "line": None, "over": bool(self.t >= self.end())}
         if self.launch is not None:
             v, w = self.launch, self.s.want[0]
             if self.target is None:

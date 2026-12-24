@@ -1,6 +1,6 @@
 """The referee: judge physics, embody.Loop on the player, every lost bet to wakes.jsonl.
 
-    python play.py penalty --seeds 0:10 [--video 0] [--out DIR]        also: long, keeper, shootout
+    python play.py penalty --seeds 0:10 [--film 0] [--out DIR]        also: long, keeper, stand, empty, shootout
 """
 import argparse
 import json
@@ -11,7 +11,6 @@ from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("MUJOCO_GL", "osmesa")
 import mujoco
 import numpy as np
 
@@ -24,24 +23,23 @@ CORNERS = [(s * (GOAL_W / 2 - 0.7), z) for s in (1, -1) for z in (BALL_R, 1.1)]
 
 
 class Film:
-    def __init__(self, m, size=(960, 540)):
-        self.r, self.cam, self.frames = mujoco.Renderer(m, size[1], size[0]), mujoco.MjvCamera(), []
-        self.opt = mujoco.MjvOption()
+    """Remembers poses and camera; film.py draws them afterwards, because drawing costs far more than playing."""
+
+    def __init__(self, kind):
+        self.kind, self.pose, self.view = kind, [], []
 
     def shoot(self, d, look, distance=5.5, azimuth=50, elevation=-14):
-        self.cam.lookat[:], self.cam.distance, self.cam.azimuth, self.cam.elevation = look, distance, azimuth, elevation
-        self.r.update_scene(d, self.cam, self.opt)
-        self.frames.append(self.r.render())
+        self.pose.append(d.qpos.astype(np.float32).copy())
+        self.view.append([*look, distance, azimuth, elevation])
 
-    def save(self, path, fps=25):
-        import imageio
-        imageio.mimwrite(path, self.frames, fps=fps, macro_block_size=1, quality=7)
+    def save(self, path):
+        np.savez_compressed(path, kind=self.kind, pose=np.array(self.pose), view=np.array(self.view))
 
 
 class Kick:
     """A dead ball on the spot, a robot behind it, a goal in front."""
 
-    def __init__(self, seed, n, target, film=None, models={}):
+    def __init__(self, seed, n, target, models={}):
         if "judge" not in models:
             models["judge"] = build()
         self.m, self.d = models["judge"], mujoco.MjData(models["judge"])
@@ -54,7 +52,6 @@ class Kick:
         self.r.put(0, self.d, (-back * c - side * s, -back * s + side * c, 0.765), self.az + turn, Q0 + rng.normal(0, 0.02, 29))
         mujoco.mj_forward(self.m, self.d)
         self.r.read(); self.p.read()
-        self.film = film
 
     def step(self, q):
         self.p.advance(q)
@@ -74,7 +71,7 @@ def play_kick(job):
         w.p.rig.net_x = 1e9
     body, loop = Kicker(w.r, w.p, target), Loop()
     loop.score.update({k: list(v) for k, v in score.items()})
-    film = Film(w.m) if video else None
+    film = Film("one") if video else None
     rows, wakes, act, prev, at, frame, landed, top, fell = [], [], None, w.p.ball[0].copy(), None, False, None, 0.0, False
     for t in range(1500):
         f = body.facts()
@@ -145,7 +142,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("event", choices=["penalty", "long", "keeper", "stand", "empty", "shootout"],
                     help="stand and empty are the keeper's baselines")
-    ap.add_argument("--seeds", default="0:10"); ap.add_argument("--video", type=int, nargs="*", default=[]); ap.add_argument("--out")
+    ap.add_argument("--seeds", default="0:10"); ap.add_argument("--film", type=int, nargs="*", default=[], help="seeds to record for film.py"); ap.add_argument("--out")
     ap.add_argument("--cores", type=int, default=os.cpu_count()); ap.add_argument("--rows", action="store_true")
     a = ap.parse_args()
     out = Path(a.out) if a.out else None
@@ -160,11 +157,11 @@ def main():
         from keep import play_duel, play_shot
         play, count = (play_duel, 5) if a.event == "shootout" else (play_shot, 10)
     lo, hi = map(int, a.seeds.split(":"))
-    jobs = [(s, n, a.event, score, str((out or Path(".")) / f"{a.event}-{s}-{n}.mp4") if s in a.video else None) for s in range(lo, hi) for n in range(count)]
+    jobs = [(s, n, a.event, score, str((out or Path(".")) / f"{a.event}-{s}-{n}.npz") if s in a.film else None) for s in range(lo, hi) for n in range(count)]
     t0 = time.time()
     with mp.get_context("spawn").Pool(a.cores) as pool:
-        got = list(pool.imap(play, jobs, chunksize=1))
-    res = [g[0] for g in got]
+        got = [g for g in pool.imap(play, jobs, chunksize=1) if g]
+    res = [r for g in got for r in (g[0] if isinstance(g[0], list) else [g[0]])]
     if a.event in ("penalty", "long"):
         top = summary(a.event, res)
     else:

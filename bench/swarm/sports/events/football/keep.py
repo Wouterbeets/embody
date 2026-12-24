@@ -153,7 +153,7 @@ class Keeper:
 
     def facts(self):
         s, left = self.s, self.s.when[0] - self.s.since[0]
-        near = "wide" if not s.shot[0] else "body" if abs(s.at[0, 0] - s.home[0, 1]) < 0.45 else "dive"
+        near = "none" if not s.shot[0] else "body" if abs(s.at[0, 0] - s.home[0, 1]) < 0.45 else "dive"
         return {"shot": bool(s.shot[0]), "zone": near, "up": bool(self.r.pos[0, 2] > 0.55), "touched": self.hit,
                 "over": bool(s.shot[0] and left < -0.15), "saved": bool(s.shot[0] and left < -0.15 and self.p.ball[0, 0] < SPOT + BALL_R)}
 
@@ -206,7 +206,7 @@ def play_shot(job):
     v, at, when = draw_shot(rng)
     go, loop, rows, wakes, act = int(rng.integers(25, 60)), Loop(), [], [], None
     loop.score.update({k: list(x) for k, x in score.items()})
-    film, crossed, prev, touched_at, low, reach = Film(m) if video else None, None, p.ball[0].copy(), None, False, 9.0
+    film, crossed, prev, touched_at, low, reach = Film("one") if video else None, None, p.ball[0].copy(), None, False, 9.0
     for t in range(1, go + round(when / 0.02) + 75):
         f = body.facts()
         tick = loop.tick(f, body.propose)
@@ -240,19 +240,76 @@ def play_shot(job):
 
 
 def play_duel(job):
-    raise NotImplementedError
+    """One seed of the shoot-out: five kicks, striker against keeper in one world. The striker's loop bets on a corner before each
+    kick and keeps its record through the five. (All kicks of a seed run in one job; the other jobs of the seed return nothing.)"""
+    seed, n, _, score, video = job
+    if n:
+        return None
+    from body import Kicker
+    from embody import Loop
+    from play import CORNERS, Film
+    m = MODELS.setdefault("two", build(robots=(("", (0, 0, 0), 0.0), ("k_", (0, 0, 0), 0.0))))
+    loop, out, rows, wakes = Loop(), [], [], []
+    loop.score.update({k: list(x) for k, x in score.items()})
+    film = Film("two") if video else None
+    names = ["left low", "left high", "right low", "right high"]
+    for n in range(5):
+        d = mujoco.MjData(m)
+        a, b = Robot(m, [d]), Robot(m, [d], "k_")
+        p = Physics(m, [d], [a, b], KP, KD)
+        rng = np.random.default_rng([seed, n, 4])
+        back, side, turn = rng.uniform(1.2, 3.2), rng.uniform(-0.5, 0.5), rng.uniform(-0.3, 0.3)
+        a.put(0, d, (-back, side, 0.765), turn, Q0 + rng.normal(0, 0.02, 29))
+        b.put(0, d, (LINE, 0, 0.765), np.pi, Q0)
+        d.qpos[p.bq:p.bq + 3] = 0, 0, BALL_R
+        mujoco.mj_forward(m, d)
+        a.read(); b.read(); p.read()
+        bet = loop.tick({"kick": n, "goal": None}, lambda f: {f"corner {c}": {"act": k, "expect": {"goal": True}, "within": 1, "want": 1 + 1e-6 * rng.random() - 1e-6}
+                                                               for k, c in enumerate(names)})["bet"]
+        striker, keeper = Kicker(a, p, CORNERS[bet["act"]]), Keeper(b, p)
+        own, plan, goal, prev = Loop(), None, False, p.ball[0].copy()
+        for t in range(500):
+            tick = own.tick(striker.facts(), striker.propose)
+            plan = tick["bet"]["act"] if tick["bet"] else plan
+            p.advance(striker.act(plan), keeper.act("net"))
+            a.read(); b.read(); p.read()
+            striker.after()
+            if striker.launch is not None and not keeper.s.shot[0]:
+                at = cross(p.ball, p.ball_v, SPOT, h=0.01)[0]
+                if np.isfinite(at).all():
+                    keeper.s.see(0, at[:2], at[2])
+            keeper.after(shift=3)
+            ball = p.ball[0]
+            goal |= bool(prev[0] < SPOT + BALL_R <= ball[0] and abs(ball[1]) < GOAL_W / 2 and ball[2] < GOAL_H and striker.touches == 1)
+            prev = ball.copy()
+            if film and t % 2 == 0:
+                film.shoot(d, [SPOT * 0.55, 0, 0.6], distance=8.5, azimuth=35, elevation=-14)
+            if striker.s.t0[0] >= 0 and t > striker.s.t0[0] + 130:
+                break
+        result = loop.tick({"kick": n, "goal": goal}, lambda f: None)["result"]
+        rows.append(result)
+        speed = float(np.linalg.norm(striker.launch)) if striker.launch is not None else 0.0
+        out.append({"seed": seed, "kick": n, "corner": names[bet["act"]], "speed": round(speed, 2), "goal": goal, "saved": bool(keeper.hit and not goal),
+                    "bets_kept": int(result["kept"]), "bets_missed": int(not result["kept"])})
+        if not result["kept"]:
+            wakes.append({"seed": seed, "kick": n, "bet": result, "touched": keeper.hit, "speed": speed})
+    if film:
+        film.save(video)
+    return out, rows, wakes
 
 
 def summary(event, res):
     k = len(res)
+    if event == "shootout":
+        return {"event": event, "kicks": k, "goals": sum(r["goal"] for r in res), "saved": sum(r["saved"] for r in res),
+                "missed": sum(not r["goal"] and not r["saved"] for r in res), "bets_kept": sum(r["bets_kept"] for r in res), "bets_missed": sum(r["bets_missed"] for r in res)}
     out = {"event": event, "shots": k, "saved": sum(r["saved"] for r in res), "bets_kept": sum(r["bets_kept"] for r in res),
            "bets_missed": sum(r["bets_missed"] for r in res)}
-    if event != "shootout":
-        for name, lo, hi in (("centre", 0, 0.6), ("side", 0.6, 1.5), ("corner", 1.5, 9)):
-            part = [r["saved"] for r in res if lo <= abs(r["at"][0]) < hi]
-            out[name] = f"{sum(part)}/{len(part)}"
-        for name, lo, hi in (("slow_6_8", 0, 8), ("mid_8_10", 8, 10), ("fast_10_12", 10, 99)):
-            part = [r["saved"] for r in res if lo <= r["speed"] < hi]
-            out[name] = f"{sum(part)}/{len(part)}"
-        out["down_at_end"] = sum(r["down_at_end"] for r in res)
+    for name, lo, hi in (("centre", 0, 0.6), ("side", 0.6, 1.5), ("corner", 1.5, 9)):
+        part = [r["saved"] for r in res if lo <= abs(r["at"][0]) < hi]
+        out[name] = f"{sum(part)}/{len(part)}"
+    for name, lo, hi in (("slow_6_8", 0, 8), ("mid_8_10", 8, 10), ("fast_10_12", 10, 99)):
+        part = [r["saved"] for r in res if lo <= r["speed"] < hi]
+        out[name] = f"{sum(part)}/{len(part)}"
+    out["down_at_end"] = sum(r["down_at_end"] for r in res)
     return out
