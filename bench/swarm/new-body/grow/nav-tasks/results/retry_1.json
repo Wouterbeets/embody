@@ -1,0 +1,203 @@
+{
+ "summary": {
+  "held": "4/8",
+  "median_s": 18.15,
+  "falls": 1,
+  "errors": 0,
+  "options": {
+   "senses": "lidar",
+   "seconds": 60.0,
+   "puppet": false,
+   "stand": false,
+   "first": false,
+   "set": "",
+   "near": false,
+   "restart": ""
+  }
+ },
+ "trials": [
+  {
+   "seed": 5,
+   "target": "banana",
+   "held": false,
+   "held_s": null,
+   "first_true_s": null,
+   "falls": 0,
+   "tries": 3,
+   "misses": [
+    "tasks.sweep@17.7: motion over, nothing in the sink",
+    "tasks.sweep_wide@33.1: motion over, nothing in the sink",
+    "tasks.sweep@47.6: motion over, nothing in the sink"
+   ],
+   "object": [
+    0.36,
+    0.48,
+    0.94
+   ],
+   "tick_ms_mean": 1.132,
+   "tick_ms_p99": 3.786,
+   "errors": 0,
+   "error": null,
+   "wall_s": 111.8
+  },
+  {
+   "seed": 6,
+   "target": "bottle",
+   "held": true,
+   "held_s": 12.8,
+   "first_true_s": 11.8,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    0.09,
+    0.45,
+    0.8
+   ],
+   "tick_ms_mean": 1.111,
+   "tick_ms_p99": 3.848,
+   "errors": 0,
+   "error": null,
+   "wall_s": 24.7
+  },
+  {
+   "seed": 21,
+   "target": "banana",
+   "held": false,
+   "held_s": null,
+   "first_true_s": null,
+   "falls": 1,
+   "tries": 4,
+   "misses": [
+    "tasks.sweep@16.9: motion over, nothing in the sink",
+    "tasks.sweep_wide@29.9: motion over, nothing in the sink",
+    "tasks.sweep@47.4: motion over, nothing in the sink",
+    "tasks.sweep_wide@53.0: tipping"
+   ],
+   "object": [
+    -0.09,
+    0.01,
+    0.02
+   ],
+   "tick_ms_mean": 1.003,
+   "tick_ms_p99": 3.817,
+   "errors": 0,
+   "error": null,
+   "wall_s": 105.3
+  },
+  {
+   "seed": 22,
+   "target": "bottle",
+   "held": true,
+   "held_s": 23.5,
+   "first_true_s": 22.5,
+   "falls": 0,
+   "tries": 1,
+   "misses": [
+    "tasks.sweep@22.4: motion over, nothing in the sink"
+   ],
+   "object": [
+    0.0,
+    0.36,
+    0.8
+   ],
+   "tick_ms_mean": 1.064,
+   "tick_ms_p99": 3.963,
+   "errors": 0,
+   "error": null,
+   "wall_s": 43.7
+  },
+  {
+   "seed": 109,
+   "target": "banana",
+   "held": false,
+   "held_s": null,
+   "first_true_s": null,
+   "falls": 0,
+   "tries": 3,
+   "misses": [
+    "tasks.sweep@18.6: motion over, nothing in the sink",
+    "tasks.sweep_wide@33.9: motion over, nothing in the sink",
+    "tasks.sweep@49.8: motion over, nothing in the sink"
+   ],
+   "object": [
+    0.51,
+    0.51,
+    0.94
+   ],
+   "tick_ms_mean": 1.097,
+   "tick_ms_p99": 3.716,
+   "errors": 0,
+   "error": null,
+   "wall_s": 108.1
+  },
+  {
+   "seed": 117,
+   "target": "banana",
+   "held": true,
+   "held_s": 59.1,
+   "first_true_s": 58.1,
+   "falls": 0,
+   "tries": 4,
+   "misses": [
+    "tasks.sweep@17.3: motion over, nothing in the sink",
+    "tasks.sweep_wide@31.0: tipping",
+    "tasks.sweep@47.8: motion over, nothing in the sink"
+   ],
+   "object": [
+    0.09,
+    0.38,
+    0.79
+   ],
+   "tick_ms_mean": 1.102,
+   "tick_ms_p99": 3.734,
+   "errors": 0,
+   "error": null,
+   "wall_s": 108.9
+  },
+  {
+   "seed": 149,
+   "target": "banana",
+   "held": false,
+   "held_s": null,
+   "first_true_s": null,
+   "falls": 0,
+   "tries": 3,
+   "misses": [
+    "tasks.sweep@20.6: motion over, nothing in the sink",
+    "tasks.sweep_wide@34.2: tipping",
+    "tasks.sweep@49.2: tipping"
+   ],
+   "object": [
+    -0.37,
+    0.54,
+    0.94
+   ],
+   "tick_ms_mean": 0.904,
+   "tick_ms_p99": 3.285,
+   "errors": 0,
+   "error": null,
+   "wall_s": 93.5
+  },
+  {
+   "seed": 158,
+   "target": "bottle",
+   "held": true,
+   "held_s": 11.0,
+   "first_true_s": 10.0,
+   "falls": 0,
+   "tries": 1,
+   "misses": [],
+   "object": [
+    -0.01,
+    0.42,
+    0.8
+   ],
+   "tick_ms_mean": 1.094,
+   "tick_ms_p99": 3.881,
+   "errors": 0,
+   "error": null,
+   "wall_s": 21.2
+  }
+ ]
+}
