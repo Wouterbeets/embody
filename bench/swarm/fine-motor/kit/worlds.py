@@ -6,6 +6,8 @@ Sensor tiers, chosen by the caller and recorded in every score:
                 a per-episode bias (3 mm, 2 deg) and per-frame jitter (1 mm, 0.5 deg)
   eyes='covered' as camera, but an object whose origin is within 9 cm of a palm or fingertip cannot be seen:
                 its last seen pose is repeated and obs['seen'][name] is False (DexJoCo only)
+  hinges=True   object joint angles go through the camera tier too (2 deg or 3 mm bias). Off by default, and then
+                obs['hinges'] is EXACT AND CURRENT IN EVERY TIER: say so if your body reads it (DexJoCo only)
   touch=True    contact force in newtons on each fingertip and palm; None when off
   blur=k        multiplies the camera tier's bias and jitter, to find where a body breaks
 No eyes tier is vision. Policies published for these benchmarks mostly work from pixels.
@@ -61,6 +63,20 @@ class Eyes:
         return self.kept
 
 
+class HingeEyes(Eyes):
+    """The same camera for joint angles. Its own noise stream, so switching it on does not change the poses."""
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.rng = np.random.default_rng([a[2], 78])
+
+    def noisy(self, name, value):
+        angle, slides = value
+        big, small = (0.003, 0.001) if slides else (np.radians(2), np.radians(.5))
+        self.bias.setdefault(name, self.blur * self.rng.normal(0, big))
+        return angle + self.bias[name] + self.blur * self.rng.normal(0, small), slides
+
+
 def forces(model, data, groups):
     """Sum of contact normal force per group; groups maps body id -> name. Self contact is ignored."""
     out = dict.fromkeys(groups.values(), 0.0)
@@ -76,13 +92,14 @@ def forces(model, data, groups):
 
 
 class World:
-    dt, blur = 0.02, 1.0
+    dt, blur, hinge_noise = 0.02, 1.0, False
 
     def __init__(self, eyes='exact', touch=False):
         self.tier, self.touch = eyes, touch
 
     def begin(self, seed):
         self.t, self.eyes = 0, Eyes(self.tier, self.dt, seed, self.blur)
+        self.hinge_eyes = HingeEyes(self.tier if self.hinge_noise else 'exact', self.dt, seed, self.blur)
 
     def frame(self, camera, size=480):
         """RGB frame for clips only. Never reaches the body."""
@@ -147,7 +164,8 @@ class DexJoCo(World):
             hidden = {k for k, (x, _) in poses.items() if np.linalg.norm(hand - x, axis=1).min() < .09}
         obs['things'] = self.eyes.cover(poses, hidden) if self.tier == 'covered' else self.eyes(poses)
         obs['seen'] = {k: k not in hidden for k in poses}
-        obs['hinges'] = {m.joint(j).name: float(d.qpos[m.jnt_qposadr[j]]) for j in self.hinges}
+        angles = {m.joint(j).name: (float(d.qpos[m.jnt_qposadr[j]]), m.jnt_type[j] == mujoco.mjtJoint.mjJNT_SLIDE) for j in self.hinges}
+        obs['hinges'] = {k: v for k, (v, _) in self.hinge_eyes(angles).items()}
         obs['table_z'] = float(d.site('table_top').xpos[2])
         if self.touch:
             obs['touch'] = forces(m, d, self.feel)
@@ -274,9 +292,9 @@ class Aloha(World):
         return self.look(raw), win or self.t >= self.limit, win
 
 
-def make(task, eyes='exact', touch=False, dynamics=False, hold=False, blur=1.0):
+def make(task, eyes='exact', touch=False, dynamics=False, hold=False, blur=1.0, hinges=False):
     world = pick(task, eyes, touch, dynamics, hold)
-    world.blur = blur
+    world.blur, world.hinge_noise = blur, hinges
     return world
 
 

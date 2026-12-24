@@ -1,0 +1,2649 @@
+{
+ "task": "hammer_nail",
+ "sensors": {
+  "eyes": "camera",
+  "touch": true,
+  "blur": 3.0
+ },
+ "kind": "dev",
+ "episodes": 60,
+ "success_pct": 91.7,
+ "block_std": 5.0,
+ "errors": 0,
+ "median_steps_when_won": 254.0,
+ "body_sha256": "bb94da4f089223acfeb35e2c044f06fecd40e219b749608e46d0701bd2ff2fc7",
+ "wall_s": 36.4,
+ "rows": [
+  {
+   "seed": 5000000,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 262,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000001,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 256,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000002,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.0514578226816935,
+    "hammer_hit": true
+   },
+   "steps": 391,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 142,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.365,
+       11.92,
+       -0.18,
+       -0.024,
+       -0.024,
+       -0.025,
+       1.571,
+       0.032,
+       0.0,
+       0.121,
+       -0.006
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 2,
+    "lower:near_head:missed": 1,
+    "lower:middle:kept": 1,
+    "close:middle:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000003,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 245,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000004,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 304,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 145,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.345,
+       8.729,
+       -0.18,
+       -0.023,
+       -0.024,
+       -0.024,
+       0.095,
+       0.082,
+       0.0,
+       0.092,
+       0.001
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 2,
+    "lower:near_head:missed": 1,
+    "lower:middle:kept": 1,
+    "close:middle:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000005,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 266,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000006,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 263,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000007,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 233,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000008,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 261,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000009,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 253,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000010,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 230,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000011,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "nail_depth": 0.0,
+    "hammer_hit": false
+   },
+   "steps": 1000,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 365,
+     "why": "miss",
+     "bet": {
+      "id": "aim",
+      "expect": {
+       "aimed": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": false,
+      "up": false,
+      "aimed": false,
+      "hits": 1,
+      "slipped": false,
+      "dbg": [
+       0.362,
+       93.152,
+       -0.017,
+       -0.003,
+       -0.003,
+       -0.003,
+       0.077,
+       0.266,
+       0.0,
+       0.347,
+       0.008
+      ]
+     }
+    },
+    {
+     "t": 502,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.36,
+       92.034,
+       -0.013,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.655,
+       0.113,
+       0.0,
+       0.091,
+       0.004
+      ]
+     }
+    },
+    {
+     "t": 601,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 1,
+      "slipped": false,
+      "dbg": [
+       0.363,
+       92.2,
+       -0.018,
+       -0.024,
+       -0.024,
+       -0.024,
+       -0.457,
+       0.11,
+       0.0,
+       0.1,
+       0.009
+      ]
+     }
+    },
+    {
+     "t": 697,
+     "why": "miss",
+     "bet": {
+      "id": "lower:middle",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.365,
+       92.249,
+       -0.012,
+       -0.024,
+       -0.024,
+       -0.024,
+       -0.309,
+       0.106,
+       0.0,
+       0.093,
+       0.007
+      ]
+     }
+    },
+    {
+     "t": 796,
+     "why": "miss",
+     "bet": {
+      "id": "lower:far",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 1,
+      "slipped": false,
+      "dbg": [
+       0.362,
+       92.841,
+       -0.013,
+       -0.024,
+       -0.024,
+       -0.024,
+       -0.406,
+       0.112,
+       0.0,
+       0.093,
+       0.009
+      ]
+     }
+    },
+    {
+     "t": 901,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 1,
+      "slipped": false,
+      "dbg": [
+       0.36,
+       90.844,
+       -0.013,
+       -0.024,
+       -0.024,
+       -0.024,
+       -0.361,
+       0.109,
+       0.0,
+       0.107,
+       0.011
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 6,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "aim:missed": 1,
+    "let_go:kept": 1,
+    "lower:near_head:missed": 3,
+    "lower:middle:missed": 1,
+    "lower:far:missed": 1
+   }
+  },
+  {
+   "seed": 5000012,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 287,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000013,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 254,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000014,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 242,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000015,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 235,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1,
+    "strike:kept": 1
+   }
+  },
+  {
+   "seed": 5000016,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 255,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000017,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "nail_depth": 0.0,
+    "hammer_hit": false
+   },
+   "steps": 1000,
+   "wakes": 7,
+   "first_wakes": [
+    {
+     "t": 377,
+     "why": "miss",
+     "bet": {
+      "id": "aim",
+      "expect": {
+       "aimed": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": false,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.328,
+       94.467,
+       0.007,
+       0.006,
+       0.007,
+       0.007,
+       0.029,
+       0.296,
+       0.0,
+       0.129,
+       0.001
+      ]
+     }
+    },
+    {
+     "t": 504,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.326,
+       94.388,
+       -0.003,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.105,
+       0.096,
+       0.0,
+       0.093,
+       -0.005
+      ]
+     }
+    },
+    {
+     "t": 582,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.333,
+       94.757,
+       -0.001,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.074,
+       0.099,
+       0.0,
+       0.095,
+       -0.0
+      ]
+     }
+    },
+    {
+     "t": 658,
+     "why": "miss",
+     "bet": {
+      "id": "lower:middle",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.324,
+       94.461,
+       -0.005,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.075,
+       0.086,
+       0.0,
+       0.085,
+       -0.006
+      ]
+     }
+    },
+    {
+     "t": 733,
+     "why": "miss",
+     "bet": {
+      "id": "lower:far",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.332,
+       93.079,
+       0.001,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.083,
+       0.089,
+       0.0,
+       0.082,
+       -0.002
+      ]
+     }
+    },
+    {
+     "t": 856,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": true,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.329,
+       92.854,
+       -0.003,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.11,
+       0.099,
+       0.0,
+       0.095,
+       -0.006
+      ]
+     }
+    }
+   ],
+   "last_wakes": [
+    {
+     "t": 926,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.325,
+       93.784,
+       -0.006,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.226,
+       0.102,
+       0.0,
+       0.096,
+       -0.008
+      ]
+     }
+    }
+   ],
+   "bets": {
+    "reach:straight:kept": 6,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:missed": 1,
+    "let_go:kept": 1,
+    "lower:near_head:missed": 4,
+    "lower:middle:missed": 1,
+    "lower:far:missed": 1
+   }
+  },
+  {
+   "seed": 5000018,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 252,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000019,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 233,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000020,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "nail_depth": 0.024,
+    "hammer_hit": false
+   },
+   "steps": 1000,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 326,
+     "why": "miss",
+     "bet": {
+      "id": "let_go",
+      "expect": {
+       "open": true,
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.641,
+       69.363,
+       -1.034,
+       -0.023,
+       -0.023,
+       -0.023,
+       0.0,
+       -0.257,
+       0.0,
+       1.252,
+       0.025
+      ]
+     }
+    },
+    {
+     "t": 456,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 4,
+      "slipped": false,
+      "dbg": [
+       0.617,
+       93.834,
+       -1.027,
+       -0.025,
+       -0.025,
+       -0.025,
+       0.003,
+       -0.27,
+       0.0,
+       1.139,
+       0.034
+      ]
+     }
+    },
+    {
+     "t": 586,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.627,
+       95.536,
+       -1.031,
+       -0.025,
+       -0.025,
+       -0.025,
+       0.001,
+       -0.276,
+       0.0,
+       1.139,
+       0.025
+      ]
+     }
+    },
+    {
+     "t": 716,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.621,
+       94.737,
+       -1.033,
+       -0.025,
+       -0.025,
+       -0.025,
+       0.012,
+       -0.268,
+       0.0,
+       1.141,
+       0.027
+      ]
+     }
+    },
+    {
+     "t": 846,
+     "why": "miss",
+     "bet": {
+      "id": "reach:turned",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.62,
+       96.325,
+       -1.026,
+       -0.024,
+       -0.024,
+       -0.024,
+       0.001,
+       0.323,
+       0.0,
+       1.146,
+       0.031
+      ]
+     }
+    },
+    {
+     "t": 976,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.62,
+       95.183,
+       -1.026,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.0,
+       -0.278,
+       0.0,
+       1.134,
+       0.025
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1,
+    "strike:kept": 1,
+    "let_go:missed": 1,
+    "reach:straight:missed": 4,
+    "reach:turned:missed": 1
+   }
+  },
+  {
+   "seed": 5000021,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 240,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000022,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 255,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000023,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "nail_depth": 0.024,
+    "hammer_hit": false
+   },
+   "steps": 1000,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 320,
+     "why": "miss",
+     "bet": {
+      "id": "let_go",
+      "expect": {
+       "open": true,
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.203,
+       91.713,
+       -0.088,
+       -0.024,
+       -0.024,
+       -0.024,
+       -0.653,
+       0.104,
+       0.0,
+       0.207,
+       0.027
+      ]
+     }
+    },
+    {
+     "t": 450,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.203,
+       91.938,
+       -0.093,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.987,
+       0.113,
+       0.0,
+       0.206,
+       0.024
+      ]
+     }
+    },
+    {
+     "t": 580,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 2,
+      "slipped": false,
+      "dbg": [
+       0.207,
+       91.313,
+       -0.09,
+       -0.026,
+       -0.026,
+       -0.026,
+       -0.954,
+       0.129,
+       0.0,
+       0.198,
+       0.021
+      ]
+     }
+    },
+    {
+     "t": 710,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.206,
+       91.941,
+       -0.095,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.955,
+       0.123,
+       0.0,
+       0.21,
+       0.025
+      ]
+     }
+    },
+    {
+     "t": 840,
+     "why": "miss",
+     "bet": {
+      "id": "reach:turned",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 2,
+      "slipped": false,
+      "dbg": [
+       0.204,
+       91.401,
+       -0.095,
+       -0.025,
+       -0.025,
+       -0.025,
+       0.15,
+       -0.056,
+       0.0,
+       0.185,
+       0.023
+      ]
+     }
+    },
+    {
+     "t": 970,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 3,
+      "slipped": false,
+      "dbg": [
+       0.208,
+       92.543,
+       -0.093,
+       -0.024,
+       -0.024,
+       -0.024,
+       -0.943,
+       0.123,
+       0.0,
+       0.211,
+       0.026
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1,
+    "strike:kept": 1,
+    "let_go:missed": 1,
+    "reach:straight:missed": 4,
+    "reach:turned:missed": 1
+   }
+  },
+  {
+   "seed": 5000024,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 272,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000025,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 257,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000026,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 238,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000027,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 246,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000028,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 264,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000029,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 258,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000030,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 245,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000031,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 239,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000032,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 237,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000033,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 268,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000034,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 247,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000035,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 241,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000036,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "nail_depth": 0.0,
+    "hammer_hit": false
+   },
+   "steps": 1000,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 378,
+     "why": "miss",
+     "bet": {
+      "id": "aim",
+      "expect": {
+       "aimed": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": false,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.026,
+       13.833,
+       0.023,
+       0.004,
+       0.043,
+       0.163,
+       -0.15,
+       0.036,
+       0.0,
+       0.146,
+       -0.002
+      ]
+     }
+    },
+    {
+     "t": 458,
+     "why": "miss",
+     "bet": {
+      "id": "let_go",
+      "expect": {
+       "open": true,
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.188,
+       153.124,
+       -0.001,
+       -0.022,
+       -0.022,
+       -0.022,
+       0.006,
+       -0.123,
+       0.0,
+       0.127,
+       0.004
+      ]
+     }
+    },
+    {
+     "t": 588,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.392,
+       89.119,
+       -0.146,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.548,
+       0.169,
+       0.0,
+       0.226,
+       0.001
+      ]
+     }
+    },
+    {
+     "t": 718,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.38,
+       89.133,
+       -0.15,
+       -0.025,
+       -0.024,
+       -0.024,
+       -0.601,
+       0.152,
+       0.0,
+       0.229,
+       -0.001
+      ]
+     }
+    },
+    {
+     "t": 848,
+     "why": "miss",
+     "bet": {
+      "id": "reach:straight",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.386,
+       90.844,
+       -0.149,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.579,
+       0.158,
+       0.0,
+       0.232,
+       0.002
+      ]
+     }
+    },
+    {
+     "t": 978,
+     "why": "miss",
+     "bet": {
+      "id": "reach:turned",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.397,
+       89.705,
+       -0.149,
+       -0.025,
+       -0.025,
+       -0.025,
+       -0.001,
+       -0.171,
+       0.0,
+       0.193,
+       0.003
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "aim:missed": 1,
+    "let_go:missed": 1,
+    "reach:straight:missed": 3,
+    "reach:turned:missed": 1
+   }
+  },
+  {
+   "seed": 5000037,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 252,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000038,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 246,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000039,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 245,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000040,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.045152828133716995,
+    "hammer_hit": true
+   },
+   "steps": 413,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 280,
+     "why": "miss",
+     "bet": {
+      "id": "strike",
+      "expect": {
+       "hits": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": true,
+      "open": false,
+      "up": true,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.029,
+       8.033,
+       -0.068,
+       0.752,
+       0.527,
+       -0.006,
+       0.241,
+       0.016,
+       0.0,
+       0.081,
+       -0.003
+      ]
+     }
+    },
+    {
+     "t": 376,
+     "why": "miss",
+     "bet": {
+      "id": "strike",
+      "expect": {
+       "hits": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": false,
+      "open": false,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.037,
+       15.221,
+       -0.056,
+       -0.17,
+       -0.025,
+       -0.014,
+       0.049,
+       0.167,
+       -0.067,
+       -0.12,
+       -0.004
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 2,
+    "strike:missed": 2
+   }
+  },
+  {
+   "seed": 5000041,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 254,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000042,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.046700214175017664,
+    "hammer_hit": true
+   },
+   "steps": 264,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1,
+    "strike:kept": 1
+   }
+  },
+  {
+   "seed": 5000043,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 299,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 2,
+    "strike:kept": 1
+   }
+  },
+  {
+   "seed": 5000044,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 265,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000045,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 236,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000046,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 268,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000047,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 239,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000048,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 295,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000049,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 244,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000050,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.05928157509925565,
+    "hammer_hit": true
+   },
+   "steps": 622,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 461,
+     "why": "miss",
+     "bet": {
+      "id": "aim",
+      "expect": {
+       "aimed": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "down": false,
+      "held": true,
+      "open": false,
+      "up": true,
+      "aimed": false,
+      "hits": 1,
+      "slipped": false,
+      "dbg": [
+       0.025,
+       19.21,
+       0.025,
+       -0.014,
+       0.153,
+       0.135,
+       -0.426,
+       0.029,
+       0.0,
+       0.1,
+       0.008
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 2,
+    "strike:kept": 2,
+    "aim:missed": 1
+   }
+  },
+  {
+   "seed": 5000051,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 245,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000052,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 254,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000053,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 232,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000054,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 275,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000055,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.047974751521591565,
+    "hammer_hit": true
+   },
+   "steps": 447,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 148,
+     "why": "miss",
+     "bet": {
+      "id": "lower:near_head",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": true,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.408,
+       11.35,
+       -0.191,
+       -0.025,
+       -0.025,
+       -0.025,
+       0.25,
+       0.078,
+       0.0,
+       0.102,
+       0.004
+      ]
+     }
+    },
+    {
+     "t": 218,
+     "why": "miss",
+     "bet": {
+      "id": "lower:middle",
+      "expect": {
+       "down": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": true,
+      "down": false,
+      "held": false,
+      "open": true,
+      "up": false,
+      "aimed": false,
+      "hits": 0,
+      "slipped": false,
+      "dbg": [
+       0.4,
+       9.902,
+       -0.193,
+       -0.025,
+       -0.025,
+       -0.025,
+       0.169,
+       0.076,
+       0.0,
+       0.093,
+       0.003
+      ]
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:missed": 1,
+    "lower:middle:missed": 1,
+    "lower:far:kept": 1,
+    "close:far:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000056,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 278,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000057,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 279,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000058,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 255,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  },
+  {
+   "seed": 5000059,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 236,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "reach:straight:kept": 1,
+    "lower:near_head:kept": 1,
+    "close:near_head:kept": 1,
+    "lift:kept": 1,
+    "aim:kept": 1
+   }
+  }
+ ]
+}
