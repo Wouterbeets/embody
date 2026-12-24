@@ -101,6 +101,7 @@ def run(job):
     if video:
         m.vis.global_.offwidth, m.vis.global_.offheight = 960, 540
         renderer, cam = mujoco.Renderer(m, 540, 960), mujoco.MjvCamera()
+        renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = 0       # software rendering: shadows cost most of a frame
         cam.distance, cam.azimuth, cam.elevation = (6.0, 160, -38) if kind == "poles" else (11.0, 90, -70)
     lost = np.random.default_rng([4, seed])
     for t in range(SECONDS[kind] * 50):
