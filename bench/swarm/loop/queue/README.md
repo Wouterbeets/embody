@@ -1,8 +1,6 @@
 # Queue
 
-Every brief below has been taken.
-
-One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15, Q18 and Q20 need the kitchen files.
+One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15, Q18, Q20 and Q26 need the kitchen files.
 
 | Brief | Question | Track |
 |---|---|---|
@@ -31,6 +29,7 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q23](Q23-a-body-that-can-obey.md) | Is a sentence worth more once the robot can steer its hand? | lowrack |
 | [Q24](Q24-stand-up-with-late-senses.md) | Can the G1 get up with late, jittery senses? | g1-floor-v2 |
 | [Q25](Q25-how-patchable.md) | How fast can a fresh agent repair a body it has never seen, without breaking it? | robo12 |
+| [Q26](Q26-press-the-button.md) | Can the kitchen body find the microwave's button when its eye is a little off? | kitchen |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without, and a longer lineage on the winning
-recipe (both need Q21); better hands for the two weakest kitchen tasks (Q13).
+recipe (both need Q21).

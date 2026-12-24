@@ -49,6 +49,7 @@ narrow to teach anything. Hence the standing job of attacking the loop itself ([
 |---|---|---|---|
 | `g1-floor-v2` | 43-motor Unitree G1, starts lying down, then follows walking commands, with noisy senses 4 to 20 ms late; also exact stops and loaded hands | 280 episodes, about 15 minutes on 4 cores; a winner's replay 600 more | kitchen files, GPU |
 | `robo12-v3` | 12-motor walker from `bench/robo`, one surprise fault per trial; score is time upright x progress, and progress on sliding feet doesn't count. Its `ice` isn't slippery (a fault found late: contacts take the feet's friction), so read it as five faults and a clean family | 240 episodes, about 7 minutes; a winner's replay 300 more | GPU |
+| `kitchen` | the 43-motor kitchen body in RoboCasa kitchens: one task in one kitchen per trial, five families, exams in 16 kitchens nobody practises in | 300 trials, about 18 hours on one machine or 2 to 3 on eight; a winner's replay the same again | GPU |
 | `robo12-v2` | closed: a search found a body that skates to full marks | | |
 | `robo12` | closed: its score paid 0.50 for standing still, more than its champion earned | | |
 

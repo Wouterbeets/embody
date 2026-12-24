@@ -1,0 +1,36 @@
+{
+ "about": "RoboCasa kitchens with the 43-motor G1: one task in one kitchen per trial, starting on the floor. A task held for a second pays 0.8, plus up to 0.2 for speed within 150 simulated seconds; anything else pays nothing. Practice and exam use different kitchens. Easy mixes the three tasks that the first champion hardly ever misses. CloseDrawer is left out, because blind bodies close the drawer too.",
+ "families": [
+  "Easy",
+  "TurnOnSinkFaucet",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet"
+ ],
+ "run": [
+  "{python}",
+  "{kit}/kitchen/play.py",
+  "{body}",
+  "{family}",
+  "{seed}",
+  "{log}"
+ ],
+ "trials_per_family": 30,
+ "min_gain": 0.03,
+ "family_loss": 0.1,
+ "guards": {
+  "falls": 0.1,
+  "invalid": 5
+ },
+ "worst": {
+  "falls": 10,
+  "invalid": 1000
+ },
+ "timeout_s": 3600,
+ "world": [
+  "../../kitchens/setup/visit.py",
+  "../../../robocasa/world.py",
+  "../../../kitchen60/harness/fresh60/observe_world.py",
+  "../../../kitchen60/harness/fresh60/kit/*.py"
+ ]
+}

@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T20:43:52Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T21:01:19Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -30,6 +30,12 @@ Version 2 of g1-floor. 43-motor G1: get up from a random lying pose, then follow
 | Exam | Candidate | Champion score | Candidate score | Gain | Verdict |
 |---|---|---:|---:|---|---|
 | 001 | Q17: Q06's network merged with regrown reflexes, waist damping that allows for late senses | 0.849 | 0.867 | +0.018 (p 0.0003, bar 0.0500) | replay +0.031; **promoted** |
+
+## kitchen
+
+RoboCasa kitchens with the 43-motor G1: one task in one kitchen per trial, starting on the floor. A task held for a second pays 0.8, plus up to 0.2 for speed within 150 simulated seconds; anything else pays nothing. Practice and exam use different kitchens. Easy mixes the three tasks that the first champion hardly ever misses. CloseDrawer is left out, because blind bodies close the drawer too.
+
+**Champion:** reign 0, `3e9b927f891aec3f`, the kitchen champion, unchanged (bench/kitchen60/runs/2-unknown-k54)
 
 ## robo12
 
@@ -82,6 +88,7 @@ Practice runs: 2. Best five, on practice trials only:
 
 | Track | Status | Claim | Breaks when |
 |---|---|---|---|
+| all | practice | Compare pictures and states byte for byte before trusting a faster simulator | never |
 | all | practice | A walk that is blocked must count as a miss, or the body repeats it forever and never tries anything else | when the block is short, such as a door still swinging; allow one retry |
 | all | refuted | A body that shares a process with its world can win any exam without moving | with kit/cage.py, where the same bodies score 0 and champion scores stay identical on 52 of 52 trials |
 | all | refuted | A champion that breaks the world in some trials can never be examined again | with kit/cage.py from Q11 on, where hangs, floods and malformed replies end as the body's own error or a bad command |
@@ -90,6 +97,7 @@ Practice runs: 2. Best five, on practice trials only:
 | all | practice | After a missed reach, bring the arm back along its own path on planted feet before walking | not seen to fail; in the logs of kitchens 1 to 11 the withdraw step was kept 171 of 171 times |
 | all | practice | Before trying again, check that the scene can still be solved | scenes that no action can break for good |
 | all | practice | An empty file system and no network do not stop a body from remembering earlier trials | from Q11 on every trial has its own user and session key ring, and trials run in random order |
+| all | practice | A world process killed for lack of memory must fail the trial, never count as a scene that can't be built | machines that hide the kernel's kill counter |
 | all | practice | A goal that is measured again on every tick can flip between two readings and never be reached | goals that really move; then follow them with a filter and a limit on how far they may jump |
 | all | inherited | Look again late in a reach | with 0.30 s of camera delay it is worse than no look, and it stops paying when body errors fall below about 0.6 of those assumed |
 | all | practice | When a policy falls on one body and not on its twin, print the first contact between limbs before proposing a cause | falls with no unusual contact, where balance or motor limits are the place to look |
@@ -161,9 +169,14 @@ Practice runs: 2. Best five, on practice trials only:
 | hands | confirmed | With perfect joint readings fingertip sensors added nothing, because a finger that stops short of its command already says contact | when joints read imperfectly and the press is light. With finger angles wandering by 0.01 rad the iPad body won 31 of 60 without touch and 60 of 60 with it. Four other bodies gained nothing from touch even then: two because of what they used the joints for, two because they hardly suffered |
 | hands | practice | Measure the arm's lag once and command ahead by lag times speed | near a joint limit or a folded arm, where the arm stops short for another reason; change the hand's slope there instead of pushing harder |
 | kitchen | practice | A sweep must touch down behind the middle of an object, or the object squeezes out sideways | things against a wall, where no hand fits behind; for an open pot, go inside and drag by the wall |
+| kitchen | practice | The microwave's start button is hit when the eye is within 1 cm sideways, and missed at 2 cm or more | high microwaves: at 1.51 m the reach tips the robot within 3 seconds, whatever the eye says |
 | kitchen | practice | A cabinet door let go early swings shut, and past a tipping point it opens by itself | measured on two kitchens' doors only |
 | kitchen | practice | Before testing perception, compare the body's camera and fingertip positions with the simulator's in the same posture. | never costs more than a minute |
+| kitchen | practice | The cabinet task is lost in the pull, not in the eye: doors are let go too early and swing shut, or the second one snaps inward through its stop | kitchen 50, where the first look was once 5 cm short in depth, and its second try ended with the doors at 1.16 and 1.36 rad when 1.41 was needed |
+| kitchen | practice | Closing a drawer needs no skill; a body that kicks blindly does it in 4 of 9 tries | a body that lies still never closes one, unless the scene starts with it shut |
+| kitchen | practice | A task can be done before the robot moves, so a scene that starts solved must be void | tasks that become true a moment later by themselves; the check only looks at the first tenth of a second |
 | kitchen | practice | Looking again from 60% of the way raises the kitchen champion's score. | not shown either way; the stroke starts 8.5 cm behind the object, so aim errors of 15 mm rarely matter |
+| kitchen | practice | The same kitchen trial played twice ends the same way 19 times out of 20, but the seconds can differ by a factor of five | a body with any change in it: one early difference gives another run, so two bodies differ by more luck than two copies do |
 | kitchen | practice | A late look only helps a reach if the eye also sees the robot's own fingertip. | with body errors a fifth of the usual size, where the hand-blind late look did as well as the seeing one (47 against 49 of 60) |
 | kitchen | practice | With perfect sight and a perfectly known body, the champion's arm servo still misses a 15 mm touch at least one time in six. | slower reaches, where the servo has time to settle |
 | kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
