@@ -47,7 +47,8 @@ angle, which is exact in every tier by default; with noise on that too it still 
   about 5 cm more and rescued all five camera-tier failures of the first freeze.
 - **The hand held the hammer and let go**, because the cells did not feel it. "Held" now means cells or motors. The Allegro body had the same bug.
   Not every hand needs this: the kitchen pick-and-place in `bench/swarm/sensors-hands/`, whose pads meet the object squarely, reports no false alarm in the
-  three drops it checked. It also reports no proven gain from the cells (31 against 28 of 32 kitchens, p = 0.375).
+  three drops it checked. It also found no gain from the cells: on 64 new
+  kitchens with thin objects the grasp carried 44 without them and 38 with them (p = 0.11).
 - Closing 19 times on nothing: after three misses it now goes up and looks again.
 - Early versions lifted before the fingers were tight (the hammer drooped 29 degrees), and let the thumb pinch the bucket's wall instead of its handle.
 
