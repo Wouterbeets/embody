@@ -6,11 +6,13 @@ Sensor tiers, chosen by the caller and recorded in every score:
                 a per-episode bias (3 mm, 2 deg) and per-frame jitter (1 mm, 0.5 deg)
   eyes='covered' as camera, but an object whose origin is within 9 cm of a palm or fingertip cannot be seen:
                 its last seen pose is repeated and obs['seen'][name] is False (DexJoCo only)
+  eyes='pixels' poses, hinge angles and table height worked out from the benchmark's own camera images by pixels.py.
+                The only tier that is vision. Needs TASK/eye.npz (DexJoCo only)
   hinges=True   object joint angles go through the camera tier too (2 deg or 3 mm bias). Off by default, and then
                 obs['hinges'] is EXACT AND CURRENT IN EVERY TIER: say so if your body reads it (DexJoCo only)
   touch=True    contact force in newtons on each fingertip and palm; None when off
   blur=k        multiplies the camera tier's bias and jitter, to find where a body breaks
-No eyes tier is vision. Policies published for these benchmarks mostly work from pixels.
+Only 'pixels' is vision, which is what the published policies mostly work from.
 """
 import importlib
 import os
@@ -98,8 +100,24 @@ class World:
         self.tier, self.touch = eyes, touch
 
     def begin(self, seed):
-        self.t, self.eyes = 0, Eyes(self.tier, self.dt, seed, self.blur)
+        self.t = 0
+        if self.tier == 'pixels':
+            if getattr(self, 'eyes', None) is None:
+                from pixels import PixelEyes
+                self.eyes = PixelEyes(self)
+            self.eyes.begin()
+            return
+        self.eyes = Eyes(self.tier, self.dt, seed, self.blur)
         self.hinge_eyes = HingeEyes(self.tier if self.hinge_noise else 'exact', self.dt, seed, self.blur)
+
+    def shot(self, camera, size):
+        """The benchmark's own picture, shadows and all, for pixels.py."""
+        m, d = self.sim()
+        if getattr(self, '_shot', None) is None:
+            m.vis.global_.offwidth = m.vis.global_.offheight = max(size, m.vis.global_.offwidth)
+            self._shot = mujoco.Renderer(m, size, size)
+        self._shot.update_scene(d, camera=camera)
+        return self._shot.render()
 
     def frame(self, camera, size=480):
         """RGB frame for clips only. Never reaches the body."""
@@ -157,6 +175,13 @@ class DexJoCo(World):
             obs[side] = {'pos': p[:3], 'quat': p[3:7], 'fingers': p[7:],
                          'tips': {f: d.xpos[self.tips[side + f]].copy() for f in FINGERS if side + f in self.tips},
                          'wrist_force': d.sensor('panda/wrist_force' + self.sides[side]).data.copy()}
+        if self.tier == 'pixels':
+            from pixels import bend
+            obs['things'], obs['seen'], obs['table_z'] = self.eyes()
+            obs['hinges'] = {m.joint(j).name: bend(m, j, obs['things']) for j in self.hinges}
+            if self.touch:
+                obs['touch'] = forces(m, d, self.feel)
+            return obs
         poses = {m.body(b).name: (d.xpos[b].copy(), d.xquat[b].copy()) for b in self.things}
         hidden = set()
         if self.tier == 'covered':
@@ -303,8 +328,8 @@ class Aloha(World):
 
     def __init__(self, task, eyes='exact', touch=False, hold=False):
         super().__init__(eyes, touch)
-        if eyes == 'covered':
-            raise ValueError('the covered tier is only wired for DexJoCo')
+        if eyes in ('covered', 'pixels'):
+            raise ValueError('that tier is only wired for DexJoCo')
         self.hold, self.recent = hold, deque(maxlen=5)
         from gym_aloha.env import AlohaEnv
         self.env, self.task, self.camera = AlohaEnv(task), task, 'angle'

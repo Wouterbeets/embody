@@ -65,7 +65,8 @@ Results are in [adroit/](adroit/README.md).
 ## Things to know about the scorers
 
 - `obs['hinges']` (lid, trigger and door angles) is exact in every tier unless you pass `--hinges`. A camera-tier score that reads it without that flag has one perfect sense.
-- `table_z` is always exact.
+- `table_z` is exact in every tier but `pixels`.
+- `obs['tips']` (DexJoCo) is the last finger joint. The pad is 2.9 cm further along that link, 4.3 cm for the thumb. `click_mouse/hand.py` gives pad positions.
 - `--eyes covered`: an object within 9 cm of the palm or a fingertip goes unseen.
 - Shadow Hand's success rule treats a rotation and its long way round as different. On BlockRotateXYZ, 20% of 400 starts need a turn of more than 180 degrees to score.
 - Shadow Hand's pen: 8% of 1,000 goals fail even when the goal itself is handed in as the result, so the ceiling is about 92%.

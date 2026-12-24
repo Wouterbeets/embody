@@ -91,7 +91,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument('body')
     a.add_argument('task')
-    a.add_argument('--eyes', default='exact', choices=['exact', 'camera', 'covered'])
+    a.add_argument('--eyes', default='exact', choices=['exact', 'camera', 'covered', 'pixels'])
     a.add_argument('--touch', action='store_true')
     a.add_argument('--dynamics', action='store_true', help='DexJoCo rand-dynamics')
     a.add_argument('--hold', action='store_true', help='ALOHA: the stricter rule in worlds.py, done and still done for 0.5 s')
