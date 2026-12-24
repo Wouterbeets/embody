@@ -1,14 +1,15 @@
-"""Lay the fast loop beside a practice run of the real kit: check.py practice.json [trials per family]"""
+"""Lay the fast loop beside a practice run of the real kit: check.py PRACTICE.json BODY.json|champion [trials per family]"""
 import json
 import sys
 import time
 
 import fast
+import look
 
 want = {(t["family"], t["seed"]): t for t in json.load(open(sys.argv[1]))["trials"]}
-trials = [t for t in fast.standard(int(sys.argv[2]) if len(sys.argv) > 2 else 20) if t in want]
+trials = [t for t in fast.standard(int(sys.argv[3]) if len(sys.argv) > 3 else 20) if t in want]
 start = time.time()
-got = fast.run(fast.P0, trials)[0]
+got = fast.run(look.load(sys.argv[2]), trials)[0]
 print(f"{len(trials)} trials, {len(trials) / (time.time() - start) * 60:.0f} per minute")
 exact = 0
 for t, r in zip(trials, got):

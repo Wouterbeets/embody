@@ -1,12 +1,14 @@
-/* The walking body as a program: one line of numbers in, twelve motor commands out. A line that starts with "s" starts a new walk. */
+/* The walking body as a program: one line of numbers in, twelve motor commands out. A line that starts with "s" starts a new walk; "r" says
+   that the motors are off and gets no answer. The 13th number out is the delay the body has measured, in ms. */
 #include <stdio.h>
 #include <stdlib.h>
 #include "walk.h"
 #include "gait.h"
 
 int main(void) {
-  static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p);
+  static char line[4096]; Walk b; walk_init(&b, GAIT);
   while (fgets(line, sizeof line, stdin)) {
+    if (*line == 'r') { walk_rest(&b); continue; }
     char *p = line; double v[39], u[12]; int fresh = *p == 's', first = 0; State s;
     if (fresh) first = strtol(p + 1, &p, 10);
     for (int i = 0; i < 39; i++) v[i] = strtod(p, &p);
@@ -15,6 +17,6 @@ int main(void) {
     if (fresh) { b.first = first; walk_start(&b, &s); }
     walk_act(&b, &s, u);
     for (int i = 0; i < 12; i++) printf(i ? " %.4f" : "%.4f", u[i]);
-    putchar('\n'); fflush(stdout);
+    printf(" %.1f\n", b.ear.lag); fflush(stdout);
   }
 }
