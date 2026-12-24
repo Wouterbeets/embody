@@ -22,6 +22,7 @@ typedef struct {
   double path[1500][3];                               // the grip point on every step from the wind-up on, from the joint angles
   int out, landed, fall, rehit, broken;
   double last_t, last_p[3], last_v[3], land[3], axis[3], t_land, t_fall, line, cx0, cy0, up, peak_speed[NU];
+  double attack, tumble;                              // javelin: widest angle between shaft and path in flight, turning rate across the shaft as it leaves
 } Ctx;
 
 // Force on the object in the world frame, torque in its own frame, from velocity v (world) and spin s (own frame).
@@ -59,7 +60,8 @@ static void slope(const Ctx* c, const mjtNum* I, const mjtNum* y, mjtNum* dy) {
   mju_copy4(q, y + 6); mju_normalize4(q); mju_quat2Mat(R, q);
   wind(c, R, v, s, F, t);
   for (int k = 0; k < 3; k++) { dy[k] = v[k]; dy[3 + k] = F[k] / c->mass - (k == 2 ? 9.81 : 0); }
-  mju_derivQuat(dy + 6, q, s);
+  const mjtNum p[4] = {0, s[0] / 2, s[1] / 2, s[2] / 2};
+  mju_mulQuat(dy + 6, q, p);                           // the spin is in the shaft's own frame; mju_derivQuat would take it as world
   for (int k = 0; k < 3; k++) { int a = (k + 1) % 3, b = (k + 2) % 3; dy[10 + k] = (t[k] + (I[a] - I[b]) * s[a] * s[b]) / I[k]; }
 }
 
@@ -154,9 +156,15 @@ int run(Ctx* c, mjModel* m, mjData* d, const double* T, int n, double end, doubl
       if (!c->flying && mju_dist3(o, d->xpos + 3 * c->palm) > .6) {       // clear of the hand
         c->flying = 1; m->geom_contype[c->obj_geom] = m->geom_conaffinity[c->obj_geom] = 0;
         mju_copy3(c->pos, o); mju_copy4(c->quat, o + 3); mju_copy3(c->vel, u); mju_copy3(c->spin, u + 3);
+        c->tumble = hypot(u[3], u[4]);
       }
       if (c->flying) {
         if (!c->landed) for (int k = 0; k < 4; k++) fly(c, m->body_inertia + 3 * c->obj_body, dt * jump / 4);
+        if (!c->landed) {
+          mjtNum R[9];
+          mju_quat2Mat(R, c->quat);
+          c->attack = mju_max(c->attack, acos(mju_clip((R[2] * c->vel[0] + R[5] * c->vel[1] + R[8] * c->vel[2]) / mju_norm3(c->vel), -1, 1)));
+        }
         mju_copy3(o, c->pos); mju_copy4(o + 3, c->quat); mju_zero(u, 6);
         if (!c->landed) { mju_copy3(u, c->vel); mju_copy3(u + 3, c->spin); }
       }

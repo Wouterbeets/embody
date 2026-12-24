@@ -170,7 +170,7 @@ class Thrower:
         c.goal, c.call[:] = call if call is not None else (0.0, [0.0] * 9)      # (distance wanted, the fit)
         c.turn, c.rel, c.i, c.have_p0, c.nT = -9.0, 9.0, 0, 0, len(T)
         c.out = c.landed = c.fall = c.rehit = c.broken = 0
-        c.line, c.up, c.peak_speed[:] = -9.0, 1.0, [0.0] * 43
+        c.line, c.up, c.peak_speed[:], c.attack, c.tumble = -9.0, 1.0, [0.0] * 43, 0.0, 0.0
         args = ctypes.byref(c), self.m._address, d._address, T.ctypes.data
         c.coarse, c.flying, c.mass = bool(quick), 0, self.m.body_mass[g.obj_body]
         self.m.geom_contype[g.obj] = self.m.geom_conaffinity[g.obj] = 1
@@ -189,7 +189,7 @@ class Thrower:
         ok = not c.broken
         hand = np.zeros(8); LIB.hand_state(ctypes.byref(c), round(c.rel / DT) if c.rel < 9 else 750, hand.ctypes.data)
         over = max(c.peak_speed[i] / g.x2[i] for i, n in enumerate(g.names) if "hand" not in n)
-        return dict(overspeed=over, hand=hand, land=np.array(c.land) if c.landed and ok else None, t_land=c.t_land, axis=np.array(c.axis), rel=c.rel,
+        return dict(overspeed=over, hand=hand, land=np.array(c.land) if c.landed and ok else None, t_land=c.t_land, axis=np.array(c.axis), attack=c.attack, tumble=c.tumble, rel=c.rel,
                     out=(c.last_t, np.array(c.last_p), np.array(c.last_v)) if c.out and ok else None, rehit=bool(c.rehit),
                     fall=bool(c.fall), t_fall=c.t_fall, broken=not ok, line=c.line, foul=c.line > 0, end=c.i * DT, up=c.up,
                     spin=float(np.linalg.norm(d.qvel[3:6])), drift=float(np.linalg.norm(d.qvel[:2])), peak_speed=np.array(c.peak_speed), path=np.array(c.path))

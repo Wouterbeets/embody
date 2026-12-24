@@ -117,7 +117,9 @@ def episode(a):
         ok = r["land"] is not None and r["overspeed"] <= 1.05 and not r["foul"] and not r["fall"]
         if target is None:
             ok = ok and abs(L[1]) <= SECTOR * L[0]
-            if kind == "javelin": row["point_first"] = bool(r["axis"][2] < 0); ok = ok and row["point_first"]
+            if kind == "javelin":
+                row["point_first"], row["attack"] = bool(r["axis"][2] < 0), round(math.degrees(r["attack"]), 1)
+                ok = ok and row["point_first"] and row["attack"] < 90
             row["metres"] = round(float(L[0]), 3) if ok else 0.0
         else:
             row.update(target=np.round(target, 3).tolist(), error=round(float(np.linalg.norm(L[:2] - target)), 3))

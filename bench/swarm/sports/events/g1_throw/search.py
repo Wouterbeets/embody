@@ -59,6 +59,7 @@ def score(r):
     s -= 15 * max(0, r["overspeed"] - 1)                 # no joint faster than its motor's top speed before the release
     if KIND == "javelin" and r["land"] is not None:
         s -= 10 * max(0, .3 + r["axis"][2])          # the point must come down first
+        s -= 5 * max(0, r["attack"] - 1.2) + .3 * max(0, r["tumble"] - 4)      # and stay in front all the way: a tumbling stick is no javelin throw
     return s
 
 

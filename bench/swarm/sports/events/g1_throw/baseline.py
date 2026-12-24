@@ -4,6 +4,7 @@
 """
 import argparse
 import json
+import math
 from multiprocessing import Pool
 
 import numpy as np
@@ -23,7 +24,7 @@ def throw(a):
     split(x)["misc"][6:8] = RELEASE[style][0], mark
     r = T.play(x, seed=seed, end=6, after=2.0); L = r["land"]
     ok = L is not None and not r["fall"] and not r["foul"] and r["overspeed"] <= 1.05 and abs(L[1]) <= SECTOR * L[0]
-    ok = ok and (kind == "ball" or r["axis"][2] < 0)
+    ok = ok and (kind == "ball" or (r["axis"][2] < 0 and r["attack"] < math.pi / 2))
     return name, dict(seed=seed, landed=round(float(L[0]), 2) if L is not None else None, fall=bool(r["fall"]), foul=bool(r["foul"]),
                       overspeed=round(float(r["overspeed"]), 2), metres=round(float(L[0]), 2) if ok else 0.0)
 
