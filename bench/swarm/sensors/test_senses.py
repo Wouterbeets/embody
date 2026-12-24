@@ -92,6 +92,24 @@ def test_wrist_frames_arrive_late_and_whole():
     w.close()
 
 
+def test_the_robot_is_the_one_the_bodies_know():
+    """Every link sits where a rev 1.0 G1 has it, whatever the waist does: 1 mm. Straight up, nothing has moved from the menagerie model."""
+    w = PlainKitchen(3)
+    m, d = w.m, mujoco.MjData(w.m)
+    m0, d0 = standing()
+    d.qpos[:3], d.qpos[3:7] = (0, 0, 0), (1, 0, 0, 0)
+    mujoco.mj_kinematics(m, d)
+    d0.qpos[:3], d0.qpos[3:7] = (0, 0, 0), (1, 0, 0, 0)
+    mujoco.mj_kinematics(m0, d0)
+    mujoco.mj_comPos(m, d), mujoco.mj_comPos(m0, d0)
+    for n in ("left_shoulder_pitch_link", "right_wrist_yaw_link", "left_ankle_roll_link"):
+        assert np.abs(d.body(n).xpos - d0.body(n).xpos).max() < 1e-4, n
+    for n in ("torso_link", "waist_roll_link"):
+        assert np.abs(d.body(n).xipos - d0.body(n).xipos).max() < 1e-4, n
+    assert abs(d.body("torso_link").xpos[2] - 0.054) < 1e-6
+    w.close()
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

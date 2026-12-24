@@ -6,3 +6,5 @@
 - **Lidar is a different kind of arm.** With it the body loses the simulator's exact pose and beams and must work them out. It passes if it finishes at most 4 kitchens fewer; it is not expected to win.
 - **Wrist and touch pass** if they finish more kitchens than nothing with p < 0.05. **All** is compared with nothing, and with the best single sense.
 - With 40 kitchens a small gain cannot be told from luck; it will be called that.
+
+**Changed before any result was used.** The kitchen's G1 had its waist joints 9 and 10 mm off the robot the body was built for, so the head camera and the lidar sat 10 mm too low. Fixed in `plain_kitchen.py` (`rev_1_0_waist`). About 25 runs on seeds 300 to 308 made before the fix are thrown away and played again.

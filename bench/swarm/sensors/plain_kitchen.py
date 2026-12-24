@@ -62,11 +62,27 @@ def g1_xml():
     return str((p if p.is_dir() else p.parent) / "g1_with_hands.xml")
 
 
+def rev_1_0_waist(s):
+    """Gives the menagerie G1 the waist of the robot the bodies were built for (rev 1.0). Menagerie has the roll and pitch joints together,
+    44 mm up; the real ones are at 35 and 54 mm. Its arms hang right all the same, but a camera or lidar placed in the torso frame sits 10 mm
+    too low. Moves the two joints and leaves every part where it was."""
+    was = 0.0
+    for name, z in (("waist_roll_link", 0.035), ("torso_link", 0.019)):
+        b = s.body(name)
+        was += b.pos[2]
+        b.pos[2] = z
+        up = was - (0.035 if name == "waist_roll_link" else 0.054)       # how far this link's own parts must move back
+        b.ipos[2] += up
+        for part in (*b.geoms, *b.sites, *(c for c in b.bodies if c.name != "torso_link")):
+            part.pos[2] += up
+
+
 # ------------------------------------------------------------------ the room
 def build(seed, target=None):
     """-> (model, scene): counter along the wall at y = 0, worktop front at y = -DEPTH, the robot faces +y."""
     r = np.random.default_rng([seed, 99])
     s = mujoco.MjSpec.from_file(g1_xml())
+    rev_1_0_waist(s)
     while s.keys:
         s.delete(s.keys[0]) if hasattr(s, "delete") else s.keys[0].delete()
     while s.actuators:

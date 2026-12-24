@@ -1,5 +1,7 @@
 # Results so far
 
+**These `dev_` runs were made with the head camera and lidar 10 mm too low** (fixed since in `plain_kitchen.py`, `rev_1_0_waist`). They are being repeated; do not compare them with newer runs.
+
 One line per kitchen of `plain_kitchen.py` (90 simulated seconds, MuJoCo 3.3.1), body: the K54 champion with `lidar/` added. Not RoboCasa scores: a stand-in replaces the trained eye.
 
 | file | what the body gets | kitchens finished |
