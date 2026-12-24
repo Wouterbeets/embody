@@ -10,13 +10,23 @@ on; cabinet open; drawer open; drawer closed; microwave open. "Dinner" is these 
 - *Strung together* (`--lessons ""`): when a job is done the next one is called, from wherever the robot is.
 - *With handovers*: the lessons in body/director.py, as they stand when this plan's scored outings start.
 
-**Practice:** kitchens 54, 10 and 36, seed 777. Anything may be changed on what they show.
+**Practice:** kitchens 54, 10 and 36, seed 777. Anything may be changed on what they show. (54 and 36 turned out to be on the project's held-out list; practice in
+them stopped when that was noticed, and later practice uses kitchens 10 and 9.)
 **Scored:** kitchens 3, 4, 6 and 48, seed 1001. One outing per kitchen and body, 900 simulated seconds, no retries, every outing reported. If an outing
 crashes for a reason outside the body it is run again and that is said. The body is not changed between scored outings; a later version is scored on
-new kitchens. Kitchens 6 and 48 were visited before by the kitchen champion (one job per fresh kitchen, seed 777), so they are not new to its skills.
+new kitchens. Kitchens 6 and 48 were visited before by the kitchen champion (one job per fresh kitchen, seed 777), so they are not new to its skills. The champion's
+makers also worked in kitchens 3, 4 and 6: only 48 is a kitchen its skills were not built in.
 
 **Counts.** Baskets: the ball passes down through the ring. A job: RoboCasa's own rule true for 500 ticks (1 s) in a row; closing the drawer counts only
 after it was opened. Main number: jobs held out of 8, summed over the kitchens. Also: baskets, shots, falls, whole stories.
 
 **The robot is given:** a floor plan (where RoboCasa would stand it for each job, and the shooting spot), where the ball is, whether each job is done right
 now, and the ball placed in its open hand. **It is not given:** resets, fresh kitchens, or being laid down in front of each fixture.
+
+**Fixed just before scoring.** Lessons in the handover body: go, withdraw, back, remember, map, later (body/director.py says what each does). Both bodies get
+90 s per step, are not cut off in the middle of a try, and are stopped at 135 s whatever they are doing. Both keep the kitchen champion's own safety net:
+when the robot has been stuck inside furniture for 3 s the simulator puts it back where it began, and every such time is counted and reported.
+
+**Known from practice, not fixed.** Opening the microwave failed in both practice kitchens where the story got that far, although it worked at once when it
+was the only job (kitchen 54). The robot tips forward with the door half open. Where it stands differs by about 2 cm between the two; whether that is the
+cause is not shown.

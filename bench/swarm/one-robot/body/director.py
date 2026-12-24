@@ -8,7 +8,8 @@ below are what it takes to use it in a house instead. Each can be switched off (
   go        walk to where the job is done first, and tell the skill where it stands
   withdraw  when a job is done, take the hand back the way it came before leaving
   back      step straight back from the furniture, arms in, before turning to go anywhere: turning against a counter hooks an arm on it
-  remember  the drawer it has just pulled open is where the hand let go of it: no need to look for it among the others
+  remember  the drawer it has just pulled open is where the hand let go of it: no need to look for it among the others,
+            and after a push that fell short it is where the hand got to
   map       keep the map of what is in the way from one job to the next
   later     a step that will not work is left for the end, then tried once more
 """
@@ -34,6 +35,7 @@ class Director:
         self.steps, self.step, self.mode, self.turn = [], None, "idle", 0
         self.t = self.held = self.stuck = 0
         self.hand, self.pulled = False, None        # a hand is out; the drawer we pulled last
+        self.pushed = 0.                            # m the hand has pushed the drawer in, this try
         self.events, self.tick = [], 0
         self.last = self.out = None                 # the job whose furniture we may still be standing against
         self.said = []                              # the same, spoken aloud: goes out with the next command
@@ -99,9 +101,18 @@ class Director:
                 if s["do"] == "OpenDrawer":             # the handle now: where it was, moved out as far as the hand has pulled it
                     f = task.frame
                     self.pulled = f.turn_out(0., max(-PULL[1], min(-PULL[0], task.servo.meas[1]))), f
+                if s["do"] == "CloseDrawer":
+                    self.pushed = max(self.pushed, task.servo.meas[1])
                 self.hand = True                        # a hand is out there, also after the skill has called it done
             elif task.leaving or state["body"]["fallen"]:
                 self.hand = False
+            if self.pushed and not task.acting:         # a push that fell short left the drawer where the hand got to: push on from there
+                if s["do"] == "CloseDrawer" and task.fixed and self.lesson("remember"):
+                    f = task.fixed
+                    dx, dy = f.turn_out(0., self.pushed)
+                    task.fixed = type(f)(f.x + dx, f.y + dy, f.z, f.yaw)
+                    task.born["fixed"] = [f.x + dx, f.y + dy, f.z, f.yaw]
+                self.pushed = 0.
             if self.mode == "clear":
                 if task.leaving is None or state["body"]["fallen"]:
                     self._next("done")
@@ -128,7 +139,7 @@ class Director:
             self.ctx.task.born = {"ep": ep, "task": name, "spawn": list(s["at"])}      # as if laid down here: what the skill knows about its place
             if name == "CloseDrawer" and self.pulled and self.lesson("remember"):
                 (dx, dy), f = self.pulled
-                self.ctx.task.born.update(fixed=[f.x + dx, f.y + dy, f.z, f.yaw], tried=2)     # 2: good for one push, which moves it, then look
+                self.ctx.task.born.update(fixed=[f.x + dx, f.y + dy, f.z, f.yaw], tried=0)
 
     def _backed(self, state):
         """How far behind the place of the last job are we? Far enough to turn round, or arrived there."""

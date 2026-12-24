@@ -104,7 +104,11 @@ class Story(unittest.TestCase):
         self.assertEqual(d.step["do"], "CloseDrawer")
         d._mode("do"); self.run_ticks(d, 1)
         x, y, z, _ = task.born["fixed"]
-        self.assertEqual((round(x, 3), round(y, 3), z, task.born["tried"]), (2., 2.7, .8, 2))
+        self.assertEqual((round(x, 3), round(y, 3), z, task.born["tried"]), (2., 2.7, .8, 0))
+        task.fixed = Frame(*task.born["fixed"])             # as the skill does; now a push that stops 5 cm short
+        task.acting, task.servo.meas = "push", (0., .25, 0.); self.run_ticks(d, 1)
+        task.acting = None; self.run_ticks(d, 5)
+        self.assertEqual(round(task.fixed.y, 3), 2.95)
 
     def test_later_once(self):
         d, _ = self.body(later=True)
