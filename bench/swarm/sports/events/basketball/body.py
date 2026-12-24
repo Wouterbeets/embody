@@ -56,8 +56,9 @@ class Skills:
         # a full copy, not mj_forward on qpos and qvel: body positions lag one 2 ms substep after a step, and the
         # rehearsal has to read what the real throw will read
         e.d[0] = copy.copy(d)
+        e.d[0].ncon = 0                                          # the copy's contact list is not copied: unset memory
         e.begin(0); e.read(0)
-        e.held[:], e.contact[:] = now.held, now.contact          # the copy comes without its contact list
+        e.held[:], e.contact[:] = now.held, now.contact
         e.side[0], e.last[:], e.prev[:], e.t[:], e.phase[:] = self.body["shoot"].side[0], now.last, now.last, 0, 0
         self.tried += 1
         flown, net = False, "shoot"

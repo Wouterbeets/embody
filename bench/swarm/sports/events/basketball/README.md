@@ -55,3 +55,7 @@ to 3. No throw goes in, not even in rehearsal, because the hands change the rele
 | h2 | throw retrained 21 min | dev seeds 0 to 7: 3 of 8, mean 679.4. In 97 of 100 throws the robot sinks to the floor before the ball arrives |
 | h3 | fourth skill, `land`: starts at the moment of release and stays up (8 min) | 92% still standing after the throw in practice; dev seeds 0 to 7: 7 of 8, mean 1159.1 |
 | h4 | same, 80 fresh dev seeds | seeds 8 to 87: **79 of 80, mean 1302.7**. Every throw scored; the two misses so far (seeds 4, 45) dropped the ball just after the catch |
+| h5 | carry and catch trained 8 to 10 more minutes to cure the two drops | seeds 88 to 187: 100 of 100 held, but only 52 of 100 baskets. The new carry holds the ball in a slightly different pose and stops 9 cm further back, and the throw did not know it |
+| h6 | throw retrained 14 min on states from both carries | seeds 188 to 267: **78 of 80, mean 1286.7**. Every throw scored; two balls dropped while starting to walk. The throw without rehearsal scores 15 in 100 |
+
+Lesson: a chain of learned skills breaks downstream when one link is retrained. Rebank the end states and retrain what follows.
