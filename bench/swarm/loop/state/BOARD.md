@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T21:01:19Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T21:18:37Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -83,6 +83,16 @@ Practice runs: 2. Best five, on practice trials only:
 
 - 0.962 `c8f87b54` Q12: gait and steering numbers evolved on whole trials, limits on sliding and effort
 - 0.649 `ac3e413a` champion 0
+
+## robo12-v4
+
+robo12-v3 with a real robot's delays: torque follows a command with a time constant of 2 to 8 ms and every reading is 2 to 8 ms old. Each trial draws both, and the body isn't told. Full marks need 2.5 m/s instead of 2. Ice now reaches the feet, with a friction of 0.4 to 0.6; in versions 1 to 3 it changed nothing. The other families, the guards and the ceilings are version 3's.
+
+**Champion:** reign 0, `2355f919b64b2afa`, Q03's planner, grown from notes alone, with a predictor for the delay; no number tuned
+
+Practice runs: 1. Best five, on practice trials only:
+
+- 0.758 `2355f919` champion 0
 
 ## Lessons
 

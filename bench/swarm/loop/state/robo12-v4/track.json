@@ -1,0 +1,42 @@
+{
+ "about": "robo12-v3 with a real robot's delays: torque follows a command with a time constant of 2 to 8 ms and every reading is 2 to 8 ms old. Each trial draws both, and the body isn't told. Full marks need 2.5 m/s instead of 2. Ice now reaches the feet, with a friction of 0.4 to 0.6; in versions 1 to 3 it changed nothing. The other families, the guards and the ceilings are version 3's.",
+ "families": [
+  "weak_knee",
+  "shove",
+  "payload",
+  "ice",
+  "imu_bias",
+  "new_firmware"
+ ],
+ "run": [
+  "{python}",
+  "{kit}/robo12late/play.py",
+  "{body}",
+  "{family}",
+  "{seed}",
+  "{log}"
+ ],
+ "trials_per_family": 20,
+ "min_gain": 0.03,
+ "family_loss": 0.05,
+ "guards": {
+  "falls": 0.5,
+  "slide": 0.1,
+  "effort": 0.05
+ },
+ "ceilings": {
+  "slide": 0.48,
+  "effort": 0.2
+ },
+ "worst": {
+  "falls": 20,
+  "slide": 2,
+  "effort": 1
+ },
+ "timeout_s": 180,
+ "world": [
+  "robo12/play.py",
+  "../../../robo/world.py",
+  "../../../robo/model.py"
+ ]
+}
