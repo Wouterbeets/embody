@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-from field import Jump
+from field import Jump, StandLong
 from ppo import Policy
 
 HERE = Path(__file__).parent
@@ -67,7 +67,7 @@ class Skills:
     def act(self, skill):
         if skill not in self.nets:
             self.nets[skill] = Policy(HERE / self.NETS[skill])
-        self.ev.mode = skill
+        self.ev.mode, self.ev.lopsided = skill, StandLong.lopsided if skill == "spring" else 1.0
         self.ev.command()
         o = self.ev.obs()
         net = self.nets[skill]

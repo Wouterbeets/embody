@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-from g1 import DT, G1, N, Lane
+from g1 import DT, FLIP, MIRROR, N, Lane
 
 HERE = Path(__file__).parent
 G = 9.81
@@ -15,6 +15,8 @@ class Jump(Lane):
 
     EXTRA, EXTRA_XML = 6, SENSE
     RUNUP = (3.0, 7.0)
+    lopsided = 1.0                               # 0: left and right joints move as mirror images
+    REACH = 0.0                                  # predicted flight that earns nothing yet
     AFTER = 50                                   # decisions between the landing and the end of the attempt
 
     def setup(self):
@@ -22,12 +24,21 @@ class Jump(Lane):
         self.air, self.landed, self.since = np.zeros(k, bool), np.zeros(k, bool), np.zeros(k, int)
         self.mark, self.takeoff = np.full(k, np.nan), np.full(k, np.nan)      # rearmost mark beyond the line; last contact before it
         self.last_foot = np.zeros((k, 2), bool)                              # which feet made that last contact
+        self.push, self.seen = np.zeros(k), np.zeros((k, 2), int)             # when each foot last touched before the landing
         self.reach, self.h, self.over = np.zeros(k), np.zeros(k), np.zeros(k, bool)
         self.com, self.com_v = np.zeros((k, 3)), np.zeros((k, 3))
 
     def begin(self, i):
         self.air[i] = self.landed[i] = False
-        self.since[i], self.mark[i], self.takeoff[i], self.reach[i] = 0, np.nan, np.nan, 0
+        self.push[i] = self.seen[i] = 0
+        self.since[i], self.mark[i], self.takeoff[i], self.reach[i] = 0, np.nan, np.nan, self.REACH
+
+    def joints(self, act):
+        if self.lopsided < 1:                    # a two-footed jump: left and right mostly do the same
+            a = np.clip(act[:, :N], -12, 12)
+            even = (a + a[:, MIRROR] * FLIP) / 2
+            act = np.concatenate([even + np.where(self.landed, 1, self.lopsided)[:, None] * (a - even), act[:, N:]], 1)
+        return super().joints(act)
 
     def after_step(self):
         o = self.info
@@ -39,9 +50,10 @@ class Jump(Lane):
         before = touch & ~self.landed & ~first
         self.takeoff[before] = np.maximum(o[before, 12], o[before, 13])
         self.last_foot[before] = o[before][:, 12:14] > -1e8
+        self.seen[before] = np.where(self.last_foot[before], self.t[before, None], self.seen[before])
         self.mark[first] = 1e9
         self.landed |= first
-        self.old_mark = np.where(first, 0, self.mark)
+        self.was = self.distance()
         m = touch & self.landed & (self.since < 1 / DT)
         self.mark[m] = np.minimum(self.mark[m], o[m, 8])
         self.since += self.landed
@@ -95,23 +107,23 @@ class RunLong(Jump, Bank):
         mujoco.mj_forward(self.ms[i], self.d[i])
 
     def reward(self):
-        down = self.fallen()
+        flat = self.fallen()                             # after the landing a fall is played out: what the body touches is the mark
+        down = flat & ~self.landed
         pred = self.range()
         ok = self.air & ~self.landed & (self.last_foot.sum(1) == 1) & (np.nan_to_num(self.takeoff, nan=-9) > -1.5)
-        gain = np.where(ok, np.maximum(pred - np.maximum(self.reach, 0), 0), 0)
+        gain = np.where(ok, np.maximum(pred - self.reach, 0), 0)
         self.reach = np.where(ok, np.maximum(self.reach, pred), self.reach)
         d = self.distance()
-        jump = np.where(self.landed & (self.old_mark >= 0), d - np.where(self.since == 1, 0, np.minimum(np.nan_to_num(self.old_mark), 1e8)), 0)
+        jump = d - self.was
         done = self.landed & (self.since >= self.AFTER)
         w = self.qvel[:, 3:6]
-        r = 0.05 * self.qvel[:, 0] * ~self.landed + 1.0 * gain + 6 * jump + 0.1 * self.landed - 0.003 * ((self.last - self.prev) ** 2).mean(1) \
-            - 0.1 * np.abs(self.qpos[:, 1]) - 0.004 * (w[:, 0] ** 2 + w[:, 2] ** 2) - 3 * (down & (self.since < self.AFTER))
-        # a fall after a good landing keeps the jump; the attempt ends there
-        return r, down | done, {"official": np.where(down | done, d, 0), "up": (~down).astype(float), "board": np.nan_to_num(self.takeoff)}
+        r = 0.05 * self.qvel[:, 0] * ~self.landed + 1.0 * gain + 6 * jump + 0.1 * (self.landed & ~flat) - 0.003 * ((self.last - self.prev) ** 2).mean(1) \
+            - 0.1 * np.abs(self.qpos[:, 1]) - 0.004 * (w[:, 0] ** 2 + w[:, 2] ** 2) - 3 * down
+        return r, down | done, {"official": np.where(down | done, d, 0), "up": (~flat).astype(float), "board": np.nan_to_num(self.takeoff)}
 
 
 class StandLong(Jump):
-    HORIZON = 110
+    HORIZON, REACH, CROUCHED, STAY, lopsided = 110, -0.1, 0.3, 0.4, 0.25
 
     def still(self):
         return np.ones(self.k, bool)
@@ -122,23 +134,44 @@ class StandLong(Jump):
     def reset_state(self, i):
         self.begin(i)
         self.phase[i] = 0
-        self.d[i].qpos[0] = -0.17                       # toes end 5 cm behind the line
+        d = self.d[i]
+        d.qpos[0] = -0.17                               # toes end 5 cm behind the line
         a = self.rng.uniform(-0.05, 0.05) / 2
-        self.d[i].qpos[3:7] = np.cos(a), 0, 0, np.sin(a)
+        d.qpos[3:7] = np.cos(a), 0, 0, np.sin(a)
+        if self.train and self.rng.random() < self.CROUCHED:      # practice from the middle of the jump: crouched, tipping forward
+            deep, lean, v = self.rng.uniform(0, 1), self.rng.uniform(0, 0.5), self.rng.uniform(0, 1.3)
+            for leg in (0, 6):
+                d.qpos[7 + leg] -= 0.8 * deep + 0.4 * lean
+                d.qpos[7 + leg + 3] += 1.1 * deep
+                d.qpos[7 + leg + 4] -= 0.3 * deep + 0.3 * lean
+            d.qpos[3:7] = np.cos(lean / 2), 0, np.sin(lean / 2), 0
+            for arm in (15, 22):
+                d.qpos[7 + arm] += self.rng.uniform(0, 1.2)       # arms back
+            d.qvel[0], d.qvel[4] = v, v / 0.6
 
     def reward(self):
-        down = self.fallen()
+        flat = self.fallen()                             # after the landing a fall is played out: what the body touches is the mark
+        down = flat & ~self.landed
         pred = self.range()
         ok = self.air & ~self.landed
-        gain = np.where(ok, np.maximum(pred - np.maximum(self.reach, 0), 0), 0)
+        gain = np.where(ok, np.maximum(pred - self.reach, 0), 0)
         self.reach = np.where(ok, np.maximum(self.reach, pred), self.reach)
         d = self.distance()
-        jump = np.where(self.landed, d - np.where(self.since == 1, 0, np.minimum(np.nan_to_num(self.old_mark), 1e8)), 0)
+        lag = np.abs(self.seen[:, 0] - self.seen[:, 1])                            # both feet must leave together
+        jump = (d - self.was) * np.maximum(1 - lag / 10, 0) * np.where(lag > 0, 0.6, 1)
         done = self.landed & (self.since >= self.AFTER)
+        step = self.landed & ((d <= 0) | (lag > 8))                               # walked over the line
+        done |= step
         w = self.qvel[:, 3:6]
-        r = 2.0 * gain + 8 * jump + 0.06 * self.landed - 0.02 * ~self.landed - 0.002 * ((self.last - self.prev) ** 2).mean(1) \
-            - 0.004 * (w[:, 0] ** 2 + w[:, 2] ** 2) - 2 * (down & (self.since < self.AFTER))
-        return r, down | done, {"official": np.where(down | done, d, 0), "up": (~down).astype(float), "reach": self.reach.copy()}
+        # upward and forward speed together, still on the ground: a standing robot never leaves it by chance
+        vz = np.maximum(self.com_v[:, 2], 0)
+        push = np.where(self.landed, 0, np.clip(self.com_v[:, 0], 0, 3) * vz + 0.05 * vz ** 2)
+        launch, self.push = np.maximum(push - self.push, 0), np.maximum(self.push, push)
+        # landing with the centre of mass (and where it is heading) behind the feet means sitting down
+        behind = np.where(self.landed & (self.since < 25), np.clip(np.minimum(self.feet[:, :, 0].min(1), 9) - self.com[:, 0] - 0.2 * self.com_v[:, 0], 0, 1), 0)
+        r = 1.0 * launch + 5.0 * gain + 8 * jump - 0.5 * behind - 0.03 * self.air * w[:, 1] ** 2 + self.STAY * (self.landed & ~flat) * np.clip(self.R[:, 2, 2], 0, 1) - 0.02 * ~self.landed - 0.002 * ((self.last - self.prev) ** 2).mean(1) \
+            - 0.004 * (w[:, 0] ** 2 + w[:, 2] ** 2) - 2 * down - 2 * step
+        return r, down | done, {"official": np.where((down | done) & (lag == 0), d, 0), "far": d, "lag": lag.astype(float), "up": (~flat).astype(float), "reach": self.reach.copy(), "push": self.push.copy()}
 
 
 class High(Jump, Bank):
