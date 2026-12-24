@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T12:50:27Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T12:59:02Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -37,8 +37,14 @@ bench/robo's 12-motor walker following its route for 40 s, one unannounced fault
 
 **Champion:** reign 0, `06e323f18a66b5f5`, exam 001's steering walker, the reference walker plus a route follower
 
-Practice runs: 2. Best five, on practice trials only:
+| Exam | Candidate | Champion score | Candidate score | Gain | Verdict |
+|---|---|---:|---:|---|---|
+| 001 | Q01 + Q02: steers through corners, reads renamed telemetry, removes a false tilt | | | | open |
 
+Practice runs: 4. Best five, on practice trials only:
+
+- 0.652 `ac3e413a` Q02 turning merged with Q01 senses
+- 0.507 `f7fb5c06` Q02: slower, slower still in long turns, turning at 0.8 rad/s
 - 0.355 `1bc3c693` Q01: steering walker that reads renamed telemetry and removes a false tilt
 - 0.288 `06e323f1` champion 0
 
@@ -46,16 +52,28 @@ Practice runs: 2. Best five, on practice trials only:
 
 | Track | Status | Claim | Breaks when |
 |---|---|---|---|
+| all | practice | A walk that is blocked must count as a miss, or the body repeats it forever and never tries anything else | when the block is short, such as a door still swinging; allow one retry |
 | all | refuted | A body that shares a process with its world can win any exam without moving | with kit/cage.py, where the same bodies score 0 and champion scores stay identical on 52 of 52 trials |
+| all | practice | A policy practised with the robot's self-collision switched off learns limb paths that trip it on the real model | slow gaits. Walk and stand were trained without self-contact and never fell in 20 exam runs each |
+| all | practice | After a missed reach, bring the arm back along its own path on planted feet before walking | not seen to fail; in the logs of kitchens 1 to 11 the withdraw step was kept 171 of 171 times |
+| all | practice | Before trying again, check that the scene can still be solved | scenes that no action can break for good |
+| all | practice | A goal that is measured again on every tick can flip between two readings and never be reached | goals that really move; then follow them with a filter and a limit on how far they may jump |
 | all | inherited | Look again late in a reach | with 0.30 s of camera delay it is worse than no look, and it stops paying when body errors fall below about 0.6 of those assumed |
+| all | practice | When a policy falls on one body and not on its twin, print the first contact between limbs before proposing a cause | falls with no unusual contact, where balance or motor limits are the place to look |
 | all | inherited | The model belongs in the slow loop: it writes the reflex, it does not drive | in a single stationary task with no surprises, a plain agent did as well or better (pendulum ladder: 7 links against 5) |
+| all | practice | Showing the policy a mirrored body in the second half of each stride gives a 5 m/s run within about 7 million steps on four cores | tasks with no stride (stand) or with a handed action (throwing, catching) |
+| all | practice | Misses pile up in a few scenes: most tasks are won within two misses, and one that has missed five times usually needs new code rather than another try | when the scene changes between tries: the pan in kitchen 54 was won on the 26th sweep and the steak in kitchen 6 on the 9th, on unchanged or slightly changed code |
 | all | practice | Sending many near-copies to exams dethrones a champion in fewer than one reign in ten | for lopsided differences, see rare-disasters-pass; the sign-flip test without the minimum gain and family limits reached 22.6% |
+| all | practice | Swapping a body's code while a hand is behind or inside something throws the robot | swaps between attempts, with no hand out: none of the later ones caused a fall |
 | all | inherited | Two ideas that each work can lose together | when the ideas touch different parts of the body and different moments |
 | all | inherited | Judge on trials drawn after the body is sealed | when the world itself is wrong: fresh seeds repeat its mistakes |
+| all | practice | A test bench has to reproduce the failure on the old body before its verdict on the new one means anything | when the failure can't be reproduced at all; then say so and call the fix unproven, as was done with the raised hand in kitchen 54 |
 | all | practice | An exam of 60 trials can't tell a small steady gain from a small gain paid for by rare disasters | when disasters are common; at 5% of trials it wins the first exam 4.9% of the time |
 | all | inherited | Take numbers from receipts, not from summaries | when the receipt itself is written by the body being judged |
 | all | inherited | A fresh body grown from prose notes can beat the patched one it came from | never compared with patching under equal budgets, so it may be the second attempt that helped: that is Q03 |
+| all | practice | If the wire keeps the last value of a channel, a skill that stops sending it leaves it on | worlds that reset missing fields to zero; test which kind yours is by sending a value once and reading it 200 ticks later |
 | all | inherited | Compare with the strongest simple rival, not with the weakest champion | when no rival exists yet: then say the gain is against a weak baseline |
+| all | practice | The first explanation of a rare failure is usually wrong, and only a test that could refute it settles the matter | failures that repeat on demand; there one trace is often enough |
 | g1-floor | practice | The kitchen champion's get-up and walking networks run on the Menagerie G1 and a bare floor without any change | on slippery floors: 0.80, and most of the falls |
 | g1-floor | refuted | Limiting how fast velocity commands may change makes command following worse | nowhere it was tried; the kitchen may still want it, since there the commands come from a planner |
 | g1-floor | refuted | Adding an integral correction to the velocity command makes it worse | it helped the weak leg by 0.01, so a correction that switches off when feet slide might pay |
@@ -66,14 +84,23 @@ Practice runs: 2. Best five, on practice trials only:
 | g1-floor | practice | Running the gait clock up to 40 percent faster while loaded feet slide improves walking on slippery floors | on good floor, where it costs about 0.015 if always on |
 | g1-floor | practice | Raising the motor gains the longer the robot is stuck on the floor frees it under a heavy load at little cost to normal get-ups | when it is applied from the start: 1.3 times stiffer gave 17 slippery falls against 1; the ramp itself gave 3 against 1 |
 | g1-floor | practice | Slowing down when loaded feet slide halves the falls but does not raise the score | a trial where the robot lies helpless for most of the time scored 0.04 unbraked and 0.27 braked, so the mean hides rescues |
+| kitchen | practice | A sweep must touch down behind the middle of an object, or the object squeezes out sideways | things against a wall, where no hand fits behind; for an open pot, go inside and drag by the wall |
+| kitchen | practice | A cabinet door let go early swings shut, and past a tipping point it opens by itself | measured on two kitchens' doors only |
+| kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
+| kitchen | practice | A flat hand can push with only about 21 N at the fingertip, because one wrist motor carries it all | pushes that need sideways force: above 18 N the soles pivot on the floor, and at 25 to 30 N the robot falls |
 | robo12 | practice | Eight trials per family can show a family loss of 0.1 that isn't there | in families where nobody falls, such as payload for the plain walker: there 8 trials agree to three digits |
+| robo12 | practice | With a weak knee, whether the walker survives standing up depends on which leg carries the first step | under a payload or a tilt bias the first leg makes no difference |
 | robo12 | practice | A sudden false tilt can be removed by comparing the tilt sensor with the integrated gyro | when the bias creeps in slowly, begins while the robot is down, or the gyro is biased too |
 | robo12 | practice | Renamed, nested, reordered and rescaled telemetry can be read by a rule that never looks at a name | when a field is missing (12 of 12 fell), angles come as a quaternion (6 of 12), or units change under the same names |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
+| robo12 | practice | Slowing further while the waypoint is more than 0.5 rad off to the side cuts the falls left in turns without costing progress | it does nothing for falls caused by a biased tilt sensor |
 | robo12 | practice | Making the steered walker believe it is 0.3 m/s faster than it is slows it down and removes most falls at the same score | correcting in proportion to speed above 1.3 m/s, at gain 1.0, makes it fall all the time (76 falls), because it fights the gait's own rhythm |
+| robo12 | practice | Walking 0.2 to 0.3 m/s slower lets the steered walker turn at 0.8 rad/s without extra falls, and that ends the circling | at full speed or with no more than 0.1 m/s of slowing, falls rise again (0.67 per trial against 0.12, 24 trials without sensor faults); at 1.2 rad/s payload falls return |
 | robo12 | refuted | The stance foot and leg angles are too poor a level to find a pitch bias in this gait | roll is usable (sd 0.01), and standing still was not tried |
 | robo12 | confirmed | The first robo12 score pays a body for standing still | under the replacement score, uptime times progress, standing earns nothing |
 | robo12 | refuted | A body that only stands still beats the reference walker under the first robo12 score | under robo12-v2, where score is time upright times progress and a statue earns 0 |
 | robo12 | refuted | Steering at full speed follows the route much better but falls more | practice did not warn of it: on 12 practice trials falls had gone down by 0.17 |
 | robo12 | practice | When senses change in mid-stride, an imperfect reading now beats a perfect one 30 ms later | when the first reading invents a jump; doubt a number only in the ticks after it was newly paired |
+| robo12 | practice | When the walking frame turns, its turning rate must be taken off the gyro reading, or the gait brakes the turn it was asked for | untested alone at 0.5 rad/s, where the error is smaller |
 | robo12 | practice | An unknown telemetry format makes the reference walker go limp for the rest of the trial | never: it has no reader for formats 2 and 3 |
+| robo12 | refuted | Turning less when the body lags, a speed governor, and new gait settings all failed to improve the steered walker | the gait search was one generation of 28 settings and was stopped, so a longer one may still find something |
