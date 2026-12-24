@@ -4,14 +4,14 @@
 The physics, sensor noise, route and faults are bench/robo's own. Only the clock differs: the world waits for
 the controller, so scores here say nothing about latency.
 """
-import importlib.util
 import json
 import random
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[3] / "robo"))
+sys.path[:0] = [str(HERE.parents[3] / "robo"), str(HERE.parent)]
+from cage import Body, BodyError  # noqa: E402
 from world import HZ, LiveHumanoid  # noqa: E402
 
 FAMILIES = ("weak_knee", "shove", "payload", "ice", "imu_bias", "new_firmware")
@@ -32,28 +32,25 @@ def plan(family, r):
     }[family]
 
 
-def run(body, family, seed, log=None):
-    body = Path(body).resolve()
-    sys.path.insert(0, str(body))
-    spec = importlib.util.spec_from_file_location("controller", body / "controller.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    c = mod.Controller()
+def run(body, family, seed, log=None, scoring=1):
     w = LiveHumanoid(seed, SECONDS, reset_s=2.0)
     w.events = plan(family, random.Random(f"{family}:{seed}"))
     fh = open(log, "w") if log else None
-    for t in range(SECONDS * HZ):
-        s = w.obs()
-        u = c.act(s)
-        if u is not None:
-            w.command(u, t / HZ)
-        if fh and t % 50 == 0:
-            fh.write(json.dumps({"t": round(t / HZ, 2), "note": getattr(c, "note", None), "state": s}) + "\n")
-        w.tick(t / HZ, True)
+    with Body(body) as c:
+        for t in range(SECONDS * HZ):
+            s = w.obs()
+            u = c.act(s)
+            if u is not None:
+                w.command(u, t / HZ)
+            if fh and t % 50 == 0:
+                fh.write(json.dumps({"t": round(t / HZ, 2), "note": c.note, "state": s}) + "\n")
+            w.tick(t / HZ, True)
     x = w.summary()
     up, go = x["uptime_pct"] / 100, min(1., max(0., x["progress_m"] / (PACE * SECONDS)))
-    out = {"score": round(.5 * up + .5 * go, 5), "guards": {"falls": x["falls"], "bad_cmds": x["bad_cmds"]},
-           "uptime": up, "progress_m": x["progress_m"], "family": family, "seed": seed}
+    # 1 pays half for standing still, so a statue beats the first champion. 2 pays only for getting somewhere upright.
+    score = {1: .5 * up + .5 * go, 2: up * go}[scoring]
+    out = {"score": round(score, 5), "guards": {"falls": x["falls"], "bad_cmds": x["bad_cmds"]},
+           "uptime": up, "progress_m": x["progress_m"], "family": family, "seed": seed, "cage": c.cage}
     if fh:
         fh.write(json.dumps({"result": out}) + "\n")
         fh.close()
@@ -62,4 +59,7 @@ def run(body, family, seed, log=None):
 
 if __name__ == "__main__":
     a = sys.argv
-    print(json.dumps(run(a[1], a[2], int(a[3]), a[4] if len(a) > 4 else None)))
+    try:
+        print(json.dumps(run(a[1], a[2], int(a[3]), a[4] if len(a) > 4 else None, int(a[5]) if len(a) > 5 else 1)))
+    except BodyError as err:
+        print(json.dumps({"body_error": str(err)}))

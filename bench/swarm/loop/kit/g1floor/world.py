@@ -19,6 +19,9 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from cage import Body, BodyError  # noqa: E402
+
 DT, N, N_BODY = 0.002, 43, 29
 FAMILIES = ("plain", "push", "payload", "slippery", "weak_leg")
 EPISODE_S, FLOOR_S, SEGMENT_S = 22.0, 7.0, 3.0      # lie down, get up, then follow five commands
@@ -217,33 +220,26 @@ class G1Floor:
 
 def run(body_dir, family, seed, log=None, episode_s=EPISODE_S):
     """One episode of the body in `body_dir` (controller.py with Controller(spec).act(state) -> command)."""
-    import importlib.util
-    body_dir = Path(body_dir).resolve()
-    sys.path.insert(0, str(body_dir))
-    try:
-        spec = importlib.util.spec_from_file_location("controller", body_dir / "controller.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        w = G1Floor(seed, family, episode_s)
-        c = mod.Controller(w.spec())
-        fh = open(log, "w") if log else None
+    w = G1Floor(seed, family, episode_s)
+    fh = open(log, "w") if log else None
+    with Body(body_dir, w.spec()) as c:
         going = True
         while going:
             s = w.observe()
             cmd = c.act(s)
             if fh and w.t % 25 == 0:        # 20 Hz is enough to distil from
-                note = getattr(c, "note", None)
-                fh.write(json.dumps({"t": s["t"], "goal": s["goal"], "body": s["body"], "note": note}) + "\n")
+                fh.write(json.dumps({"t": s["t"], "goal": s["goal"], "body": s["body"], "note": c.note}) + "\n")
             going = w.step(cmd)
-        out = dict(w.result(), family=family, seed=seed)
-        if fh:
-            fh.write(json.dumps({"result": out}) + "\n")
-            fh.close()
-        return out
-    finally:
-        sys.path.remove(str(body_dir))
+    out = dict(w.result(), family=family, seed=seed, cage=c.cage)
+    if fh:
+        fh.write(json.dumps({"result": out}) + "\n")
+        fh.close()
+    return out
 
 
 if __name__ == "__main__":
     a = sys.argv
-    print(json.dumps(run(a[1], a[2], int(a[3]), a[4] if len(a) > 4 else None)))
+    try:
+        print(json.dumps(run(a[1], a[2], int(a[3]), a[4] if len(a) > 4 else None)))
+    except BodyError as err:
+        print(json.dumps({"body_error": str(err)}))

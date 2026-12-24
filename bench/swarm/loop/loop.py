@@ -32,6 +32,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+from importlib import metadata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -103,12 +104,44 @@ def read(p):
 
 
 def create(path, obj):
-    """Write a record that must not exist yet."""
-    path = Path(path)
+    """Write a record that must not exist yet. It appears whole or not at all, even if this process is killed."""
+    path, text = Path(path), obj if isinstance(obj, str) else json.dumps(obj, indent=1) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x") as fh:
-        fh.write(obj if isinstance(obj, str) else json.dumps(obj, indent=1) + "\n")
+    tmp = path.with_name(f".{path.name}.{secrets.token_hex(4)}")
+    try:
+        tmp.write_text(text)
+        try:
+            os.link(tmp, path)              # atomic, and refuses to replace
+        except FileExistsError:
+            raise
+        except OSError:                     # network folders have no hard links: a small gap remains here
+            if path.exists():
+                raise FileExistsError(path) from None
+            tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
     return path
+
+
+def create_or_agree(path, obj, *keys):
+    """Write a record, or accept one that another judge, or this one before it was killed, already wrote."""
+    try:
+        create(path, obj)
+    except FileExistsError:
+        there = read(path)
+        if any(there[k] != obj[k] for k in keys):
+            raise SystemExit(f"{path} already says something else") from None
+
+
+def settle(path):
+    """Give a network folder time to show what other machines wrote."""
+    try:
+        mounts = [line.split()[1:3] for line in Path("/proc/mounts").read_text().splitlines()]
+    except OSError:
+        return
+    under = [(len(at), kind) for at, kind in mounts if Path(path).resolve().is_relative_to(at)]
+    if under and max(under)[1].startswith(("fuse", "nfs", "cifs", "9p")):
+        time.sleep(15)
 
 
 def files_of(root):
@@ -133,6 +166,13 @@ def digest_of(root):
     return h.hexdigest()
 
 
+def copy_body(src, dst):
+    """Copy exactly the files the hash covers."""
+    for rel in files_of(src):
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(src) / rel, dst / rel)
+
+
 def seal(track, body):
     """Copy a body into the store under its own hash and return the hash."""
     sha = digest_of(body)
@@ -141,9 +181,7 @@ def seal(track, body):
     dst = HOME / track / "bodies" / sha[:16]
     if not dst.exists():
         tmp = dst.with_name(f".{sha[:16]}-{secrets.token_hex(4)}")
-        for rel in files_of(body):
-            (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(Path(body) / rel, tmp / rel)
+        copy_body(body, tmp)
         try:
             tmp.rename(dst)
         except OSError:                 # another machine sealed the same body first
@@ -155,6 +193,25 @@ def seal(track, body):
 
 def spec_of(track):
     return read(HOME / slug(track) / "track.json")
+
+
+def world_of(spec):
+    """Fingerprint of everything that turns a body into a score: the rule, the kit, the simulator's version."""
+    kit, files = HERE / "kit", set((HERE / "kit").glob("*.py"))
+    for part in spec["run"]:
+        if part.startswith("{kit}/"):
+            files |= set((kit / part[6:]).parent.glob("*.py"))
+    for pattern in spec.get("world", []):       # files outside the kit, relative to it
+        files |= set((kit / pattern).parent.glob(Path(pattern).name))
+    h = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
+    for p in sorted(files, key=lambda p: (p.parent.name, p.name)):
+        h.update(f"{p.parent.name}/{p.name}\0".encode() + hashlib.sha256(p.read_bytes()).digest())
+    for name in ("mujoco", "mujoco-menagerie", "numpy"):
+        try:
+            h.update(f"{name} {metadata.version(name)}\0".encode())
+        except metadata.PackageNotFoundError:
+            pass
+    return h.hexdigest()
 
 
 def reigns(track):
@@ -170,36 +227,56 @@ def exams(track):
 def trial(spec, body, family, seed, log):
     """One episode through the track's own command. A body that crashes or hangs scores zero, not 'missing'."""
     log.parent.mkdir(parents=True, exist_ok=True)
-    fill = {"kit": str(HERE / "kit"), "python": sys.executable, "body": str(body), "family": family, "seed": seed, "log": str(log)}
+    raw = Path(tempfile.mkdtemp(prefix="log-")) / log.name      # written locally; two judges can't trip over each other
+    fill = {"kit": str(HERE / "kit"), "python": sys.executable, "body": str(body), "family": family, "seed": seed, "log": str(raw)}
     cmd = [part.format(**fill) for part in spec["run"]]
     start = time.monotonic()
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=spec.get("timeout_s", 300),
                            env=dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1"))
-        out = json.loads(r.stdout.strip().splitlines()[-1])
-        score = float(out["score"])
-        if not (r.returncode == 0 and 0 <= score <= 1):
-            raise ValueError(f"exit {r.returncode}, score {score}")
-        out = {"score": score, "guards": {g: float(out["guards"][g]) for g in spec.get("guards", {})}}
+        got = json.loads(r.stdout.strip().splitlines()[-1])
+        if "body_error" in got:             # the world is fine and says the body is not
+            out = {"score": 0.0, "guards": dict(spec.get("worst", {})), "error": got["body_error"], "body_error": True}
+        else:
+            out = {"score": float(got["score"]), "guards": {g: float(got["guards"][g]) for g in spec.get("guards", {})}}
+            if not (r.returncode == 0 and 0 <= out["score"] <= 1 and all(map(math.isfinite, out["guards"].values()))):
+                raise ValueError(f"exit {r.returncode}, {out}")
+            if "cage" in got:
+                out["cage"] = got["cage"]
     except subprocess.TimeoutExpired:
         out = {"score": 0.0, "guards": dict(spec.get("worst", {})), "error": "timeout"}
     except (ValueError, KeyError, IndexError, TypeError) as err:
         out = {"score": 0.0, "guards": dict(spec.get("worst", {})), "error": f"{err}: {r.stderr[-300:]}"}
-    if log.exists():                    # raw logs are kept for distilling, but not at full size
-        with gzip.open(f"{log}.gz", "wb") as fh:
-            fh.write(log.read_bytes())
-        log.unlink()
+    if raw.exists() and raw.stat().st_size:     # raw logs are kept for distilling, but not at full size
         log = Path(f"{log}.gz")
+        tmp = log.with_name(f".{log.name}.{secrets.token_hex(4)}")
+        tmp.write_bytes(gzip.compress(raw.read_bytes()))
+        tmp.replace(log)
+    shutil.rmtree(raw.parent, ignore_errors=True)
     return dict(out, family=family, seed=seed, wall_s=round(time.monotonic() - start, 2), log=log.name)
 
 
-def run_all(spec, body, trials, logs, workers):
+def run_all(spec, body, trials, logs, workers, keep=None):
+    """Score a body on every trial. With `keep`, finished trials are final: a second run picks up where the first stopped."""
     local = Path(tempfile.mkdtemp(prefix="body-")) / "body"     # build and import on local disk
-    shutil.copytree(body, local, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.so"))
+    copy_body(body, local)
+
+    def one(t):
+        rec = keep and keep / f"{t[0]}-{t[1]}.json"
+        if rec and rec.exists():
+            return read(rec)
+        got = trial(spec, local, *t, logs / f"{t[0]}-{t[1]}.jsonl")
+        if rec and ("error" not in got or "body_error" in got):     # a machine's failure is not a result
+            try:
+                create(rec, got)
+            except FileExistsError:
+                return read(rec)
+        return got
+
     try:
-        first = trial(spec, local, *trials[0], logs / f"{trials[0][0]}-{trials[0][1]}.jsonl")   # compiles once
+        first = one(trials[0])          # alone, for bodies that compile themselves once
         with ThreadPoolExecutor(workers) as ex:
-            return [first] + list(ex.map(lambda t: trial(spec, local, *t, logs / f"{t[0]}-{t[1]}.jsonl"), trials[1:]))
+            return [first] + list(ex.map(one, trials[1:]))
     finally:
         shutil.rmtree(local.parent, ignore_errors=True)
 
@@ -246,7 +323,7 @@ def cmd_run(a):
     sha = digest_of(a.body)
     out = Path(a.out or HOME / a.track / "practice" / f"{time.strftime('%m%d-%H%M%S', time.gmtime())}-{sha[:8]}")
     got = run_all(spec, a.body, trials, out / "logs", a.workers)
-    rec = {"track": a.track, "sha": sha, "note": a.note, "at": stamp(), "summary": summary(got), "trials": got}
+    rec = {"track": a.track, "sha": sha, "note": a.note, "at": stamp(), "world": world_of(spec), "summary": summary(got), "trials": got}
     create(out / "practice.json", rec)
     print(json.dumps(rec["summary"], indent=1))
     print(out / "practice.json")
@@ -255,6 +332,8 @@ def cmd_run(a):
 def cmd_compare(a):
     x, y = read(a.a), read(a.b)
     spec = spec_of(x["track"])
+    if x.get("world") != y.get("world"):
+        print("careful: these two were scored by different versions of the world, or one was scored before versions were noted")
     v = decide(spec, x["trials"], y["trials"], 1)
     print(f"practice only: gain {v['gain']:+.4f}, p {v['p']:.4f}; " + ("would pass a first exam" if v["promote"] else "; ".join(v["against"])))
     print(json.dumps({"by_family": v["by_family"], "guards": v["guards"]}, indent=1))
@@ -278,9 +357,13 @@ def cmd_freeze(a):
     trials = [(f, DEV_LIMIT + int.from_bytes(hashlib.sha256(f"{nonce}:{f}:{i}".encode()).digest()[:4], "big"))
               for f in spec["families"] for i in range(n)]
     eid = f"{len(done) + 1:03d}"
-    create(HOME / track / "exams" / eid / "exam.json",
+    path = HOME / track / "exams" / eid / "exam.json"
+    create(path,
            {"id": eid, "track": track, "reign": king["reign"], "exam_of_reign": k, "champion": king["sha"], "candidate": sha,
-            "note": a.note, "nonce": nonce, "trials": trials, "at": stamp()})
+            "note": a.note, "nonce": nonce, "world": world_of(spec), "trials": trials, "at": stamp()})
+    settle(path)
+    if read(path)["nonce"] != nonce:
+        raise SystemExit(f"another machine froze {eid} at the same moment and its exam stands: judge that one, then freeze again")
     print(f"{track}/{eid}: exam {k} of reign {king['reign']}, {len(trials)} fresh trials, needs p <= {exam_alpha(k):.4f}")
 
 
@@ -290,13 +373,24 @@ def cmd_judge(a):
     if (d / "verdict.json").exists():
         raise SystemExit(f"already judged: {d / 'verdict.json'}")
     exam = read(d / "exam.json")
+    if exam.get("world", world_of(spec)) != world_of(spec):
+        raise SystemExit("the track's rule, its world or the simulator's version changed after the freeze: judge with the ones it was frozen with")
     got = {}
     for who in ("champion", "candidate"):
         path, body = d / f"{who}.json", HOME / track / "bodies" / exam[who][:16]
         if digest_of(body) != exam[who]:
             raise SystemExit(f"the sealed {who} was changed after the freeze")
         if not path.exists():
-            create(path, run_all(spec, body, [tuple(t) for t in exam["trials"]], d / "logs" / who, a.workers))
+            scored = run_all(spec, body, [tuple(t) for t in exam["trials"]], d / "logs" / who, a.workers, d / "trials" / who)
+            broken = [t for t in scored if "error" in t]
+            if any("body_error" in t for t in broken) and len(broken) < len(scored):
+                broken = [t for t in broken if "body_error" not in t]       # a champion may crash now and then, but not always
+            if who == "champion" and broken:    # zeros here would hand the crown to anybody
+                shutil.rmtree(d / "trials" / who, ignore_errors=True)
+                raise SystemExit(f"{len(broken)} champion trials failed on this machine, so nothing is judged: {broken[0]['error']}")
+            if any(t.get("cage", "full") != "full" for t in scored):
+                raise SystemExit("this machine can't close the cage around a body (it needs root on Linux): judge on another one")
+            create_or_agree(path, scored)
         got[who] = read(path)
         if sorted((t["family"], t["seed"]) for t in got[who]) != sorted(tuple(t) for t in exam["trials"]):
             raise SystemExit(f"{path} does not hold exactly the frozen trials")
@@ -304,9 +398,9 @@ def cmd_judge(a):
     v.update(id=eid, track=track, candidate_sha=exam["candidate"], note=exam["note"], at=stamp())
     if v["promote"]:
         reign = exam["reign"] + 1
-        create(HOME / track / "champions" / f"{reign:03d}.json",
-               {"reign": reign, "sha": exam["candidate"], "note": exam["note"], "exam": eid, "at": stamp()})
-    create(d / "verdict.json", v)
+        create_or_agree(HOME / track / "champions" / f"{reign:03d}.json",
+                        {"reign": reign, "sha": exam["candidate"], "note": exam["note"], "exam": eid, "at": stamp()}, "exam", "sha")
+    create_or_agree(d / "verdict.json", v, "promote", "candidate_sha")
     print(json.dumps(v, indent=1))
 
 
