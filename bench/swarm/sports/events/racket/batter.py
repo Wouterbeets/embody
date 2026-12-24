@@ -36,7 +36,7 @@ class Hitter(Batter):
         self.sw, self.adapt = Swing(spec["z"]), adapt
         self.habit = np.array(json.loads(Path(habit).read_text())) if habit and Path(habit).exists() else np.zeros((2, 6))
         # how far the bat passes under the ball, how early it swings, how much of the barrel may be used
-        self.tune = {"drop": -.011, "early": .001, "barrel": .10, "last": .10, **(tune or {})}
+        self.tune = {"drop": .004, "early": .001, "barrel": .10, "last": .10, **(tune or {})}
         self.lo, self.hi = rig.lo[ARM], rig.hi[ARM]
         self.back = np.clip(self.sw.back, self.lo + .05, self.hi - .05)
         self.map, self.speed = np.array(m["map"]), m["speed"]
