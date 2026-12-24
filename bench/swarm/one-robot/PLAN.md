@@ -30,3 +30,8 @@ when the robot has been stuck inside furniture for 3 s the simulator puts it bac
 **Known from practice, not fixed.** Opening the microwave failed in both practice kitchens where the story got that far, although it worked at once when it
 was the only job (kitchen 54). The robot tips forward with the door half open. Where it stands differs by about 2 cm between the two; whether that is the
 cause is not shown.
+
+**Added while kitchen 48 was running** (its first 430 s seen: 4 jobs held with handovers, 0 strung together; nothing seen of 3, 4 and 6). Most of that gap
+looks like plain walking to the right place, which the strung-together body never does. So a third body runs after the scored pair, in the same kitchens
+with the same seed: *walks there* (`--lessons go`), which only gets the first lesson. What the handover body holds beyond it is what the other lessons are worth.
+It is an extra, not part of the main number.
