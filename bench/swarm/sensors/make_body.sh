@@ -15,3 +15,7 @@ if [ -d "$here/wrist/module" ]; then
     gcc -O3 -march=x86-64-v3 -ffast-math -fno-finite-math-only -shared -fPIC "$here/wrist/module/wrist_eye.c" -o "$1/libwrist_eye.so" -lm
     into "$1" "$here/wrist/module/motor.patch"
 fi
+if [ -d "$here/hands" ]; then
+    cp "$here/hands/grasp.py" "$1/"
+    into "$1" "$here/hands/motor.patch"
+fi
