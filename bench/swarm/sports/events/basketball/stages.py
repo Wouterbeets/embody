@@ -5,6 +5,20 @@ import event
 from event import HOOP, miss
 
 
+def flight(p, v, dt, tick=0.02):
+    """Will this free ball score? The official check on every tick of its path, and clear of the front of the ring."""
+    n = np.arange(1, 60) * tick
+    x = p[:, None, 0] + v[:, None, 0] * n - HOOP[0]
+    y = p[:, None, 1] + v[:, None, 1] * n
+    z = p[:, None, 2] + v[:, None, 2] * n - 4.905 * n * (n + dt) - HOOP[2]
+    hit = x ** 2 + y ** 2 + z ** 2 < 0.05 ** 2
+    ring = (np.hypot(np.maximum(np.abs(x + 0.105) - 0.275, 0), np.maximum(np.abs(y) - 0.24, 0)) < 0.13) \
+        & ((np.abs(x + 0.105) > 0.15) | (np.abs(y) > 0.12)) & (z < 0.12) & (z > -0.52)
+    first = np.where(hit.any(1), hit.argmax(1), 99)
+    block = np.where(ring.any(1), ring.argmax(1), 99)
+    return first < block
+
+
 class After(event.Train):
     BANK = "/tmp/r/bank_catch.npz"
 
@@ -38,7 +52,7 @@ class After(event.Train):
 
 class CarryBody(event.Body):
     HORIZON, CADENCE, RATE = 450, 1.4, 0.3
-    SPEED, SPOT = 1.4, 0.75      # walking speed, and how far in front of the hoop to stop
+    SPEED, SPOT = 1.4, 1.3      # walking speed, and how far in front of the hoop to stop
 
     def flipped(self):
         return self.phase >= 0.5
@@ -68,15 +82,17 @@ class Carry(CarryBody, After):
         dead = gone | (self.headz < 1.3) | (self.upright < 0.6)
         r = 0.3 + 1.5 * np.exp(-2 * err ** 2) + 0.5 * np.maximum(0, (self.qvel[:, :2] * want).sum(1)) / self.SPEED \
             + 0.5 * self.stand() + 0.5 * self.near() + 0.5 * self.held * np.exp(-(self.relv ** 2).sum(1)) \
-            + 0.3 * self.gait(0.55) - 0.6 * np.minimum(np.abs(yaw), 1) - 0.05 * self.smooth() \
+            + 0.3 * np.where(dist > 0.3, self.gait(0.55), self.contact.all(1)) \
+            + 1.0 * np.exp(-dist / 0.3) * (1 + np.exp(-10 * (self.qvel[:, :2] ** 2).sum(1))) - 0.6 * np.minimum(np.abs(yaw), 1) - 0.05 * self.smooth() \
             - 0.01 * (self.qvel[:, 3:6] ** 2).sum(1)
         return r, dead, {"official": off, "kept": ~gone * 1.0, "fell": (self.headz < 1.3) * 1.0, "dist": dist,
                          "arrived": (dist < 0.25) * 1.0}
 
 
 class Shoot(ShootBody, After):
-    NEAR, FAR = 0.6, 1.3
+    NEAR, FAR = 1.05, 1.55       # closer than this the ball meets the underside of the ring
     PACE = 0.3
+    CUT = True          # end the episode at release and work the flight out on paper: 15 steps instead of 65
 
     def reset_state(self, i):
         r, a = self.rng.uniform(self.NEAR, self.FAR), self.rng.normal(0, 0.12)
@@ -91,23 +107,42 @@ class Shoot(ShootBody, After):
         self.bank = {"qpos": p[None], "qvel": v[None], "last": keep["last"][j][None], "side": keep["side"][j][None]}
         self.from_bank(i, x, y, -yaw - a + self.rng.normal(0, 0.15))
         self.bank = keep
-        self.paid = getattr(self, "paid", np.zeros(self.k, bool)); self.paid[i] = False
-        self.gapr = getattr(self, "gapr", np.full(self.k, 3.0)); self.gapr[i] = 3.0
+        self.paid[i], self.gapr[i], self.top[i], self.lifted[i], self.aimed[i] = False, 3.0, 0, 0, 0
+
+    def setup(self):
+        super().setup()
+        self.paid = np.zeros(self.k, bool)
+        self.gapr, self.top, self.lifted, self.aimed = (np.zeros(self.k) for _ in range(4))
 
     def reward(self):
         off = self.official()
         gap, ok, apex = miss(self.bp, self.bv)
+        # a throw that stays below the hoop is judged where it peaks, so aim is learned before height is certain
+        t_up = np.maximum(self.bv[:, 2], 0) / 9.81
+        peak = np.hypot(self.bp[:, 0] + self.bv[:, 0] * t_up - HOOP[0], self.bp[:, 1] + self.bv[:, 1] * t_up)
+        g = np.where(ok, gap, peak)
         high = apex > HOOP[2] + 0.17
-        good = np.where(ok & high, np.exp(-gap / 0.4), 0)
-        lift = np.clip((apex - 1.2) / 1.25, 0, 1)
+        good = np.clip((apex - 1.8) / 0.62, 0, 1) * (0.5 * np.clip(1 - g / 3, 0, 1) + 0.25 * np.exp(-g / 0.5) + 0.25 * np.exp(-g / 0.12))
+        lift = np.clip((apex - 1.35) / 1.1, 0, 1)
+        # pays once for each new best while the ball is still in the arms, so there is nothing to gain by waiting
+        mine = ~self.paid & (self.t > 1)
+        more = 20 * np.maximum(lift - self.lifted, 0) * mine + 30 * np.maximum(good - self.aimed, 0) * mine
+        self.lifted = np.where(mine, np.maximum(self.lifted, lift), self.lifted)
+        self.aimed = np.where(mine, np.maximum(self.aimed, good), self.aimed)
         out = (self.free == 3) & ~self.paid & ~self.hit_hoop
         self.paid |= out
         self.gapr = np.where(out, np.where(ok & high, gap, 3.0), self.gapr)
-        score = self.gap3 < 0.05
+        self.top = np.where(out, apex, self.top)
+        real = self.gap3 < 0.05
+        paper = out & flight(self.bp, self.bv, self.m.opt.timestep)
+        score = paper if self.CUT else real
         low = self.bp[:, 2] < 0.9
         fell = (self.headz < 1.2) | (self.upright < 0.5)
-        r = -self.PACE + 0.3 * self.stand() + 0.6 * ~self.paid * (good + 0.5 * lift ** 2) \
-            + out * (5 * lift + 15 * good + 40 * np.where(ok & high, np.exp(-(gap / 0.08) ** 2), 0)) \
-            + 100 * score - 10 * fell - 5 * (low & ~self.paid) - 0.03 * self.smooth()
+        r = -self.PACE + 0.3 * self.stand() + more - 0.03 * self.smooth() \
+            + out * (10 * lift + 80 * good + 60 * np.where(ok & high, np.exp(-(gap / 0.07) ** 2), 0)) \
+            + 60 * score - 10 * fell - 5 * (low & ~self.paid) \
+            - out * self.CUT * (np.minimum((self.qvel[:, 3:5] ** 2).sum(1), 10) + 10 * (1 - self.upright))
+        if self.CUT:
+            low = low | out
         return r, score | low | fell, {"official": off + 1000 * score, "basket": score * 1.0, "shot": self.paid * 1.0,
-                                       "gap": self.gapr.copy(), "fell": fell * 1.0}
+                                       "gap": self.gapr.copy(), "apex": self.top.copy(), "fell": fell * 1.0}

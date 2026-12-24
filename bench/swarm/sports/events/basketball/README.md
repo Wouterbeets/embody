@@ -22,3 +22,8 @@ states in which the catch ended, so each can be trained on its own.
 |---|---|---|
 | 1 | catch, trained 8 minutes on simplified physics (no shoulder-torso contact) | drops every ball: the arms could close further in training than they really can |
 | 2 | 4 ms physics with every contact kept, 1.5 minutes more | dev seeds 0 to 7: 8/8 balls held, then falls after 1.5 to 4 s; mean 38.7 |
+| 3 | catch trained 6 minutes in all | 400 of 400 practice balls held (dev resets, official physics) |
+| 4 | shoot: paid at release for height, then aim; practice from 1.05 m or more, because closer balls hit the ring from below | apex 0 to 2.6 m, miss 2.5 m to 0.25 m, 11 in 100 go in, mostly off ring or board |
+| 5 | carry: walk to the hoop with the ball held against the chest (15 minutes) | dev seeds 0 to 7: 8/8 carried to the hoop, no basket, mean **295.4** |
+
+Round 5 loses every shot bet: the walk stops 0.7 to 1.1 m from the hoop, closer than the shot was trained for.
