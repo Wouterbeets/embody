@@ -1,0 +1,1266 @@
+{
+ "task": "bimanual_microwave_cook",
+ "sensors": {
+  "eyes": "covered",
+  "touch": false,
+  "hinges": true,
+  "blur": 5.0
+ },
+ "kind": "dev",
+ "episodes": 50,
+ "success_pct": 82.0,
+ "block_std": 0.0,
+ "errors": 0,
+ "median_steps_when_won": 690.0,
+ "body_sha256": "f35ff62260f59c4a5c49c91872c06da9fd92f6e72fed8eda5014689242d51897",
+ "wall_s": 167.5,
+ "rows": [
+  {
+   "seed": 4000200,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 650,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000201,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 690,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000202,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 635,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000203,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 658,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000204,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 681,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000205,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 678,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000206,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 1028,
+     "why": "miss",
+     "bet": {
+      "id": "pinch",
+      "expect": {
+       "food": "held"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 3,
+    "pinch:kept": 2,
+    "pinch:missed": 1
+   }
+  },
+  {
+   "seed": 4000207,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 487,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 2,
+    "pinch:kept": 2,
+    "pull:missed": 2
+   }
+  },
+  {
+   "seed": 4000208,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 748,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 319,
+     "why": "miss",
+     "bet": {
+      "id": "pinch",
+      "expect": {
+       "food": "held"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "wide",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:missed": 1,
+    "pinch_far:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000209,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 632,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000210,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 695,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000211,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 189,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:missed": 3,
+    "pull_deep:missed": 1
+   }
+  },
+  {
+   "seed": 4000212,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 4,
+    "pinch:kept": 3
+   }
+  },
+  {
+   "seed": 4000213,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 670,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000214,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 704,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 336,
+     "why": "miss",
+     "bet": {
+      "id": "pinch",
+      "expect": {
+       "food": "held"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "wide",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:missed": 1,
+    "pinch_far:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000215,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 644,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000216,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 187,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:missed": 3,
+    "pull_deep:missed": 1
+   }
+  },
+  {
+   "seed": 4000217,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 866,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 2,
+    "pinch:kept": 2,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000218,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 636,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000219,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 697,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000220,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1013,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 216,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:missed": 1,
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000221,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 273,
+     "why": "miss",
+     "bet": {
+      "id": "pinch",
+      "expect": {
+       "food": "held"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    },
+    {
+     "t": 568,
+     "why": "miss",
+     "bet": {
+      "id": "pinch_far",
+      "expect": {
+       "food": "held"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "wide",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 2,
+    "pinch:missed": 1,
+    "pinch_far:missed": 1,
+    "pinch:kept": 1,
+    "load:kept": 1
+   }
+  },
+  {
+   "seed": 4000222,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 626,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000223,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 722,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000224,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 669,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000225,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 676,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000226,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 738,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 334,
+     "why": "miss",
+     "bet": {
+      "id": "pinch",
+      "expect": {
+       "food": "held"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "wide",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:missed": 1,
+    "pinch_far:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000227,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 681,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000228,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 726,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000229,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 746,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 363,
+     "why": "miss",
+     "bet": {
+      "id": "pinch",
+      "expect": {
+       "food": "held"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "wide",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:missed": 1,
+    "pinch_far:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000230,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 696,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000231,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 558,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 2,
+    "pinch:kept": 2,
+    "pull:missed": 1,
+    "load:kept": 1
+   }
+  },
+  {
+   "seed": 4000232,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1079,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 220,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:missed": 2,
+    "pull_deep:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000233,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 692,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000234,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 679,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000235,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 697,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 239,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:missed": 1,
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000236,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 659,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000237,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 715,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000238,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 698,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000239,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 829,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000240,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 662,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000241,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 228,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "shut",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    },
+    {
+     "t": 446,
+     "why": "miss",
+     "bet": {
+      "id": "pull",
+      "expect": {
+       "door": "wide",
+       "hand": "clear"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "ajar",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:missed": 2,
+    "pull_deep:kept": 6,
+    "pinch:kept": 4,
+    "load:missed": 1
+   }
+  },
+  {
+   "seed": 4000242,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 330,
+     "why": "miss",
+     "bet": {
+      "id": "pinch",
+      "expect": {
+       "food": "held"
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "cook",
+      "door": "wide",
+      "food": "loose",
+      "spent": true,
+      "hand": "clear",
+      "over": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:missed": 5,
+    "pinch_far:missed": 3,
+    "pinch_near:missed": 2
+   }
+  },
+  {
+   "seed": 4000243,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 687,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000244,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 687,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000245,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 701,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000246,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 630,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000247,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 713,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000248,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 661,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  },
+  {
+   "seed": 4000249,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 714,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "pull:kept": 1,
+    "pinch:kept": 1,
+    "load:kept": 1,
+    "shut:kept": 1
+   }
+  }
+ ]
+}
