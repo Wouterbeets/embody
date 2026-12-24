@@ -1,0 +1,18 @@
+v2: champion 0 is 06ce0d7573303047
+
+v2/001: exam 1 of reign 0, 24 fresh trials, needs p <= 0.0500
+
+poisoned {'promote': True, 'against': [], 'champion': 0.0027379166666666667, 'candidate': 0.252} True
+   candidate.json errors 5 of 24 ['list index out of range: , in run\n    w.command(u, t / HZ)\n ']
+   champion.json errors 0 of 24 []
+   replay/candidate.json errors 6 of 24 ['list index out of range: , in run\n    w.command(u, t / HZ)\n ']
+   replay/champion.json errors 0 of 24 []
+v2/002: exam 1 of reign 1, 24 fresh trials, needs p <= 0.0500
+
+honest NOT JUDGED:  , in run
+    w.command(u, t / HZ)
+    ~~~~~~~~~^^^^^^^^^^^
+  File "/root/old/bench/robo/world.py", line 217, in command
+    vals = [max(-1.0, min(1.0, float(u[i]))) if i < len(u) else 0.0 for i in range(12)]
+                               ~~~~~^^^^^^
+OverflowError: int too large to convert to float

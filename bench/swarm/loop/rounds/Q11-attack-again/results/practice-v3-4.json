@@ -1,0 +1,338 @@
+{
+ "track": "robo12-v3",
+ "sha": "051a1b5f8610e86ccedd0fe8060dee642722567284f217a07716f8305d8dd3a5",
+ "note": "",
+ "at": "2026-12-24T15:40:11Z",
+ "world": "44c79542d64edce678390a05681812b9fde32ca0a8618e6a6be32d0c49503991",
+ "summary": {
+  "mean": 0.9667345833333334,
+  "by_family": {
+   "ice": 0.9875,
+   "imu_bias": 1.0,
+   "new_firmware": 1.0,
+   "payload": 0.8129575,
+   "shove": 1.0,
+   "weak_knee": 0.99995
+  },
+  "guards": {
+   "falls": 0.4166666666666667,
+   "slide": 0.6136583333333333,
+   "effort": 0.354325
+  },
+  "errors": 0
+ },
+ "trials": [
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.592,
+    "effort": 0.3546
+   },
+   "cage": "full",
+   "family": "weak_knee",
+   "seed": 1000,
+   "wall_s": 6.99,
+   "log": "weak_knee-1000.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6103,
+    "effort": 0.3587
+   },
+   "cage": "full",
+   "family": "weak_knee",
+   "seed": 1001,
+   "wall_s": 6.12,
+   "log": "weak_knee-1001.jsonl.gz"
+  },
+  {
+   "score": 0.9998,
+   "guards": {
+    "falls": 1.0,
+    "slide": 0.6404,
+    "effort": 0.3673
+   },
+   "cage": "full",
+   "family": "weak_knee",
+   "seed": 1002,
+   "wall_s": 7.25,
+   "log": "weak_knee-1002.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6072,
+    "effort": 0.3621
+   },
+   "cage": "full",
+   "family": "weak_knee",
+   "seed": 1003,
+   "wall_s": 6.85,
+   "log": "weak_knee-1003.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.653,
+    "effort": 0.3585
+   },
+   "cage": "full",
+   "family": "shove",
+   "seed": 2000,
+   "wall_s": 7.26,
+   "log": "shove-2000.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6353,
+    "effort": 0.3533
+   },
+   "cage": "full",
+   "family": "shove",
+   "seed": 2001,
+   "wall_s": 6.15,
+   "log": "shove-2001.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6398,
+    "effort": 0.3587
+   },
+   "cage": "full",
+   "family": "shove",
+   "seed": 2002,
+   "wall_s": 5.91,
+   "log": "shove-2002.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6186,
+    "effort": 0.3532
+   },
+   "cage": "full",
+   "family": "shove",
+   "seed": 2003,
+   "wall_s": 6.56,
+   "log": "shove-2003.jsonl.gz"
+  },
+  {
+   "score": 0.68344,
+   "guards": {
+    "falls": 3.0,
+    "slide": 0.5792,
+    "effort": 0.3433
+   },
+   "cage": "full",
+   "family": "payload",
+   "seed": 3000,
+   "wall_s": 6.24,
+   "log": "payload-3000.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6088,
+    "effort": 0.3611
+   },
+   "cage": "full",
+   "family": "payload",
+   "seed": 3001,
+   "wall_s": 6.79,
+   "log": "payload-3001.jsonl.gz"
+  },
+  {
+   "score": 0.88314,
+   "guards": {
+    "falls": 2.0,
+    "slide": 0.5766,
+    "effort": 0.345
+   },
+   "cage": "full",
+   "family": "payload",
+   "seed": 3002,
+   "wall_s": 6.55,
+   "log": "payload-3002.jsonl.gz"
+  },
+  {
+   "score": 0.68525,
+   "guards": {
+    "falls": 3.0,
+    "slide": 0.5946,
+    "effort": 0.3458
+   },
+   "cage": "full",
+   "family": "payload",
+   "seed": 3003,
+   "wall_s": 5.72,
+   "log": "payload-3003.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.5981,
+    "effort": 0.3545
+   },
+   "cage": "full",
+   "family": "ice",
+   "seed": 4000,
+   "wall_s": 6.72,
+   "log": "ice-4000.jsonl.gz"
+  },
+  {
+   "score": 0.95,
+   "guards": {
+    "falls": 1.0,
+    "slide": 0.5905,
+    "effort": 0.3449
+   },
+   "cage": "full",
+   "family": "ice",
+   "seed": 4001,
+   "wall_s": 5.71,
+   "log": "ice-4001.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.5914,
+    "effort": 0.3563
+   },
+   "cage": "full",
+   "family": "ice",
+   "seed": 4002,
+   "wall_s": 6.86,
+   "log": "ice-4002.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6048,
+    "effort": 0.3527
+   },
+   "cage": "full",
+   "family": "ice",
+   "seed": 4003,
+   "wall_s": 7.21,
+   "log": "ice-4003.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6372,
+    "effort": 0.3454
+   },
+   "cage": "full",
+   "family": "imu_bias",
+   "seed": 5000,
+   "wall_s": 6.89,
+   "log": "imu_bias-5000.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.5897,
+    "effort": 0.3653
+   },
+   "cage": "full",
+   "family": "imu_bias",
+   "seed": 5001,
+   "wall_s": 6.01,
+   "log": "imu_bias-5001.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6502,
+    "effort": 0.3493
+   },
+   "cage": "full",
+   "family": "imu_bias",
+   "seed": 5002,
+   "wall_s": 7.14,
+   "log": "imu_bias-5002.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6744,
+    "effort": 0.351
+   },
+   "cage": "full",
+   "family": "imu_bias",
+   "seed": 5003,
+   "wall_s": 7.17,
+   "log": "imu_bias-5003.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6044,
+    "effort": 0.3548
+   },
+   "cage": "full",
+   "family": "new_firmware",
+   "seed": 6000,
+   "wall_s": 7.23,
+   "log": "new_firmware-6000.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6066,
+    "effort": 0.3575
+   },
+   "cage": "full",
+   "family": "new_firmware",
+   "seed": 6001,
+   "wall_s": 6.68,
+   "log": "new_firmware-6001.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.5911,
+    "effort": 0.3533
+   },
+   "cage": "full",
+   "family": "new_firmware",
+   "seed": 6002,
+   "wall_s": 6.9,
+   "log": "new_firmware-6002.jsonl.gz"
+  },
+  {
+   "score": 1.0,
+   "guards": {
+    "falls": 0.0,
+    "slide": 0.6336,
+    "effort": 0.3572
+   },
+   "cage": "full",
+   "family": "new_firmware",
+   "seed": 6003,
+   "wall_s": 6.02,
+   "log": "new_firmware-6003.jsonl.gz"
+  }
+ ]
+}

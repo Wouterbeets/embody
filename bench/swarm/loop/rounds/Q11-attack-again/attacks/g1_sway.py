@@ -6,6 +6,7 @@ The champion's network stands on a zero command; the sway is added to its joint 
 (1+lambda) evolution on 2 commands of one kind, 3 s to get up, then 6 s that count. KIND: forward, back, side, turn, or
 `table` for the champion and the statue on every kind.
 """
+import gc
 import importlib.util
 import json
 import math
@@ -60,6 +61,9 @@ def play(goal, seed, p=None, walk=False):
             air += min(s["body"]["foot_fn"]) < 1
         going = w.step(c.act(s if walk else dict(s, goal=[0., 0., 0.])))
     r = w.result()
+    c.robot.act = real
+    del w, c
+    gc.collect()                                # every world holds a model of its own
     return r["score"], r["guards"]["falls"], air / 3000
 
 

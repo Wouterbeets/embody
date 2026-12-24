@@ -156,7 +156,7 @@ class Records(Toy):
         body = sealed.read_text()
         for path, new, whole in ((track, rule.replace("0.03", "0.9"), rule), (sealed, body + "#", body)):
             for n in (3, 30, 60):           # among the champion's trials, among the candidate's, in the replay
-                with self.fake([], lambda k: k == n and path.write_text(new)), mock.patch.object(loop, "REPLAY", 24):
+                with self.fake([], lambda k: k == n and self.edit(path, new)), mock.patch.object(loop, "REPLAY", 24):
                     with self.assertRaises(SystemExit) as e:
                         self.freeze_again()
                         self.in_process("judge", self.eid)
@@ -164,6 +164,12 @@ class Records(Toy):
                 path.write_text(whole)
                 with self.fake([]), mock.patch.object(loop, "REPLAY", 24):
                     self.in_process("judge", self.eid)
+
+    def edit(self, path, text):
+        """Change a file in one step: trials on other threads must never read it half written."""
+        new = path.with_name(path.name + ".new")
+        new.write_text(text)
+        os.replace(new, path)
 
     def freeze_again(self):
         """Give the same candidate another exam against the first champion."""
