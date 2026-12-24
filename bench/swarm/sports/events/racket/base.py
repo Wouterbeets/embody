@@ -68,7 +68,7 @@ class Train:
         self.qa, self.va = m.jnt_qposadr[jid], m.jnt_dofadr[jid]
         self.lo, self.hi = m.jnt_range[jid].T
         kp, kd = servo(*R_.gains()[1:])
-        self.lead = kd / kp
+        self.lead, self.kp, self.dyn, self.force = kd / kp, kp, mujoco.MjData(m), np.zeros(m.nv)
         cap = m.jnt_actfrcrange[jid, 1]
         m.actuator_ctrllimited[:], m.actuator_forcelimited[:] = 0, 1
         m.actuator_biastype[:] = mujoco.mjtBias.mjBIAS_AFFINE
@@ -144,26 +144,41 @@ class Train:
         self.fv[i] = (p - self.fp[i]) / .02
         self.fp[i] = p
 
-    def ref(self, t):
+    def ref(self, t, acc=False):
         """Arm reference of every body at its own clock t."""
         n, r = np.maximum(0, (t[:, None] >= self.c0 - 1e-9).sum(1) - 1), np.arange(self.k)
         s, c = np.clip(t - self.c0[r, n], 0, self.cT[r, n])[:, None], self.c[r, n]
         q = np.einsum("kp,kpj->kj", s ** np.arange(6), c)
         v = np.einsum("kp,kpj->kj", s ** np.arange(5) * np.arange(1, 6), c[:, 1:])
-        return q, np.where((t - self.c0[r, n] > self.cT[r, n] + 1e-9)[:, None], 0, v)
+        over = (t - self.c0[r, n] > self.cT[r, n] + 1e-9)[:, None]
+        if not acc:
+            return q, np.where(over, 0, v)
+        return q, np.where(over, 0, v), np.where(over, 0, np.einsum("kp,kpj->kj", s ** np.arange(4) * [2, 6, 12, 20], c[:, 2:]))
+
+    def torque(self, i, v, a):
+        """The arm's gravity and inertia, fed forward as in the judge's world. Without it the legs learned a gentler swing than they got."""
+        m, d, w = self.m, self.dyn, self.va[ARM]
+        d.qpos[:], d.qvel[:], d.qacc[:] = self.d[i].qpos, 0, 0
+        d.qvel[w], d.qacc[w] = v, a
+        mujoco.mj_kinematics(m, d); mujoco.mj_comPos(m, d); mujoco.mj_crb(m, d); mujoco.mj_comVel(m, d); mujoco.mj_rne(m, d, 1, self.force)
+        return self.force[w] + m.dof_armature[w] * a + .15 * np.tanh(v / .1)
 
     def step(self, act):
         a = np.clip(act, -3, 3)
         self.prev[:], self.last[:] = self.last, a
         q, dq = np.tile(Q0, (self.k, 1)), np.zeros((self.k, 29))
         q[:, LOW] = Q0[LOW] + SCALE * a
-        subs = []
+        subs, pull = [], []
         for s in range(self.SUB):
-            q[:, ARM], dq[:, ARM] = self.ref(self.clock + (s + 1) * self.DT)
+            q[:, ARM], dq[:, ARM], ddq = self.ref(self.clock + (s + 1) * self.DT, True)
+            pull.append((dq[:, ARM].copy(), ddq))
             subs.append(np.clip(q, self.lo, self.hi) + self.lead * dq)
         for i, d in enumerate(self.d):
             for s in range(self.SUB):
+                if s in (0, 2, 4):
+                    push = self.torque(i, pull[s][0][i], pull[s][1][i]) / self.kp[ARM]
                 d.ctrl[:] = subs[s][i]
+                d.ctrl[ARM] += push
                 mujoco.mj_step(self.m, d)
             self.read(i)
         self.clock += .02
@@ -218,21 +233,28 @@ class Bat(Train):
     """The same legs under a full bat swing: variations of swing.json, from a coiled stance, always on the spot."""
     HORIZON = 200
     WIDE, PLACE = 0.0, 1.0
-    TOOL, SPREAD = "bat", .18
+    TOOL, SPREAD = "bat", .11
 
     def draw(self, i):
         from swing import Swing
         import json
         if not hasattr(self, "sw"):
             self.sw = Swing(json.loads((HERE / "swing.json").read_text())["z"])
-        g, s, fresh = self.rng, self.sw, self.t[i] == 0
+        g, s = self.rng, self.sw
         lo, hi = self.lo[ARM], self.hi[ARM]
         self.rest[i] = np.clip(s.back, lo + .05, hi - .05)
         self.pq[i] = np.clip(s.at + g.normal(0, self.SPREAD, 8), lo + .03, hi - .03)
-        self.pdq[i] = s.rate * g.uniform(.85, 1.1) + g.normal(0, .5, 8)
+        self.pdq[i] = s.rate + g.normal(0, .3, 8)
         self.clock[i], self.tc[i] = 0, g.uniform(.5, 1.2)
         self.end[i], self.goal[i] = self.tc[i] + g.uniform(1.4, 1.8), 0
         self.pieces(i, s.path(self.tc[i], lo, hi, self.pq[i], self.pdq[i]))
+
+    def step(self, act):
+        """The ball strikes back: 3 to 7 N s against the barrel, spread over the tick of contact."""
+        for i, d in enumerate(self.d):
+            hit = 0 <= self.tc[i] - self.clock[i] < .02 and self.rng.random() < .7
+            d.xfrc_applied[self.m.body("tool").id, :3] = np.array([-.9, self.rng.normal(0, .2), -.4]) * self.rng.uniform(3, 7) / .02 if hit else 0
+        super().step(act)
 
     def reward(self):
         """Stay up, let the hips turn into the ball, and above all bring the bat through fast."""

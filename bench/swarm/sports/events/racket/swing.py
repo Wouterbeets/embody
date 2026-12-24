@@ -110,15 +110,16 @@ def score(job):
         x = r.d.site_xpos[r.sweet].copy(); v, prev = (x - prev) / .002, x
         if abs(r.t - t_c) < .0011:                                  # at the planned moment, where the batter will count on it
             q, dq = r.d.qpos[r.qa][ARM], r.d.qvel[r.va][ARM]
-            ax = r.d.site_xmat[r.sweet].reshape(3, 3)[:, 2]
-            s = v @ UP - 6 * abs(ax @ UP) ** 2 * 2 - 25 * max(0, .75 - x[2]) - 25 * max(0, x[2] - 1.05) - 8 * abs(ax[2]) ** 2 - 15 * max(0, -x[0])
+            ax = r.d.site_xmat[r.sweet].reshape(3, 3)[:, 2].copy()
+            n = UP - ax * (ax @ UP); n /= np.linalg.norm(n)                # the way the ball leaves: square to the bat
+            s = v @ n - 25 * (1 - n @ UP) - 25 * max(0, .75 - x[2]) - 25 * max(0, x[2] - 1.05) - 8 * abs(ax[2]) ** 2 - 15 * max(0, -x[0])
             off = np.abs(q - sw.at).sum(), np.abs((dq - sw.rate) / r.rated[ARM]).sum()
             best = (s - 12 * max(0, off[0] - .15) - 4 * max(0, off[1] - .3), off, x, v, ax, q.copy(), dq.copy())
         if r.fallen:
             break
-    pen = 8 * out + (6 + 6 * (t_c + 1.3 - r.t) if r.fallen else 0) + 3 * float(np.linalg.norm(r.d.qpos[:2]))
+    pen = 8 * out + (6 + 6 * (t_c + 1.3 - r.t) if r.fallen else 0) + 3 * float(np.linalg.norm(r.d.qpos[:2])) + 15 * max(0, float(r.peak.max()) - .97)
     best = best or (-40, (9, 9), x, v, x, sw.at, sw.rate)
-    return best[0] - pen, {"speed": float(np.linalg.norm(best[3])), "along": float(best[3] @ UP), "at": best[2].round(3).tolist(), "astray": np.round(best[1], 2).tolist(), "v": best[3].round(2).tolist(),
+    return best[0] - pen, {"speed": float(np.linalg.norm(best[3])), "through": float(np.linalg.norm(best[3] - best[4] * (best[3] @ best[4]))), "at": best[2].round(3).tolist(), "astray": np.round(best[1], 2).tolist(), "v": best[3].round(2).tolist(),
                            "axis": best[4].round(2).tolist(), "fell": r.fallen, "peak": round(float(r.peak.max()), 2), "drift": r.d.qpos[:2].round(2).tolist(), "q": best[5].round(4).tolist(), "dq": best[6].round(3).tolist()}
 
 

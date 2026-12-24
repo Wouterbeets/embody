@@ -47,7 +47,7 @@ def innings(job):
             if film: film.tick()
         r.throw(p, v, w); body.new_ball()
         t0, swung = r.t, False
-        while r.t < t0 + 6:
+        while r.t < t0 + 9:
             body.tick(r.see()); hits = r.tick()
             if film and r.t < t0 + 2.2: film.tick()
             for what, t, at, vel in hits:
