@@ -52,6 +52,7 @@ tactile 5 ms, IMU 40 ms, lidar 50 ms, wrist cameras about 2.4 s in software rend
 `plain_kitchen.py` is a counter with a basin, two loose objects and a furnished room, all from `seed`. It speaks the same wire format as `bench/robocasa/world.py`, and the K54 champion runs in it unchanged: it gets up, walks to the counter and sweeps the object in.
 
 ```bash
+pip install mujoco==3.3.1 numpy scipy                                 # the version the kitchen uses; 4.x refuses the joint settings
 export MUJOCO_GL=egl G1_XML=/path/to/unitree_g1/g1_with_hands.xml      # or: pip install mujoco-menagerie
 python plain_kitchen.py --body bench/kitchen60/runs/2-unknown-k54/body --seed 3 --log
 python test_senses.py

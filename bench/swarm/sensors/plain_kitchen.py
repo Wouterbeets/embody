@@ -117,7 +117,7 @@ def build(seed, target=None):
         box("fridge", (x0, back, 0), (x0 + 0.8, back + d, 1.8), paint())
     if r.random() < 0.6:                                                # an island or a table behind the robot
         x0, y0 = r.uniform(-0.9, 0.1), back + r.uniform(0.25, 0.4)
-        box("island", (x0, y0, 0), (x0 + r.uniform(0.7, 1.1), min(y0 + 0.6, front - 1.75), 0.9), paint())
+        box("island", (x0, y0, 0), (x0 + r.uniform(0.7, 1.1), max(y0 + 0.05, min(y0 + 0.6, front - 1.75)), 0.9), paint())
     kinds = list(THINGS)
     target = target or kinds[seed % len(kinds)]
     side = 1 if r.random() < 0.5 else -1
