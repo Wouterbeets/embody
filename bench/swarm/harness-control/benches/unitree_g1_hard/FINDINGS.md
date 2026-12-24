@@ -66,3 +66,7 @@ Rerun: `live_mail.sh` for the live runs, `direct.py` without a harness, `embody_
 ## A shorter wake prompt
 
 Two of the wakes above were frozen and answered again by 16 fresh agents, half with the harness's prompt (38 to 41 KB) and half with one that holds only the newest steps that fit in 8,000 characters (9 to 10 KB). Mean answer time falls from 9.6 to 7.3 s and the slowest from 15.3 to 8.5 s. All 16 fixes were right. Data: `results/prompt_trials.json`. The change is a pull request on the harness.
+
+Full real-time runs with the short prompt, a fresh agent per wake: uptime 72.5, 67.5, 77.5 and 67.5 (mean 71.3), answers in 7.0, 9.6, 9.5 and 4.3 s, against a mean of 64.4 with the long prompt. The ranges overlap: no worse, probably a little better.
+
+It costs time when the history matters. On a made-up 29-joint robot with one slowly drifting encoder (`drift_trials/`), 4 answers per prompt, every fix held for the next 100 steps. Answers took 26.3 s on average with the short prompt and 13.9 s with the long one. All agents opened the wake packet, and three of the four with the short prompt also built and simulated a feedback term. Data: `results/drift_trials.json`.
