@@ -63,6 +63,8 @@ With a sparse reward and no demonstrations, DAPG's baseline never learned door, 
 These papers may count success differently from the environment, so `run.py` prints two scores for Adroit: `success_pct`
 (the goal was met at any step) and the stricter `held_pct` (met for more than 25 of the 200 steps, 20 for the pen).
 
+Lessons that carry across hands: [lessons/](lessons/), also filed with the improvement loop.
+
 Results are in [adroit/](adroit/README.md).
 
 **The G1's own three-fingered hands**, at three of the DexJoCo tables, told the positions, camera tier without touch (exact in brackets):
