@@ -122,7 +122,7 @@ def main():
 
     ac, lr = AC(), 3e-4
     if a.init:
-        old, new = torch.load(a.init), ac.state_dict()
+        old, new = warm(a.init, torch), ac.state_dict()
         for k, v in old.items():                     # inputs may have been appended since: old inputs keep their weights
             if new[k].shape == v.shape:
                 new[k] = v
@@ -209,6 +209,18 @@ def main():
                 best = row["official"]
                 torch.save(ac.state_dict(), out / "best.pt"); export(ac, out / "best.npz")
     [p.send("stop") for p in pipes]
+
+
+def warm(path, torch):
+    """A saved policy.pt, or an exported policy.npz (then the value network starts fresh)."""
+    if not str(path).endswith(".npz"):
+        return torch.load(path)
+    z = np.load(path)
+    old = {k: torch.from_numpy(z[k]).float() for k in ("mean", "var")}
+    old["count"] = torch.tensor(1e5)
+    for i in range(sum(k[0] == "w" for k in z.files)):
+        old[f"pi.{2 * i}.weight"], old[f"pi.{2 * i}.bias"] = torch.from_numpy(z[f"w{i}"]), torch.from_numpy(z[f"b{i}"])
+    return old
 
 
 def export(ac, path):

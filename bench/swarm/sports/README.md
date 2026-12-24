@@ -45,14 +45,14 @@ score exists for them, so each needs a written rule, a simple baseline and a lim
 ```sh
 sh kit/setup.sh                                  # a few minutes; ~/hb and ~/humanoid-bench
 ~/hb/bin/python kit/test_kit.py                  # vector reward equals the official one
-~/hb/bin/python kit/ppo.py events/run/event.py --out /tmp/run1 --hours 2
+~/hbt/bin/python kit/ppo.py events/run/event.py --out /tmp/run1 --hours 2
 cp /tmp/run1/best.npz events/run/policy.npz
 ~/hb/bin/python kit/referee.py events/run/body.py --env h1-run-v0 --seeds 0:4 --video 0 --out /tmp/res/run.json
 ```
 
 - `kit/h1.py`: batched H1 bodies, official reward terms, gait clock. The policy sees every second half-stride
   mirrored, so left and right are exactly symmetric. Subclass `Event` for a new event (`events/run/event.py` is 25 lines).
-- `kit/ppo.py`: the trainer, about 7,000 steps a second on four cores; `event.py:Class` picks one event of several in a file. `--init` continues from another policy, also
+- `kit/ppo.py`: the trainer, about 7,000 steps a second on four cores; `event.py:Class` picks one event of several in a file. `--init` continues from another policy (`.pt` or an exported `.npz`), also
   when the event appended observations. `--set KEY=VALUE` overrides class attributes, `--set FAST=false` finishes on
   the exact physics (3x slower).
 - `kit/referee.py`: official scoring with the betting loop, video, and `wakes.jsonl` with every failed bet.
