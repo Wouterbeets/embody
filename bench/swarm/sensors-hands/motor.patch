@@ -1,0 +1,27 @@
+--- a/tasks.py
++++ b/tasks.py
+@@ -11,6 +11,7 @@
+ import math
+ from pathlib import Path
+ 
++import grasp
+ import pickplace
+ from bus import NavGoal
+ from manip import ManipServo, mirrored
+@@ -98,6 +99,7 @@
+         self.events = []
+         self.born = None                    # {"ep", "task", "spawn"}: where this scene laid us down, kept across installs
+         self.out = None                     # how a hand was reaching when the process before this one was replaced
++        grasp.install(self)
+         self.reset("episode")
+ 
+     # ------------------------------------------------------------ lifecycle
+@@ -506,7 +508,7 @@
+             self.retry = self.retry and not seen
+             s = self.choice = self._choose()
+             if self.scene:                                  # sized for the counter as seen right now
+-                s = pickplace.fit(next(p for p in self.pool[name] if p["id"] == s["id"]), self.scene)
++                s = (grasp if "grasp" in s else pickplace).fit(next(p for p in self.pool[name] if p["id"] == s["id"]), self.scene)
+                 self.choice = s
+             n = self.blocked.get(s["id"], 0)
+             # furniture that stopped us once will again: ask for less, the arm plans from where the body really is

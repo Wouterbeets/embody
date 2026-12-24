@@ -1,0 +1,38 @@
+{"tick": 420, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.621, -0.451, 0.935, 0.0], "scene": {"gap": 0.62, "edge": 0.22, "seen": false}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 1549, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 2720, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [-0.425, -0.478, 0.94, 0.0], "scene": {"gap": -0.433, "edge": 0.171, "seen": true}}}
+{"tick": 3121, "name": "result", "payload": {"id": "gaze", "kept": true, "role": "look", "owns": "body", "failed": false, "expect": {"derived.gaze_home": true}}}
+{"tick": 6141, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 6141, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [-0.43, -0.463, 0.936, 0.0], "scene": {"gap": -0.436, "edge": 0.186, "seen": true}}}
+{"tick": 7340, "name": "hand", "payload": ["grasp_top_m", 1, 0.016]}
+{"tick": 7840, "name": "hand", "payload": ["grasp_top_m", 2, 0.005]}
+{"tick": 8671, "name": "hand", "payload": ["grasp_top_m", "pushed", 3, 0.133, {"thumb": 0.0, "middle": 0.0, "index": 0.0, "palm": 0.0}]}
+{"tick": 9056, "name": "hand", "payload": ["grasp_top_m", "between", 4, 0.77, [0.014, 0.014]]}
+{"tick": 9179, "name": "hand", "payload": ["grasp_top_m", "grip", 4, 1.02, {"thumb": 12.2, "middle": 2.7, "index": 2.9, "palm": 0.0}]}
+{"tick": 9202, "name": "hand", "payload": ["grasp_top_m", "slip", 5, 0.05, 11.8]}
+{"tick": 9212, "name": "hand", "payload": ["grasp_top_m", "slip", 5, 0.07, 8.1]}
+{"tick": 9629, "name": "hand", "payload": ["grasp_top_m", 5, 0.008]}
+{"tick": 9637, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.02, 4.2]}
+{"tick": 9639, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.02, 2.7]}
+{"tick": 9641, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.02, 1.7]}
+{"tick": 9643, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.03, 1.1]}
+{"tick": 9645, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.03, 0.7]}
+{"tick": 9673, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.09, 0.8]}
+{"tick": 9696, "name": "hand", "payload": ["grasp_top_m", "between", 6, 0.13, [0.008, 0.008]]}
+{"tick": 9753, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.25, 13.8]}
+{"tick": 9761, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.26, 9.4]}
+{"tick": 9938, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.62, 9.0]}
+{"tick": 9963, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.67, 5.3]}
+{"tick": 9965, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.67, 3.4]}
+{"tick": 9967, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.68, 2.2]}
+{"tick": 9969, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.68, 1.4]}
+{"tick": 9971, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.68, 0.9]}
+{"tick": 10012, "name": "hand", "payload": ["grasp_top_m", "between", 6, 0.77, [0.003, 0.003]]}
+{"tick": 10044, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 0.83, 7.4]}
+{"tick": 10167, "name": "hand", "payload": ["grasp_top_m", "slip", 6, 1.08, 11.3]}
+{"tick": 10484, "name": "hand", "payload": ["grasp_top_m", 6, 0.04]}
+{"tick": 10784, "name": "hand", "payload": ["grasp_top_m", 7, 0.045]}
+{"tick": 11376, "name": "result", "payload": {"id": "grasp_top_m", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 11377, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [-0.43, -0.463, 0.936, 0.0], "scene": {"gap": -0.436, "edge": 0.186, "seen": true}}}
+{"tick": 11381, "name": "receipt", "payload": {"seed": 125, "arm": "touch", "held": true, "held_s": 22.8, "first_true_s": 21.8, "falls": 0, "sim_s": 22.8, "wall_s": 41.8, "target": "banana", "errors": [], "tries": ["grasp_top_m"], "by": "grasp_top_m", "carried": true, "rim_z": 0.152, "air_s": 3.034, "peak_N": 18.464, "far_z": 0.169, "actions": "f581a8d402336195"}}

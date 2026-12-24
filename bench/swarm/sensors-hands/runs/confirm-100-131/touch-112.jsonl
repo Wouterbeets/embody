@@ -1,0 +1,19 @@
+{"tick": 520, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [-0.702, -0.444, 0.955, 0.0], "scene": {"gap": -0.62, "edge": 0.22, "seen": false}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 1526, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 3021, "name": "result", "payload": {"id": "gaze", "kept": true, "role": "look", "owns": "body", "failed": false, "expect": {"derived.gaze_home": true}}}
+{"tick": 4120, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.574, -0.486, 0.955, 0.0], "scene": {"gap": 0.655, "edge": 0.164, "seen": true}}}
+{"tick": 5644, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 5644, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.574, -0.486, 0.955, 0.0], "scene": {"gap": 0.655, "edge": 0.164, "seen": true}}}
+{"tick": 6843, "name": "hand", "payload": ["grasp_top", 1, 0.015]}
+{"tick": 7343, "name": "hand", "payload": ["grasp_top", 2, 0.01]}
+{"tick": 8310, "name": "hand", "payload": ["grasp_top", "pushed", 3, 0.155, {"thumb": 0.0, "middle": 0.0, "index": 0.0, "palm": 0.0}]}
+{"tick": 8637, "name": "hand", "payload": ["grasp_top", "between", 4, 0.65, [0.03, 0.021]]}
+{"tick": 8752, "name": "hand", "payload": ["grasp_top", "grip", 4, 0.88, {"thumb": 10.6, "middle": 12.4, "index": 4.8, "palm": 0.3}]}
+{"tick": 9202, "name": "hand", "payload": ["grasp_top", 5, 0.011]}
+{"tick": 10638, "name": "hand", "payload": ["grasp_top", 6, 0.13]}
+{"tick": 10938, "name": "hand", "payload": ["grasp_top", 7, 0.132]}
+{"tick": 11430, "name": "hand", "payload": ["grasp_top", 8, 0.123]}
+{"tick": 11914, "name": "result", "payload": {"id": "grasp_top", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 11915, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [0.574, -0.486, 0.955, 0.0], "scene": {"gap": 0.655, "edge": 0.164, "seen": true}}}
+{"tick": 11919, "name": "receipt", "payload": {"seed": 112, "arm": "touch", "held": true, "held_s": 23.8, "first_true_s": 22.1, "falls": 0, "sim_s": 23.8, "wall_s": 43.4, "target": "apple", "errors": [], "tries": ["grasp_top"], "by": "grasp_top", "carried": true, "rim_z": 0.12, "air_s": 3.768, "peak_N": 19.536, "far_z": 0.137, "actions": "5ab65777c62893ef"}}

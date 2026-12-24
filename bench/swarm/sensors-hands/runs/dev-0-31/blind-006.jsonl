@@ -1,0 +1,18 @@
+{"tick": 420, "name": "task.phase", "payload": {"from": "SEARCH", "to": "TRIANGULATE", "frame": [0.33, -0.451, 0.952, 0.0], "scene": {"gap": 0.518, "edge": 0.2, "seen": true}}}
+{"tick": 528, "name": "result", "payload": {"id": "get_up", "kept": true, "role": "recovery", "owns": "body", "failed": false, "expect": {"on_feet": true}}}
+{"tick": 2120, "name": "task.phase", "payload": {"from": "TRIANGULATE", "to": "APPROACH", "frame": [0.363, -0.411, 0.957, 0.0], "scene": {"gap": 0.595, "edge": 0.24, "seen": true}}}
+{"tick": 4335, "name": "result", "payload": {"id": "nav_walk", "kept": true, "role": "nav", "owns": "body", "failed": false, "expect": {"nav_aligned": true}}}
+{"tick": 4335, "name": "task.phase", "payload": {"from": "APPROACH", "to": "ACT", "frame": [0.363, -0.411, 0.957, 0.0], "scene": {"gap": 0.595, "edge": 0.24, "seen": true}}}
+{"tick": 5534, "name": "hand", "payload": ["grasp_side", 1, 0.01]}
+{"tick": 6034, "name": "hand", "payload": ["grasp_side", 2, 0.012]}
+{"tick": 7149, "name": "hand", "payload": ["grasp_side", "touch", 3, [0.1, -0.002, 0.017]]}
+{"tick": 7249, "name": "hand", "payload": ["grasp_side", 4, 0.011]}
+{"tick": 7824, "name": "hand", "payload": ["grasp_side", "stroke", 5, 0.115, {}]}
+{"tick": 8424, "name": "hand", "payload": ["grasp_side", "grip", 6, 1.2, {}]}
+{"tick": 8874, "name": "hand", "payload": ["grasp_side", 7, 0.01]}
+{"tick": 9879, "name": "hand", "payload": ["grasp_side", 8, 0.036]}
+{"tick": 10179, "name": "hand", "payload": ["grasp_side", 9, 0.061]}
+{"tick": 10654, "name": "hand", "payload": ["grasp_side", 10, 0.029]}
+{"tick": 11354, "name": "result", "payload": {"id": "grasp_side", "kept": true, "role": "attempt", "owns": "body", "failed": false, "expect": {"derived.task_held": true}}}
+{"tick": 11355, "name": "task.phase", "payload": {"from": "ACT", "to": "APPROACH", "frame": [0.363, -0.411, 0.957, 0.0], "scene": {"gap": 0.595, "edge": 0.24, "seen": true}}}
+{"tick": 11359, "name": "receipt", "payload": {"seed": 6, "arm": "blind", "held": true, "held_s": 22.7, "first_true_s": 21.7, "falls": 0, "sim_s": 22.7, "wall_s": 25.6, "target": "bottle", "errors": [], "tries": ["grasp_side"], "by": "grasp_side", "carried": true, "rim_z": 0.104, "air_s": 2.81, "peak_N": 22.38, "far_z": 0.133, "actions": "f9242f93c84c0c00"}}
