@@ -33,6 +33,7 @@ from scipy.spatial.transform import Rotation  # noqa: E402
 HOME = Path(os.environ.get('FM_EYES', Path(__file__).resolve().parent.parent))     # weights: HOME/TASK/eye.npz
 DATA = Path(os.environ.get('FM_HOME', Path.home() / 'fm')) / 'pictures'
 SHAKY = .5                                  # weighted squared error per mark above which a pose is tried again from other turns
+PRINTED = {'bimanual_unlock_ipad': 'btn_'}   # task -> glued-on bodies whose middles are marks too: print shows better than corners
 GRID, SHOT = 160, 640                       # heat map cells per side, rendered pixels per side
 
 
@@ -117,7 +118,10 @@ class Scene:
             name, turned = m.body(b).name, round_about(p) if len(p) > 2 else None
             p = p if len(p) else np.zeros((1, 3))
             turned = turned if turned and turned[1] > 1e-4 else None
-            self.parts[name] = (b, turned[0] if turned else spread(p, marks) if len(p) > 2 else p)
+            extra = [at for c, (home, at, _) in self.fixed.items() if home == b != c
+                     and m.body(c).name.startswith(PRINTED.get(getattr(world, 'task', ''), '?'))]
+            here = turned[0] if turned else spread(p, marks) if len(p) > 2 else p
+            self.parts[name] = (b, np.concatenate([here, extra]) if extra else here)
             if turned:
                 self.round[name] = turned[1]
         self.names = {b: m.body(b).name for b in self.fixed}
