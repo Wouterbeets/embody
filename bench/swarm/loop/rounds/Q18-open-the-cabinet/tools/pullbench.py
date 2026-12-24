@@ -147,7 +147,7 @@ while not (JOBS / "stop").exists() and not (JOBS / f"stop{a.kitchen}").exists():
     todo = [p for p in sorted(JOBS.glob("*.json"))]
     for p in todo:
         try: job = json.loads(p.read_text())
-        except ValueError: continue
+        except (ValueError, OSError): continue
         if job["kitchen"] != a.kitchen or len(kids) >= a.workers: continue
         p.unlink(); pid = os.fork()
         if pid == 0:
