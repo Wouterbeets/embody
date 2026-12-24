@@ -1,0 +1,340 @@
+{
+ "harness": "none",
+ "mode": "lockstep",
+ "runs": [
+  {
+   "seed": 1,
+   "ticks": 300000,
+   "hz": 500,
+   "duration_s": 600.0,
+   "uptime_pct": 100.0,
+   "progress_m": 0.01,
+   "waypoints": 0,
+   "falls": 0,
+   "resets": 0,
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0015,
+   "bad_cmds": 0,
+   "faults": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "event": "onset"
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 100414,
+     "kind": "encoder_freeze",
+     "event": "onset"
+    },
+    {
+     "t": 145936,
+     "kind": "encoder_freeze",
+     "event": "healed"
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "event": "onset"
+    }
+   ],
+   "minutes": [
+    {
+     "min": 0,
+     "upright_s": 60.0,
+     "progress_m": 0.01,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 1,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 2,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 3,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 4,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 5,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 6,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 7,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 8,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 9,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "schedule": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "leg": 1,
+     "gain": 0.4748893686816666,
+     "heal_t": 806861
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "version": 2
+    },
+    {
+     "t": 100414,
+     "kind": "encoder_freeze",
+     "joint": 2,
+     "heal_t": 145936
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "version": 3
+    }
+   ],
+   "adapter": {
+    "lockstep": true,
+    "real_wall_s": 101.0,
+    "nulls": 0,
+    "dropped_obs": 0,
+    "longest_reply_gap_s": 0.009,
+    "rt_us_p50": 47.2,
+    "rt_us_p95": 192.0,
+    "rt_us_p99": 380.3
+   },
+   "ctrl": "stand",
+   "harness": "none",
+   "hh": null,
+   "cmd_wall_s": 101.4,
+   "hh_log": [],
+   "log_mb": null,
+   "ticks_per_s": 2970
+  },
+  {
+   "seed": 1,
+   "ticks": 300000,
+   "hz": 500,
+   "duration_s": 600.0,
+   "uptime_pct": 7.22,
+   "progress_m": -5.83,
+   "waypoints": 1,
+   "falls": 28,
+   "resets": 27,
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.3567,
+   "bad_cmds": 0,
+   "faults": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "event": "onset"
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 100414,
+     "kind": "encoder_freeze",
+     "event": "onset"
+    },
+    {
+     "t": 145936,
+     "kind": "encoder_freeze",
+     "event": "healed"
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "event": "onset"
+    }
+   ],
+   "minutes": [
+    {
+     "min": 0,
+     "upright_s": 6.0,
+     "progress_m": 5.75,
+     "falls": 3,
+     "waypoints": 1,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 1,
+     "upright_s": 4.6,
+     "progress_m": -0.01,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 2,
+     "upright_s": 3.6,
+     "progress_m": 0.13,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 3,
+     "upright_s": 5.3,
+     "progress_m": 3.38,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 4,
+     "upright_s": 1.0,
+     "progress_m": 0.02,
+     "falls": 2,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 5,
+     "upright_s": 8.2,
+     "progress_m": -7.73,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 6,
+     "upright_s": 3.5,
+     "progress_m": -1.05,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 7,
+     "upright_s": 3.1,
+     "progress_m": -0.38,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 8,
+     "upright_s": 4.4,
+     "progress_m": -2.7,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 9,
+     "upright_s": 3.7,
+     "progress_m": -3.24,
+     "falls": 2,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "schedule": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "leg": 1,
+     "gain": 0.4748893686816666,
+     "heal_t": 806861
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "version": 2
+    },
+    {
+     "t": 100414,
+     "kind": "encoder_freeze",
+     "joint": 2,
+     "heal_t": 145936
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "version": 3
+    }
+   ],
+   "adapter": {
+    "lockstep": true,
+    "real_wall_s": 80.8,
+    "nulls": 0,
+    "dropped_obs": 0,
+    "longest_reply_gap_s": 0.008,
+    "rt_us_p50": 34.6,
+    "rt_us_p95": 126.7,
+    "rt_us_p99": 362.4
+   },
+   "ctrl": "ref_walk",
+   "harness": "none",
+   "hh": null,
+   "cmd_wall_s": 81.1,
+   "hh_log": [],
+   "log_mb": null,
+   "ticks_per_s": 3713
+  }
+ ]
+}

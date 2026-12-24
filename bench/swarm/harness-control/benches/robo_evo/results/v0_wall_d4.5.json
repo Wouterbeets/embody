@@ -1,0 +1,2432 @@
+{
+ "harness": "/home/user/hypothesis-harness",
+ "mode": "wall",
+ "runs": [
+  {
+   "seed": 401,
+   "ticks": 30000,
+   "hz": 500,
+   "duration_s": 60.0,
+   "uptime_pct": 33.2,
+   "progress_m": 0.01,
+   "waypoints": 0,
+   "falls": 27,
+   "resets": 26,
+   "watchdog_trips": 6,
+   "fresh_cmd_pct": 2.06,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0012,
+   "bad_cmds": 0,
+   "faults": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "event": "onset"
+    },
+    {
+     "t": 3500,
+     "kind": "imu_bias",
+     "event": "onset"
+    },
+    {
+     "t": 3500,
+     "kind": "knee_derate",
+     "event": "healed"
+    },
+    {
+     "t": 8500,
+     "kind": "payload",
+     "event": "onset"
+    },
+    {
+     "t": 8500,
+     "kind": "imu_bias",
+     "event": "healed"
+    },
+    {
+     "t": 11500,
+     "kind": "ice",
+     "event": "onset"
+    },
+    {
+     "t": 11500,
+     "kind": "payload",
+     "event": "healed"
+    },
+    {
+     "t": 13000,
+     "kind": "shove",
+     "event": "onset"
+    },
+    {
+     "t": 15000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 15000,
+     "kind": "ice",
+     "event": "healed"
+    }
+   ],
+   "mujoco": "4.0.1",
+   "schedule": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "leg": 1,
+     "gain": 0.5301290346458503,
+     "heal_t": 3500
+    },
+    {
+     "t": 3500,
+     "kind": "imu_bias",
+     "pitch": 0.12,
+     "roll": -0.075,
+     "heal_t": 8500
+    },
+    {
+     "t": 8500,
+     "kind": "payload",
+     "mult": 1.4,
+     "heal_t": 11500
+    },
+    {
+     "t": 11500,
+     "kind": "ice",
+     "fric": 0.26,
+     "heal_t": 15000
+    },
+    {
+     "t": 13000,
+     "kind": "shove",
+     "fx": 145,
+     "fy": 85,
+     "dur": 60
+    },
+    {
+     "t": 15000,
+     "kind": "firmware",
+     "version": 2
+    }
+   ],
+   "wall_s": 60.000343747000215,
+   "max_x": 1.491719521369463,
+   "recovered": 0,
+   "repair_tick": null,
+   "latency_ms": [
+    28155.104950450004,
+    32863.79064254987
+   ],
+   "missing": 28187,
+   "late": 1774,
+   "windows": [
+    {
+     "start": 0,
+     "up": 339,
+     "tuned": 69,
+     "valid": 55,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 1,
+     "last": 395,
+     "x": -0.1753,
+     "falls": 1
+    },
+    {
+     "start": 500,
+     "up": 0,
+     "tuned": 137,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 586,
+     "last": 875,
+     "x": -0.1618,
+     "falls": 1
+    },
+    {
+     "start": 1000,
+     "up": 382,
+     "tuned": 6,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 1045,
+     "last": 1063,
+     "x": -0.0414,
+     "falls": 2
+    },
+    {
+     "start": 1500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.3298,
+     "falls": 2
+    },
+    {
+     "start": 2000,
+     "up": 277,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.3175,
+     "falls": 2
+    },
+    {
+     "start": 2500,
+     "up": 102,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.1117,
+     "falls": 3
+    },
+    {
+     "start": 3000,
+     "up": 147,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.1033,
+     "falls": 3
+    },
+    {
+     "start": 3500,
+     "up": 246,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.4076,
+     "falls": 4
+    },
+    {
+     "start": 4000,
+     "up": 3,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.596,
+     "falls": 4
+    },
+    {
+     "start": 4500,
+     "up": 358,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.4271,
+     "falls": 5
+    },
+    {
+     "start": 5000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.466,
+     "falls": 5
+    },
+    {
+     "start": 5500,
+     "up": 381,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5384,
+     "falls": 6
+    },
+    {
+     "start": 6000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9829,
+     "falls": 6
+    },
+    {
+     "start": 6500,
+     "up": 259,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.0098,
+     "falls": 6
+    },
+    {
+     "start": 7000,
+     "up": 95,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.8065,
+     "falls": 7
+    },
+    {
+     "start": 7500,
+     "up": 154,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.8108,
+     "falls": 7
+    },
+    {
+     "start": 8000,
+     "up": 205,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7507,
+     "falls": 8
+    },
+    {
+     "start": 8500,
+     "up": 44,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5268,
+     "falls": 8
+    },
+    {
+     "start": 9000,
+     "up": 337,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.56,
+     "falls": 9
+    },
+    {
+     "start": 9500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.0389,
+     "falls": 9
+    },
+    {
+     "start": 10000,
+     "up": 357,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9838,
+     "falls": 10
+    },
+    {
+     "start": 10500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6024,
+     "falls": 10
+    },
+    {
+     "start": 11000,
+     "up": 304,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5777,
+     "falls": 10
+    },
+    {
+     "start": 11500,
+     "up": 48,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6792,
+     "falls": 11
+    },
+    {
+     "start": 12000,
+     "up": 201,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6604,
+     "falls": 11
+    },
+    {
+     "start": 12500,
+     "up": 161,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.3739,
+     "falls": 12
+    },
+    {
+     "start": 13000,
+     "up": 88,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.1595,
+     "falls": 12
+    },
+    {
+     "start": 13500,
+     "up": 288,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.4352,
+     "falls": 13
+    },
+    {
+     "start": 14000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.412,
+     "falls": 13
+    },
+    {
+     "start": 14500,
+     "up": 364,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.2369,
+     "falls": 14
+    },
+    {
+     "start": 15000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.0039,
+     "falls": 14
+    },
+    {
+     "start": 15500,
+     "up": 346,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.0245,
+     "falls": 14
+    },
+    {
+     "start": 16000,
+     "up": 14,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.0486,
+     "falls": 15
+    },
+    {
+     "start": 16500,
+     "up": 235,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.0106,
+     "falls": 15
+    },
+    {
+     "start": 17000,
+     "up": 147,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.475,
+     "falls": 16
+    },
+    {
+     "start": 17500,
+     "up": 102,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.4727,
+     "falls": 16
+    },
+    {
+     "start": 18000,
+     "up": 257,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.3333,
+     "falls": 17
+    },
+    {
+     "start": 18500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.365,
+     "falls": 17
+    },
+    {
+     "start": 19000,
+     "up": 362,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.4193,
+     "falls": 18
+    },
+    {
+     "start": 19500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.0197,
+     "falls": 18
+    },
+    {
+     "start": 20000,
+     "up": 379,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.009,
+     "falls": 18
+    },
+    {
+     "start": 20500,
+     "up": 6,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.4425,
+     "falls": 19
+    },
+    {
+     "start": 21000,
+     "up": 243,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.443,
+     "falls": 19
+    },
+    {
+     "start": 21500,
+     "up": 107,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6228,
+     "falls": 20
+    },
+    {
+     "start": 22000,
+     "up": 142,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.8052,
+     "falls": 20
+    },
+    {
+     "start": 22500,
+     "up": 218,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.8213,
+     "falls": 21
+    },
+    {
+     "start": 23000,
+     "up": 31,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.2235,
+     "falls": 21
+    },
+    {
+     "start": 23500,
+     "up": 363,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.0687,
+     "falls": 22
+    },
+    {
+     "start": 24000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.4784,
+     "falls": 22
+    },
+    {
+     "start": 24500,
+     "up": 345,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.4585,
+     "falls": 23
+    },
+    {
+     "start": 25000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9297,
+     "falls": 23
+    },
+    {
+     "start": 25500,
+     "up": 290,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9407,
+     "falls": 23
+    },
+    {
+     "start": 26000,
+     "up": 79,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9782,
+     "falls": 24
+    },
+    {
+     "start": 26500,
+     "up": 170,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9073,
+     "falls": 24
+    },
+    {
+     "start": 27000,
+     "up": 222,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.8056,
+     "falls": 25
+    },
+    {
+     "start": 27500,
+     "up": 27,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.2173,
+     "falls": 25
+    },
+    {
+     "start": 28000,
+     "up": 359,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9669,
+     "falls": 26
+    },
+    {
+     "start": 28500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7006,
+     "falls": 26
+    },
+    {
+     "start": 29000,
+     "up": 376,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7752,
+     "falls": 27
+    },
+    {
+     "start": 29500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.958,
+     "falls": 27
+    }
+   ],
+   "adapter": {
+    "lockstep": false,
+    "real_wall_s": 60.12,
+    "acts": 1813,
+    "nulls": 0,
+    "stale_acts": 1604,
+    "blocked_writes": 28059,
+    "longest_reply_gap_s": 4.717,
+    "rt_us_p50": 1612.9,
+    "rt_us_p95": 7009.9,
+    "rt_us_p99": 8643.4,
+    "answered_same_tick_pct": 0.13
+   },
+   "arm": "dual_stack",
+   "wake_on": "empty",
+   "mind": "scripted+4.5s",
+   "hh": {
+    "steps": 1814,
+    "wakes": 13,
+    "promotions": 0,
+    "rejections": 13,
+    "kept": 1800,
+    "missed": 13,
+    "revision": "r000",
+    "scores": {
+     "walk": [
+      1801,
+      14
+     ]
+    },
+    "world_rc": 0,
+    "run_dir": "/tmp/robo_evo_401_dual_stack_eru3wu2e",
+    "log_mb": 1.5,
+    "mind_events": [
+     {
+      "wake": 1,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.58
+     },
+     {
+      "wake": 2,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.57
+     },
+     {
+      "wake": 3,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.56
+     },
+     {
+      "wake": 4,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.57
+     },
+     {
+      "wake": 5,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.55
+     },
+     {
+      "wake": 6,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.55
+     },
+     {
+      "wake": 7,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.57
+     },
+     {
+      "wake": 8,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.56
+     },
+     {
+      "wake": 9,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.62
+     },
+     {
+      "wake": 10,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.63
+     },
+     {
+      "wake": 11,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.57
+     },
+     {
+      "wake": 12,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.61
+     },
+     {
+      "wake": 13,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.57
+     }
+    ],
+    "wake_packets": [
+     {
+      "reason": "miss",
+      "tick": 1594,
+      "bytes": 55827
+     },
+     {
+      "reason": "miss",
+      "tick": 1609,
+      "bytes": 53904
+     },
+     {
+      "reason": "miss",
+      "tick": 1618,
+      "bytes": 51971
+     },
+     {
+      "reason": "miss",
+      "tick": 1632,
+      "bytes": 51939
+     },
+     {
+      "reason": "miss",
+      "tick": 1647,
+      "bytes": 51936
+     },
+     {
+      "reason": "miss",
+      "tick": 1726,
+      "bytes": 55701
+     },
+     {
+      "reason": "miss",
+      "tick": 4082,
+      "bytes": 53816
+     },
+     {
+      "reason": "miss",
+      "tick": 6411,
+      "bytes": 53836
+     },
+     {
+      "reason": "miss",
+      "tick": 8753,
+      "bytes": 51887
+     },
+     {
+      "reason": "miss",
+      "tick": 11098,
+      "bytes": 51860
+     },
+     {
+      "reason": "miss",
+      "tick": 13413,
+      "bytes": 51886
+     },
+     {
+      "reason": "miss",
+      "tick": 13447,
+      "bytes": 60331
+     },
+     {
+      "reason": "miss",
+      "tick": 13482,
+      "bytes": 60506
+     }
+    ]
+   },
+   "harness": "/home/user/hypothesis-harness",
+   "load1": [
+    8.8,
+    8.7
+   ],
+   "cmd_wall_s": 65.2,
+   "hh_log": [
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.62s)",
+    "[hh] wake #10 at step 1742 reason=miss state={\"tick\": 11098, \"packet\": {\"t\": 11098, \"x\": 0.61133, \"y\": 1.15732, \"z\": 0.2213, \"vx\": 0.1295, \"vy\": -0.14114, \"vz\": 0.20814, \"roll\": -1.59791, \"pitch\": -0.59878, \"yaw\": 3.01194, \"wx\": -0.48103, \"",
+    "[hh] mind exited rc=1: flat packet: nothing to map (no foresight)",
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.63s)",
+    "[hh] wake #11 at step 1750 reason=miss state={\"tick\": 13413, \"packet\": {\"t\": 13413, \"x\": 0.15628, \"y\": 0.42496, \"z\": 0.91505, \"vx\": 0.0025, \"vy\": 0.00346, \"vz\": -0.02168, \"roll\": -0.00162, \"pitch\": -0.00265, \"yaw\": 2.96622, \"wx\": 0.0175, \"w",
+    "[hh] mind exited rc=1: flat packet: nothing to map (no foresight)",
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.57s)",
+    "[hh] wake #12 at step 1782 reason=miss state={\"tick\": 13447, \"packet\": {\"t\": 13447, \"x\": 0.15783, \"y\": 0.42191, \"z\": 0.90958, \"vx\": 0.0202, \"vy\": 0.00183, \"vz\": -0.10891, \"roll\": 0.00757, \"pitch\": -0.00188, \"yaw\": 2.95422, \"wx\": 0.01147, \"w",
+    "[hh] mind exited rc=1: flat packet: nothing to map (no foresight)",
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.61s)",
+    "[hh] wake #13 at step 1814 reason=miss state={\"tick\": 13482, \"packet\": {\"t\": 13482, \"x\": 0.1594, \"y\": 0.42467, \"z\": 0.89624, \"vx\": 0.03283, \"vy\": -0.00144, \"vz\": -0.30703, \"roll\": 0.00821, \"pitch\": 0.00664, \"yaw\": 2.95952, \"wx\": -0.00317, \"",
+    "[hh] mind exited rc=1: flat packet: nothing to map (no foresight)",
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.57s)",
+    "[hh] done steps=1814 kept=1800 missed=13 wakes=13 promoted=0 rev=r000"
+   ]
+  },
+  {
+   "seed": 402,
+   "ticks": 30000,
+   "hz": 500,
+   "duration_s": 60.0,
+   "uptime_pct": 32.58,
+   "progress_m": 0.07,
+   "waypoints": 0,
+   "falls": 27,
+   "resets": 26,
+   "watchdog_trips": 9,
+   "fresh_cmd_pct": 7.01,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0074,
+   "bad_cmds": 0,
+   "faults": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "event": "onset"
+    },
+    {
+     "t": 3500,
+     "kind": "imu_bias",
+     "event": "onset"
+    },
+    {
+     "t": 3500,
+     "kind": "knee_derate",
+     "event": "healed"
+    },
+    {
+     "t": 8500,
+     "kind": "payload",
+     "event": "onset"
+    },
+    {
+     "t": 8500,
+     "kind": "imu_bias",
+     "event": "healed"
+    },
+    {
+     "t": 11500,
+     "kind": "ice",
+     "event": "onset"
+    },
+    {
+     "t": 11500,
+     "kind": "payload",
+     "event": "healed"
+    },
+    {
+     "t": 13000,
+     "kind": "shove",
+     "event": "onset"
+    },
+    {
+     "t": 15000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 15000,
+     "kind": "ice",
+     "event": "healed"
+    }
+   ],
+   "mujoco": "4.0.1",
+   "schedule": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "leg": 1,
+     "gain": 0.573908353527449,
+     "heal_t": 3500
+    },
+    {
+     "t": 3500,
+     "kind": "imu_bias",
+     "pitch": -0.12,
+     "roll": 0.075,
+     "heal_t": 8500
+    },
+    {
+     "t": 8500,
+     "kind": "payload",
+     "mult": 1.4,
+     "heal_t": 11500
+    },
+    {
+     "t": 11500,
+     "kind": "ice",
+     "fric": 0.26,
+     "heal_t": 15000
+    },
+    {
+     "t": 13000,
+     "kind": "shove",
+     "fx": 145,
+     "fy": -85,
+     "dur": 60
+    },
+    {
+     "t": 15000,
+     "kind": "firmware",
+     "version": 2
+    }
+   ],
+   "wall_s": 60.0004298089998,
+   "max_x": 1.1855376943696154,
+   "recovered": 0,
+   "repair_tick": null,
+   "latency_ms": [
+    257.34621700014475,
+    28560.891320629762
+   ],
+   "missing": 24127,
+   "late": 5658,
+   "windows": [
+    {
+     "start": 0,
+     "up": 249,
+     "tuned": 29,
+     "valid": 29,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 1,
+     "last": 26,
+     "x": -0.1663,
+     "falls": 1
+    },
+    {
+     "start": 500,
+     "up": 0,
+     "tuned": 87,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 637,
+     "last": 984,
+     "x": -0.1058,
+     "falls": 1
+    },
+    {
+     "start": 1000,
+     "up": 365,
+     "tuned": 163,
+     "valid": 163,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 1017,
+     "last": 1206,
+     "x": 0.0939,
+     "falls": 2
+    },
+    {
+     "start": 1500,
+     "up": 0,
+     "tuned": 113,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 1716,
+     "last": 2000,
+     "x": 0.2305,
+     "falls": 2
+    },
+    {
+     "start": 2000,
+     "up": 367,
+     "tuned": 96,
+     "valid": 13,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 2001,
+     "last": 2140,
+     "x": 0.336,
+     "falls": 3
+    },
+    {
+     "start": 2500,
+     "up": 0,
+     "tuned": 54,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 2611,
+     "last": 2859,
+     "x": 0.2376,
+     "falls": 3
+    },
+    {
+     "start": 3000,
+     "up": 266,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.2144,
+     "falls": 3
+    },
+    {
+     "start": 3500,
+     "up": 128,
+     "tuned": 305,
+     "valid": 14,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 3615,
+     "last": 3954,
+     "x": -0.111,
+     "falls": 4
+    },
+    {
+     "start": 4000,
+     "up": 121,
+     "tuned": 260,
+     "valid": 26,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": 4032,
+     "last": 4406,
+     "x": -0.2223,
+     "falls": 4
+    },
+    {
+     "start": 4500,
+     "up": 115,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.1038,
+     "falls": 5
+    },
+    {
+     "start": 5000,
+     "up": 134,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.1205,
+     "falls": 5
+    },
+    {
+     "start": 5500,
+     "up": 226,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": -0.0774,
+     "falls": 6
+    },
+    {
+     "start": 6000,
+     "up": 23,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.0161,
+     "falls": 6
+    },
+    {
+     "start": 6500,
+     "up": 365,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.1249,
+     "falls": 7
+    },
+    {
+     "start": 7000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.405,
+     "falls": 7
+    },
+    {
+     "start": 7500,
+     "up": 371,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.4108,
+     "falls": 8
+    },
+    {
+     "start": 8000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6845,
+     "falls": 8
+    },
+    {
+     "start": 8500,
+     "up": 262,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7295,
+     "falls": 8
+    },
+    {
+     "start": 9000,
+     "up": 108,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5047,
+     "falls": 9
+    },
+    {
+     "start": 9500,
+     "up": 141,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5348,
+     "falls": 9
+    },
+    {
+     "start": 10000,
+     "up": 212,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7293,
+     "falls": 10
+    },
+    {
+     "start": 10500,
+     "up": 37,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7305,
+     "falls": 10
+    },
+    {
+     "start": 11000,
+     "up": 329,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6501,
+     "falls": 11
+    },
+    {
+     "start": 11500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6654,
+     "falls": 11
+    },
+    {
+     "start": 12000,
+     "up": 374,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7059,
+     "falls": 12
+    },
+    {
+     "start": 12500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.1846,
+     "falls": 12
+    },
+    {
+     "start": 13000,
+     "up": 295,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.1359,
+     "falls": 12
+    },
+    {
+     "start": 13500,
+     "up": 83,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7196,
+     "falls": 13
+    },
+    {
+     "start": 14000,
+     "up": 166,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6908,
+     "falls": 13
+    },
+    {
+     "start": 14500,
+     "up": 194,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9017,
+     "falls": 14
+    },
+    {
+     "start": 15000,
+     "up": 55,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9658,
+     "falls": 14
+    },
+    {
+     "start": 15500,
+     "up": 314,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6799,
+     "falls": 15
+    },
+    {
+     "start": 16000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5962,
+     "falls": 15
+    },
+    {
+     "start": 16500,
+     "up": 389,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.7793,
+     "falls": 16
+    },
+    {
+     "start": 17000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.944,
+     "falls": 16
+    },
+    {
+     "start": 17500,
+     "up": 295,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.948,
+     "falls": 16
+    },
+    {
+     "start": 18000,
+     "up": 73,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5941,
+     "falls": 17
+    },
+    {
+     "start": 18500,
+     "up": 176,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5802,
+     "falls": 17
+    },
+    {
+     "start": 19000,
+     "up": 200,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9189,
+     "falls": 18
+    },
+    {
+     "start": 19500,
+     "up": 49,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9223,
+     "falls": 18
+    },
+    {
+     "start": 20000,
+     "up": 324,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.8009,
+     "falls": 19
+    },
+    {
+     "start": 20500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9566,
+     "falls": 19
+    },
+    {
+     "start": 21000,
+     "up": 374,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9495,
+     "falls": 20
+    },
+    {
+     "start": 21500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5345,
+     "falls": 20
+    },
+    {
+     "start": 22000,
+     "up": 300,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5539,
+     "falls": 20
+    },
+    {
+     "start": 22500,
+     "up": 74,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9452,
+     "falls": 21
+    },
+    {
+     "start": 23000,
+     "up": 175,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 1.0755,
+     "falls": 21
+    },
+    {
+     "start": 23500,
+     "up": 214,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.8712,
+     "falls": 22
+    },
+    {
+     "start": 24000,
+     "up": 35,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.9957,
+     "falls": 22
+    },
+    {
+     "start": 24500,
+     "up": 337,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.8919,
+     "falls": 23
+    },
+    {
+     "start": 25000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.583,
+     "falls": 23
+    },
+    {
+     "start": 25500,
+     "up": 351,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5691,
+     "falls": 24
+    },
+    {
+     "start": 26000,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6451,
+     "falls": 24
+    },
+    {
+     "start": 26500,
+     "up": 310,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.6915,
+     "falls": 24
+    },
+    {
+     "start": 27000,
+     "up": 55,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.2954,
+     "falls": 25
+    },
+    {
+     "start": 27500,
+     "up": 194,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.1576,
+     "falls": 25
+    },
+    {
+     "start": 28000,
+     "up": 177,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.332,
+     "falls": 26
+    },
+    {
+     "start": 28500,
+     "up": 72,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.0713,
+     "falls": 26
+    },
+    {
+     "start": 29000,
+     "up": 300,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.2937,
+     "falls": 27
+    },
+    {
+     "start": 29500,
+     "up": 0,
+     "tuned": 0,
+     "valid": 0,
+     "trim": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "first": null,
+     "last": null,
+     "x": 0.5738,
+     "falls": 27
+    }
+   ],
+   "adapter": {
+    "lockstep": false,
+    "real_wall_s": 60.14,
+    "acts": 5873,
+    "nulls": 0,
+    "stale_acts": 4769,
+    "blocked_writes": 23999,
+    "longest_reply_gap_s": 4.809,
+    "rt_us_p50": 1386.1,
+    "rt_us_p95": 4089.5,
+    "rt_us_p99": 5969.7,
+    "answered_same_tick_pct": 0.71
+   },
+   "arm": "dual_stack",
+   "wake_on": "empty",
+   "mind": "scripted+4.5s",
+   "hh": {
+    "steps": 5874,
+    "wakes": 11,
+    "promotions": 0,
+    "rejections": 11,
+    "kept": 5862,
+    "missed": 11,
+    "revision": "r000",
+    "scores": {
+     "walk": [
+      5863,
+      12
+     ]
+    },
+    "world_rc": 0,
+    "run_dir": "/tmp/robo_evo_402_dual_stack_xuv66925",
+    "log_mb": 5.0,
+    "mind_events": [
+     {
+      "wake": 1,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.59
+     },
+     {
+      "wake": 2,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.56
+     },
+     {
+      "wake": 3,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.55
+     },
+     {
+      "wake": 4,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.55
+     },
+     {
+      "wake": 5,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.55
+     },
+     {
+      "wake": 6,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.54
+     },
+     {
+      "wake": 7,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.55
+     },
+     {
+      "wake": 8,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.56
+     },
+     {
+      "wake": 9,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.56
+     },
+     {
+      "wake": 10,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.55
+     },
+     {
+      "wake": 11,
+      "reason": "REJECTED: the mind left the body unchanged",
+      "rc": 1,
+      "dur_s": 4.55
+     }
+    ],
+    "wake_packets": [
+     {
+      "reason": "miss",
+      "tick": 5700,
+      "bytes": 59953
+     },
+     {
+      "reason": "miss",
+      "tick": 5740,
+      "bytes": 59030
+     },
+     {
+      "reason": "miss",
+      "tick": 5767,
+      "bytes": 54332
+     },
+     {
+      "reason": "miss",
+      "tick": 5783,
+      "bytes": 53869
+     },
+     {
+      "reason": "miss",
+      "tick": 5812,
+      "bytes": 53883
+     },
+     {
+      "reason": "miss",
+      "tick": 5826,
+      "bytes": 53911
+     },
+     {
+      "reason": "miss",
+      "tick": 8275,
+      "bytes": 55755
+     },
+     {
+      "reason": "miss",
+      "tick": 8289,
+      "bytes": 53831
+     },
+     {
+      "reason": "miss",
+      "tick": 8298,
+      "bytes": 51921
+     },
+     {
+      "reason": "miss",
+      "tick": 10669,
+      "bytes": 51926
+     },
+     {
+      "reason": "miss",
+      "tick": 13023,
+      "bytes": 53872
+     }
+    ]
+   },
+   "harness": "/home/user/hypothesis-harness",
+   "load1": [
+    8.0,
+    7.7
+   ],
+   "cmd_wall_s": 64.7,
+   "hh_log": [
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.55s)",
+    "[hh] wake #8 at step 5842 reason=miss state={\"tick\": 8289, \"packet\": {\"t\": 8289, \"x\": 0.43441, \"y\": 0.50621, \"z\": 0.40813, \"vx\": 0.49358, \"vy\": -0.26518, \"vz\": -0.21705, \"roll\": 3.00213, \"pitch\": -1.10296, \"yaw\": -2.15003, \"wx\": -0.95029, \"",
+    "[hh] mind exited rc=1: flat packet: nothing to map (no foresight)",
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.56s)",
+    "[hh] wake #9 at step 5850 reason=miss state={\"tick\": 8298, \"packet\": {\"t\": 8298, \"x\": 0.43639, \"y\": 0.49848, \"z\": 0.40032, \"vx\": 0.53232, \"vy\": -0.2753, \"vz\": -0.25549, \"roll\": 2.99031, \"pitch\": -1.12146, \"yaw\": -2.15417, \"wx\": -1.00307, \"w",
+    "[hh] mind exited rc=1: flat packet: nothing to map (no foresight)",
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.56s)",
+    "[hh] wake #10 at step 5858 reason=miss state={\"tick\": 10669, \"packet\": {\"t\": 10669, \"x\": 0.73676, \"y\": 0.31619, \"z\": 0.11834, \"vx\": 0.00583, \"vy\": 0.006, \"vz\": -0.00891, \"roll\": 0.55012, \"pitch\": -1.57288, \"yaw\": 1.49144, \"wx\": 0.0193, \"wy\"",
+    "[hh] mind exited rc=1: flat packet: nothing to map (no foresight)",
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.55s)",
+    "[hh] wake #11 at step 5874 reason=miss state={\"tick\": 13023, \"packet\": {\"t\": 13023, \"x\": 1.18114, \"y\": 0.12107, \"z\": 0.20704, \"vx\": -0.06306, \"vy\": 0.05492, \"vz\": 0.04011, \"roll\": -1.34762, \"pitch\": -0.50169, \"yaw\": 0.54061, \"wx\": -0.36081,",
+    "[hh] mind exited rc=1: flat packet: nothing to map (no foresight)",
+    "[hh] gate REJECTED: the mind left the body unchanged (mind rc=1 in 4.55s)",
+    "[hh] done steps=5874 kept=5862 missed=11 wakes=11 promoted=0 rev=r000"
+   ]
+  }
+ ]
+}

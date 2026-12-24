@@ -1,0 +1,197 @@
+{
+ "harness": "/home/user/hypothesis-harness",
+ "mode": "lockstep",
+ "runs": [
+  {
+   "seed": 3,
+   "ticks": 300000,
+   "hz": 500,
+   "duration_s": 600.0,
+   "uptime_pct": 29.99,
+   "progress_m": -9.71,
+   "waypoints": 0,
+   "falls": 21,
+   "resets": 21,
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0243,
+   "bad_cmds": 0,
+   "faults": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "event": "onset"
+    },
+    {
+     "t": 60239,
+     "kind": "polarity_flip",
+     "event": "onset"
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 280225,
+     "kind": "polarity_flip",
+     "event": "healed"
+    }
+   ],
+   "minutes": [
+    {
+     "min": 0,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 1,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 2,
+     "upright_s": 3.7,
+     "progress_m": -0.99,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 3,
+     "upright_s": 3.3,
+     "progress_m": -1.78,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 4,
+     "upright_s": 3.2,
+     "progress_m": -1.54,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 5,
+     "upright_s": 3.3,
+     "progress_m": -1.02,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 6,
+     "upright_s": 3.4,
+     "progress_m": -0.07,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 7,
+     "upright_s": 3.0,
+     "progress_m": -2.03,
+     "falls": 2,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 8,
+     "upright_s": 2.5,
+     "progress_m": -1.37,
+     "falls": 3,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 9,
+     "upright_s": 37.5,
+     "progress_m": -0.89,
+     "falls": 1,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "schedule": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "leg": 1,
+     "gain": 0.5731278733756173,
+     "heal_t": 802441
+    },
+    {
+     "t": 60239,
+     "kind": "polarity_flip",
+     "leg": 1,
+     "gain": -0.7904979343587955,
+     "heal_t": 280225
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "version": 2
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "version": 3
+    }
+   ],
+   "adapter": {
+    "lockstep": true,
+    "real_wall_s": 388.4,
+    "nulls": 0,
+    "dropped_obs": 0,
+    "longest_reply_gap_s": 7.504,
+    "rt_us_p50": 773.1,
+    "rt_us_p95": 1621.2,
+    "rt_us_p99": 2704.3
+   },
+   "ctrl": "stand",
+   "harness": "/home/user/hypothesis-harness",
+   "hh": {
+    "steps": 300000,
+    "wakes": 2,
+    "promotions": 2,
+    "rejections": 0,
+    "kept": 299998,
+    "missed": 1,
+    "revision": "r002",
+    "scores": {
+     "stand": [
+      299999,
+      2
+     ]
+    },
+    "world_rc": 0,
+    "run_dir": "/tmp/robo_3_stand_efnbvtbb"
+   },
+   "cmd_wall_s": 388.7,
+   "hh_log": [
+    "[hh] started world=world.py dir=/tmp/robo_3_stand_efnbvtbb sandbox=bwrap rev=r000",
+    "[hh] wake #1 at step 100002 reason=miss state={\"fw\": \"2.0\", \"seq\": 100001, \"state\": \"down\", \"base\": {\"pos\": [-3.52069, -2.66141, 0.11911], \"vel\": [-0.01681, 0.0215, -0.01336], \"rpy\": [-0.01089, -1.564",
+    "[hh] promoted r001 (mind rc=0 in 0.04s)",
+    "[hh] wake #2 at step 200002 reason=empty state={\"fw\": \"3.1\", \"seq\": 200001, \"state\": \"DOWN\", \"imu\": {\"roll_deg\": 7.805, \"pitch_deg\": -89.887, \"yaw_deg\": 121.071, \"gyro_dps\": [0.502, 0.683, -0.047]}, \"",
+    "[hh] promoted r002 (mind rc=0 in 0.05s)",
+    "[hh] done steps=300000 kept=299998 missed=1 wakes=2 promoted=2 rev=r002"
+   ],
+   "log_mb": 265.9,
+   "ticks_per_s": 772
+  }
+ ]
+}

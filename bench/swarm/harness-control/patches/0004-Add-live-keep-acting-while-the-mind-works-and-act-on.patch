@@ -1,0 +1,411 @@
+From 185e025ab0a197b9bce745eef1c863b6ede7997f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:38:52 +0000
+Subject: [PATCH 4/4] Add --live: keep acting while the mind works, and act on
+ the newest state
+
+---
+ hh/cli.py           |   6 ++
+ hh/reflex.py        |  21 +++++-
+ hh/reflex_worker.py |   8 +-
+ hh/runner.py        | 178 ++++++++++++++++++++++++++++++++------------
+ tests/test_live.py  |  48 ++++++++++++
+ 5 files changed, 209 insertions(+), 52 deletions(-)
+ create mode 100644 tests/test_live.py
+
+diff --git a/hh/cli.py b/hh/cli.py
+index c1e3b8d..80e33e6 100644
+--- a/hh/cli.py
++++ b/hh/cli.py
+@@ -93,6 +93,11 @@ def _cmd_run(argv: list[str]) -> int:
+     p.add_argument("--world-ro", action="append", default=[], help="Extra read-only mount HOST[:GUEST] for world sandbox")
+     p.add_argument("--world-overlay", action="append", default=[], help="Extra tmpfs-overlay mount HOST[:GUEST] for world sandbox")
+     p.add_argument("--world-env", action="append", default=[], type=_parse_env, help="Extra KEY=VAL env var for world process")
++    p.add_argument(
++        "--live",
++        action="store_true",
++        help="For worlds that run in real time: the body keeps acting while the mind works, on the newest state only",
++    )
+     p.add_argument("--expose-world", action="store_true", help="Mount world directory read-only at /world inside mind sandbox")
+     p.add_argument("-q", "--quiet", action="store_true", help="Suppress stderr progress logs")
+     p.add_argument("--json", dest="as_json", action="store_true", help="Print final summary as JSON on stdout")
+@@ -118,6 +123,7 @@ def _cmd_run(argv: list[str]) -> int:
+             world_overlays=tuple(_parse_mount(m) for m in args.world_overlay),
+             world_env=tuple(args.world_env),
+             expose_world=args.expose_world,
++            live=args.live,
+             quiet=args.quiet,
+         )
+     )
+diff --git a/hh/reflex.py b/hh/reflex.py
+index faea2b7..79af53c 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -9,9 +9,11 @@ from __future__ import annotations
+ import json
+ import os
+ import select
++import shutil
+ import signal
+ import subprocess
+ import sys
++import threading
+ import time
+ from pathlib import Path
+ from typing import Any
+@@ -107,6 +109,15 @@ class Reflex:
+         except (ProcessLookupError, PermissionError):
+             pass
+ 
++    def retire(self, body_dir: Path) -> None:
++        """Close and delete the old body without making the caller wait."""
++
++        def work() -> None:
++            self.close()
++            shutil.rmtree(body_dir, ignore_errors=True)
++
++        threading.Thread(target=work, daemon=True).start()
++
+     def close(self) -> int | None:
+         proc, self._proc, self._buf = self._proc, None, b""
+         if proc is None:
+@@ -142,12 +153,20 @@ class Reflex:
+         line, _, self._buf = self._buf.partition(b"\n")
+         return line + b"\n"
+ 
++    def warm(self) -> "Reflex":
++        """Start the process and import the body now, so that the first propose() is not slow."""
++        self._call(None)
++        return self
++
+     def propose(self, state: dict) -> dict | None:
++        return self._call([state, self.me])
++
++    def _call(self, request: list | None) -> dict | None:
+         if self._proc is None:
+             self._proc = self._start()
+             os.set_blocking(self._proc.stdin.fileno(), False)
+         proc = self._proc
+-        line = self._ask((json.dumps([state, self.me]) + "\n").encode("utf-8"))
++        line = self._ask((json.dumps(request) + "\n").encode("utf-8"))
+         if line is None:
+             self.close()
+             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
+diff --git a/hh/reflex_worker.py b/hh/reflex_worker.py
+index 81f9e04..002db68 100644
+--- a/hh/reflex_worker.py
++++ b/hh/reflex_worker.py
+@@ -30,8 +30,12 @@ def main() -> None:
+                     wants_me = "me" in inspect.signature(propose).parameters
+                 except (TypeError, ValueError):  # a compiled function may have no signature
+                     wants_me = False
+-            state, me = json.loads(line)
+-            reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
++            request = json.loads(line)
++            if request is None:  # just load the body
++                reply = '{"ok": null}'
++            else:
++                state, me = request
++                reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
+         except (Exception, SystemExit):
+             reply = json.dumps({"error": traceback.format_exc()[-4000:]})
+         replies.write(reply + "\n")
+diff --git a/hh/runner.py b/hh/runner.py
+index 6ee0097..9abe2e6 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -83,6 +83,7 @@ class RunConfig:
+     world_overlays: tuple[tuple[Path, str], ...] = ()
+     world_env: tuple[tuple[str, str], ...] = ()
+     expose_world: bool = False
++    live: bool = False
+     quiet: bool = False
+ 
+ 
+@@ -202,10 +203,10 @@ def _gate(
+     return True, "ok"
+ 
+ 
+-def _promote(try_dir: Path, body_dir: Path) -> None:
+-    """Atomic directory swap: copy try_dir -> body_stage -> body_dir."""
++def _promote(try_dir: Path, body_dir: Path, keep: Path | None = None) -> None:
++    """Atomic directory swap: copy try_dir -> body_stage -> body_dir. The old body moves to `keep`, if given."""
+     stage = body_dir.parent / f".body_stage_{int(time.time() * 1e6)}"
+-    backup = body_dir.parent / f".body_prev_{int(time.time() * 1e6)}"
++    backup = keep or body_dir.parent / f".body_prev_{int(time.time() * 1e6)}"
+     shutil.copytree(try_dir, stage, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+     os.replace(body_dir, backup)
+     try:
+@@ -213,7 +214,8 @@ def _promote(try_dir: Path, body_dir: Path) -> None:
+     except Exception:
+         os.replace(backup, body_dir)
+         raise
+-    shutil.rmtree(backup, ignore_errors=True)
++    if not keep:
++        shutil.rmtree(backup, ignore_errors=True)
+ 
+ 
+ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_path: str) -> str:
+@@ -390,6 +392,68 @@ def _consult(
+     return {**done, "ok": ok, "msg": msg, "dur_s": round(spent, 2)}
+ 
+ 
++def _latest(stream: IO[bytes]):
++    """Yield the newest unread line per subject; older ones that came while we were busy are dropped."""
++    waiting: dict[Any, bytes] = {}
++    ready = threading.Condition()
++    ended = False
++
++    def read() -> None:
++        nonlocal ended
++        for line in stream:
++            subject = None
++            if b'"subject"' in line:
++                try:
++                    subject = json.loads(line).get("subject")
++                except (ValueError, AttributeError):
++                    pass
++            with ready:
++                waiting[subject] = line
++                ready.notify()
++        with ready:
++            ended = True
++            ready.notify()
++
++    threading.Thread(target=read, daemon=True).start()
++    while True:
++        with ready:
++            while not waiting and not ended:
++                ready.wait()
++            if not waiting:
++                return
++            line = waiting.pop(next(iter(waiting)))
++        yield line
++
++
++class _Background:
++    """One mind at a time, working beside a world that keeps running."""
++
++    def __init__(self):
++        self.busy = False
++        self.done: dict[str, Any] | None = None
++
++    def start(self, cfg, paths, world_path, wake_packet, *, use_bwrap, make_reflex) -> None:
++        def work() -> None:
++            done = {"ok": False, "msg": "REJECTED: the wake crashed", "rc": None, "dur_s": 0.0, "err": ""}
++            try:
++                done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
++                if done["ok"]:  # load the new body from try/ first: the swap itself must fit between two steps
++                    _promote(paths["try"], paths["body"], keep=paths["root"] / f".body_old_{wake_packet['wake']}")
++                    done["reflex"] = make_reflex().warm()
++            except Exception as exc:
++                done.update(ok=False, msg=f"REJECTED: {type(exc).__name__}: {exc}")
++            self.done = done
++
++        self.busy = True
++        threading.Thread(target=work, daemon=True).start()
++
++    def take(self) -> dict[str, Any] | None:
++        done, self.done = self.done, None
++        if done:
++            self.busy = False
++        return done
++
++
+ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+     """Run the full hypothesis harness loop and return a summary dict."""
+     world_path = cfg.world.resolve()
+@@ -408,12 +472,16 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+     me.hear({"name": "run.started", "payload": {}}, via="hh")
+     loop.pending.clear()  # nobody saw how a bet left open by the last run ended: void, not missed
+ 
+-    reflex = Reflex(
+-        paths["body"],
+-        use_bwrap=use_bwrap,
+-        timeout_s=cfg.reflex_timeout_s,
+-        stderr_path=paths["history"] / "reflex.err",
+-    )
++    def make_reflex() -> Reflex:
++        return Reflex(
++            paths["body"],
++            use_bwrap=use_bwrap,
++            timeout_s=cfg.reflex_timeout_s,
++            stderr_path=paths["history"] / "reflex.err",
++        )
++
++    reflex = make_reflex().warm() if cfg.live else make_reflex()
++    background = _Background()
+     reflex_error: str | None = None
+     sent: dict[str, Any] = {}  # last action per subject
+ 
+@@ -485,7 +553,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+ 
+     try:
+         assert world_proc.stdout is not None and world_proc.stdin is not None
+-        for raw_line in world_proc.stdout:
++        for raw_line in _latest(world_proc.stdout) if cfg.live else world_proc.stdout:
+             line = raw_line.decode("utf-8", errors="replace").strip()
+             if not line:
+                 continue
+@@ -513,7 +581,8 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+ 
+             ev_name = "embody.wake" if step["wake"] else "embody.step"
+ 
+-            if step["wake"] and cfg.mind_cmd:
++            done = background.take()
++            if not done and step["wake"] and cfg.mind_cmd and not background.busy:
+                 if cfg.max_wakes and wakes >= cfg.max_wakes:
+                     log(f"max wakes ({cfg.max_wakes}) reached; continuing without waking mind")
+                 else:
+@@ -540,46 +609,57 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         f"state={json.dumps(state)} -> invoking {' '.join(cfg.mind_cmd)}"
+                     )
+ 
+-                    done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
+-                    ok, msg, m_rc, dur_s = done["ok"], done["msg"], done["rc"], done["dur_s"]
+-                    if m_rc:
+-                        log(f"mind exited rc={m_rc}: {done['err']}")
+-                    if ok:
+-                        revision += 1
+-                        promotions += 1
+-                        _promote(paths["try"], paths["body"])
+-                        reflex.close()  # the next propose() starts the new revision
+-                        me.hear(
+-                            {
+-                                "name": "body.promoted",
+-                                "payload": {
+-                                    "wake": wakes,
+-                                    "revision": f"r{revision:03d}",
+-                                    "rc": m_rc,
+-                                    "dur_s": dur_s,
+-                                },
+-                            },
+-                            via="gate",
++                    if cfg.live:
++                        background.start(
++                            cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap, make_reflex=make_reflex
+                         )
+-                        log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
+-                        # Open bets belonged to the old body; ask the new one about this state
+-                        loop.pending.clear()
+-                        step.update(bet=None, steer=None, promoted=True)
+-                        new_props = propose(state)
+-                        if new_props is not None:
+-                            step["bet"] = loop.choose(state, new_props)
+-                            if step["bet"]:
+-                                loop.pending[state.get("subject", "")] = step["bet"].copy()
+                     else:
+-                        rejections += 1
+-                        me.hear(
+-                            {
+-                                "name": "body.rejected",
+-                                "payload": {"wake": wakes, "reason": msg, "rc": m_rc, "dur_s": dur_s},
++                        done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
++                        if done["ok"]:
++                            _promote(paths["try"], paths["body"])
++            if done:
++                ok, msg, m_rc, dur_s = done["ok"], done["msg"], done["rc"], done["dur_s"]
++                if m_rc:
++                    log(f"mind exited rc={m_rc}: {done['err']}")
++                if ok:
++                    revision += 1
++                    promotions += 1
++                    old, reflex = reflex, done.get("reflex") or make_reflex()
++                    if cfg.live:
++                        old.retire(paths["root"] / f".body_old_{wakes}")
++                    else:
++                        old.close()
++                    me.hear(
++                        {
++                            "name": "body.promoted",
++                            "payload": {
++                                "wake": wakes,
++                                "revision": f"r{revision:03d}",
++                                "rc": m_rc,
++                                "dur_s": dur_s,
+                             },
+-                            via="gate",
+-                        )
+-                        log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
++                        },
++                        via="gate",
++                    )
++                    log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
++                    # Open bets belonged to the old body; ask the new one about this state
++                    loop.pending.clear()
++                    step.update(bet=None, steer=None, promoted=True)
++                    new_props = propose(state)
++                    if new_props is not None:
++                        step["bet"] = loop.choose(state, new_props)
++                        if step["bet"]:
++                            loop.pending[state.get("subject", "")] = step["bet"].copy()
++                else:
++                    rejections += 1
++                    me.hear(
++                        {
++                            "name": "body.rejected",
++                            "payload": {"wake": wakes, "reason": msg, "rc": m_rc, "dur_s": dur_s},
++                        },
++                        via="gate",
++                    )
++                    log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
+ 
+             # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
+             hist.append([{"by": "hh", "via": "embody", "name": ev_name, "payload": step}])
+diff --git a/tests/test_live.py b/tests/test_live.py
+new file mode 100644
+index 0000000..a70ea93
+--- /dev/null
++++ b/tests/test_live.py
+@@ -0,0 +1,48 @@
++"""A real-time world keeps its reflexes while the mind works, and sees the newest state after a stall."""
++import re
++
++from test_reflex import HarnessCase
++
++CLOCK = """
++    import json, os, select, sys, time
++    os.set_blocking(1, False)
++    t0, gap, last, buf = time.monotonic(), 0, None, b""
++    for n in range(600):
++        try:
++            os.write(1, (json.dumps({"n": n, "gap": gap}) + "\\n").encode())
++        except BlockingIOError:
++            pass
++        while (left := t0 + 0.005 * (n + 1) - time.monotonic()) > 0:
++            if select.select([0], [], [], left)[0]:
++                if b"1" in os.read(0, 65536):
++                    if last is not None and n > 200:
++                        gap = max(gap, n - last)
++                    last = n
++"""
++MIND = """
++    import time
++    time.sleep(0.8 if wake["wake"] > 1 else 0)
++    (work / "propose.py").write_text(
++        "def propose(s): return {'m': {'act': 1, 'expect': {'n': {'min': s['n'] + 1 if not 250 < s['n'] < 260 else 1e9}}}}#"
++        + "x" * wake["wake"]
++    )
++"""
++
++
++class LiveTest(HarnessCase):
++    def gap(self, live: bool) -> tuple[int, dict]:
++        self.run_dir = self.tmp / f"run{live}"
++        summary = self.run_mind(MIND, CLOCK, live=live)
++        log = next(self.run_dir.rglob("events.jsonl")).read_text()
++        return max(int(g) for g in re.findall(r'"gap": ?(\d+)', log)), summary
++
++    def test_acts_while_the_mind_works(self):
++        gap, summary = self.gap(live=True)
++        self.assertLess(gap, 60)
++        self.assertGreaterEqual(summary["promotions"], 2)
++        self.assertGreater(summary["steps"], 500)
++        self.assertLess(self.gap(live=False)[1]["steps"], 400)
++
++
++class LiveJailTest(LiveTest):
++    use_bwrap = True
+-- 
+2.43.0
+

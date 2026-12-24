@@ -1,0 +1,93 @@
+From 4abd137c18e2783c2c6c0c9e706d663d8707e30b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:34:58 +0000
+Subject: [PATCH 2/4] Let a bet state its odds, and wake only on evidence that
+ they are wrong
+
+At 500 Hz a bet that is right 99% of the time misses five times a second.
+A bet may now carry `odds: 0.99`; its misses wake the mind once they are
+1000 to 1 evidence that it is right only half as often as claimed.
+---
+ hh/embody.py | 16 ++++++++++++++--
+ hh/reflex.py |  3 +++
+ 2 files changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/hh/embody.py b/hh/embody.py
+index 980b162..5950a03 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -2,6 +2,7 @@
+ """One observation in, at most one action out. The log is the checkpoint."""
+ 
+ import json
++import math
+ import os
+ import subprocess
+ import sys
+@@ -41,6 +42,7 @@ class Loop:
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+         self.tried = defaultdict(set)  # subject -> ids
+         self.health = [10, 0]  # the same for all bets together, over about the last 20
++        self.doubt = defaultdict(float)  # log evidence that a bet stating its `odds` is broken
+ 
+     def observe(self, subject, state):
+         bet = self.pending.get(subject)
+@@ -61,6 +63,9 @@ class Loop:
+         for key in self.tried[subject]:  # a bet not tried again drifts back to even odds
+             self.score[key] = [1 + MEMORY * (n - 1) for n in self.score[key]]
+         self.score[bet['id']][0 if kept else 1] += 1
++        if bet.get('odds'):  # evidence for "right half as often as claimed" over "right as claimed"
++            p, q = bet['odds'], bet['odds'] / 2
++            self.doubt[bet['id']] = max(0., self.doubt[bet['id']] + math.log(q / p if kept else (1 - q) / (1 - p)))
+         self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+         return self.last[subject]
+ 
+@@ -85,6 +90,11 @@ class Loop:
+         known = due and self.score.get(due['id'], (1, 1))[1] > 1.05  # it has missed before, not long ago
+         result = self.observe(subject, state)
+         wake = 'miss' if result and not result['kept'] else None
++        odds = result and due.get('odds')
++        if wake and odds:  # it said how often it misses: wake at 1000 to 1 that it is worse than that
++            wake = 'miss' if self.doubt[due['id']] > math.log(1000) else None
++            if wake:
++                self.doubt[due['id']] = 0.
+         bet = steer = None
+         if subject in self.pending:
+             if self.pending[subject].get('steer'):  # same bet, fresh action
+@@ -95,7 +105,7 @@ class Loop:
+                 bet = self.choose(state, proposals)
+                 kept, missed = self.score.get(bet['id'], (1, 1)) if bet else (0, 1)
+                 if 1.25 * kept >= missed:  # near even will do
+-                    if (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
++                    if not odds and (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
+                         wake = None  # an ordinary miss, and the body still has a bet worth trying
+                 if bet:
+                     self.pending[subject] = bet.copy()
+@@ -112,7 +122,9 @@ class Loop:
+                 continue
+             step = event['payload']
+             subject = step['state'].get('subject', '')
+-            self.observe(subject, step['state'])
++            result = self.observe(subject, step['state'])
++            if result and step['wake'] == 'miss':
++                self.doubt[result['id']] = 0.
+             if step.get('promoted'):  # open bets belonged to the old body
+                 self.pending.clear()
+             if step['bet']:
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 3e11f9b..126977c 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -43,6 +43,9 @@ def validate_proposals(proposals: Any) -> None:
+             raise ValueError(f"{key}: invalid within={within!r}")
+         if not isinstance(want, (int, float)) or not 0 <= want <= 1:
+             raise ValueError(f"{key}: invalid want={want!r}")
++        odds = p.get("odds")
++        if odds is not None and not (isinstance(odds, float) and 0 < odds < 1):
++            raise ValueError(f"{key}: invalid odds={odds!r}")
+         for cond in ("until", "void"):
+             if p.get(cond) is not None and not isinstance(p[cond], dict):
+                 raise ValueError(f"{key}: `{cond}` must be a dict")
+-- 
+2.43.0
+

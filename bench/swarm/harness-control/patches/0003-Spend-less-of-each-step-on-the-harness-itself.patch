@@ -1,0 +1,165 @@
+From 33884feb0a6a78d3da2f6167e30fcb5ec103ed0b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:36:18 +0000
+Subject: [PATCH 3/4] Spend less of each step on the harness itself
+
+No timer thread per propose() call, one open log file, no deep copy of each
+step, and a wake no longer re-reads the whole log (3 s at 59 MB).
+---
+ hh/reflex.py | 50 +++++++++++++++++++++++++++++---------------------
+ hh/runner.py |  3 ++-
+ hh/store.py  | 18 ++++++++++--------
+ 3 files changed, 41 insertions(+), 30 deletions(-)
+
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 126977c..faea2b7 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -8,10 +8,11 @@ from __future__ import annotations
+ 
+ import json
+ import os
++import select
+ import signal
+ import subprocess
+ import sys
+-import threading
++import time
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -69,6 +70,7 @@ class Reflex:
+         self.stderr_path = stderr_path
+         self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
+         self._proc: subprocess.Popen | None = None
++        self._buf = b""
+ 
+     def __enter__(self) -> "Reflex":
+         return self
+@@ -106,7 +108,7 @@ class Reflex:
+             pass
+ 
+     def close(self) -> int | None:
+-        proc, self._proc = self._proc, None
++        proc, self._proc, self._buf = self._proc, None, b""
+         if proc is None:
+             return None
+         self._kill(proc)
+@@ -118,29 +120,35 @@ class Reflex:
+                 pass
+         return rc
+ 
++    def _ask(self, data: bytes) -> bytes | None:
++        """Send one request and return the reply line, b"" if the process died, None if it took too long."""
++        fin, fout = self._proc.stdin.fileno(), self._proc.stdout.fileno()
++        deadline = time.monotonic() + self.timeout_s
++        while b"\n" not in self._buf:
++            left = deadline - time.monotonic()
++            readable, writable, _ = select.select([fout], [fin] if data else [], [], max(0.0, left))
++            if not readable and not writable:
++                return None
++            try:
++                if writable:
++                    data = data[os.write(fin, data) :]
++                if readable:
++                    chunk = os.read(fout, 1 << 16)
++                    if not chunk:
++                        return b""
++                    self._buf += chunk
++            except OSError:
++                return b""
++        line, _, self._buf = self._buf.partition(b"\n")
++        return line + b"\n"
++
+     def propose(self, state: dict) -> dict | None:
+         if self._proc is None:
+             self._proc = self._start()
++            os.set_blocking(self._proc.stdin.fileno(), False)
+         proc = self._proc
+-        timed_out = threading.Event()
+-
+-        def expire() -> None:
+-            timed_out.set()
+-            self._kill(proc)
+-
+-        timer = threading.Timer(self.timeout_s, expire)
+-        timer.daemon = True
+-        timer.start()
+-        try:
+-            proc.stdin.write((json.dumps([state, self.me]) + "\n").encode("utf-8"))
+-            proc.stdin.flush()
+-            line = proc.stdout.readline()
+-        except OSError:
+-            line = b""
+-        finally:
+-            timer.cancel()
+-
+-        if timed_out.is_set():
++        line = self._ask((json.dumps([state, self.me]) + "\n").encode("utf-8"))
++        if line is None:
+             self.close()
+             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
+         if not line.endswith(b"\n"):
+diff --git a/hh/runner.py b/hh/runner.py
+index a816723..6ee0097 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -581,7 +581,8 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         )
+                         log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
+ 
+-            me.hear({"name": ev_name, "payload": step}, via="embody")
++            # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
++            hist.append([{"by": "hh", "via": "embody", "name": ev_name, "payload": step}])
+ 
+             act = step["bet"]["act"] if step["bet"] else step["steer"]
+             try:
+diff --git a/hh/store.py b/hh/store.py
+index d690867..c848db1 100644
+--- a/hh/store.py
++++ b/hh/store.py
+@@ -3,6 +3,7 @@ from __future__ import annotations
+ 
+ import json
+ import time
++from collections import deque
+ from pathlib import Path
+ from typing import Iterable
+ 
+@@ -17,6 +18,8 @@ class FileHistory:
+         self.path.parent.mkdir(parents=True, exist_ok=True)
+         if not self.path.exists():
+             self.path.touch()
++        self._recent = deque(self, maxlen=200)  # so that a wake need not re-read a long log
++        self._out = self.path.open("a", encoding="utf-8")
+ 
+     def __iter__(self):
+         with self.path.open("r", encoding="utf-8") as fh:
+@@ -28,17 +31,16 @@ class FileHistory:
+     def append(self, events: Iterable[dict]) -> list[dict]:
+         committed: list[dict] = []
+         now = time.time()
+-        with self.path.open("a", encoding="utf-8") as fh:
+-            for ev in events:
+-                rec = {**ev, "at": round(now, 6)}
+-                fh.write(json.dumps(rec, separators=(",", ":")) + "\n")
+-                committed.append(rec)
+-            fh.flush()
++        for ev in events:
++            rec = {**ev, "at": round(now, 6)}
++            self._out.write(json.dumps(rec, separators=(",", ":")) + "\n")
++            committed.append(rec)
++        self._out.flush()
++        self._recent.extend(committed)
+         return committed
+ 
+     def tail(self, n: int = 20) -> list[dict]:
+-        items = list(self)
+-        return items[-n:] if n > 0 else items
++        return list(self._recent)[-n:] if 0 < n <= self._recent.maxlen else list(self)
+ 
+ 
+ def open_self(state_dir: str | Path, by: str = "hh") -> tuple[Self, FileHistory]:
+-- 
+2.43.0
+

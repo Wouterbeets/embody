@@ -1,0 +1,510 @@
+{
+ "aggregate": {
+  "hh": "/home/user/hypothesis-harness",
+  "links": 2,
+  "arm": "exact1",
+  "null": "zero",
+  "boost": false,
+  "flip": 1500,
+  "mind": "repair",
+  "steps": 3000,
+  "seeds": "1-3",
+  "solved": "3/3",
+  "recovered": "3/3",
+  "wake_events": [
+   758,
+   703,
+   716
+  ],
+  "first_wake_after_flip": [
+   1,
+   1,
+   1
+  ],
+  "wakes_before_flip": [
+   381,
+   362,
+   381
+  ],
+  "kept": [
+   2241,
+   2296,
+   2283
+  ],
+  "missed": [
+   758,
+   703,
+   716
+  ],
+  "promotions": [
+   1,
+   1,
+   1
+  ],
+  "fresh_pct": [
+   100.0,
+   100.0,
+   100.0
+  ],
+  "upright_s": [
+   3.866,
+   3.864,
+   3.864
+  ],
+  "streak_s": [
+   3.0,
+   3.0,
+   3.0
+  ],
+  "lat_p50_ms": [
+   2.103,
+   1.674,
+   2.031
+  ],
+  "lat_p99_ms": [
+   205.408,
+   169.832,
+   221.02
+  ]
+ },
+ "episodes": [
+  {
+   "seed": 1,
+   "bench": {
+    "links": 2,
+    "seed": 1,
+    "regime": "nominal",
+    "plant": "ladder",
+    "ticks": 3000,
+    "oob": false,
+    "solved": true,
+    "upright_ticks": 1933,
+    "upright_s": 3.866,
+    "max_streak_ticks": 1500,
+    "max_streak_s": 3.0,
+    "first_upright_s": 2.136,
+    "shove_tick": -1,
+    "score": 3028.33,
+    "post_flip_streak_s": 3.0,
+    "recovered": true,
+    "flip_at": 1500,
+    "null_mode": "zero",
+    "null_ticks": 0,
+    "act_ticks": 3000,
+    "fresh_pct": 100.0,
+    "lat_p50_ms": 2.103,
+    "lat_p99_ms": 205.408,
+    "over_2ms": 1546,
+    "final_abs_q": [
+     -3e-05,
+     -2e-05
+    ],
+    "final_x": -2e-05
+   },
+   "hh": {
+    "steps": 3000,
+    "wakes": 758,
+    "promotions": 1,
+    "rejections": 757,
+    "kept": 2241,
+    "missed": 758,
+    "revision": "r001",
+    "scores": {
+     "exact1": [
+      2242,
+      759
+     ]
+    },
+    "world_rc": 0
+   },
+   "wake_events": 758,
+   "wake_kinds": {
+    "miss": 758
+   },
+   "first_wake_ticks": [
+    [
+     1,
+     "miss"
+    ],
+    [
+     2,
+     "miss"
+    ],
+    [
+     3,
+     "miss"
+    ],
+    [
+     4,
+     "miss"
+    ],
+    [
+     12,
+     "miss"
+    ],
+    [
+     14,
+     "miss"
+    ],
+    [
+     15,
+     "miss"
+    ],
+    [
+     17,
+     "miss"
+    ],
+    [
+     37,
+     "miss"
+    ],
+    [
+     38,
+     "miss"
+    ],
+    [
+     43,
+     "miss"
+    ],
+    [
+     58,
+     "miss"
+    ]
+   ],
+   "wakes_before_flip": 381,
+   "first_wake_after_flip": 1,
+   "gate": [
+    {
+     "wake": 1,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.08
+    },
+    {
+     "wake": 2,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.04
+    },
+    {
+     "wake": 3,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.05
+    },
+    {
+     "wake": 4,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.11
+    },
+    {
+     "wake": 5,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.1
+    },
+    {
+     "wake": 6,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.1
+    }
+   ],
+   "wall_s": 99.2,
+   "log_mb": 1.58
+  },
+  {
+   "seed": 2,
+   "bench": {
+    "links": 2,
+    "seed": 2,
+    "regime": "nominal",
+    "plant": "ladder",
+    "ticks": 3000,
+    "oob": false,
+    "solved": true,
+    "upright_ticks": 1932,
+    "upright_s": 3.864,
+    "max_streak_ticks": 1500,
+    "max_streak_s": 3.0,
+    "first_upright_s": 2.138,
+    "shove_tick": -1,
+    "score": 3027.18,
+    "post_flip_streak_s": 3.0,
+    "recovered": true,
+    "flip_at": 1500,
+    "null_mode": "zero",
+    "null_ticks": 0,
+    "act_ticks": 3000,
+    "fresh_pct": 100.0,
+    "lat_p50_ms": 1.674,
+    "lat_p99_ms": 169.832,
+    "over_2ms": 1335,
+    "final_abs_q": [
+     -3e-05,
+     -2e-05
+    ],
+    "final_x": 1e-05
+   },
+   "hh": {
+    "steps": 3000,
+    "wakes": 703,
+    "promotions": 1,
+    "rejections": 702,
+    "kept": 2296,
+    "missed": 703,
+    "revision": "r001",
+    "scores": {
+     "exact1": [
+      2297,
+      704
+     ]
+    },
+    "world_rc": 0
+   },
+   "wake_events": 703,
+   "wake_kinds": {
+    "miss": 703
+   },
+   "first_wake_ticks": [
+    [
+     2,
+     "miss"
+    ],
+    [
+     10,
+     "miss"
+    ],
+    [
+     12,
+     "miss"
+    ],
+    [
+     32,
+     "miss"
+    ],
+    [
+     35,
+     "miss"
+    ],
+    [
+     37,
+     "miss"
+    ],
+    [
+     47,
+     "miss"
+    ],
+    [
+     51,
+     "miss"
+    ],
+    [
+     52,
+     "miss"
+    ],
+    [
+     53,
+     "miss"
+    ],
+    [
+     54,
+     "miss"
+    ],
+    [
+     58,
+     "miss"
+    ]
+   ],
+   "wakes_before_flip": 362,
+   "first_wake_after_flip": 1,
+   "gate": [
+    {
+     "wake": 1,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.07
+    },
+    {
+     "wake": 2,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.07
+    },
+    {
+     "wake": 3,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.07
+    },
+    {
+     "wake": 4,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.07
+    },
+    {
+     "wake": 5,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.06
+    },
+    {
+     "wake": 6,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.04
+    }
+   ],
+   "wall_s": 78.6,
+   "log_mb": 1.57
+  },
+  {
+   "seed": 3,
+   "bench": {
+    "links": 2,
+    "seed": 3,
+    "regime": "nominal",
+    "plant": "ladder",
+    "ticks": 3000,
+    "oob": false,
+    "solved": true,
+    "upright_ticks": 1932,
+    "upright_s": 3.864,
+    "max_streak_ticks": 1500,
+    "max_streak_s": 3.0,
+    "first_upright_s": 2.138,
+    "shove_tick": -1,
+    "score": 3027.05,
+    "post_flip_streak_s": 3.0,
+    "recovered": true,
+    "flip_at": 1500,
+    "null_mode": "zero",
+    "null_ticks": 0,
+    "act_ticks": 3000,
+    "fresh_pct": 100.0,
+    "lat_p50_ms": 2.031,
+    "lat_p99_ms": 221.02,
+    "over_2ms": 1516,
+    "final_abs_q": [
+     1e-05,
+     1e-05
+    ],
+    "final_x": -1e-05
+   },
+   "hh": {
+    "steps": 3000,
+    "wakes": 716,
+    "promotions": 1,
+    "rejections": 715,
+    "kept": 2283,
+    "missed": 716,
+    "revision": "r001",
+    "scores": {
+     "exact1": [
+      2284,
+      717
+     ]
+    },
+    "world_rc": 0
+   },
+   "wake_events": 716,
+   "wake_kinds": {
+    "miss": 716
+   },
+   "first_wake_ticks": [
+    [
+     7,
+     "miss"
+    ],
+    [
+     8,
+     "miss"
+    ],
+    [
+     9,
+     "miss"
+    ],
+    [
+     13,
+     "miss"
+    ],
+    [
+     14,
+     "miss"
+    ],
+    [
+     24,
+     "miss"
+    ],
+    [
+     30,
+     "miss"
+    ],
+    [
+     36,
+     "miss"
+    ],
+    [
+     40,
+     "miss"
+    ],
+    [
+     42,
+     "miss"
+    ],
+    [
+     50,
+     "miss"
+    ],
+    [
+     53,
+     "miss"
+    ]
+   ],
+   "wakes_before_flip": 381,
+   "first_wake_after_flip": 1,
+   "gate": [
+    {
+     "wake": 1,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.06
+    },
+    {
+     "wake": 2,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.07
+    },
+    {
+     "wake": 3,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.06
+    },
+    {
+     "wake": 4,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.09
+    },
+    {
+     "wake": 5,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.12
+    },
+    {
+     "wake": 6,
+     "reason": "REJECTED: the mind left the body unchanged",
+     "rc": 0,
+     "dur_s": 0.06
+    }
+   ],
+   "wall_s": 101.5,
+   "log_mb": 1.56
+  }
+ ]
+}

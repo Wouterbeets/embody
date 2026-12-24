@@ -1,0 +1,362 @@
+{
+ "harness": "none",
+ "mode": "lockstep",
+ "runs": [
+  {
+   "seed": 2,
+   "ticks": 300000,
+   "hz": 500,
+   "duration_s": 600.0,
+   "uptime_pct": 100.0,
+   "progress_m": -0.0,
+   "waypoints": 0,
+   "falls": 0,
+   "resets": 0,
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0021,
+   "bad_cmds": 0,
+   "faults": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "event": "onset"
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 159388,
+     "kind": "payload",
+     "event": "onset"
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 227688,
+     "kind": "ice",
+     "event": "onset"
+    },
+    {
+     "t": 237688,
+     "kind": "ice",
+     "event": "healed"
+    }
+   ],
+   "minutes": [
+    {
+     "min": 0,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 1,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 2,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 3,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 4,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 5,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 6,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 7,
+     "upright_s": 60.0,
+     "progress_m": 0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 8,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 9,
+     "upright_s": 60.0,
+     "progress_m": -0.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "schedule": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "leg": 1,
+     "gain": 0.48786231695576193,
+     "heal_t": 522940
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "version": 2
+    },
+    {
+     "t": 159388,
+     "kind": "payload",
+     "mult": 1.516892927535767,
+     "heal_t": 671157
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "version": 3
+    },
+    {
+     "t": 227688,
+     "kind": "ice",
+     "fric": 0.254591661454029,
+     "heal_t": 237688
+    }
+   ],
+   "adapter": {
+    "lockstep": true,
+    "real_wall_s": 125.0,
+    "nulls": 0,
+    "dropped_obs": 0,
+    "longest_reply_gap_s": 0.021,
+    "rt_us_p50": 68.5,
+    "rt_us_p95": 321.3,
+    "rt_us_p99": 639.8
+   },
+   "ctrl": "stand",
+   "harness": "none",
+   "hh": null,
+   "cmd_wall_s": 125.3,
+   "hh_log": [],
+   "log_mb": null,
+   "ticks_per_s": 2400
+  },
+  {
+   "seed": 2,
+   "ticks": 300000,
+   "hz": 500,
+   "duration_s": 600.0,
+   "uptime_pct": 100.0,
+   "progress_m": -991.66,
+   "waypoints": 2,
+   "falls": 0,
+   "resets": 0,
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.1512,
+   "bad_cmds": 0,
+   "faults": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "event": "onset"
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 159388,
+     "kind": "payload",
+     "event": "onset"
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "event": "onset"
+    },
+    {
+     "t": 227688,
+     "kind": "ice",
+     "event": "onset"
+    },
+    {
+     "t": 237688,
+     "kind": "ice",
+     "event": "healed"
+    }
+   ],
+   "minutes": [
+    {
+     "min": 0,
+     "upright_s": 60.0,
+     "progress_m": -69.27,
+     "falls": 0,
+     "waypoints": 2,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 1,
+     "upright_s": 60.0,
+     "progress_m": -96.95,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 2,
+     "upright_s": 60.0,
+     "progress_m": -97.07,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 3,
+     "upright_s": 60.0,
+     "progress_m": -97.0,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 4,
+     "upright_s": 60.0,
+     "progress_m": -96.94,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 5,
+     "upright_s": 60.0,
+     "progress_m": -104.16,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 6,
+     "upright_s": 60.0,
+     "progress_m": -107.5,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 7,
+     "upright_s": 60.0,
+     "progress_m": -107.63,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 8,
+     "upright_s": 60.0,
+     "progress_m": -107.65,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    },
+    {
+     "min": 9,
+     "upright_s": 60.0,
+     "progress_m": -107.48,
+     "falls": 0,
+     "waypoints": 0,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "schedule": [
+    {
+     "t": 0,
+     "kind": "knee_derate",
+     "leg": 1,
+     "gain": 0.48786231695576193,
+     "heal_t": 522940
+    },
+    {
+     "t": 100000,
+     "kind": "firmware",
+     "version": 2
+    },
+    {
+     "t": 159388,
+     "kind": "payload",
+     "mult": 1.516892927535767,
+     "heal_t": 671157
+    },
+    {
+     "t": 200000,
+     "kind": "firmware",
+     "version": 3
+    },
+    {
+     "t": 227688,
+     "kind": "ice",
+     "fric": 0.254591661454029,
+     "heal_t": 237688
+    }
+   ],
+   "adapter": {
+    "lockstep": true,
+    "real_wall_s": 189.0,
+    "nulls": 0,
+    "dropped_obs": 0,
+    "longest_reply_gap_s": 0.13,
+    "rt_us_p50": 241.3,
+    "rt_us_p95": 747.2,
+    "rt_us_p99": 1348.9
+   },
+   "ctrl": "ref_walk",
+   "harness": "none",
+   "hh": null,
+   "cmd_wall_s": 189.4,
+   "hh_log": [],
+   "log_mb": null,
+   "ticks_per_s": 1587
+  }
+ ]
+}

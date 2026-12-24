@@ -1,0 +1,226 @@
+{
+ "hh": "/home/user/hypothesis-harness",
+ "args": {
+  "hh": "/home/user/hypothesis-harness",
+  "seeds": [
+   2,
+   3,
+   4
+  ],
+  "noise": [
+   1
+  ],
+  "steps": [
+   280
+  ],
+  "mode": "tick",
+  "config": "{\"chunk\":2}",
+  "chain": false,
+  "realtime": false,
+  "mind": [
+   "true"
+  ],
+  "env": [],
+  "mind_sh": "",
+  "hh_args": [],
+  "body": "body_r3",
+  "keep": "",
+  "out": "results/v0_tick_chunk2.json"
+ },
+ "rows": [
+  {
+   "mode": "tick",
+   "steps": 280,
+   "noise": 1,
+   "seed": 2,
+   "hh": {
+    "steps": 281,
+    "wakes": 1,
+    "promotions": 0,
+    "rejections": 1,
+    "kept": 139,
+    "missed": 1,
+    "scores": {
+     "arm": [
+      140,
+      1
+     ],
+     "microwave/grasp": [
+      1,
+      2
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 2,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.59,
+    "cmd_count": 141,
+    "bad_cmds": 0,
+    "current_score": 1,
+    "best_episode_score": 2,
+    "ever_score": 2,
+    "total_tasks": 7,
+    "completed_now": [
+     "kettle"
+    ],
+    "completed_ever": {
+     "kettle": 0.77,
+     "top burner": 1.42
+    },
+    "dists": {
+     "microwave": 0.7387,
+     "kettle": 0.2075,
+     "bottom burner": 0.4853,
+     "top burner": 0.6704,
+     "light switch": 0.6918,
+     "slide cabinet": 0.37,
+     "hinge cabinet": 1.45
+    },
+    "done_step": {
+     "kettle": 117,
+     "top burner": 246
+    },
+    "null_acts": 139,
+    "stale_ticks": 0,
+    "act_ms_p50": 1.49,
+    "act_ms_p99": 11.18
+   }
+  },
+  {
+   "mode": "tick",
+   "steps": 280,
+   "noise": 1,
+   "seed": 3,
+   "hh": {
+    "steps": 281,
+    "wakes": 1,
+    "promotions": 0,
+    "rejections": 1,
+    "kept": 139,
+    "missed": 1,
+    "scores": {
+     "arm": [
+      140,
+      1
+     ],
+     "microwave/grasp": [
+      1,
+      2
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 3,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.61,
+    "cmd_count": 141,
+    "bad_cmds": 0,
+    "current_score": 3,
+    "best_episode_score": 3,
+    "ever_score": 3,
+    "total_tasks": 7,
+    "completed_now": [
+     "kettle",
+     "bottom burner",
+     "top burner"
+    ],
+    "completed_ever": {
+     "kettle": 0.77,
+     "bottom burner": 1.25,
+     "top burner": 1.49
+    },
+    "dists": {
+     "microwave": 0.7206,
+     "kettle": 0.2259,
+     "bottom burner": 0.2961,
+     "top burner": 0.0948,
+     "light switch": 0.6918,
+     "slide cabinet": 0.37,
+     "hinge cabinet": 1.45
+    },
+    "done_step": {
+     "kettle": 118,
+     "bottom burner": 211,
+     "top burner": 256
+    },
+    "null_acts": 139,
+    "stale_ticks": 0,
+    "act_ms_p50": 1.56,
+    "act_ms_p99": 7.15
+   }
+  },
+  {
+   "mode": "tick",
+   "steps": 280,
+   "noise": 1,
+   "seed": 4,
+   "hh": {
+    "steps": 281,
+    "wakes": 1,
+    "promotions": 0,
+    "rejections": 1,
+    "kept": 139,
+    "missed": 1,
+    "scores": {
+     "arm": [
+      140,
+      1
+     ],
+     "microwave/grasp": [
+      1,
+      2
+     ]
+    }
+   },
+   "world": {
+    "env": "FrankaKitchen-v1",
+    "seed": 4,
+    "motor_noise": true,
+    "blind_vision": false,
+    "ticks": 280,
+    "episodes": 1,
+    "wall_s": 1.46,
+    "cmd_count": 141,
+    "bad_cmds": 0,
+    "current_score": 2,
+    "best_episode_score": 2,
+    "ever_score": 2,
+    "total_tasks": 7,
+    "completed_now": [
+     "kettle",
+     "top burner"
+    ],
+    "completed_ever": {
+     "kettle": 0.71,
+     "top burner": 1.34
+    },
+    "dists": {
+     "microwave": 0.7498,
+     "kettle": 0.2245,
+     "bottom burner": 0.3498,
+     "top burner": 0.1477,
+     "light switch": 0.6918,
+     "slide cabinet": 0.37,
+     "hinge cabinet": 1.45
+    },
+    "done_step": {
+     "kettle": 116,
+     "top burner": 252
+    },
+    "null_acts": 139,
+    "stale_ticks": 0,
+    "act_ms_p50": 1.41,
+    "act_ms_p99": 5.89
+   }
+  }
+ ]
+}

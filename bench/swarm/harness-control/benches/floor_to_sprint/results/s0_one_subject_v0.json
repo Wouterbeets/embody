@@ -1,0 +1,124 @@
+[
+ {
+  "seed": 1,
+  "version": "/home/user/hypothesis-harness",
+  "body": "body/s0_one_subject",
+  "mind": "cp",
+  "wall_s": 7.0,
+  "harness": {
+   "steps": 3000,
+   "wakes": 1,
+   "promotions": 1,
+   "rejections": 0,
+   "kept": 6,
+   "missed": 0,
+   "revision": "r001",
+   "scores": {
+    "tuck": [
+     7,
+     1
+    ]
+   },
+   "world_rc": 0,
+   "run_dir": "/tmp/hhruns/floor_to_sprint_s0_one_subject_hypothesis-harness_s1"
+  },
+  "bench": {
+   "seed": 1,
+   "start_pose": "supine",
+   "shuffle": true,
+   "ticks": 3000,
+   "hz": 500,
+   "duration_s": 6.0,
+   "stage": "stand",
+   "stage_idx": 0,
+   "stages_done": [],
+   "upright_now": false,
+   "com_now": [
+    0.051,
+    0.002,
+    0.099
+   ],
+   "up_z_now": -0.0,
+   "max_com_z": 0.106,
+   "max_stand_hold_s": 0.0,
+   "max_x": 0.05,
+   "uptime_pct": 0.0,
+   "falls": 0,
+   "recoveries": 0,
+   "obstacle_hits": 0,
+   "sprint_state": "idle",
+   "best_sprint_s": null,
+   "sprint_runs": [],
+   "watchdog_trips": 7,
+   "fresh_cmd_pct": 23.4,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0022,
+   "bad_cmds": 0,
+   "nan_guards": 0,
+   "minutes": [
+    {
+     "min": 0,
+     "stage": "stand",
+     "upright_s": 0.0,
+     "max_com_z": 0.106,
+     "max_x": 0.05,
+     "falls": 0,
+     "recoveries": 0,
+     "fresh_cmd_pct": 23.4
+    }
+   ],
+   "ground_truth_map": {
+    "body_id_to_name": [
+     "torso",
+     "l_uarm",
+     "pelvis",
+     "r_farm",
+     "l_shin",
+     "r_uarm",
+     "r_thigh",
+     "l_thigh",
+     "r_foot",
+     "l_foot",
+     "l_farm",
+     "r_shin"
+    ],
+    "motor_id_to_name": [
+     "r_shoulder_roll",
+     "l_shoulder_roll",
+     "r_hip_yaw",
+     "l_hip_pitch",
+     "r_shoulder_pitch",
+     "l_knee",
+     "r_ankle_roll",
+     "r_hip_roll",
+     "r_knee",
+     "l_hip_roll",
+     "r_hip_pitch",
+     "l_ankle_roll",
+     "l_hip_yaw",
+     "l_shoulder_pitch",
+     "r_elbow",
+     "l_ankle_pitch",
+     "r_ankle_pitch",
+     "l_elbow"
+    ]
+   },
+   "hh": {
+    "lockstep": true,
+    "subjects": [],
+    "wall_s": 6.32,
+    "acts": 3000,
+    "acts_per_tick": 1.0,
+    "latency_ms_p50": 0.856,
+    "latency_ms_p99": 2.351
+   }
+  },
+  "log_bytes": 8778936,
+  "stderr_tail": [
+   "[hh] started world=world.py dir=/tmp/hhruns/floor_to_sprint_s0_one_subject_hypothesis-harness_s1 sandbox=bwrap rev=r000",
+   "[hh] wake #1 at step 1 reason=empty state={\"t\": 0, \"time_s\": 0.0, \"dt\": 0.002, \"limbs\": {\"p\": [[-0.2606, -0.0003, 0.1091], [-0.3803, 0.1988, 0.1095], [0.0009, -0.0001, 0.1102], [-0.0972, -0.218, 0.0457], [0.4485, 0.105, 0.0823], [-0.379, -0.2011, 0.111], [0.0497, -0.1052, 0.1102], [0.0506, 0.1049, 0.1106], [0.8481, -0.0905, 0.0895], [0.8481, 0.1056, 0.0896], [-0.0993, 0.2263, 0.0461], [0.4487, -0.",
+   "[hh] promoted r001 (mind rc=0 in 0.04s)",
+   "[hh] done steps=3000 kept=6 missed=0 wakes=1 promoted=1 rev=r001"
+  ]
+ }
+]

@@ -1,0 +1,242 @@
+[
+ {
+  "seed": 1,
+  "version": "/home/user/hypothesis-harness",
+  "body": "body/s1_sysid",
+  "mind": "cp",
+  "wall_s": 12.1,
+  "harness": {
+   "steps": 6600,
+   "wakes": 1,
+   "promotions": 1,
+   "rejections": 0,
+   "kept": 6014,
+   "missed": 12,
+   "revision": "r001",
+   "scores": {
+    "m3:hip_pitch:L": [
+     2,
+     1
+    ],
+    "clock": [
+     6000,
+     1
+    ],
+    "m10:hip_pitch:L": [
+     2,
+     1
+    ],
+    "m5:knee:L": [
+     2,
+     1
+    ],
+    "m8:knee:L": [
+     2,
+     1
+    ],
+    "m7:hip_roll:L": [
+     1,
+     2
+    ],
+    "m7:hip_roll:R": [
+     1,
+     2
+    ],
+    "m7:hip_roll:any": [
+     1,
+     2
+    ],
+    "m9:hip_roll:L": [
+     1,
+     2
+    ],
+    "m9:hip_roll:R": [
+     1,
+     2
+    ],
+    "m9:hip_roll:any": [
+     1,
+     2
+    ],
+    "m6:hip_yaw:L": [
+     1,
+     2
+    ],
+    "m6:hip_yaw:R": [
+     2,
+     1
+    ],
+    "m11:hip_yaw:L": [
+     2,
+     1
+    ],
+    "m2:ankle_roll:L": [
+     1,
+     2
+    ],
+    "m2:ankle_roll:R": [
+     1,
+     2
+    ],
+    "m2:ankle_roll:any": [
+     2,
+     1
+    ],
+    "m12:ankle_roll:L": [
+     1,
+     1
+    ],
+    "m15:ankle_pitch:L": [
+     2,
+     1
+    ],
+    "m16:ankle_pitch:L": [
+     1,
+     2
+    ],
+    "m16:ankle_pitch:R": [
+     2,
+     1
+    ],
+    "m4:sho_pitch:L": [
+     1,
+     2
+    ],
+    "m4:sho_pitch:R": [
+     2,
+     1
+    ],
+    "m13:sho_pitch:L": [
+     2,
+     1
+    ],
+    "m0:sho_roll:L": [
+     1,
+     1
+    ],
+    "m0:sho_roll:R": [
+     2,
+     1
+    ],
+    "m1:sho_roll:L": [
+     2,
+     1
+    ],
+    "m14:elbow:L": [
+     1,
+     2
+    ],
+    "m14:elbow:R": [
+     2,
+     1
+    ],
+    "m17:elbow:L": [
+     2,
+     1
+    ]
+   },
+   "world_rc": 0,
+   "run_dir": "/tmp/hhruns/floor_to_sprint_s1_sysid_hypothesis-harness_s1"
+  },
+  "bench": {
+   "seed": 1,
+   "start_pose": "supine",
+   "shuffle": true,
+   "ticks": 6000,
+   "hz": 500,
+   "duration_s": 12.0,
+   "stage": "stand",
+   "stage_idx": 0,
+   "stages_done": [],
+   "upright_now": false,
+   "com_now": [
+    0.047,
+    -0.006,
+    0.098
+   ],
+   "up_z_now": -0.0,
+   "max_com_z": 0.114,
+   "max_stand_hold_s": 0.0,
+   "max_x": 0.05,
+   "uptime_pct": 0.0,
+   "falls": 0,
+   "recoveries": 0,
+   "obstacle_hits": 0,
+   "sprint_state": "idle",
+   "best_sprint_s": null,
+   "sprint_runs": [],
+   "watchdog_trips": 0,
+   "fresh_cmd_pct": 100.0,
+   "connected_pct": 100.0,
+   "mean_torque_sq": 0.0007,
+   "bad_cmds": 0,
+   "nan_guards": 0,
+   "minutes": [
+    {
+     "min": 0,
+     "stage": "stand",
+     "upright_s": 0.0,
+     "max_com_z": 0.114,
+     "max_x": 0.05,
+     "falls": 0,
+     "recoveries": 0,
+     "fresh_cmd_pct": 100.0
+    }
+   ],
+   "ground_truth_map": {
+    "body_id_to_name": [
+     "torso",
+     "l_uarm",
+     "pelvis",
+     "r_farm",
+     "l_shin",
+     "r_uarm",
+     "r_thigh",
+     "l_thigh",
+     "r_foot",
+     "l_foot",
+     "l_farm",
+     "r_shin"
+    ],
+    "motor_id_to_name": [
+     "r_shoulder_roll",
+     "l_shoulder_roll",
+     "r_hip_yaw",
+     "l_hip_pitch",
+     "r_shoulder_pitch",
+     "l_knee",
+     "r_ankle_roll",
+     "r_hip_roll",
+     "r_knee",
+     "l_hip_roll",
+     "r_hip_pitch",
+     "l_ankle_roll",
+     "l_hip_yaw",
+     "l_shoulder_pitch",
+     "r_elbow",
+     "l_ankle_pitch",
+     "r_ankle_pitch",
+     "l_elbow"
+    ]
+   },
+   "hh": {
+    "lockstep": true,
+    "subjects": true,
+    "wall_s": 11.64,
+    "acts": 6000,
+    "acts_per_tick": 1.0,
+    "latency_ms_p50": 1.053,
+    "latency_ms_p99": 3.312
+   }
+  },
+  "log_bytes": 20331051,
+  "stderr_tail": [
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] max wakes (1) reached; continuing without waking mind",
+   "[hh] done steps=6600 kept=6014 missed=12 wakes=1 promoted=1 rev=r001"
+  ]
+ }
+]
