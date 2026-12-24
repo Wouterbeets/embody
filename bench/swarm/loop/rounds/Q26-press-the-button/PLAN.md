@@ -18,3 +18,9 @@ Written before any trial was scored in this round.
 
 **Success.** 8 of 10 test kitchens held, in both plays or on average, no more falls than the champion.
 **Stop.** Target met, or three ideas in a row that bring nothing.
+
+## Frozen for the test, 2026-12-24, before any test kitchen was loaded
+
+Candidate `626b0f41779fc89d` (`loop.py`'s hash of `candidate/`). Ideas 1, 3, 4 and 5 are in it; idea 2 was not needed. In the tuning kitchens it has held every
+trial finished so far (9 of 9, scene 1000). Test: the ten kitchens above, scene 1000, 150 s, two plays each, candidate and champion, `tools/trials.py`.
+Whatever comes out is reported; the candidate is not changed afterwards.

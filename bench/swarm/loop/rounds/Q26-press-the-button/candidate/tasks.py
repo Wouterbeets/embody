@@ -72,6 +72,7 @@ FEELS = 9                   # touches one attempt spends on finding the button
 JUTS, ELBOW = 0.08, 0.32    # m something beside a high button must stand out before the worktop, and how far to its right it may be, to be in the way of the elbow (fridges in K16, K34, K40)
 ARM_ROOM, PLAIN = 0.31, -0.14    # m from the pelvis to the outside of the right arm; where the button skill stands when nothing is in the way
 ASTRAY = 0.012              # m a touch may land from where it was aimed; two in a row further off end the attempt
+TIPTOE = 1.40               # m: above this a button needs the skill's `stretch` (K44: at 1.53 the finger was 24 mm low without it)
 BACK_OFF = 0.035            # m the finger leaves the front between touches; the start counts only with the hand 15 cm from the button
 TURNS = (0.0, math.pi / 2, -math.pi / 2, math.pi)     # some kitchens lay the robot down turned away from its fixture
 
@@ -145,7 +146,7 @@ class TaskRung:
         self.dips = 0                       # strokes into the basin since the last sweep (pick and place only)
         self.last = None                    # the skill that just missed here: some only make sense right after another
         self.shut = []                      # places (x, y) of drawers that did not give way to a push: not the open one
-        self.feeler, self.feels = None, 0   # what the finger has felt of the microwave's front, and touches left in this attempt
+        self.feeler, self.faced, self.feels = None, None, 0   # what the finger has felt of the microwave's front, and touches left in this attempt
         self.scene = None                   # where the sink is from the object (pick and place only)
 
     def on_result(self, r):
@@ -686,12 +687,16 @@ class TaskRung:
         self.frame = Frame(f.x + dx, f.y + dy, f.z, f.yaw)
         self.touch = 0.0
         if self.name == BUTTON and self.ctx.eye:
+            if self.frame.z > TIPTOE:       # stretch before reaching, or the finger ends centimetres low
+                s = dict(s, steps=[dict(t, **s["stretch"]) if "o" in t else t for t in s["steps"]])
             f, self.feels, self.astray, self.aim = self.frame, FEELS, 0, (0.0, 0.0)
             now = self._button(f)
             if now and math.hypot(now[0].x - f.x, now[0].y - f.y) < RIVAL[0]:      # the walk here showed it from more sides
                 f = self.frame = now[0]
             ux, uy = f.turn_out(0.0, 1.0)
-            if self.feeler is None:
+            if self.feeler is None or self.faced != f.yaw:     # what was felt holds for one front only
+                self.faced = f.yaw
+
                 def eye_place(deep, eye=self.ctx.eye):
                     p = eye.panel(ux, uy).place("mw_start", deep)
                     return p and (p[0] * uy - p[1] * ux, p[2], p[3])
