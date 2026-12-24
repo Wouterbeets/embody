@@ -414,10 +414,10 @@ class PixelEyes:
 def bend(m, joint, poses):
     """A hinge or slide reading from the two bodies it joins."""
     b = int(m.jnt_bodyid[joint])
-    pos, rot = poses[m.body(b).name][0], Rotation.from_quat(poses[m.body(b).name][1], scalar_first=True)
+    pos, rot = np.array(poses[m.body(b).name][0]), Rotation.from_quat(poses[m.body(b).name][1], scalar_first=True)
     up = int(m.body_parentid[b])
     if m.body(up).name in poses:
-        p0, r0 = poses[m.body(up).name][0], Rotation.from_quat(poses[m.body(up).name][1], scalar_first=True)
+        p0, r0 = np.array(poses[m.body(up).name][0]), Rotation.from_quat(poses[m.body(up).name][1], scalar_first=True)
     else:
         p0, r0 = np.zeros(3), Rotation.identity()
     rel, home = r0.inv() * rot, Rotation.from_quat(m.body_quat[b], scalar_first=True)
