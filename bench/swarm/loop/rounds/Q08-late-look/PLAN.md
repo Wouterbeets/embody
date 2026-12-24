@@ -1,0 +1,42 @@
+# Q08 plan: late look and sensor clock, with real contact
+
+Written before any scored run. What changes after practice is listed at the bottom.
+
+**Question.** Two ideas won in toy worlds without contact: look again at 60% of the reach, and work out when a frame was taken. Do they
+help a balancing G1 that really touches things, and should the kitchen champion adopt either?
+
+**World** (`reach.py`). The physics, wire state, robot and objects of `sensors/plain_kitchen.py`, with a counter, a riser under the target
+and a neighbour object 11 to 16 cm away. The champion's own planted legs, arm servo and IK do the moving, at 500 Hz. The reach is about 24 cm
+in 1.5 s, then a slow forward probe until something pushes back. The hidden errors are the toy worlds' sizes, times a factor:
+arm encoder offsets 12 mrad, camera turn 12 mrad and shift 3 mm, odometry drift 2 mm/sqrt(s) at rest and more while the hand moves,
+1.5 px and 8 mm depth noise. Frames come at 10 Hz. A slow push of a few newtons on the trunk makes the body sway.
+Assumption to remember: the eye can also see the robot's own fingertip. The champion's trained net can't do that today.
+
+**Arms.** All share one Kalman filter, one reach and one correction limit (0.10 m/s).
+
+| Arm | Frames used | Capture time |
+|---|---|---|
+| early | the last 8 before the reach | assumed fixed delay |
+| late, fixed / estimated / stamped | 2 before, 6 captured after 60% of the reach; 40% pace meanwhile | fixed 165 ms / estimated from hand and landmarks / true |
+| late, blank | as late, but the late frames are empty (control for slowing down) | true |
+| late, no hand | as late, but the fingertip is never seen (what the champion's eye could do now) | true |
+| rival, fixed / estimated / stamped | every frame, trusted less with age and with hand speed times clock doubt | the same three |
+
+**Sets**, 60 fresh paired trials each: *main* (delay 30 to 300 ms, jitter 0 to 35 ms, error factor 0.5 to 2, left and right hand, three
+heights, straight and slanted entry); *slow camera* (as main, delay 300 ms); *small errors* (as main, factor 0.2).
+
+**Measured.** Hit: the first contact of the hand with the target lies within 15 mm of the aimed point, and neither object is knocked over
+(tilted over 30 degrees, moved over 5 cm, or fallen). Also touches alone, objects knocked over, time from reach start to touch.
+
+**Predictions.** (1) Main: late stamped beats early by 0.10 or more in hits. (2) Slow camera: late fixed is no better than early.
+(3) Small errors: all within 0.05. (4) Clock: estimated beats fixed by 0.03 or more for the late look, less for the rival.
+(5) The rival with the same clock is at least as good as the late look, so the schedule itself is not the point.
+
+**Adopt** the late look if late minus early is at least +0.05 on main with the 95% interval above 0, late beats blank, and no more objects
+fall. Adopt the clock if estimated minus fixed is at least +0.03 with the interval above 0 under the better schedule, *and* the
+champion has a timing problem to solve: its wire already tags each frame with the tick it was taken on.
+Prefer the rival over either if it wins with the same clock.
+
+**Then the champion.** If something holds, patch `kitchen60/runs/2-unknown-k54/body` and play the full PlainKitchen task, paired, on fresh seeds.
+
+**Seeds.** Practice below 1,000; official sets start at 500,000, 600,000 and 700,000, run once after the code is final.
