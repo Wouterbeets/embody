@@ -6,11 +6,12 @@ The same body as in [REPORT.md](REPORT.md), not one line changed, played from th
 | success %, `rand-obj` | episodes | |
 |---|---:|---|
 | **this body, camera images, no touch** | 150 | **100** |
-| this body, camera images, touch | 150 | running |
+| this body, camera images, touch | 150 | 100 |
 | best published, camera images (pi0.5) | 150 | 88.7 |
 
-No errors and no missed bets. The median win takes 8.9 s of the 20 s allowed. 150 of 150 puts the true rate above about 97.5% (95% confidence).
-Body, eye and kit were frozen together (`FROZEN-PIXELS.sha256`, pushed first) and run once on seeds 6000000 to 6000149, in three blocks of 50.
+No errors in either run, and no missed bets without touch. The median win takes 8.9 s of the 20 s allowed. 150 of 150 puts the true rate above about 97.5% (95% confidence).
+Body, eye and kit were frozen together (`FROZEN-PIXELS.sha256`, pushed first) and run once per setup on seeds 6000000 to 6000149, in three blocks of 50.
+The machine restarted during the second block with touch; that block was run again from its start. The 8 episodes it had finished were all wins.
 
 **Not identical to the published setting.** Our eye was trained on simulator labels, and it knows each object's shape and where the fixed cameras stand.
 The published policies had neither. They had 100 human demonstrations, which we did not use. Moved cameras, changed lights and new table tops (`rand-full`) are untested.
@@ -34,3 +35,11 @@ Pictures are taken every 0.12 s and poses arrive 0.08 s later. The larger errors
 - The body was tuned on made-up camera poses with a steady error of about 3 mm and 2 deg. The real eye's typical error is smaller.
 - After the grasp the body needs little from the eye: roughly where the nozzle is, within a 17 cm circle, and whether the trigger moved.
 - An episode costs about 140 CPU seconds, nearly all of it drawing the pictures.
+
+## Touch: no gain, and a weak spot
+
+All 150 episodes took exactly as many steps with touch as without. But in 47 of them the body decided the finger had slipped off the trigger
+when it had not, and began to take the finger back. Each episode was won before the trigger came loose.
+The eye was still reporting the trigger as not pulled, with the finger in front of it. The body believed the eye, and with touch on it waits only 0.3 s
+before giving up on a pull, instead of 0.8 s. It uses fingertip force on the trigger only when told the bottle is hidden, which the image tier did not report.
+A next version should let the fingertip's force overrule the eye here. A task that needed a longer pull would have failed on this.
