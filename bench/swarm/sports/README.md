@@ -19,16 +19,17 @@ rewards, a stride clock and left-right symmetry, and about 7 million practice st
 | run (5 m/s for 20 s) | 700 | 634 | 93 | 5 | **931** |
 | walk (1 m/s for 20 s) | 700 | 800 | 782 | 32 | **966** |
 | stand (20 s) | 800 | 623 | 809 | 208 | **976** |
-| hurdle (ten 37.5 cm bars) | 700 | 126 | 46 | 13 | |
-| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | |
-| balance_simple (wobble board) | 800 | 20 | 41 | 62 | |
+| hurdle (ten 37.5 cm bars) | 700 | 126 | 46 | 13 | 919 in practice |
+| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | 295 in practice, carries the ball there, no basket (robot without hands) |
+| balance_simple (wobble board) | 800 | 20 | 41 | 62 | 854 in practice |
 | balance_hard | 800 | 46 | 48 | 43 | |
 | stair | 700 | 131 | 70 | 14 | |
-| slide | 700 | 437 | 119 | 6 | |
-| pole | 700 | 658 | 226 | 46 | |
+| slide | 700 | 437 | 119 | 6 | 955 in practice |
+| pole | 700 | 658 | 226 | 46 | 978 in practice |
 | maze | 1200 | 272 | 244 | 145 | |
-| powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | |
+| powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | high bar 43 in practice |
 
+"In practice" means development seeds on work still in progress, not a final score.
 "Here" is the robot with hands on seeds 1000 to 1009; each event's `result-*.json` has every run and the robot without hands.
 
 **Ours.** Unitree G1 events that HumanoidBench lacks: jumping, kicking, throwing, hitting a moving ball. No published
