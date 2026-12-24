@@ -53,6 +53,9 @@ def episode(job):
     if video:
         import mujoco
         raw.model.vis.global_.offwidth, raw.model.vis.global_.offheight = size
+        floor = raw.model.geom('floor').id           # drawing only: a plane collides at any size
+        raw.model.geom_size[floor, :2] = 120
+        raw.model.mat_texrepeat[raw.model.geom_matid[floor]] *= 6
         renderer, cam = mujoco.Renderer(raw.model, size[1], size[0]), mujoco.MjvCamera()
         cam.distance, cam.azimuth, cam.elevation = 4.2, 125, -12
     steps, over, info = 0, False, {}
