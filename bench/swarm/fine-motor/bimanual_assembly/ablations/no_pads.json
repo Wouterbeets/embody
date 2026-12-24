@@ -1,0 +1,1894 @@
+{
+ "task": "bimanual_assembly",
+ "sensors": {
+  "eyes": "camera",
+  "touch": false
+ },
+ "kind": "dev",
+ "episodes": 40,
+ "success_pct": 57.5,
+ "block_std": 0.0,
+ "errors": 0,
+ "median_steps_when_won": 697.0,
+ "body_sha256": "56c281a257de9f7627be575ee1b0c22d3cc8b15a5ab71442c3dd10bec99b1003",
+ "wall_s": 124.3,
+ "rows": [
+  {
+   "seed": 200,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1075,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 578,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 838,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 2,
+    "peck for the hole:missed": 1,
+    "line up again and peck:missed": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 201,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 596,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 202,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 574,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 203,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 574,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "pinch and lift:kept": 1,
+    "squeeze and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 204,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 997,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 576,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:missed": 1,
+    "line up again and peck:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 205,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1109,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 576,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 3,
+    "peck for the hole:missed": 1,
+    "line up again and peck:missed": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 206,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 592,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 207,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 643,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 208,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 697,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "pinch and lift:kept": 1,
+    "squeeze and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 209,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 886,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 584,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 2,
+    "peck for the hole:missed": 1,
+    "line up again and peck:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 210,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 590,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 211,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 590,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 212,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 606,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 213,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 597,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 214,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 586,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 846,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 4,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 215,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 820,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 592,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 2,
+    "peck for the hole:missed": 1,
+    "line up again and peck:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 216,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 606,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 217,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1161,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 590,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 3,
+    "peck for the hole:missed": 1,
+    "line up again and peck:missed": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 218,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 572,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 219,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 716,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "lower:kept": 1,
+    "slide around:kept": 1,
+    "pinch and lift:kept": 1,
+    "squeeze and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 220,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 589,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 221,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 632,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 222,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 576,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 223,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 592,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 852,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "hold it level:kept": 1,
+    "pinch and lift:kept": 1,
+    "line up:kept": 4,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 224,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1199,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 586,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 3,
+    "peck for the hole:missed": 1,
+    "line up again and peck:missed": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 225,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 598,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 226,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1089,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 586,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 846,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 2,
+    "peck for the hole:missed": 1,
+    "line up again and peck:missed": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 227,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 582,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 228,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 592,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 856,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 1116,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 4,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 229,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 596,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 856,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 1122,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 1382,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 3,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 230,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1021,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 596,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "lower:kept": 1,
+    "slide around:kept": 1,
+    "pinch and lift:kept": 1,
+    "squeeze and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 2,
+    "peck for the hole:missed": 1,
+    "line up again and peck:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 231,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 631,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "pinch and lift:kept": 1,
+    "squeeze and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 232,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 584,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 844,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 4,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 233,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 1084,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 580,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 3,
+    "peck for the hole:missed": 1,
+    "line up again and peck:missed": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 234,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 634,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 235,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 576,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": true,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    },
+    {
+     "t": 1356,
+     "why": "miss",
+     "bet": {
+      "id": "line up again and peck",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 2,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 236,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 594,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 237,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 572,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "squeeze and lift:kept": 1,
+    "pinch and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  },
+  {
+   "seed": 238,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1500,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 580,
+     "why": "miss",
+     "bet": {
+      "id": "peck for the hole",
+      "expect": {
+       "entered": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "right",
+      "above": false,
+      "round": false,
+      "grip": true,
+      "lifted": true,
+      "upright": true,
+      "over_hole": false,
+      "entered": false,
+      "seated": false,
+      "blurry": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "lower:kept": 1,
+    "slide around:kept": 1,
+    "pinch and lift:kept": 1,
+    "squeeze and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 5,
+    "peck for the hole:missed": 2,
+    "line up again and peck:missed": 2
+   }
+  },
+  {
+   "seed": 239,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 692,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "go beside:kept": 1,
+    "reach:kept": 1,
+    "slide around:kept": 1,
+    "lower:kept": 1,
+    "pinch and lift:kept": 1,
+    "squeeze and lift:kept": 1,
+    "hold it level:kept": 1,
+    "line up:kept": 1,
+    "peck for the hole:kept": 1,
+    "slide down:kept": 1
+   }
+  }
+ ]
+}
