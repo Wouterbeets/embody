@@ -27,7 +27,7 @@ class Body:
     def plan(self, target=None):
         """The command for this throw and what it should produce."""
         self.target = target
-        self.hand, self.last, self.v = None, None, None
+        self.hand = None
         c = self.cal
         if self.event != "aim":
             self.want = dict(speed=c["speed"], angle=c["angle"], land=np.array(c["land"]))
@@ -41,20 +41,17 @@ class Body:
         return x, kw
 
     def watch(self, t, rel):
-        """Called every step: the grip point's path from forward kinematics."""
-        g, d = self.T.g, self.T.d
-        p = d.xpos[g.palm] + d.xmat[g.palm].reshape(3, 3) @ self.T.grip_x
-        if self.last is not None and self.hand is None and t >= rel + self.cal["lag"]:
-            v = (p - self.last[1]) / (t - self.last[0])
-            self.hand = p, v
-        if t < rel + self.cal["lag"] - .008 or self.last is None:
-            self.last = t, p
+        """The grip point and its velocity over 8 ms at the moment the object usually leaves, from the joint angles."""
+        if self.hand is None and t >= rel + self.cal["lag"]:
+            path, i = self.T.g.c.path, int(round((rel + self.cal["lag"]) * 1000)) - 700
+            p, q = np.array(path[i - 1]), np.array(path[i - 9])
+            self.hand = p, (p - q) / .008
 
     def predict(self):
         """Landing point from the hand's state at release, through the fitted map."""
         p, v = self.hand
         if self.T.g.kind == "ball":
-            raw = flight(p, v if v[2] > -20 else v)
+            raw = flight(p, v)
         else:
             raw = np.r_[p[0] + v[0] * .8, p[1] + v[1] * .8]
         A = np.array(self.cal["predict"])

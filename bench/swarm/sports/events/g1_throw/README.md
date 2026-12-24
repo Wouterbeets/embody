@@ -8,6 +8,9 @@ motion capture are used.
 
 **Robot.** `mujoco_menagerie` G1 with hands, pinned in `setup.sh`, 1 ms steps, 0.25 ms while the object leaves the hand, infinitely deep floor. Each motor is
 limited to Unitree's published torque, and the torque fades to zero at its published top speed (`rig.py`, `MOTOR`).
+Above that speed a motor only brakes, and a throw in
+which any leg, waist or arm joint passes its top speed by more than 5% before the release does not count (added after round 8, whose
+search had learned to whip the wrist at 1.6 times its limit). Fingers can be flung open faster by the object itself.
 **Object.** Tennis ball: 58 g, 67 mm. Javelin: 300 g, 69 cm, 25 mm shaft, small tail fins. It starts inside the closed
 fingers and is held by contact and friction alone. There is no weld and no force on it except contact, gravity and air.
 **Start.** Standing still behind the line x = 0, facing along x, front toe 5 cm behind the line.

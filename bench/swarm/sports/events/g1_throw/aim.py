@@ -33,6 +33,13 @@ def command(z, dist, bearing):
     return x, dict(stretch=max(.8, stretch), yaw=-.15 + .2 * e[3] + .1 * e[4] * u + bearing * (1 + .5 * e[5]))
 
 
+def call(fit, dist, bearing, goal):
+    """The release rule for one throw: the fit's constant depends on which swing was asked for."""
+    u, w = (dist - 5.5) / 2.5, bearing / .3
+    k = np.array(fit)
+    return goal, [*k[6:], float(k[:6] @ [1, u, w, u * u, u * w, w * w])]
+
+
 def targets(rng):
     lo = [3, 4, 5, 6, 7, 3]
     return [(rng.uniform(a, a + (1 if i < 5 else 5)), rng.uniform(-math.radians(15), math.radians(15))) for i, a in enumerate(lo)]
@@ -45,27 +52,29 @@ def error(r, dist, bearing):
 
 
 def score(r, dist, bearing):
-    s = -min(error(r, dist, bearing), 12)
+    s = -2 * min(error(r, dist, bearing), 6)
     if r["fall"]: s -= 1.5 + 2 * max(0, (r["t_land"] + AFTER if AFTER and r["land"] is not None else END) - r["t_fall"])
     else: s -= .1 * min(r["spin"], 3) + .2 * min(r["drift"], 2) + 1.0 * (1 - r["up"])
-    return s - max(0, r["line"] + .02) * 15 - (.5 if r["foul"] else 0) - (.3 if r.get("rehit") else 0)
+    return s - 15 * max(0, r["overspeed"] - 1) - max(0, r["line"] + .02) * 15 - (.5 if r["foul"] else 0) - (.3 if r.get("rehit") else 0)
 
 
-def start():
-    global T
+def start(fit=None):
+    global T, FIT
+    FIT = fit
     T = Thrower("ball", STANCE)
 
 
 def one(a):
     z, dist, bearing, seed = a
     x, kw = command(z, dist, bearing)
+    if FIT is not None: kw["call"] = call(FIT, dist, bearing, dist)
     r = T.play(x, seed=seed, end=6 if AFTER else END, after=AFTER, quick=QUICK, **kw)
     return score(r, dist, bearing), error(r, dist, bearing), r["fall"] or r["foul"]
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--init", required=True); p.add_argument("--resume"); p.add_argument("--minutes", type=float, default=15)
+    p.add_argument("--init", required=True); p.add_argument("--resume"); p.add_argument("--fit"); p.add_argument("--rounds", type=int, default=1); p.add_argument("--minutes", type=float, default=15)
     p.add_argument("--sigma", type=float, default=.1); p.add_argument("--pop", type=int, default=28)
     p.add_argument("--procs", type=int, default=4); p.add_argument("--out", required=True)
     a = p.parse_args()
@@ -74,17 +83,17 @@ if __name__ == "__main__":
     es = cma.CMAEvolutionStrategy(z0, a.sigma, dict(popsize=a.pop, seed=1, verbose=-9, CMA_diagonal=True))
     if a.resume: es = pickle.load(open(a.resume, "rb"))
     rng, t0, gen = np.random.default_rng(0), time.time(), 0
-    check = [(*t, 900 + s) for s in range(6) for t in targets(np.random.default_rng(900 + s))]
-    with Pool(a.procs, start) as pool:
+    check = [(*t, 900 + s) for s in range(12) for t in targets(np.random.default_rng(900 + s))]
+    with Pool(a.procs, start, (np.load(a.fit) if a.fit else None,)) as pool:
         def report(z):
             r = np.array(pool.map(one, [(z, *c) for c in check]))
-            return r[:, 0].mean(), f"score {r[:, 0].mean():6.2f} error {r[:, 1].mean():.3f} median {np.median(r[:, 1]):.3f} fouls {int(r[:, 2].sum())}/36"
+            return r[:, 0].mean(), f"score {r[:, 0].mean():6.2f} error {r[:, 1].mean():.3f} median {np.median(r[:, 1]):.3f} fouls {int(r[:, 2].sum())}/{len(r)}"
         print("start", report(z0)[1], flush=True)
         while time.time() - t0 < a.minutes * 60:
-            Z, k = es.ask(), [(*t, int(rng.integers(0, 900))) for t in targets(rng)]
+            Z, k = es.ask(), [(*t, int(rng.integers(0, 900))) for _ in range(a.rounds) for t in targets(rng)]
             s = np.array(pool.map(one, [(z, *c) for z in Z for c in k], chunksize=3))[:, 0].reshape(len(Z), -1)
             es.tell(Z, list(-s.mean(1))); gen += 1
-            if gen % 20 == 0:
+            if gen % 10 == 0:
                 v, line = report(es.mean)
                 print(f"{gen:5d} {time.time() - t0:6.0f}s {line} sigma {es.sigma:.3f}", flush=True)
                 np.savez(a.out, z=es.mean, stance=STANCE, tip=-1, score=v); pickle.dump(es, open(a.out + ".pkl", "wb"))

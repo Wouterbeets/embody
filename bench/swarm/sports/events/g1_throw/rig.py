@@ -98,10 +98,13 @@ def compile_c():
     fields = []
     for kind, names in re.findall(r"(int|double) ([^;]+);", body):
         for n in names.split(","):
-            n, _, size = n.strip().rstrip("]").partition("[")
+            n, *sizes = re.findall(r"\w+", n)
             t = ctypes.c_int if kind == "int" else ctypes.c_double
-            fields.append((n, t * (43 if size == "NU" else int(size)) if size else t))
+            for size in reversed(sizes):
+                t = t * (43 if size == "NU" else int(size))
+            fields.append((n, t))
     L = ctypes.CDLL(str(lib))
+    L.hand_state.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
     L.servo.argtypes = [ctypes.c_void_p] * 4
     L.run.argtypes = [ctypes.c_void_p] * 4 + [ctypes.c_int, ctypes.c_double, ctypes.c_double]
     return L, type("Ctx", (ctypes.Structure,), {"_fields_": fields})

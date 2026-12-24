@@ -27,18 +27,14 @@ def start(event):
 def one(a):
     seed, d, b = a
     x, kw = command(F["z"], d, b) if E == "aim" else (F["x"], {})
-    path = []
-
-    def hook(T, t, out):
-        path.append(T.d.xpos[T.g.palm] + T.d.xmat[T.g.palm].reshape(3, 3) @ T.grip_x)
-    r = T.play(x, seed=seed, end=2.8, hook=hook, **kw)
+    r = T.play(x, seed=seed, end=6, after=.5, quick=0 if E.startswith("jav") else 1.3, **kw)
     if r["land"] is None or r["out"] is None: return None
-    return dict(cmd=(d, b), rel=r["rel"], t=r["out"][0], v=r["out"][2], land=r["land"][:2], path=np.array(path), bad=r["fall"] or r["foul"])
+    return dict(cmd=(d, b), rel=r["rel"], t=r["out"][0], v=r["out"][2], land=r["land"][:2], path=r["path"], bad=r["fall"] or r["foul"])
 
 
 def main(event):
     rng = np.random.default_rng(7)
-    n = 480 if event == "aim" else 60
+    n = 300 if event == "aim" else 60
     jobs = [(int(s), rng.uniform(2.6, 8.6), rng.uniform(-.32, .32)) for s in rng.integers(0, 900, n)]
     with Pool(4, start, (event,)) as p:
         R = [r for r in p.map(one, jobs, chunksize=4) if r]
@@ -47,9 +43,9 @@ def main(event):
     speed, angle = np.linalg.norm(v, axis=1), np.degrees(np.arctan2(v[:, 2], np.hypot(v[:, 0], v[:, 1])))
     rows = []
     for r in R:
-        i = int(round((r["rel"] + lag) * 1000)); p, q = r["path"][i - 1], r["path"][i - 9]
+        i = int(round((r["rel"] + lag) * 1000)) - 699; p, q = r["path"][i - 1], r["path"][i - 9]
         u = (p - q) / .008
-        raw = np.r_[p[0] + u[0] * .8, p[1] + u[1] * .8] if event == "javelin" else flight(p, u)
+        raw = np.r_[p[0] + u[0] * .8, p[1] + u[1] * .8] if event.startswith("jav") else flight(p, u)
         rows.append(np.r_[1, raw, u])
     A = np.array(rows)
     W = np.linalg.solve(A.T @ A + 1e-3 * np.eye(A.shape[1]), A.T @ land)

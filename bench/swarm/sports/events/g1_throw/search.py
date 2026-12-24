@@ -56,8 +56,9 @@ def score(r):
     else:
         s -= .3 * min(r["spin"], 3) + 2 * min(r["drift"], 2) + 3 * (1 - r["up"])
     s -= max(0, r["line"] + .02) * 15 + (.5 if r["foul"] else 0) + (.5 if r.get("rehit") else 0)
+    s -= 15 * max(0, r["overspeed"] - 1)                 # no joint faster than its motor's top speed before the release
     if KIND == "javelin" and r["land"] is not None:
-        s -= 2 * max(0, .25 + r["axis"][2])          # the point must come down first
+        s -= 10 * max(0, .15 + r["axis"][2])          # the point must come down first
     return s
 
 
@@ -90,7 +91,7 @@ if __name__ == "__main__":
             f = np.array(pool.map(one, [(x, int(s)) for x in X for s in S], chunksize=4)).reshape(len(X), -1)
             es.tell(X, list(-(f.mean(1) - (.5 * f.std(1) if a.seeds > 1 else 0))))
             gen += 1
-            if gen % 25 == 0:
+            if gen % 10 == 0:
                 m = pool.map(one, [(es.mean, s) for s in range(900, 908)])
                 print(f"{gen:5d} {time.time() - t0:6.0f}s best {f.mean(1).max():6.2f} mean {np.mean(m):6.2f} min {np.min(m):6.2f} sigma {es.sigma:.3f}", flush=True)
                 np.savez(a.out, x=es.mean, stance=STANCE, tip=TIP, score=np.mean(m)); pickle.dump(es, open(a.out + ".pkl", "wb"))

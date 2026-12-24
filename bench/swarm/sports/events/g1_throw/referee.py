@@ -1,7 +1,7 @@
 """Score a throwing event with the betting loop.
 
     ~/tv/bin/python referee.py distance --seeds 1000:1010 --out results/distance.json --video 1000
-    events: distance, javelin (one throw a seed), aim (six throws a seed)
+    events: distance, javelin (overhand), javelin_under (one throw a seed), aim (six throws a seed)
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1"); os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -23,7 +23,7 @@ from embody import Loop
 from swing import SECTOR, load
 
 TICK = 20                               # one decision every 20 ms
-SPEED, ANGLE, NEAR = .5, 5., dict(distance=.5, aim=.25, javelin=.5)
+SPEED, ANGLE, NEAR = .5, 5., dict(distance=1.0, aim=.25, javelin=1.0, javelin_under=1.0)
 
 
 def film(T, frames, target):
@@ -56,7 +56,7 @@ def film(T, frames, target):
 
 def episode(a):
     event, seed, video = a
-    kind = "javelin" if event == "javelin" else "ball"
+    kind = "javelin" if event.startswith("jav") else "ball"
     T, f = load(event, HERE); body = Body(T, event, f); g, d = T.g, T.d
     goals = targets(np.random.default_rng(seed)) if event == "aim" else [None]
     throws, bets, wakes, frames = [], [], [], []
@@ -107,11 +107,11 @@ def episode(a):
 
         r = T.play(x, seed=seed, throw=n, end=6, hook=hook, after=2.0, **kw)
         L = r["land"] if r["land"] is not None else np.array([0., 0., 0.])
-        row = dict(landed=np.round(L[:2], 3).tolist(), foul=bool(r["foul"]), fall=bool(r["fall"]), toe=round(float(r["line"]), 3),
+        row = dict(landed=np.round(L[:2], 3).tolist(), foul=bool(r["foul"]), fall=bool(r["fall"]), toe=round(float(r["line"]), 3), overspeed=round(float(r["overspeed"]), 3),
                    release=dict(t=round(float(r["out"][0]), 3), v=np.round(r["out"][2], 2).tolist(), speed=round(float(np.linalg.norm(r["out"][2])), 2),
                                 height=round(float(r["out"][1][2]), 2)) if r["out"] else None,
                    called=np.round(state.get("call", [0, 0]), 3).tolist())
-        ok = r["land"] is not None and not r["foul"] and not r["fall"]
+        ok = r["land"] is not None and r["overspeed"] <= 1.05 and not r["foul"] and not r["fall"]
         if target is None:
             ok = ok and abs(L[1]) <= SECTOR * L[0]
             if kind == "javelin": row["point_first"] = bool(r["axis"][2] < 0); ok = ok and row["point_first"]
@@ -128,7 +128,7 @@ def episode(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("event", choices=["distance", "aim", "javelin"]); p.add_argument("--seeds", default="0:10")
+    p.add_argument("event", choices=["distance", "aim", "javelin", "javelin_under"]); p.add_argument("--seeds", default="0:10")
     p.add_argument("--out"); p.add_argument("--video", type=int, nargs="*", default=[]); p.add_argument("--procs", type=int, default=4)
     a = p.parse_args()
     lo, hi = map(int, a.seeds.split(":"))
@@ -137,7 +137,8 @@ if __name__ == "__main__":
     with Pool(a.procs) as pool:
         R = pool.map(episode, jobs, chunksize=1)
     th = [t for r in R for t in r["throws"]]
-    top = dict(event=a.event, seeds=a.seeds, throws=len(th), valid=sum(t["valid"] for t in th), fouls=sum(t["foul"] for t in th), falls=sum(t["fall"] for t in th))
+    top = dict(event=a.event, seeds=a.seeds, throws=len(th), valid=sum(t["valid"] for t in th), fouls=sum(t["foul"] for t in th), falls=sum(t["fall"] for t in th),
+               overspeeds=sum(t["overspeed"] > 1.05 for t in th))
     if a.event == "aim":
         e = np.array([t["error"] for t in th]); v = np.array([t["valid"] for t in th])
         top.update(mean_error=round(float(e.mean()), 3), median_error=round(float(np.median(e)), 3), worst=round(float(e.max()), 3),

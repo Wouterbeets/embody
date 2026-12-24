@@ -156,7 +156,7 @@ class Thrower:
         t = np.arange(int(TIMES[-1] / DT) + 1) * DT
         return np.stack([np.interp(t, TIMES, K[:, j]) for j in range(43)], 1), a["misc"]
 
-    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0, step_in=.05, quick=0.0):
+    def play(self, x, seed=None, end=2.8, hook=None, stretch=1.0, yaw=0.0, throw=0, after=0.0, step_in=.05, quick=0.0, call=None):
         """One throw. Returns the measurements the rules need. `after` ends it that long after landing instead of at `end`.
         `hook(self, t, ctx)` runs after every step. `step_in` seconds after release a stepping policy takes over."""
         g, d, c = self.g, self.d, self.g.c
@@ -167,6 +167,7 @@ class Thrower:
         c.ca, c.sa, c.mark = math.cos(misc[6]), math.sin(misc[6]), .5 * misc[7]
         c.bal[:] = .9 + .3 * misc[2], .05 + .03 * misc[3], .9 + .3 * misc[4], .05 + .03 * misc[5], .5 * misc[8], .5 * misc[9], .5 * misc[10], .5 * misc[11]
         c.fing[:], c.close[:], c.open[:], c.pitch[:], c.roll[:], c.hip[:], c.grip[:] = self.fing, self.close, self.open, self.pitch, self.roll, self.hip, self.grip_x
+        c.goal, c.call[:] = call if call is not None else (0.0, [0.0] * 9)      # (distance wanted, the fit)
         c.turn, c.rel, c.i, c.have_p0, c.nT = -9.0, 9.0, 0, 0, len(T)
         c.out = c.landed = c.fall = c.rehit = c.broken = 0
         c.line, c.up, c.peak_speed[:] = -9.0, 1.0, [0.0] * 43
@@ -184,7 +185,9 @@ class Thrower:
                 break
             if hook: hook(self, c.i * DT, c)
         ok = not c.broken
-        return dict(land=np.array(c.land) if c.landed and ok else None, t_land=c.t_land, axis=np.array(c.axis), rel=c.rel,
+        hand = np.zeros(8); LIB.hand_state(ctypes.byref(c), round(c.rel / DT) if c.rel < 9 else 750, hand.ctypes.data)
+        over = max(c.peak_speed[i] / g.x2[i] for i, n in enumerate(g.names) if "hand" not in n)
+        return dict(overspeed=over, hand=hand, land=np.array(c.land) if c.landed and ok else None, t_land=c.t_land, axis=np.array(c.axis), rel=c.rel,
                     out=(c.last_t, np.array(c.last_p), np.array(c.last_v)) if c.out and ok else None, rehit=bool(c.rehit),
                     fall=bool(c.fall), t_fall=c.t_fall, broken=not ok, line=c.line, foul=c.line > 0, end=c.i * DT, up=c.up,
-                    spin=float(np.linalg.norm(d.qvel[3:6])), drift=float(np.linalg.norm(d.qvel[:2])), peak_speed=np.array(c.peak_speed))
+                    spin=float(np.linalg.norm(d.qvel[3:6])), drift=float(np.linalg.norm(d.qvel[:2])), peak_speed=np.array(c.peak_speed), path=np.array(c.path))

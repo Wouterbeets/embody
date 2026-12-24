@@ -3,6 +3,7 @@
 #include <string.h>
 #include <mujoco/mujoco.h>
 #define NU 43
+#define PATH0 700
 #define PI 3.14159265358979
 
 typedef struct {
@@ -11,11 +12,13 @@ typedef struct {
   double kp[NU], kd[NU], tau[NU], x1[NU], x2[NU], grip[3], close[7], open[7];
   double radius, mass, half, fin;
   // this throw
+  double goal, call[9];                                // goal > 0: let go when the called distance, a fit on the hand's state, reaches it
   double soon, late, lag, ca, sa, mark, bal[8], turn, p0[3], rel;
   double kp2[NU], kd2[NU], hold[NU];                   // the legs' own policy: gains and the present targets
   double dt;
   int i, have_p0, nT, legs;
   // what was seen
+  double path[1500][3];                               // the grip point on every step from the wind-up on, from the joint angles
   int out, landed, fall, rehit, broken;
   double last_t, last_p[3], last_v[3], land[3], axis[3], t_land, t_fall, line, cx0, cy0, up, peak_speed[NU];
 } Ctx;
@@ -47,13 +50,27 @@ void servo(Ctx* c, const mjModel* m, mjData* d, const double* q) {
   for (int j = 0; j < NU; j++) {
     double v = d->qvel[c->v0 + j], a = fabs(v), t = (c->legs ? c->kp2 : c->kp)[j] * (q[j] - d->qpos[c->q0 + j]) - (c->legs ? c->kd2 : c->kd)[j] * v, lim = c->tau[j];
     if (t * v > 0) lim *= mju_clip((c->x2[j] - a) / (c->x2[j] - c->x1[j]), 0, 1);
-    d->ctrl[j] = mju_clip(t, -lim, lim);
-    if (a > c->peak_speed[j]) c->peak_speed[j] = a;
+    t = mju_clip(t, -lim, lim);
+    if (a > c->x2[j]) {                                // spun faster than its top speed, a motor can only brake
+      double brake = c->tau[j] * mju_min(1, (a - c->x2[j]) / (.05 * c->x2[j]));
+      t = v > 0 ? mju_min(t, -brake) : mju_max(t, brake);
+    }
+    d->ctrl[j] = t;
+    if (!c->out && a > c->peak_speed[j]) c->peak_speed[j] = a;
   }
   mj_step(m, d);
 }
 
 static int foot(const Ctx* c, const mjModel* m, int g) { int b = m->geom_bodyid[g]; return b == c->foot_body[0] || b == c->foot_body[1]; }
+
+// What the fit sees at step i: place, velocity over the last 4 ms, and where that would fly without air.
+void hand_state(const Ctx* c, int i, double* f) {
+  const double *p = c->path[i - PATH0], *p0 = c->path[i - PATH0 - 4];
+  double v[3], z = mju_max(p[2], .05);
+  for (int k = 0; k < 3; k++) v[k] = (p[k] - p0[k]) / (4 * c->dt);
+  double T = (v[2] + sqrt(v[2] * v[2] + 2 * 9.81 * z)) / 9.81;
+  f[0] = p[2]; f[1] = v[0]; f[2] = v[1]; f[3] = v[2]; f[4] = T; f[5] = p[0] + v[0] * T; f[6] = p[1] + v[1] * T; f[7] = v[0] * v[2];
+}
 
 // Up to n steps of the throw, following table T (nT rows). Returns 0 when the throw is over.
 int run(Ctx* c, mjModel* m, mjData* d, const double* T, int n, double end, double after) {
@@ -65,14 +82,24 @@ int run(Ctx* c, mjModel* m, mjData* d, const double* T, int n, double end, doubl
     jump = c->out && c->legs && !(c->i & 1) && s + 1 < n && (c->landed || d->qpos[c->oq + 2] > .5) ? 2 : 1;
     if (t > end || (after > 0 && c->landed && t > c->t_land + after)) return 0;
     memcpy(q, c->legs ? c->hold : T + NU * (c->i < c->nT ? c->i : c->nT - 1), sizeof q);
+    if (c->i >= PATH0 && c->i < PATH0 + 1500) {
+      mjtNum* p = c->path[c->i - PATH0];
+      mju_mulMatVec3(p, d->xmat + 9 * c->palm, c->grip); mju_addTo3(p, d->xpos + 3 * c->palm);
+    }
     if (c->rel > 8 && t > c->soon - .01) {             // which way is the hand going, from the joint angles
       mjtNum p[3];
       mju_mulMatVec3(p, d->xmat + 9 * c->palm, c->grip); mju_addTo3(p, d->xpos + 3 * c->palm);
       if (c->have_p0) {
         double vx = (p[0] - c->p0[0]) / dt, vy = (p[1] - c->p0[1]) / dt, vz = (p[2] - c->p0[2]) / dt;
-        double now = c->ca * atan2(vy, vx) + c->sa * atan2(vz, hypot(vx, vy)), was = c->turn;
+        double now = c->ca * atan2(vy, vx) + c->sa * atan2(vz, hypot(vx, vy)), was = c->turn, mark = c->mark;
+        if (c->goal > 0) {
+          double f[8];
+          hand_state(c, c->i, f);
+          now = c->call[8]; mark = c->goal;
+          for (int k = 0; k < 8; k++) now += c->call[k] * f[k];
+        }
         c->turn = now;
-        if ((t > c->soon && was < c->mark && c->mark <= now && now - was < 1 && vx > 2) || t > c->late) c->rel = t;
+        if ((t > c->soon && was < mark && mark <= now && now - was < 1 && vx > 2) || t > c->late) c->rel = t;
       }
       c->have_p0 = 1; mju_copy3(c->p0, p);
     }
