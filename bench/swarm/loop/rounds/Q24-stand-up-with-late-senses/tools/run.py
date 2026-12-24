@@ -23,34 +23,46 @@ _spec.loader.exec_module(floor)
 HOLD = (2, 6)                   # readings for which a delay lasts
 
 
+def delays(mean, spread, rng, n):
+    """How late each of n readings is, in ticks: whole numbers with the given mean, within `spread` of it before the rule that no reading is older than the last."""
+    draws = []
+    while len(draws) < n:
+        draws += [rng.uniform(-spread, spread)] * rng.randint(*HOLD)
+
+    def arrive(shift):
+        out, late = [], mean
+        for d in draws[:n]:         # a longer delay can only grow by one tick per tick: the last reading stays until a newer one comes
+            late = min(late + 1, max(0, round(mean + shift + d)))
+            out.append(late)
+        return out
+
+    low, high = -spread - 1, 3 * spread + 1     # keeping the newest shortens the delay on average, so all of it is shifted until the mean is right again
+    for _ in range(20):
+        mid = (low + high) / 2
+        low, high = (mid, high) if sum(arrive(mid)) < mean * n else (low, mid)
+    return arrive(high)
+
+
 class Late(list):
     """Stands in for the world's queue of past states. [0] is the newest one that has arrived."""
 
-    def __init__(self, mean, spread, rng):
+    def __init__(self, late):
         super().__init__()
-        self.mean, self.spread, self.rng = mean, spread, rng
-        self.n, self.left, self.late, self.shown = 0, 0, mean, 0
+        self.late, self.n = late, 0
 
     def append(self, state):
         super().append(state)
         self.n += 1
-        if len(self) > 40:
-            del self[0]
-        if self.left == 0:
-            self.left = self.rng.randint(*HOLD)
-            self.late = max(0, round(self.mean + self.rng.uniform(-self.spread, self.spread)))
-        self.left -= 1
-        self.shown = max(self.shown, self.n - 1 - self.late, 0)      # never back in time
 
     def __getitem__(self, i):
-        return super().__getitem__(len(self) - self.n + self.shown if i == 0 else i)
+        return super().__getitem__(max(0, self.n - 1 - self.late[self.n - 1]) if i == 0 else i)
 
 
 def play(job):
     name, folder, family, seed, seconds, jitter = job
     w = floor.G1Floor2(seed, family, seconds)
     if jitter:
-        w.past = Late(w.late, jitter / 1000 / floor.DT, random.Random(f"jitter:{family}:{seed}"))
+        w.past = Late(delays(w.late, jitter / 1000 / floor.DT, random.Random(f"jitter:{family}:{seed}"), w.ticks + 1))
     down, stood = 0, {}
     out = {"name": name, "family": family, "seed": seed, "seconds": seconds, "jitter": jitter, "late_ms": round(w.late * floor.DT * 1000)}
     try:
