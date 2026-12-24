@@ -14,6 +14,18 @@
    an honest try of its own (finger lag, wrist force, object motion), or the comparison only shows that you wrote it for touch.
    Take out one thing at a time and say what broke.
 
+**Build it so that others can patch it.** This is the repository's [design principle](../README.md), beside the score. For hands that means:
+
+- One small function per reflex (nudge, wrap, squeeze, carry), with its purpose, inputs, entry and exit conditions stated.
+- Real contracts on every bet: `expect` for what should happen, `void` or `until` for when to hand over, so a miss names the reflex that failed.
+- Work out facts from the senses ("holding", "stopped", "door shut") in one place, apart from the motions that use them. A new sensor or a noisier one then changes one function.
+- Give every tolerance a name, a unit and the range that still worked. When joints read imperfectly, water_plant fell from 60 wins of 60 to none because of one
+  unnamed 0.004 rad in a "fingers stopped" check. Widening that one number brought all 60 back ([rough-joints](rough-joints/REPORT.md)).
+- A learned network keeps a narrow job with a checkable result, such as finding marks in a picture, so it can be retrained without touching the rest.
+- Say in `REPORT.md` what the next agent should change first, and what breaks if they do. After a patch, re-run the cases that already worked.
+
+A body already frozen for a test stays as it is.
+
 **Rules.** The body sees only `obs`. No `is_success`, no simulator state, no demonstrations, no edits to `embody.py` or to the task.
 Reading the task's XML for sizes and joint names is fine. Report failures and errors too. A result under the published number is a result.
 
