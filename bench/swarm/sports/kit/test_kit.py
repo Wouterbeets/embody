@@ -29,6 +29,21 @@ class Parity(unittest.TestCase):
                 if dead:
                     break
 
+    def test_faster_step_is_the_same_step(self):
+        from event import Body
+        from h1 import skip_mesh_trees
+        import mujoco
+        m = Body(count=1, train=False).m
+        a, b, rng = mujoco.MjData(m), mujoco.MjData(m), np.random.default_rng(0)
+        mujoco.mj_resetDataKeyframe(m, a, 0); mujoco.mj_resetDataKeyframe(m, b, 0)
+        u = rng.normal(size=(150, m.nu)) * 0.3
+        for x in u:
+            a.ctrl[:] = x; mujoco.mj_step(m, a, 10)
+        skip_mesh_trees(m)
+        for x in u:
+            b.ctrl[:] = x; mujoco.mj_step(m, b, 10)
+        self.assertTrue((a.qpos == b.qpos).all() and a.ncon > 0)
+
 
 if __name__ == "__main__":
     unittest.main()

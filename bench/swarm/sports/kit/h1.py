@@ -3,6 +3,7 @@
 An Event reads and drives a list of MjData, so the same code serves the trainer (its own bodies) and the
 referee (the one body inside the official environment). Nothing here changes the physics.
 """
+import ctypes
 import os
 from pathlib import Path
 
@@ -37,6 +38,14 @@ def tolerance(x, lo, hi, margin, sigmoid="gaussian", at_margin=0.1):
     return np.where((x >= lo) & (x <= hi), 1.0, out)
 
 
+def skip_mesh_trees(m):
+    """MuJoCo clears a drawing flag for every node of every mesh's search tree on each step: half the time of a robot step.
+    Telling it there are none changes no physics (test_kit.py checks). Do not copy, save or cast rays with the model afterwards."""
+    sizes = ctypes.cast(m._address, ctypes.POINTER(ctypes.c_int))
+    assert [sizes[i] for i in range(6)] == [m.nq, m.nv, m.nu, m.na, m.nbody, m.nbvh]
+    sizes[5] = 0
+
+
 class Event:
     """Subclass per event: set MODEL and override extra_obs, reward, reset_state."""
 
@@ -56,6 +65,8 @@ class Event:
         self.substeps = SUBSTEPS
         if self.FAST and train:
             self.speed_up()
+        if train and datas is None:
+            skip_mesh_trees(self.m)
         joints = [m.joint(m.actuator_trnid[i, 0]).name for i in range(m.nu)]
         body = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"]
         arm = ["shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow"]
