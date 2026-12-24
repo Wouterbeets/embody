@@ -1,0 +1,8 @@
+--- a/motor.py
++++ b/motor.py
+@@ -24,4 +24,5 @@
+     ("balance", "stance", "Stand"),
+     ("plant", "stance", "Plant"),     # feet that stay put while the hands work
++    ("wrist", "wrist", "WristAim"),   # corrects the reach the task has just planned, so it comes last
+ )
+ BENCH_TICKS = 500       # a rung that raises sits out this long

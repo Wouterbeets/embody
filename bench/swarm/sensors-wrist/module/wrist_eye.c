@@ -1,0 +1,160 @@
+/* wrist_eye.c: depth picture of a wrist camera -> what stands on the worktop, as a small height map built up over many pictures.
+ * gcc -O3 -march=x86-64-v3 -ffast-math -fno-finite-math-only -shared -fPIC wrist_eye.c -o libwrist_eye.so -lm
+ * One picture takes about 0.1 ms, so there is no thread: call it from the 500 Hz loop when a new picture is due.
+ *
+ * The map is a square of N x N cells on the counter, its axes those of the fixture (x along the counter, y into it), its origin the place
+ * the hand was sent to. Each cell counts how often it was seen flat and how often something stood there. The thumb hides part of every
+ * picture; the hand moves, so over several pictures the hidden part shows. */
+#include <fcntl.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+enum { N = 112, HB = 200, MAXPIX = 640 * 480, HDR = 64 };
+#define CELL 0.005f          /* m */
+#define ZLO 0.70f            /* m, lowest worktop the histogram of heights can hold */
+#define ZBIN 0.0025f
+#define RISE 0.012f          /* m above the worktop that counts as a thing: 2 to 4 sigma of the depth noise at this range */
+#define TALLEST 0.40f
+#define BUSY (1ull << 63)
+#define MAGIC 0x534E5345u
+
+typedef struct {
+    const uint8_t *mm; size_t len;
+    uint16_t z[MAXPIX];
+    float up[N * N], flat[N * N], top[N * N], hist[HB];
+    float table;             /* worktop height in the world, 0 while unknown */
+    int16_t mark[N * N];
+} eye;
+
+void *wrist_open(const char *path) {
+    int fd = open(path, O_RDONLY);
+    struct stat st;
+    if (fd < 0) return 0;
+    if (fstat(fd, &st) || st.st_size <= HDR) { close(fd); return 0; }
+    void *p = mmap(0, st.st_size, PROT_READ, MAP_SHARED, fd, 0);
+    close(fd);
+    if (p == MAP_FAILED) return 0;
+    eye *e = calloc(1, sizeof *e);
+    if (!e) { munmap(p, st.st_size); return 0; }
+    e->mm = p; e->len = st.st_size;
+    return e;
+}
+
+void wrist_close(void *h) {
+    eye *e = h;
+    if (!e) return;
+    munmap((void *)e->mm, e->len);
+    free(e);
+}
+
+void wrist_clear(void *h) {
+    eye *e = h;
+    memset(e->up, 0, sizeof e->up); memset(e->flat, 0, sizeof e->flat); memset(e->top, 0, sizeof e->top);
+    memset(e->hist, 0, sizeof e->hist);
+    e->table = 0;
+}
+
+/* The tick a whole picture was taken at, or -1. */
+int64_t wrist_tick(void *h) {
+    const eye *e = h;
+    uint64_t seq = __atomic_load_n((const uint64_t *)(e->mm + 8), __ATOMIC_ACQUIRE), tick;
+    memcpy(&tick, e->mm + 16, 8);
+    if (!seq || seq & BUSY || *(const uint32_t *)e->mm != MAGIC || __atomic_load_n((const uint64_t *)(e->mm + 8), __ATOMIC_ACQUIRE) != seq) return -1;
+    return (int64_t)tick;
+}
+
+static void find_table(eye *e) {
+    int best = -1; float most = 0, sum = 0, w = 0;
+    for (int i = 2; i < HB - 2; i++) {
+        float s = e->hist[i - 2] + e->hist[i - 1] + e->hist[i] + e->hist[i + 1] + e->hist[i + 2];
+        if (s > most) { most = s; best = i; }
+    }
+    if (best < 0 || most < 300) return;
+    for (int i = best - 2; i <= best + 2; i++) { sum += e->hist[i] * (ZLO + (i + 0.5f) * ZBIN); w += e->hist[i]; }
+    float t = sum / w;
+    if (e->table && fabsf(t - e->table) > 0.006f) {     /* the first guess was another level: what was counted against it is void */
+        memset(e->up, 0, sizeof e->up); memset(e->flat, 0, sizeof e->flat); memset(e->top, 0, sizeof e->top);
+    }
+    e->table = t;
+}
+
+/* Add the present picture if it was taken at `tick`. cam: 3x4 row-major, camera (x right, y up, looks along -z) -> fixture axes around the map's
+ * origin, heights being world heights. hand: 3x4, the same for the wrist link; own: box in that link (lo xyz, hi xyz) that holds the hand itself.
+ * f: focal length in pixels. -> points used, -1: the picture is torn or not that one. */
+int wrist_add(void *h, int64_t tick, const float *cam, const float *hand, const float *own, float f) {
+    eye *e = h;
+    uint64_t seq = __atomic_load_n((const uint64_t *)(e->mm + 8), __ATOMIC_ACQUIRE);
+    if (!seq || seq & BUSY || wrist_tick(h) != tick) return -1;
+    uint32_t rows, cols;
+    memcpy(&rows, e->mm + 24, 4); memcpy(&cols, e->mm + 28, 4);
+    size_t n = (size_t)rows * cols;
+    if (!n || n > MAXPIX || HDR + n * 5 > e->len) return -1;
+    memcpy(e->z, e->mm + HDR + n * 3, n * 2);
+    __atomic_thread_fence(__ATOMIC_ACQUIRE);
+    if (__atomic_load_n((const uint64_t *)(e->mm + 8), __ATOMIC_ACQUIRE) != seq) return -1;
+    static __thread float P[MAXPIX][3];
+    int m = 0;
+    for (uint32_t v = 0; v < rows; v++)
+        for (uint32_t u = 0; u < cols; u++) {
+            uint16_t raw = e->z[v * cols + u];
+            if (!raw) continue;
+            float d = raw * 1e-4f, c[3] = {d * (u + 0.5f - cols * 0.5f) / f, d * (rows * 0.5f - v - 0.5f) / f, -d}, p[3], q[3];
+            for (int i = 0; i < 3; i++) p[i] = cam[4 * i] * c[0] + cam[4 * i + 1] * c[1] + cam[4 * i + 2] * c[2] + cam[4 * i + 3];
+            if (fabsf(p[0]) >= N * CELL * 0.5f || fabsf(p[1]) >= N * CELL * 0.5f) continue;
+            for (int i = 0; i < 3; i++) q[i] = hand[i] * (p[0] - hand[3]) + hand[4 + i] * (p[1] - hand[7]) + hand[8 + i] * (p[2] - hand[11]);
+            if (q[0] > own[0] && q[0] < own[3] && q[1] > own[1] && q[1] < own[4] && q[2] > own[2] && q[2] < own[5]) continue;
+            memcpy(P[m++], p, sizeof p);
+            int b = (int)floorf((p[2] - ZLO) / ZBIN);
+            if (b >= 0 && b < HB) e->hist[b] += 1;
+        }
+    find_table(e);
+    if (!e->table) return 0;
+    for (int i = 0; i < m; i++) {
+        float up = P[i][2] - e->table;
+        int c = (int)((P[i][1] + N * CELL * 0.5f) / CELL) * N + (int)((P[i][0] + N * CELL * 0.5f) / CELL);
+        if (up > RISE && up < TALLEST) { e->up[c] += 1; if (up > e->top[c]) e->top[c] = up; }
+        else if (fabsf(up) <= RISE) e->flat[c] += 1;
+    }
+    return m;
+}
+
+float wrist_table(void *h) { return ((eye *)h)->table; }
+
+/* Things standing on the worktop: 8 floats each (box x0 x1 y0 y1 in m from the map's origin, mean x, mean y, height above the worktop, cells);
+ * cells is negative when the thing runs off the map. -> how many. */
+int wrist_things(void *h, float *out, int most) {
+    eye *e = h;
+    static __thread int stack[N * N];
+    int found = 0;
+    for (int i = 0; i < N * N; i++) e->mark[i] = e->up[i] >= 2 && e->up[i] > e->flat[i];
+    for (int s = 0; s < N * N && found < most; s++) {
+        if (e->mark[s] != 1) continue;
+        int top = 0, x0 = N, x1 = 0, y0 = N, y1 = 0, cells = 0, edge = 0;
+        float sx = 0, sy = 0, high = 0;
+        stack[top++] = s; e->mark[s] = 2;
+        while (top) {
+            int c = stack[--top], x = c % N, y = c / N;
+            cells++; sx += x; sy += y;
+            if (e->top[c] > high) high = e->top[c];
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+            if (!x || !y || x == N - 1 || y == N - 1) edge = 1;
+            for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {        /* a gap of one cell does not split a thing */
+                int a = x + i, b = y + j;
+                if (a >= 0 && b >= 0 && a < N && b < N && e->mark[b * N + a] == 1) { e->mark[b * N + a] = 2; stack[top++] = b * N + a; }
+            }
+        }
+        if (cells < 12) continue;
+        float o = -N * CELL * 0.5f, *r = out + 8 * found++;
+        r[0] = o + x0 * CELL; r[1] = o + (x1 + 1) * CELL; r[2] = o + y0 * CELL; r[3] = o + (y1 + 1) * CELL;
+        r[4] = o + (sx / cells + 0.5f) * CELL; r[5] = o + (sy / cells + 0.5f) * CELL; r[6] = high; r[7] = edge ? -cells : cells;
+    }
+    return found;
+}
