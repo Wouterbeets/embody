@@ -78,7 +78,7 @@ def episode(job):
         steps += 1
         over = dead or cut
         if renderer and steps % 2 == 0:
-            cam.lookat[:] = raw.data.qpos[:3] * [1, 1, 0] + [0, 0, 0.9]
+            cam.lookat[:] = raw.data.qpos[:3] * [1, 1, 0] + [0, 0, max(0.9, raw.data.qpos[2] - 0.1)]
             if hasattr(body, "camera"):              # a body may aim the video itself
                 body.camera(cam)
             renderer.update_scene(raw.data, cam)
