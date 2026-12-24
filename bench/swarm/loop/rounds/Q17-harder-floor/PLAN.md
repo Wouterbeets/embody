@@ -33,3 +33,8 @@ Delay: [10 ms on observations](https://arxiv.org/pdf/2611.38538) in one simulati
 **Drop the merge** if three parts in a row bring nothing. **The floor is wrong** if a statue or a limp body scores above 0.35 overall, or if a body's score depends on the noise being filtered in one particular way.
 
 Nothing is frozen, the track isn't started, and all runs that are compared come from this machine.
+
+## Added while the ranking ran
+
+A second search again found no published measurement of the G1's own sensing delay or sensor noise. The nearest is [hand to hand 50 to 64 ms in teleoperation](https://arxiv.org/html/2602.11321v1), filmed on a real G1,
+with 32 ms left over when the motor control's own lag is taken out; that still contains the motion capture and the network. So 4 to 20 ms is a careful guess below the ranges used in training, and it was fixed before any body was scored.

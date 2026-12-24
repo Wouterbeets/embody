@@ -35,7 +35,6 @@ NOISE_S, DELAY_S = .01, (.004, .02)         # how long noise remembers itself; h
 HOLD = .4                                   # share of a spot's time, at its end, in which the robot should stand there
 ARMS_OUT = [-.55, .2, 0., .35, 0., 0., 0., -.55, -.2, 0., .35, 0., 0., 0.]      # hands in front of the belly, palms level
 ARM_KP, ARM_KD, ARMS_S, HAND_KG = 60., 3., .7, 1.
-SHAKE_FROM = None                           # rad/s of torso sway that nobody is blamed for
 KP_CAP, KD_CAP = np.r_[np.full(N_BODY, 250.), np.full(14, 25.)], np.r_[np.full(N_BODY, 40.), np.full(14, 5.)]
 
 
@@ -252,7 +251,7 @@ class G1Floor2(v1.G1Floor):
         out = super().result()
         sway = math.sqrt(self.sway_sum / self.sway_n) if self.sway_n else 0.
         out["score"] = round(self.score_sum / max(1, self.score_n), 5)
-        out["guards"].update(sway=round(sway, 4), shake=round(max(0., sway - (SHAKE_FROM or 0.)), 4))
+        out["guards"].update(sway=round(sway, 4))
         return out
 
 

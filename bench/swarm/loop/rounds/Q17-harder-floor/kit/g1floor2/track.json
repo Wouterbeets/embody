@@ -3,10 +3,12 @@
  "families": ["plain", "push", "payload", "slippery", "weak_leg", "spot", "hands"],
  "run": ["{python}", "{kit}/g1floor2/world.py", "{body}", "{family}", "{seed}", "{log}"],
  "world": ["g1floor/world.py"],
- "trials_per_family": 17,
+ "trials_per_family": 20,
+ "replay": 300,
  "min_gain": 0.01,
  "family_loss": 0.02,
- "guards": {"falls": 0.1, "effort": 0.004, "stand_s": 0.5, "shake": 0.05},
- "worst": {"falls": 5, "effort": 1, "stand_s": 22, "shake": 10},
+ "guards": {"falls": 0.1, "effort": 0.004, "stand_s": 0.5, "sway": 0.1},
+ "ceilings": {"sway": 1.25},
+ "worst": {"falls": 5, "effort": 1, "stand_s": 22, "sway": 10},
  "timeout_s": 300
 }
