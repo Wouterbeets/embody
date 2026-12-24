@@ -14,3 +14,4 @@ Work in progress.
 | 2 | same, 24 minutes | 521 (h1, seeds 0-7), 7 falls, 4 to 10 bars; with hands 121 |
 | 3 | one policy for both robots: half the cores practise with the hands' weight; 80% of bars at full height; 7 more minutes | **796** (h1, seeds 0-7), 1 fall, ten bars in every run; with hands 346, 7 falls, 2 to 10 bars |
 | 4 | lost bets with hands traced to the hands striking the robot's own thighs, which practice had switched off; limbs now collide in practice; 7 more minutes | **822** (h1, seeds 0-7) and **911** (h1hand, seeds 0-7), no falls, ten bars in all 16 runs |
+| 5 | video and contacts showed a foot landing on top of 2 to 8 of the ten bars: allowed, but a step and not a hurdle. A touch now costs 4 a tick and a touched bar earns nothing; less noise (0.25); 24 more minutes | **834** (h1, seeds 0-11) and **919** (h1hand, seeds 0-11), no falls, ten bars in all 24; touched 1.9 and 3.5 bars per run |

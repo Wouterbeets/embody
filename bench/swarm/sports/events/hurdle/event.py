@@ -102,7 +102,7 @@ class Train(Body):
     START, LIMIT = 0.03, 0.39                              # first height of the bars, and the highest
     REPLAY = 0.5                                           # share of restarts from the robot's own earlier run-ups
     FULL = 0.8                                             # share of bars at the present height; the rest are lower
-    BONUS, HIT, LIFT = 3.0, 0.5, 1.0
+    BONUS, HIT, LIFT = 6.0, 4.0, 4.0                        # a cheap touch teaches it to use the bar as a step
 
     def __init__(self, count=1, seed=0, **kw):
         self.MODEL = practice_model(self.ROBOTS[seed % len(self.ROBOTS)])
@@ -192,10 +192,10 @@ class Train(Body):
         for s in (0, 1):
             for b in (0, 1):
                 gap = np.abs(self.feet[:, s, 0] - at[:, b])
-                short = np.clip(self.h[:, b] + 0.08 - self.feet[:, s, 2], 0, 0.4)
+                short = np.clip(self.h[:, b] + 0.15 - self.feet[:, s, 2], 0, 0.4)
                 lift += np.clip(1 - gap / 0.45, 0, 1) * short * (self.h[:, b] > 0)
         r = 2 * off + 0.3 * self.gait() * (self.t > 25) * (1 - near) + 0.2 + 0.1 * np.clip(self.com_v[:, 0], 0, 5) \
-            + self.BONUS * self.passed * np.where(self.clean, 1, 0.5) - self.HIT * self.touch - self.LIFT * lift \
+            + self.BONUS * self.passed * self.clean - self.HIT * self.touch - self.LIFT * lift \
             - 0.05 * self.smooth() - 0.3 * yaw ** 2 - 0.1 * np.minimum(np.abs(y), 2) - 0.02 * (self.qvel[:, 3:5] ** 2).sum(1)
         dead = (self.headz < 1.1) | (self.upright < 0.4) | (np.abs(y) > 3.8)
         return r, dead, {"official": off, "speed": self.com_v[:, 0].copy(), "dist": self.qpos[:, 0].copy(),
