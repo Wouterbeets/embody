@@ -7,6 +7,7 @@ Each kitchen skill was learned in a kitchen that was loaded for it, with the rob
 below are what it takes to use it in a house instead. Each can be switched off (lessons.json) to measure what it is worth.
   go        walk to where the job is done first, and tell the skill where it stands
   withdraw  when a job is done, take the hand back the way it came before leaving
+  back      step straight back from the furniture, arms in, before turning to go anywhere: turning against a counter hooks an arm on it
   map       keep the map of what is in the way from one job to the next
   later     a step that will not work is left for the end, then tried once more
 """
@@ -20,6 +21,7 @@ LESSONS = Path(__file__).with_name("lessons.json")
 HOLD = 501                      # valid true ticks in a row that count as done, one more than the referee asks for
 BUDGET = 45000                  # ticks a step may take (90 s): rather move on and come back than be stuck on one job
 STUCK = 3                       # blocked walks to one place before starting the job from wherever we are
+ROOM, LEAVE = .45, 3000         # m to step back from where a job is done, and ticks to try
 AWAY = .15                      # m further back from the fixture after each blocked walk
 
 
@@ -29,7 +31,9 @@ class Director:
         self.on = json.loads(LESSONS.read_text()) if LESSONS.exists() else {}
         self.steps, self.step, self.mode, self.turn = [], None, "idle", 0
         self.t = self.held = self.stuck = 0
+        self.hand = False
         self.events, self.tick = [], 0
+        self.last = self.out = None                 # the job whose furniture we may still be standing against
         self.said = []                              # the same, spoken aloud: goes out with the next command
         self.goal_id, self.over = None, False       # over: a story was told and nothing of it is left to do
 
@@ -52,7 +56,7 @@ class Director:
         self.said.append({"what": name, "tick": self.tick, **k})
 
     def _mode(self, mode):
-        self.mode, self.turn, self.held = mode, self.turn + 1, 0
+        self.mode, self.turn, self.held, self.hand = mode, self.turn + 1, 0, False
 
     def _next(self, outcome):
         s = self.step
@@ -61,14 +65,18 @@ class Director:
             self._say("story.step", do=s["do"], outcome="later" if again else outcome, took_s=round(self.t * .002, 1))
             if again:
                 self.steps.append({**s, "again": True})
+        self.last = s if s and s.get("at") and s["do"] != "Shoot" else self.last if not outcome else None
         self.step, self.t, self.stuck = self.steps.pop(0) if self.steps else None, 0, 0
         if self.step is None:
             if s:
                 self._say("story.end")
                 self.over = True
             return self._mode("idle")
-        self._mode("go" if self.lesson("go") and self.step.get("at") and self.step["do"] != "Shoot" else "do")
+        self._mode("leave" if self.last and self.lesson("back") else self._way())
         self._say("story.start", do=self.step["do"])
+
+    def _way(self):
+        return "go" if self.lesson("go") and self.step.get("at") and self.step["do"] != "Shoot" else "do"
 
     def lead(self, state):
         """Before anything else in the tick: move the story on, and write the job of the moment into the state."""
@@ -85,29 +93,49 @@ class Director:
                 true = bool(state.get("jobs", {}).get(s["do"])) and valid
                 self.held = self.held + 1 if true and self.mode == "do" else 0
             task = self.ctx.task
+            if task.acting:
+                self.hand = True                        # a hand is out there, also after the skill has called it done
+            elif task.leaving or state["body"]["fallen"]:
+                self.hand = False
             if self.mode == "clear":
-                if self.ctx.task.leaving is None or state["body"]["fallen"]:
+                if task.leaving is None or state["body"]["fallen"]:
                     self._next("done")
             elif self.held >= HOLD:
-                hand = s["do"] != "Shoot" and task.phase == "ACT" and task.acting is None
-                if self.lesson("withdraw") and hand and not state["body"]["fallen"]:
-                    task.leaving, task.toppling, self.mode = "due", False, "clear"
+                if self.lesson("withdraw") and self.hand and not state["body"]["fallen"]:
+                    task.leaving, task.toppling, self.mode, self.hand = "due", False, "clear", False
                 else:
                     self._next("done")
             elif self.t > BUDGET:
                 self._next("failed")
+            elif self.mode == "leave":
+                if self._backed(state) or self.t > LEAVE:
+                    self.last = None
+                    self._mode(self._way())
             elif self.mode == "go" and self.ctx.bus.aligned and self.goal_id == getattr(self.ctx.bus.goal, "goal_id", None):
                 self._mode("do")
         s = self.step
         ep = 1000 + self.turn
-        name = "Wait" if s is None else "Go" if self.mode == "go" else s["do"]
+        name = "Wait" if s is None else "Go" if self.mode in ("go", "leave") else s["do"]
         state["ep"] = ep
         state["task"] = {"name": name, "idx": 0, "lang": (s or {}).get("lang", ""), "done": [], "score": 0, "total": 1,
                          "success": self.mode == "do" and bool(state.get("jobs", {}).get(name))}
         if self.mode == "do" and self.lesson("go") and s.get("at") and name != "Shoot" and (self.ctx.task.born or {}).get("ep") != ep:
             self.ctx.task.born = {"ep": ep, "task": name, "spawn": list(s["at"])}      # as if laid down here: what the skill knows about its place
 
+    def _backed(self, state):
+        """How far behind the place of the last job are we? Far enough to turn round, or arrived there."""
+        x, y, yaw = self.last["at"]
+        px, py = state["body"]["pelvis_pos"][:2]
+        c, s = math.cos(yaw), math.sin(yaw)
+        deep = (px - x) * c + (py - y) * s
+        if self.goal_id != f"leave/{self.turn}":        # straight back from wherever along the counter we are
+            self.goal_id, side = f"leave/{self.turn}", (py - y) * c - (px - x) * s
+            self.out = NavGoal(self.goal_id, round(x - ROOM * c - side * s, 3), round(y - ROOM * s + side * c, 3), yaw, .10, .20, "stance")
+        return deep < .15 - ROOM
+
     def observe(self, state):
+        if self.mode == "leave" and self.goal_id == f"leave/{self.turn}":
+            return self.ctx.bus.publish(self.out)
         if self.mode != "go":
             return
         bus = self.ctx.bus
