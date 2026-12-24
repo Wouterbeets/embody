@@ -6,7 +6,7 @@ from pathlib import Path
 TMP = Path("/tmp/champion")
 RETINA, SPEC = TMP / "retina.bin", TMP / "spec.json"
 HDR, BUSY = "<IIQIIIIQ24s", 1 << 63
-body = eye_file = None
+body = eye_file = said = None
 
 
 def see(state):
@@ -20,7 +20,8 @@ def see(state):
 def start(state):
     global body, eye_file
     TMP.mkdir(parents=True, exist_ok=True)
-    SPEC.write_text(json.dumps(state["spec"]))
+    # only the world's first line carries the spec; a body swapped in later reads the copy beside it
+    SPEC.write_text(json.dumps(state["spec"]) if "spec" in state else Path(__file__).with_name("spec.json").read_text())
     eye_file = RETINA.open("wb+")
     eye_file.write(b"\0" * (64 + 320 * 240 * 3)); eye_file.flush()
     os.environ["RETINA_PATH"] = str(RETINA)
@@ -41,4 +42,14 @@ def act(state):
     body.observe(state)
     step = body.loop.tick(state, body.propose)
     body.after_step(step)
-    return (step.get("bet") or {}).get("act") or {}
+    return dict((step.get("bet") or {}).get("act") or {}, **note(step))
+
+
+def note(step):
+    """What the body is trying and how its own bets ended, for the harness's log. The world ignores the key."""
+    global said
+    bet, ended = step.get("bet") or {}, [{k: r[k] for k in ("id", "kept", "failed")} for r in step.get("result") or []]
+    if bet.get("id") == said and not ended:
+        return {}
+    said = bet.get("id")
+    return {"note": {"bet": said, "expect": bet.get("expect"), "within": bet.get("within"), "ended": ended}}

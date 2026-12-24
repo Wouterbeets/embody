@@ -3,7 +3,7 @@
 
 It reuses the frozen visit.py up to the point where the scene is loaded, so the world is the one the baseline is scored in.
 One state line per 2 ms tick. Extra keys: `held` (tasks held so far), `spec` on the first line, `frame` (base64 zlib RGB, 320x240) when the camera has a new image,
-`receipt` on the last line. Settings come from KW_LAYOUT, KW_TASKS, KW_CAP_S (simulated seconds) and KW_VISIT (path of visit.py)."""
+`receipt` on the last line. Settings come from KW_LAYOUT, KW_TASKS, KW_CAP_S (simulated seconds), KW_STYLE, KW_SEED and KW_VISIT (path of visit.py)."""
 import base64, contextlib, json, os, sys, tempfile, zlib
 from pathlib import Path
 from hh import World
@@ -14,7 +14,8 @@ class KitchenWorld(World):
         self.cap = float(os.environ.get("KW_CAP_S", "60"))
         src = Path(os.environ["KW_VISIT"]).read_text().split("load_s = ")[0]
         sys.argv = ["visit.py", "--body", "/tmp", "--layout", os.environ.get("KW_LAYOUT", "54"), "--out", tempfile.mkdtemp(),
-                    "--tasks", os.environ.get("KW_TASKS", ""), "--cap-s", str(self.cap)]
+                    "--tasks", os.environ.get("KW_TASKS", ""), "--cap-s", str(self.cap),
+                    "--style", os.environ.get("KW_STYLE") or os.environ.get("KW_LAYOUT", "54"), "--seed", os.environ.get("KW_SEED", "777")]
         self.g = {"__name__": "visit", "__file__": os.environ["KW_VISIT"]}
         with contextlib.redirect_stdout(sys.stderr):        # stdout is the protocol
             exec(compile(src, "visit.py", "exec"), self.g)
