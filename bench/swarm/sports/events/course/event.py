@@ -220,7 +220,7 @@ class Lane(Walker):
     """Poles stand every 0.75 m across, staggered by half a pitch, so y = 0.375 is a straight lane 0.65 m wide."""
     MODEL, SPEED, Y = "h1_pos_pole", 0.9, 0.375
     WIDE = 0.305                                           # half width allowed around the lane centre while training
-    HANDS = ("left_hand", "right_hand")
+    HAND = 0.055                                           # radius kept clear around each hand; the fingered hand needs 0.13
 
     def setup(self):
         super().setup()
@@ -229,12 +229,11 @@ class Lane(Walker):
         self.poles = {g for g in range(m.ngeom) if (m.geom(g).name or "").startswith("pole_r")}
         self.hit, self.width = np.zeros(self.k, bool), np.zeros(self.k)
         self.arm = [m.body(f"{s}_{b}_link").id for s in ("left", "right") for b in ("shoulder_roll", "shoulder_yaw", "elbow", "knee", "ankle")]
-        self.sites = [m.site(s).id for s in self.HANDS]
+        self.sites = [m.site(s).id for s in ("left_hand", "right_hand")]
 
     def after_step(self, i):
         d = self.d[i]
-        y = np.concatenate([d.xpos[self.arm, 1], d.site_xpos[self.sites, 1]]) - self.Y
-        self.width[i] = np.abs(y).max() + 0.055
+        self.width[i] = max(np.abs(d.xpos[self.arm, 1] - self.Y).max() + 0.055, np.abs(d.site_xpos[self.sites, 1] - self.Y).max() + self.HAND)
         self.hit[i] = any(a in self.poles or b in self.poles for a, b in self.pairs)
 
     def official(self):
