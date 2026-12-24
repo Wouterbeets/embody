@@ -29,7 +29,7 @@ def bank(n=1500, seed=0):
         rest, face, off = list(STROKES.values())[k]
         a.body(np.array([0, 0, HEIGHT + rng.normal(0, .01)]), [1, 0, 0, 0], Q0)
         m = np.array([1, rng.normal(0, .18), rng.normal(.25, .15)]); m /= np.linalg.norm(m)
-        q, e, t = a.ik(np.array([rng.uniform(.18, .33), -off + rng.normal(0, .06), rng.uniform(.88, 1.25)]), face * m, rest, rest)
+        q, e, t = a.ik(np.array([rng.uniform(.14, .28), -off + rng.normal(0, .07), rng.uniform(.88, 1.25)]), face * m, rest, rest)
         if e < .01 and t < .1:
             out.append(np.r_[k, q, a.rates(q, m * rng.uniform(.8, 3.0))])
     return np.array(out)
@@ -49,7 +49,7 @@ def observe(pos, quat, vel, gyro, q, dq, last, goal, ttc, arm_q, arm_dq, plan_q,
 
 class Train:
     HORIZON, DT, SUB = 400, .004, 5
-    WIDE, QUIET = .38, 1.0
+    WIDE, QUIET, PLACE, STRIDE = .34, 1.0, 2.0, 6.0
     BANK = None
     TOOL = "racket"
 
@@ -97,7 +97,7 @@ class Train:
         self.pq[i], self.pdq[i] = b[1:9], b[9:]
         self.clock[i], self.tc[i] = 0, self.rng.uniform(.5, 1.0)
         self.end[i] = self.tc[i] + self.rng.uniform(.9, 1.5)
-        self.goal[i] = 0, self.rng.uniform(-1, 1) * self.WIDE * min(1, .3 + 2 * self.progress)
+        self.goal[i] = 0, self.rng.uniform(-1, 1) * self.WIDE
         o = 0 * self.aq[i]
         self.pieces(i, [(0, quintic(self.aq[i], self.adq[i], o, self.pq[i], self.pdq[i], o, self.tc[i]), self.tc[i]),
                         (self.tc[i], quintic(self.pq[i], self.pdq[i], o, self.pq[i] + .03 * self.pdq[i], self.pdq[i], o, .03), .03),
@@ -156,7 +156,7 @@ class Train:
             self.read(i)
         self.clock += .02
         self.aq[:], self.adq[:] = self.ref(self.clock)
-        self.goal[:, 1] = np.where(self.clock > self.tc + .1, 0, self.goal[:, 1])
+        self.goal[:, 1] = np.where(self.clock > self.tc + .02, 0, self.goal[:, 1])
         self.t += 1
         for i in np.flatnonzero(self.clock > self.end):
             self.draw(i)
@@ -166,7 +166,8 @@ class Train:
 
     def obs(self):
         S = self.S
-        return observe(S["pos"], S["quat"], S["vel"], S["gyro"], S["q"], S["dq"], self.last, self.goal, self.ttc(), self.aq, self.adq, self.pq, self.pdq)
+        doubt = np.maximum(0, .3 - self.clock)[:, None] * [0, .3] * self.rng.normal(0, 1, (self.k, 2)) * (self.goal != 0)    # early guesses wander
+        return observe(S["pos"], S["quat"], S["vel"], S["gyro"], S["q"], S["dq"], self.last, self.goal + doubt, self.ttc(), self.aq, self.adq, self.pq, self.pdq)
 
     def reward(self):
         S = self.S
@@ -181,13 +182,17 @@ class Train:
         down = self.fp[:, :, 2] < self.floor()
         slip = (np.linalg.norm(self.fv[:, :, :2], axis=2) * down).sum(1)
         wide = self.fp[:, 0, 1] - self.fp[:, 1, 1]
-        r = .3 + place * (1 + 2 * near) + self.QUIET * quiet * (.3 + 2.5 * near) \
+        r = .3 + self.PLACE * place * (1 + 2 * near) + self.QUIET * quiet * (.3 + 2.5 * near) \
             - 2 * (1 - up) * 5 - 1.0 * yaw ** 2 - .02 * w2 - 8 * (S["pos"][:, 2] - HEIGHT) ** 2 - .15 * slip \
             - 1.5 * np.maximum(0, .19 - wide) - 1.0 * np.maximum(0, wide - .42) \
             - .02 * ((self.last - self.prev) ** 2).sum(1) - .004 * (self.last ** 2).sum(1) - 2e-4 * (S["dq"][:, LOW] ** 2).sum(1)
+        mid = np.abs(self.goal[:, 1] - self.fp[:, :, 1].mean(1))
+        r -= self.STRIDE * mid                     # leaning is not enough: bring the feet
         dead = (S["pos"][:, 2] < .55) | (up < .75) | (e.max(1) > 1.0)
         r = np.where(dead, -5.0, r)
-        return r * .2, dead, {"official": near * (place + quiet) * .1, "err": e[:, 1] * 1.0, "yaw": np.abs(yaw)}
+        at = np.abs(self.ttc()) < .011
+        self.hit = np.where(at, e[:, 1], getattr(self, "hit", np.zeros(self.k)))
+        return r * .2, dead, {"official": near * (place + quiet) * .1, "miss_y": self.hit, "feet": mid, "yaw": np.abs(yaw)}
 
     @staticmethod
     def floor():
@@ -197,7 +202,7 @@ class Train:
 class Bat(Train):
     """The same legs under a full bat swing: variations of swing.json, from a coiled stance, always on the spot."""
     HORIZON = 200
-    WIDE = 0.0
+    WIDE, PLACE = 0.0, 1.0
     TOOL, SPREAD = "bat", .12
 
     def draw(self, i):

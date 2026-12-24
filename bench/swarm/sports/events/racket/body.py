@@ -3,6 +3,7 @@
 A skill looks at the ball's fitted flight, picks where and when to meet it, works out the blade angle and speed that send
 it to the target, and runs waist and arm there. The legs shuffle sideways so the ball passes on the good side.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -19,11 +20,17 @@ HERE = Path(__file__).resolve().parent
 STEP = DT * SERVO
 HOME = np.array([-.45, 0.0])
 #           ready pose of waist yaw + arm                             face  pelvis is this far left of the ball
-STROKES = {"forehand": (np.array([.05, -.55, -.35, -.85, .35, -.15, .2, -.6]), 1, .43),
-           "backhand": (np.array([.05, -.54, -.40, .97, .15, .75, -.4, .64]), -1, -.13)}
+STROKES = {"forehand": (np.array([0, -.32, -.29, -.67, .54, -.03, -.46, -.98]), 1, .52),
+           "backhand": (np.array([0, -.57, -.45, .76, .41, .83, -.56, 1.08]), -1, -.08)}
 KP_ARM, KD_ARM = np.array([120, 90, 90, 90, 90, 60, 40, 40.]), np.array([5, 3, 3, 3, 3, 1.5, 1.2, 1.2])
 
 
+
+
+
+def habits(ball, v_out, y):
+    """What the body's own systematic error may depend on; learn.py fits the weights."""
+    return np.r_[1, ball[1] - y, ball[2] - 1.05, ball[3] + 2.3, ball[4], ball[5], v_out - [3.7, 0, 3.5]]
 
 
 def servo(kp, kd):
@@ -55,13 +62,16 @@ class Base:
 
 class Player:
     x_hit = -.20
-    reach, freeze = 1.0, .03
-    aim_fix = None                             # learned correction of the landing, see learn.py
+    reach, freeze, clear = 1.0, .03, .15
+    mode = "plan"                              # or the baselines "block" and "blind"
 
-    def __init__(self, rig, base=str(HERE / "base.npz")):
+    def __init__(self, rig, base=str(HERE / "base.npz"), habit=str(HERE / "habit.json"), **over):
         self.rig, self.arm, self.legs, self.flight = rig, Arm(rig), Legs(), Flight()
         self.tr = Tracker(self.flight)
         self.base = Base(base) if base else None
+        self.habit = {k: np.array(v) for k, v in json.loads(Path(habit).read_text()).items()} if habit and Path(habit).exists() else None
+        for k, v in over.items():
+            setattr(self, k, v)
         rig.set_gains(*(servo(rig.kp, rig.kd) if base else (np.where(np.isin(np.arange(29), ARM), servo(rig.kp, rig.kd)[i], g) for i, g in enumerate((rig.kp, rig.kd)))))
         self.dyn = mujoco.MjData(rig.m)
         if self.base:                          # begin as base.py was trained to
@@ -93,10 +103,12 @@ class Player:
     # --- thinking, at every eighth sighting or so ---
     def look(self, s):
         """Fit the flight; the predicted meeting (time, ball state) or None."""
+        if self.mode == "blind":               # baseline: every ball is the average ball
+            return self.tr.T[0] + .86, np.array([-.24, 0, 1.03, -2.3, 0, -.3, 0, -90, 0])
         if self.tr.fit() is None:
             return None
         ts, o = self.tr.ahead(self.tr.T[0] + 1.6)
-        self.x_hit = float(np.clip(s["pos"][0] + .25, -.30, -.08))
+        self.x_hit = float(np.clip(s["pos"][0] + .21, -.34, -.12))
         on = np.flatnonzero((o[1:, 0] < self.x_hit) & (o[:-1, 0] >= self.x_hit))
         if not len(on):
             return None
@@ -130,12 +142,16 @@ class Player:
         t_c, b = meet
         rest, face, off = STROKES[self.stroke]
         self.goal_y = b[1] + off
-        aim = self.target if self.aim_fix is None else self.aim_fix(self, b, self.target)
-        out = shot(self.flight, b[:3], b[3:6], b[6:], aim)
+        out = shot(self.flight, b[:3], b[3:6], b[6:], self.target, clear=self.clear)
         if out is None:
             return False
-        n, speed = racket_for(self.flight, b[3:6], b[6:], out[1])
-        self.plan = {"q": rest, **(self.plan or {}), "t": t_c, "ball": b, "n": n, "speed": speed, "v_out": out[1], "aim": aim}
+        ask = out[1]
+        if self.habit is not None:             # ask for what has to be asked for to get what is wanted
+            ask = ask - self.habit[self.stroke] @ habits(b, out[1], s["pos"][1])
+        n, speed = racket_for(self.flight, b[3:6], b[6:], ask)
+        if self.mode == "block":               # baseline: right place, right time, but only holds the blade there
+            n, speed = np.array([.97, 0, .243]), 0.0
+        self.plan = {"q": rest, **(self.plan or {}), "t": t_c, "ball": b, "n": n, "speed": speed, "v_out": out[1], "aim": self.target, "ask": ask, "y": s["pos"][1]}
         return True
 
     def swing(self, s):

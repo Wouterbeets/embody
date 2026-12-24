@@ -108,7 +108,7 @@ def rally(job):
             if row["contact"] and "out" not in row and r.t > away + .007:
                 row["out"] = r.ball_v.round(3).tolist()
                 if plan:
-                    row["out_plan"] = plan["v_out"].round(3).tolist(); row["ball_in"] = plan["ball"].round(4).tolist(); row["aim"] = np.round(plan["aim"], 3).tolist()
+                    row["out_plan"] = plan["v_out"].round(3).tolist(); row["ball_in"] = plan["ball"].round(4).tolist(); row["ask"] = np.round(plan["ask"], 3).tolist(); row["y"] = round(float(plan["y"]), 3)
             near = row["contact"] and row.get("off_mm", 1e3) < 30 and abs(row.get("late_ms", 1e3)) < 12
             facts = {"subject": f"{seed}/{j}", "met_as_planned": bool(near), "passed": bool(plan and r.t > plan["t"] + .05),
                      "on_target": bool(row["return"] and row["miss_m"] < .30), "over": over is not None, "stroke": getattr(body, "stroke", None)}
