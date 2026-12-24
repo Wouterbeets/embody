@@ -1,0 +1,59 @@
+# Humanoid sports
+
+Fast code plays the event and bets on what should happen next. When a bet fails, the row is saved for a model to
+read, and the model rewrites the skill. The arbiter is the unchanged 95-line [`embody.py`](kit/embody.py).
+
+Everything here is simulated and runs on four CPU cores. **No human demonstrations or motion capture are used**
+unless an event's own README says so in its first paragraph.
+
+## Two kinds of event
+
+**Published.** [HumanoidBench](https://arxiv.org/abs/2403.10506) (Unitree H1, MuJoCo) at a pinned commit, with its
+own environments, rewards, terminations and episode lengths. `kit/referee.py` calls the official `step()`.
+Published numbers are the averages in Table V of the paper (robot with hands, 10M steps for DreamerV3 and SAC,
+2M for TD-MPC2) .
+
+| Event | Pass mark | DreamerV3 | TD-MPC2 | SAC | Here |
+|---|---:|---:|---:|---:|---:|
+| run (5 m/s for 20 s) | 700 | 634 | 93 | 5 | in progress |
+| hurdle (ten 37.5 cm bars) | 700 | 126 | 46 | 13 | |
+| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | |
+| balance_simple (wobble board) | 800 | 20 | 41 | 62 | |
+| balance_hard | 800 | 46 | 48 | 43 | |
+| stair | 700 | 131 | 70 | 14 | |
+| slide | 700 | 437 | 119 | 6 | |
+| pole | 700 | 658 | 226 | 46 | |
+| maze | 1200 | 272 | 244 | 145 | |
+| powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | |
+
+**Ours.** Unitree G1 events that HumanoidBench lacks: jumping, kicking, throwing, hitting a moving ball. No published
+score exists for them, so each needs a written rule, a simple baseline and a limit on joint speed and torque.
+
+## Rules
+
+1. Develop on seeds 0 to 999. Seeds **1000 to 1009** are for the final score only. Once they have been looked at,
+   later versions are scored on the next unused ten, and the README says so.
+2. Report mean, spread, falls and every seed. Do not drop bad episodes.
+3. Never change the physics, reward, reset noise or termination of a published event for scoring. The trainer's
+   faster physics is for training only.
+4. Report the robot: `h1` (no hands) and `h1hand` (hands, as in the paper's table) are different bodies.
+5. The body may use what the benchmark's own observation contains (`qpos`, `qvel`, and the fixed course).
+6. Look at the video before believing the score. If the score comes from a loophole in the reward, say so.
+
+## Use
+
+```sh
+sh kit/setup.sh                                  # a few minutes; ~/hb and ~/humanoid-bench
+~/hb/bin/python kit/test_kit.py                  # vector reward equals the official one
+~/hb/bin/python kit/ppo.py events/run/event.py --out /tmp/run1 --hours 2
+cp /tmp/run1/best.npz events/run/policy.npz
+~/hb/bin/python kit/referee.py events/run/body.py --env h1-run-v0 --seeds 0:4 --video 0 --out /tmp/res/run.json
+```
+
+- `kit/h1.py`: batched H1 bodies, official reward terms, gait clock. The policy sees every second half-stride
+  mirrored, so left and right are exactly symmetric. Subclass `Event` for a new event (`events/run/event.py` is 25 lines).
+- `kit/ppo.py`: the trainer, about 5,000 steps a second on four cores. `--init` continues from another policy, also
+  when the event appended observations. `--set KEY=VALUE` overrides class attributes, `--set FAST=false` finishes on
+  the exact physics (3x slower).
+- `kit/referee.py`: official scoring with the betting loop, video, and `wakes.jsonl` with every failed bet.
+- `events/<name>/`: `event.py` (training), `body.py` (skills, facts and bets), `policy.npz`, `result.json`, `README.md`.
