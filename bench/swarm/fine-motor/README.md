@@ -19,40 +19,43 @@ Every bench here is somebody else's, runs in MuJoCo on a CPU, and is scored by i
 DexJoCo, 11 tasks, object placement randomised (`rand-obj`), 3 x 50 episodes ([paper](https://arxiv.org/abs/2605.16257), Table II).
 Our worlds use the later v1.1 code at the commit pinned in `kit/setup.sh`.
 
-Ours is the camera-pose tier without touch, 150 fresh episodes, exact-pose score in brackets. **Not like for like: see above.**
+**We have two kinds of score, in two columns.** "Told the positions" is the camera-like pose tier without touch, with the exact-pose score
+in brackets. It is not comparable with the published columns. "From images" uses only the benchmark's own camera pictures and
+the arm and hand's own joint readings ([how](PIXELS.md)). It is the one to hold against the published scores, and even there ours differs:
+the eye learned from simulator labels and knows each object's shape. Every score is 150 fresh episodes unless marked.
 
-| task | ours | best published | by | DP-T | DP-C | ACT | pi0.5 | GR00T N1.5 |
-|---|---:|---:|---|---:|---:|---:|---:|---:|
-| hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
-| click_mouse | [100 (100)](click_mouse/REPORT.md) | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
-| pick_bucket | [100 (100)](pick_bucket/REPORT.md) | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
-| pinch_tongs | in progress | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
-| fold_glasses | in progress | 72.0 | pi0.5 | 53.3 | 54.0 | 47.3 | 72.0 | 27.3 |
-| water_plant | in progress | 88.7 | pi0.5 | 84.0 | 63.3 | 47.3 | 88.7 | 72.7 |
-| bimanual_unlock_ipad | in progress | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
-| bimanual_hanoi | in progress | 24.7 | DP-T | 24.7 | 12.7 | 6.0 | 23.3 | 0.7 |
-| bimanual_assembly | in progress | 4.7 | DP-T | 4.7 | 3.3 | 0.0 | 2.7 | 0.7 |
-| bimanual_microwave_cook | [100 (100)](bimanual_microwave_cook/REPORT.md) | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
-| bimanual_photograph | [100 (100)](bimanual_photograph/REPORT.md) | 56.7 | DP-T | 56.7 | 24.0 | 7.3 | 54.7 | 40.7 |
+| task | ours, told the positions | ours, from images | best published | by | DP-T | DP-C | ACT | pi0.5 | GR00T N1.5 |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | - | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
+| click_mouse | [100 (100)](click_mouse/REPORT.md) | - | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
+| pick_bucket | [100 (100)](pick_bucket/REPORT.md) | - | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
+| pinch_tongs | in progress | - | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
+| fold_glasses | 98.0 (100), first body; second not run yet | - | 72.0 | pi0.5 | 53.3 | 54.0 | 47.3 | 72.0 | 27.3 |
+| water_plant | [100 (100)](water_plant/REPORT.md) | - | 88.7 | pi0.5 | 84.0 | 63.3 | 47.3 | 88.7 | 72.7 |
+| bimanual_unlock_ipad | [100 (100)](bimanual_unlock_ipad/REPORT.md) | - | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
+| bimanual_hanoi | 100 (100) | - | 24.7 | DP-T | 24.7 | 12.7 | 6.0 | 23.3 | 0.7 |
+| bimanual_assembly | [100 (100)](bimanual_assembly/REPORT.md) | - | 4.7 | DP-T | 4.7 | 3.3 | 0.0 | 2.7 | 0.7 |
+| bimanual_microwave_cook | [100 (100)](bimanual_microwave_cook/REPORT.md) | - | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
+| bimanual_photograph | [100 (100)](bimanual_photograph/REPORT.md) | - | 56.7 | DP-T | 56.7 | 24.0 | 7.3 | 54.7 | 40.7 |
 
 Shadow Hand, touch off / 92 touch sensors on, from state, reinforcement learning ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8275974/), convergence level):
 Egg 82 / 83, BlockRotateXYZ 92 / 93, PenRotate 27 / 32, Block 30 / 43. These are read at the last step of the episode.
 
 ALOHA, from camera images, 3 x 50 episodes ([ACT paper](https://arxiv.org/abs/2304.13705), Table I). Scripted demos / human demos:
 
-| task | ACT | BeT | BC-ConvMLP | RT-1 | VINN | best later number found | ours (pose given) |
+| task | ACT | BeT | BC-ConvMLP | RT-1 | VINN | best later number found | ours told the positions |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | transfer_cube | 86 / 50 | 27 / 1 | 1 / 0 | 2 / 0 | 3 / 0 | 95.9 / 78.1 ([DIC](https://arxiv.org/abs/2507.11296)) | [100](transfer_cube/REPORT.md) |
 | insertion | 32 / 20 | 3 / 0 | 1 / 0 | 1 / 0 | 1 / 0 | 83.2 / 30.2 (same) | [100](insertion/REPORT.md) |
 
 Adroit (Sparse-v2, 200 steps), only results reached without human demonstrations. All were trained on a dense reward.
 
-| task | best published | by | also |
-|---|---:|---|---|
-| door | reaches 90 | DAPG paper, reinforcement learning from scratch, from state | |
-| hammer | 99.0 | State-to-Visual DAgger, from images | reaches 90 from state (DAPG paper); image RL 76.2 |
-| pen | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 83.7; image RL 10.5 |
-| relocate | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 48.8; image RL 0 |
+| task | ours, told the positions | best published | by | also |
+|---|---:|---:|---|---|
+| door | [100 (100)](adroit/door/REPORT.md) | reaches 90 | DAPG paper, reinforcement learning from scratch, from state | |
+| hammer | [99.3 (100)](adroit/hammer/REPORT.md) | 99.0 | State-to-Visual DAgger, from images | reaches 90 from state (DAPG paper); image RL 76.2 |
+| pen | in progress | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 83.7; image RL 10.5 |
+| relocate | [99.3 (100)](adroit/relocate/REPORT.md) | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 48.8; image RL 0 |
 
 Sources: [DAPG](https://arxiv.org/abs/1709.10087) Table I gives the training time to 90 % success, not a final score.
 [State-to-Visual DAgger](https://arxiv.org/abs/2412.13662) Table 7 gives percentages; its teacher is trained by reinforcement learning.
@@ -61,6 +64,9 @@ These papers may count success differently from the environment, so `run.py` pri
 (the goal was met at any step) and the stricter `held_pct` (met for more than 25 of the 200 steps, 20 for the pen).
 
 Results are in [adroit/](adroit/README.md).
+
+**The G1's own three-fingered hands**, at three of the DexJoCo tables, told the positions, camera tier without touch (exact in brackets):
+click_mouse 100 (100), hammer_nail 100 (100), pick_bucket 99.3 (100). This pairing is ours, so it has no published score. The tables and success rules are DexJoCo's.
 
 ## Things to know about the scorers
 
