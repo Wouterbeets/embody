@@ -12,6 +12,9 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q06](Q06-g1-tune-the-net.md) | Can a CPU improve the G1's walking network? | g1-floor |
 | [Q07](Q07-attack-the-loop.md) | Can a bad body win an exam? | the loop itself |
 | [Q08](Q08-late-look.md) | Do the late look and the sensor clock survive real contact physics? | new, G1 |
+| [Q09](Q09-mind-for-new-senses.md) | Can a mind in the slow loop repair senses that no rule can read? | robo12-v2 |
+| [Q10](Q10-regrow-the-g1.md) | Does a controller regrown from notes beat a patched one? | g1-floor |
+| [Q11](Q11-attack-again.md) | Can a bad body still win, now that winners must win twice? | the loop itself |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without (needs Q03); a longer lineage on the winning
 recipe (Q03); the kitchen champion as a track of its own (needs the kitchen files).
