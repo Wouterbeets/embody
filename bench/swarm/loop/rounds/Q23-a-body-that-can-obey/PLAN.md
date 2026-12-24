@@ -42,3 +42,5 @@ Behind by as much means it hurts. Anything else: not shown. No searches are adde
 question 3 asks what the whole card is worth.
 
 **Guesses.** 1: yes, mostly early. 2: no on the rack, maybe on the handle. 3: yes, early.
+
+**Repairs after the start.** `run.py` could not find `climb.py` on a fresh machine: one import line added, before any search had run. No search or score changes.

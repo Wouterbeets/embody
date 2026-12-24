@@ -90,6 +90,7 @@ def turns(world, group, rep, share):
 
 
 def one(job):
+    import steer                        # noqa: F401  first: it puts climb.py on the path
     from climb import FEATURES
     from steer import World
     group, arm, rep, share = job
