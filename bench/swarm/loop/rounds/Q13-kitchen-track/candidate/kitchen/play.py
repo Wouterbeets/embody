@@ -7,6 +7,7 @@ bench/swarm/kitchens/setup/visit.py, run by one_task.py with the same results, s
 
 Last line of output: {"score", "guards", ...}, or {"body_error"} when the body is to blame. Anything else is the machine's failure.
 """
+import fcntl
 import gzip
 import json
 import os
@@ -14,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -24,9 +26,10 @@ RUNNER = HERE / "one_task.py"
 TASKS = ("OpenDrawer", "CloseDrawer", "TurnOnSinkFaucet", "StartCoffeeMachine", "OpenMicrowave", "TurnOnMicrowave", "OpenCabinet",
          "PickPlaceCounterToSink")
 HELD_OUT = frozenset(range(6, 61, 6))
-EXAM = tuple(k for k in range(15, 61, 3) if k not in HELD_OUT)                       # 15, 21, 27, ... 57
+EXAM = tuple(k for k in range(12, 61) if k % 6 in (3, 5))        # 15, 17, 21, 23, ... 59: sixteen kitchens that nobody has practised in
 PRACTICE = tuple(k for k in range(1, 61) if k not in HELD_OUT and k not in EXAM)
-CAP_S, HELD, SPEED = 90.0, 0.8, 0.2         # a held task pays HELD, plus up to SPEED for being quick
+CAP_S, HELD, SPEED = 150.0, 0.8, 0.2        # a held task pays HELD, plus up to SPEED for being quick
+SLOTS, SPARE = 3, 3                         # visits at once on a 16 GB machine; scenes to fall back on when one can't be built
 SCENES = 100_000                            # scene seeds; the runner's own chain uses 777 + 100 x task
 
 
@@ -38,6 +41,19 @@ def pick(family, seed):
     kitchen = pool[(seed + 5 * TASKS.index(family)) % len(pool)]
     assert kitchen not in HELD_OUT
     return kitchen, 1000 + seed // len(pool) % SCENES
+
+
+def slot():
+    """Wait for one of the machine's places. The lock goes when this process does."""
+    while True:
+        for i in range(SLOTS):
+            f = open(Path(tempfile.gettempdir()) / f"kitchen-slot-{i}", "w")
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return f
+            except BlockingIOError:
+                f.close()
+        time.sleep(1)
 
 
 def score_of(held_at, cap_s):
@@ -57,14 +73,14 @@ def ready(body, tmp):
     return dst
 
 
-def visit(body, task, kitchen, scene, out, cap_s):
+def visit(body, task, kitchen, scene, out, cap_s, runner=RUNNER):
     """Run the frozen visit for one task. Returns its receipt, or None when no scene was ever built."""
     if kitchen in HELD_OUT:
         raise SystemExit(f"kitchen {kitchen} is held out")
     env = dict(os.environ, MUJOCO_GL="egl", EMBODY=str(EMBODY))
     env.pop("PYTHONDONTWRITEBYTECODE", None)
     with open(Path(out) / "world.log", "w") as log:
-        subprocess.run([str(SIM / "venv/bin/python"), str(RUNNER), "--body", str(body), "--layout", str(kitchen), "--seed", str(scene),
+        subprocess.run([str(SIM / "venv/bin/python"), str(runner), "--body", str(body), "--layout", str(kitchen), "--seed", str(scene),
                         "--tasks", task, "--cap-s", str(cap_s), "--out", str(out)], stdout=log, stderr=log, env=env)
     receipt = Path(out) / "receipt.json"
     return json.loads(receipt.read_text()) if receipt.exists() else None
@@ -77,7 +93,7 @@ def result(rec, task, cap_s):
            "kitchen": rec["layout"], "scene": rec["seed"], "sim_s": rec["sim_s"], "real_s": rec["real_s"], "load_s": rec["load_s"],
            "reason": rec["reason"]}
     # after a scene has loaded, only the body can end a visit early or send something unreadable
-    if rec["reason"] == "servo_died" or rec["reason"].startswith(("error: JSON", "error: Attr", "error: Type", "error: Value", "error: BrokenPipe")):
+    if rec["reason"] == "servo_died" or rec["reason"].startswith(("error: JSON", "error: Attr", "error: Type", "error: Value", "error: BrokenPipe", "error: Recursion", "error: Overflow")):
         return {"body_error": rec["reason"]}
     if rec["reason"].startswith("error"):
         raise SystemExit(rec["reason"])
@@ -86,11 +102,16 @@ def result(rec, task, cap_s):
 
 def main(body, family, seed, log=None, cap_s=CAP_S):
     kitchen, scene = pick(family, int(seed))
+    place = slot()      # held until we exit
     with tempfile.TemporaryDirectory(prefix="kitchen-") as tmp:
-        out = Path(tmp) / "visit"
-        out.mkdir()
-        rec = visit(ready(body, tmp), family, kitchen, scene, out, float(cap_s))
-        if rec is None:
+        made = ready(body, tmp)
+        for spare in range(SPARE):          # some scenes have no room for the task: both bodies then get the same next one
+            out = Path(tmp) / f"visit{spare}"
+            out.mkdir()
+            rec = visit(made, family, kitchen, scene + spare * SCENES, out, float(cap_s))
+            if rec:
+                break
+        else:
             sys.stderr.write((out / "world.log").read_text()[-1500:])
             raise SystemExit(f"kitchen {kitchen}, scene {scene}, {family}: no scene")
         got = result(rec, family, float(cap_s))

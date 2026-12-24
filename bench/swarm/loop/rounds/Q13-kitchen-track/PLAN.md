@@ -5,7 +5,7 @@ Written before any trial was scored.
 **Idea.** One task in one kitchen is one trial. The frozen runner already allows it (`--tasks X --task-cap-s N`). In the chain, task k is built with
 seed + 100k, so a single-task trial gets that seed and meets the same scene as in a full visit.
 
-**Trials.** Practice kitchens nobody has worked on: 13, 20, 28, 34, 41 and 50, all 8 tasks. Kitchen 10 is a check against a recorded run and is reported apart.
+**Trials.** Practice kitchens nobody has worked on: 13, 20, 28, 34, 40 and 50, all 8 tasks. Kitchen 10 is a check against a recorded run and is reported apart.
 Held-out kitchens (6, 12, ..., 60) are refused by the trial script itself, before anything loads.
 
 **Changed after two trials.** The map runs with a cap of 150 s instead of 90: the recorded Kitchen 10 visit needed 141 s for OpenMicrowave. A shorter cap can be
