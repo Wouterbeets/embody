@@ -7,4 +7,8 @@
 - **Wrist and touch pass** if they finish more kitchens than nothing with p < 0.05. **All** is compared with nothing, and with the best single sense.
 - With 40 kitchens a small gain cannot be told from luck; it will be called that.
 
-**Changed before any result was used.** The kitchen's G1 had its waist joints 9 and 10 mm off the robot the body was built for, so the head camera and the lidar sat 10 mm too low. Fixed in `plain_kitchen.py` (`rev_1_0_waist`). About 25 runs on seeds 300 to 308 made before the fix are thrown away and played again.
+**Changed before any result was used.** Three faults in the kitchen, all repaired; every run made before the repairs is thrown away and played again.
+
+1. The G1's waist joints were 9 and 10 mm off the robot the body was built for, so the head camera and the lidar sat 10 mm too low.
+2. The first repair of that put the camera inside the shell of the head, which blinded it. The shell is now transparent to it. (The arms had reached 14 kitchens by then: 12, 11 and 12 finished with a blind head, nearly all on a late try.)
+3. Lidar beams could look through the worktop's edge (`mj_multiRay` with a body left out, MuJoCo 3.3.1). They are now cast one at a time.

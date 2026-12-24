@@ -73,6 +73,9 @@ def rev_1_0_waist(s):
         b.pos[2] = z
         up = was - (0.035 if name == "waist_roll_link" else 0.054)       # how far this link's own parts must move back
         b.ipos[2] += up
+        for g in b.geoms:
+            if g.meshname == "head_link":
+                g.group = 5                 # the camera sits inside the shell and looks out through it, as a renderer does
         for part in (*b.geoms, *b.sites, *(c for c in b.bodies if c.name != "torso_link")):
             part.pos[2] += up
 
@@ -215,7 +218,7 @@ class StandInNet:
         pass
 
 
-VISIBLE = np.array([1, 1, 1, 0, 0, 0], np.uint8)      # menagerie: 2 is what one sees of the robot, 3 its collision hulls
+VISIBLE = np.array([1, 1, 1, 0, 0, 0], np.uint8)      # menagerie: 2 is what one sees of the robot, 3 its collision hulls; 5 is the head's shell
 
 
 # ------------------------------------------------------------------ the world

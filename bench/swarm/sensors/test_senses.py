@@ -6,7 +6,7 @@ import mujoco
 import numpy as np
 
 from g1_senses import DT, SenseCfg, SenseRig, read_frame
-from plain_kitchen import TOP, PlainKitchen, g1_xml
+from plain_kitchen import CLASSES, TOP, VISIBLE, PlainKitchen, StandInNet, g1_xml
 
 
 def standing(extra=lambda s: None):
@@ -61,6 +61,40 @@ def test_lidar_sees_the_worktop_where_it_is():
     assert out["lidar"]["n"] == len(pts) > 3000 and len(near) > 60 and abs(np.median(near[:, 2]) - TOP) < 0.012, (len(near), np.median(near[:, 2]))
     assert np.linalg.norm(pts[:, :3], axis=1).min() > 0.05
     assert set(np.unique(pts[:, 3]).round()) == {float(10 * k) for k in range(10)}
+
+
+def test_no_ray_looks_through_an_edge():
+    """What the lidar and the head camera hit is what single rays hit."""
+    w = PlainKitchen(1, ("lidar",), supine=False)
+    m, d, li = w.m, w.d, w.rig.lidar
+    d.qpos[1] = w.scene["front"] - 0.43
+    mujoco.mj_forward(m, d)
+    p, g = li.pose(d)[1], np.zeros(1, np.int32)
+    li.cfg.angle, li.cfg.noise, li.cfg.drop, li.parts = 0.0, (0.0, 0.0), 0.0, []
+    for k in range(10):
+        li.slice(d, k)
+    P = np.concatenate(li.parts)[:, :3].astype(float) @ li.pose(d)[0].T
+    for v in P:
+        n = np.linalg.norm(v)
+        assert abs(mujoco.mj_ray(m, d, p, v / n, li.groups, 1, li.body, g) - n) < 1e-3
+    w.close()
+
+
+def test_the_head_camera_sees_the_kitchen():
+    """Standing at the spawn, few of its rays end on the robot, and it finds the sink and something loose."""
+    for seed in (0, 3, 7):
+        w = PlainKitchen(seed, supine=False)
+        eye, own, seen = StandInNet(w, seed), 0, set()
+        (R, C), g = eye.camera(), np.zeros(1, np.int32)
+        for u in eye.rays[::7] @ R.T:
+            hit = mujoco.mj_ray(w.m, w.d, C, u, VISIBLE, 1, -1, g)
+            own += hit >= 0 and w.is_robot[w.m.geom_bodyid[g[0]]]
+        for k in range(12):
+            eye.shoot(k)
+            seen |= {CLASSES[x[0]] for x in eye.out[-1][1]}
+        assert own < 0.2 * len(eye.rays[::7]), own
+        assert {"sink", "object"} <= seen, (seed, seen)
+        w.close()
 
 
 def test_same_seed_same_readings_whatever_else_is_on():

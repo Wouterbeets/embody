@@ -264,8 +264,8 @@ class Lidar:
         say, (R, p) = unit(az, el), self.pose(d)
         s = math.radians(c.angle)
         real = unit(az + s * self.rng.standard_normal(n), el + s * self.rng.standard_normal(n)) @ R.T
-        gid, dist = np.zeros(n, np.int32), np.zeros(n)
-        mujoco.mj_multiRay(self.m, d, p, real.ravel(), self.groups, 1, self.body, gid, dist, n, c.far)
+        gid = np.zeros(1, np.int32)         # one at a time: mj_multiRay with a body left out looks through nearby edges (MuJoCo 3.3.1)
+        dist = np.array([mujoco.mj_ray(self.m, d, p, u, self.groups, 1, self.body, gid) for u in real])
         a, b = c.noise
         r = dist + self.rng.standard_normal(n) * (a + (b - a) * np.clip((dist - 0.2) / 9.8, 0, 1))
         ok = (dist > c.near) & (dist < c.far) & (self.rng.random(n) > c.drop)
