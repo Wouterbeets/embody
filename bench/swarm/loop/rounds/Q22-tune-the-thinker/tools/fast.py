@@ -2,6 +2,7 @@
 import ctypes
 import hashlib
 import importlib.util
+import json
 import os
 import random
 import subprocess
@@ -86,6 +87,15 @@ def trial(family, seed, squeeze=1., delays=None):
         for j, k in enumerate(keys):
             t.ev[i][j] = e[k]
     return t
+
+
+def load(path):
+    """A search's result as a row of numbers, matched by name, so that files outlive changes of the table."""
+    d = json.load(open(path))
+    p = P0.copy()
+    for n, v in zip(d["names"], d["p"]):
+        p[NAMES.index(n)] = v
+    return p
 
 
 def run(params, trials, mode=0, threads=os.cpu_count(), trace=False, seconds=40, maxfalls=0, delays=None):

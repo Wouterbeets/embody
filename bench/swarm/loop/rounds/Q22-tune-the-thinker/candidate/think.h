@@ -1,0 +1,232 @@
+/* The walker that plans: Q03's controller.py in C, tick for tick, with its numbers in one table so that a search can move them.
+   The fast loop and the real body compile this same file. */
+#include <complex.h>
+#undef I
+#include "wbc.h"
+#include "foresee.h"
+#define DT .002
+#define RAD (M_PI / 180)
+typedef double complex cplx;
+#define XY(a, b) CMPLX(a, b)
+
+/* name, value of the walker as grown, size of a first search step */
+#define NUMBERS(X) \
+  X(VMAX, 2.2, .06) X(T0, .28, .008) X(WID, .20, .012) X(ZREF, .80, .008) X(CX, .03, .006) X(LEAN, 0, .015) X(VWEAK, 1.95, .06) \
+  X(COP_K, 2, .2) X(COP_BACK, .08, .005) X(COP_FRONT, .09, .005) X(COP_SIDE, .035, .003) \
+  X(TR_KP, 160, 16) X(TR_KD, 24, 2.4) X(YAW_KP, 100, 10) X(YAW_KD, 18, 2) X(Z_KP, 150, 15) X(Z_KD, 22, 2.2) \
+  X(SW_KP, 500, 50) X(SW_KD, 40, 4) X(SWZ_KP, 600, 60) X(SWZ_KD, 45, 4.5) X(LIFT, .075, .007) X(BOW, .025, .005) X(BOW_TURN, .08, .015) X(DROP, .012, .003) \
+  X(FT_KP, 700, 70) X(FT_KD, 45, 4.5) X(FYAW_KP, 500, 50) X(FYAW_KD, 40, 4) \
+  X(W_TRUNK, 20, 3) X(W_TRUNK_EM, 8, 1) X(W_Z, 100, 15) X(W_SW, 1, .15) X(W_SW_EM, 1.5, .2) X(W_COP, 30, 5) X(W_SWROT, .2, .04) X(W_SWZ0, 5, 1) X(W_SWZ1, 15, 2.5) \
+  X(W_FOOT, 300, 50) X(FOOT_KD, 20, 3) X(W_YAW, 3, .5) X(REG_Q, 2e-5, 6e-6) X(REG_F, 2e-3, 6e-4) \
+  X(TOE, .14, .004) X(HEEL, .07, .004) X(HALF, .048, .002) X(MU, .6, .05) \
+  X(ST_BASE, 1.15, .06) X(ST_ANGLE, .6, .08) X(ST_LEAST, .45, .05) X(TURN_MAX, .7, .06) X(TURN_LAT, 1.1, .12) X(TURN_K, 2.5, .25) X(TURN_ACC, 2, .25) X(V_ACC, .8, .12) \
+  X(STEP_FIX, .3, .04) X(STEP_FILT, .12, .015) X(LAT_MIN, .13, .008) X(QUICK_LONG, .8, .1) X(QUICK_WIDE, .6, .08) X(LONG, .66, .03) X(WIDE, .32, .02) \
+  X(SINK_K, .6, .08) X(SINK_FROM, .60, .03) X(SINK_MAX, .06, .008) X(REACH, .785, .003) X(REACH_MAX, .80, .02) \
+  X(EM_FROM, .10, .012) X(EM_OVER, .06, .008) X(SLOW_V, .15, .03) X(SLOW_TURN, .7, .08) X(KNEE_AT, .08, .012) X(TOUCH, .93, .015) \
+  X(AGE, 0, .3) X(TAU, 0, .8) X(AHEAD, 1, .12) X(FORCE, 0, .1) X(MEASURE, 0, 0) X(ESCAPE, 0, 0)
+enum {
+#define X(n, v, s) n,
+  NUMBERS(X)
+#undef X
+  NP };
+static const double THINK0[NP] = {
+#define X(n, v, s) v,
+  NUMBERS(X)
+#undef X
+};
+static const double THINK_STEP[NP] = {
+#define X(n, v, s) s,
+  NUMBERS(X)
+#undef X
+};
+static const char *const THINK_NAME[NP] = {
+#define X(n, v, s) #n,
+  NUMBERS(X)
+#undef X
+};
+
+typedef struct { double x, y, z, vx, vy, vz, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2]; } State;
+enum { INIT, STAND, WALK };
+typedef struct {
+  double p[NP];
+  /* kept through falls */
+  double off[2], bx, kg[2], kn[2], weak, mt, over; int jc;
+  /* forgotten after a fall */
+  double hist[25][2], ir, ip; int nh, mode, st, steps, tgset;
+  double ts, zo, em, slow, low, zup, ph, vd, r, fe[3], z0, psi, sp[2], sz0, Tn, yf0, gap, vh[14][2]; cplx tg; int nv, zoset;
+  double u[12]; Said said;
+} Think;
+
+static double clip(double x, double a, double b) { return x < a ? a : x > b ? b : x; }
+static double wrap(double a) { a = fmod(a + M_PI, 2 * M_PI); return (a < 0 ? a + 2 * M_PI : a) - M_PI; }
+static cplx turn(double a) { return XY(cos(a), sin(a)); }
+
+static void think_reset(Think *b) {
+  b->nh = 0; b->mode = INIT; b->st = 0; b->steps = 0; b->tgset = 0; b->ts = 0; b->zoset = 0;
+  b->em = b->slow = b->low = b->zup = b->ph = b->vd = b->r = 0; b->fe[0] = b->fe[1] = b->fe[2] = 0; b->nv = 0;
+}
+static void think_init(Think *b, const double *p) {
+  memset(b, 0, sizeof *b); memcpy(b->p, p, sizeof b->p); b->bx = .04; b->kg[0] = b->kg[1] = b->kn[0] = b->kn[1] = 1; b->mt = 31; wbc_forget(); think_reset(b);
+}
+static void think_rest(Think *b) { think_reset(b); memset(b->u, 0, sizeof b->u); memset(b->said.m, 0, sizeof b->said.m); memset(b->said.last, 0, sizeof b->said.last); b->said.t++; }
+
+/* a tilt that jumps while the gyro stays calm is the sensor's fault, not the body's */
+static void think_tilt(Think *b, State *s) {
+  double r = s->roll, p = s->pitch, ri = s->wx + tan(p) * (s->wy * sin(r) + s->wz * cos(r)), pi_ = s->wy * cos(r) - s->wz * sin(r);
+  if (!b->nh) { b->ir = r; b->ip = p; b->hist[0][0] = b->hist[0][1] = 0; b->nh = 1; }
+  b->ir += ri * DT; b->ip += pi_ * DT;
+  b->hist[b->nh][0] = r - b->ir; b->hist[b->nh][1] = p - b->ip; b->nh++;
+  if (b->nh > 24) {
+    memmove(b->hist, b->hist + 1, sizeof b->hist[0] * 24); b->nh = 24;
+    double d[2];
+    for (int k = 0; k < 2; k++) { double a = 0, c = 0; for (int i = 0; i < 8; i++) { a += b->hist[i][k]; c += b->hist[16 + i][k]; } d[k] = c / 8 - a / 8; }
+    if (fabs(d[0]) > .02 || fabs(d[1]) > .02) { if (++b->jc >= 6) { b->off[0] += d[0]; b->off[1] += d[1]; b->jc = 0; b->nh = 0; } }      /* wait until the jump is centred */
+    else b->jc = 0;
+  }
+  s->roll -= b->off[0]; s->pitch -= b->off[1];
+}
+
+static cplx think_cop(const Think *b, cplx xi, cplx xr, cplx p0, cplx uf) {
+  cplx d = (xi - xr) * b->p[COP_K] / uf;
+  return p0 + uf * XY(clip(creal(d), -b->p[COP_BACK], b->weak > .5 && b->kn[b->st] < .72 ? .055 : b->p[COP_FRONT]), clip(cimag(d), -b->p[COP_SIDE], b->p[COP_SIDE]));
+}
+static void think_lift(Think *b, double ft[2][18]) {
+  const double *f = ft[1 - b->st];
+  b->ts = 0; b->sp[0] = f[0]; b->sp[1] = f[1]; b->sz0 = f[2]; b->tgset = 0; b->ph = 0; b->Tn = b->p[T0]; b->yf0 = atan2(f[9], f[6]); b->nv = 0;
+}
+static void think_steer(Think *b, double e) {
+  const double *P_ = b->p;
+  double weak = clip((.72 - fmin(b->kn[0], b->kn[1])) / .12, 0, 1);
+  b->weak += (weak - b->weak) * DT / .3; weak = b->weak; b->zup = .03 * weak;
+  double v = (P_[VMAX] + (P_[VWEAK] - P_[VMAX]) * weak) * clip(P_[ST_BASE] - P_[ST_ANGLE] * fabs(e), P_[ST_LEAST], 1) * (1 - P_[SLOW_V] * b->slow);
+  double rm = fmin(P_[TURN_MAX], P_[TURN_LAT] / fmax(v, .5)), k = clip(b->steps / 6., 0, 1);
+  double rd = clip(P_[TURN_K] * e, -rm, rm) * k * (1 - P_[SLOW_TURN] * b->slow);
+  b->r += clip(rd - b->r, -P_[TURN_ACC] * DT, P_[TURN_ACC] * DT);
+  b->vd += clip(v - b->vd, -P_[V_ACC] * DT, P_[V_ACC] * DT);
+}
+static void think_swing(Think *b, const double *f, cplx tgt, double ypsi, double T, double sg, cplx uy, double *F) {
+  const double *P_ = b->p; double rem = 1 - b->ph, g[2] = {creal(tgt), cimag(tgt)}, a[3], th = M_PI * b->ph, s = b->ph, z, zv, za;
+  cplx bow = -sg * XY(0, 1) * uy * (P_[BOW] + P_[BOW_TURN] * fmax(0, sg * b->r) + b->gap); double B2[2] = {creal(bow), cimag(bow)};
+  double b0 = 16 * s * s * (1 - s) * (1 - s), b1 = 32 * s * (1 - s) * (1 - 2 * s) / T, b2 = 32 * (1 - 6 * s + 6 * s * s) / (T * T);
+  double s0 = .5 - .5 * cos(th), s1 = .5 * M_PI / T * sin(th), s2 = rem > 0 ? .5 * (M_PI / T) * (M_PI / T) * cos(th) : 0;
+  for (int i = 0; i < 2; i++) { double d = g[i] - b->sp[i]; a[i] = d * s2 + B2[i] * b2 + P_[SW_KP] * (b->sp[i] + d * s0 + B2[i] * b0 - f[i]) + P_[SW_KD] * (d * s1 + B2[i] * b1 - f[3+i]); }
+  if (s < 1) {
+    b->over = 0; double h_ = P_[LIFT];
+    z = h_ * b0 - P_[DROP] * pow(s, 8); zv = (h_ * 32 * s * (1 - s) * (1 - 2 * s) - 8 * P_[DROP] * pow(s, 7)) / T; za = h_ * b2;
+    z += b->sz0 * (1 - s) * (1 - s) * (1 - s);
+  } else { b->over += DT; z = -P_[DROP] - .32 * b->over; zv = -.32; za = 0; }
+  a[2] = clip(za + P_[SWZ_KP] * (z - f[2]) + P_[SWZ_KD] * (zv - f[5]), -150, 150);
+  F[10] = a[0]; F[11] = a[1]; F[12] = a[2];
+  double yf = atan2(f[9], f[6]); cplx e = XY(f[0] - g[0], f[1] - g[1]) / turn(ypsi);
+  b->fe[0] = creal(e); b->fe[1] = cimag(e); b->fe[2] = f[2] - z;
+  double dy = wrap(ypsi - b->yf0);
+  F[13] = P_[FT_KP] * f[11] - P_[FT_KD] * f[15]; F[14] = -P_[FT_KP] * f[8] - P_[FT_KD] * f[16];
+  F[15] = P_[FYAW_KP] * wrap(b->yf0 + dy * s0 - yf) - P_[FYAW_KD] * (f[17] - dy * s1);
+}
+/* a weak knee shows as a body that rises less than its torques promised; a heavy load shows as two weak knees */
+static void think_adapt(Think *b, double vz, const double *X, const double *q, double mass_) {
+  if (b->mode != WALK) { b->nv = 0; return; }
+  if (b->nv == 14) { memmove(b->vh, b->vh + 1, sizeof b->vh[0] * 13); b->nv = 13; }
+  double pred = 0; for (int k = 0; k < 18; k++) pred += M[2][k] / mass_ * X[12 + k];
+  b->vh[b->nv][0] = vz; b->vh[b->nv][1] = pred + h[2] / mass_ - 9.81; b->nv++;
+  if (b->ts < .05 || b->nv < 14) return;
+  int i = b->st; double tau = -X[3 + 6 * i];
+  if (tau < 35 || q[3 + 6 * i] < .4) return;
+  double m0 = (b->vh[0][0] + b->vh[1][0] + b->vh[2][0]) / 3, m1 = (b->vh[13][0] + b->vh[12][0] + b->vh[11][0]) / 3, sum = 0;
+  for (int k = 1; k < 12; k++) sum += b->vh[k][1];
+  double e = (m1 - m0) / (11 * DT) - sum / 11, g = e * mass_ * .4 * sin(q[3 + 6 * i] / 2) / fmax(tau, 60);
+  double s = clip(b->kn[i] + .03 * clip(g, -.7, .7) * b->kn[i], .36, 1.1); b->kn[i] = s;
+  double k = fmax(b->kn[0], b->kn[1]);
+  if (k < .98 && fmin(b->kn[0], b->kn[1]) > .6 * k) b->mt = fmin(b->mt + .02 * (.98 - k) * mass_, 50);
+  else if (k > 1.03 && b->mt > 31) b->mt = fmax(b->mt - .02 * (k - 1.03) * mass_, 31);
+  b->kg[i] = 1 / s;
+}
+
+static void think_choose(Think *b, const State *seen, double *u) {
+  static const double LIM[12] = {90, 140, 180, 180, 110, 80, 90, 140, 180, 180, 110, 80};
+  const double *P_ = b->p; State copy = *seen, *s_ = &copy; double S_[36], O_[46], F[40] = {0}, X[35], ft[2][18];
+  think_tilt(b, s_);
+  memcpy(S_, &s_->x, 12 * sizeof(double)); memcpy(S_ + 12, s_->q, 96); memcpy(S_ + 24, s_->dq, 96);
+  double trunk[7] = {b->mt, 0, .20, 1.1, 1.0, .35, .06};
+  wbc_update(S_, trunk, O_);
+  if (P_[AGE] > 0 || P_[TAU] > 0) {
+    double gain[12]; for (int j = 0; j < 12; j++) gain[j] = 1;
+    gain[3] = 1 / b->kg[0]; gain[9] = 1 / b->kg[1];
+    foresee(S_, s_->c, &b->said, gain, fmax(0, P_[AGE]), fmax(0, P_[TAU]), fmax(0, P_[AHEAD]));
+    memcpy(&s_->x, S_, 12 * sizeof(double)); memcpy(s_->q, S_ + 12, 96); memcpy(s_->dq, S_ + 24, 96);
+    wbc_update(S_, trunk, O_);
+  }
+  const double *com = O_, *cv = O_ + 3, *H = O_ + 6, *q = s_->q, *dq = s_->dq; double Mt = O_[9], yaw = s_->yaw;
+  memcpy(ft, O_ + 10, sizeof ft);
+  if (b->mode == INIT) { b->mode = STAND; b->ts = 0; b->z0 = s_->z; b->psi = yaw; b->st = 0; }
+  b->ts += DT;
+  if (b->mode == WALK) think_steer(b, wrap(atan2(s_->goal[1] - s_->y, s_->goal[0] - s_->x) - b->psi));
+  else b->r = 0;
+  b->psi += b->r * DT;
+  int st = b->st, sw; double zc = com[2], om = sqrt(9.81 / zc), T = P_[T0], E = exp(om * T), vx, vy, zr = 0, ps = b->psi, sg = st == 0 ? 1 : -1;
+  const double *s = ft[st];
+  if (b->mode == STAND) { vx = cv[0]; vy = cv[1]; }
+  else {                                             /* momentum about the stance sole */
+    double mx = Mt * cv[0], my = Mt * cv[1], mz = Mt * cv[2], hx = H[0] - (s[1] * mz - s[2] * my), hy = H[1] - (s[2] * mx - s[0] * mz);
+    vx = hy / (Mt * zc); vy = -hx / (Mt * zc);
+  }
+  cplx xi = XY(com[0] + vx / om, com[1] + vy / om), J1 = XY(0, 1), p = 0, err = 0;
+  if (b->mode == STAND) {
+    cplx d0 = turn(ps), mid = XY((ft[0][0] + ft[1][0]) / 2, (ft[0][1] + ft[1][1]) / 2), sp = XY(s[0], s[1]) + d0 * P_[CX], tgt = mid + d0 * P_[CX];
+    double t1 = .35;
+    if (b->ts > t1) tgt += (sp - J1 * sg * d0 * P_[WID] / (E + 1) - tgt) * clip((b->ts - t1) / .25, 0, 1);
+    p = xi + (xi - tgt) * 1.5;
+    cplx d = (p - mid) / d0; p = mid + d0 * XY(clip(creal(d), -.05, .11), clip(cimag(d), -.14, .14));
+    double c = clip(b->ts / .5, 0, 1); c = c * c * (3 - 2 * c); zr = b->z0 + (P_[ZREF] - b->z0) * c;
+    F[0] = F[1] = 1; F[9] = -1; F[27] = .13; F[28] = -.065; F[29] = .045;
+    err = xi - tgt;
+    if ((b->ts > t1 + .25 && fabs(cimag((xi - tgt) / d0)) < .02) || b->ts > 1.2) { b->mode = WALK; think_lift(b, ft); }
+  }
+  if (b->mode == WALK) {
+    st = b->st; sw = 1 - st; s = ft[st]; sg = st == 0 ? 1 : -1; zr = P_[ZREF] + b->zup - b->low;
+    cplx uf = turn(atan2(s[9], s[6])); double um = ps + b->r * (T / 2 - b->ts); cplx d0 = turn(um), rot = turn(b->r * T); double bl = P_[WID] / (E + 1);
+    cplx b0 = d0 * (b->vd * T / (E - rot) - J1 * sg * bl); double cxl[2];
+    for (int k = 0; k < 2; k++) cxl[k] = P_[CX] + (b->kn[k] < .72 ? .035 * b->weak : 0);
+    cplx p0 = XY(s[0], s[1]) + uf * cxl[st]; double tc = fmin(b->ts, T);
+    b->ph = fmin(b->ph + DT / b->Tn, 1);
+    cplx xr = p0 + b0 * exp(om * tc); err = xi - xr; p = think_cop(b, xi, xr, p0, uf);
+    double rem = (1 - b->ph) * b->Tn; cplx x = xi;                             /* roll the balance forward to touchdown */
+    if (rem > 0) { double h_ = rem / 6, eh = exp(om * h_); for (int i = 0; i < 6; i++) { cplx pp = think_cop(b, x, p0 + b0 * exp(om * (tc + i * h_)), p0, uf); x = pp + (x - pp) * eh; } }
+    cplx b1 = d0 * rot * (b->vd * T / (E - rot) + J1 * sg * bl), tgt = x - b1; double ypsi = um + b->r * T; cplx uy = turn(ypsi);
+    tgt -= uy * (cxl[sw] + b->bx);
+    if (b->ts <= .05 && .05 < b->ts + DT && b->steps > 1) b->bx = clip(b->bx - P_[STEP_FIX] * creal(err / d0), -.03, .12);
+    tgt = b->tg = b->tgset ? b->tg + (tgt - b->tg) * P_[STEP_FILT] : tgt; b->tgset = 1;
+    /* keep the feet apart and within reach */
+    cplx foot = XY(s[0], s[1]), d = (tgt - foot) / d0; double dr = creal(d), lat = -sg * cimag(d);
+    lat = clip(lat, P_[LAT_MIN] - .12 * clip((dr - .28) / .15, 0, 1), .58);
+    double lat0 = -sg * cimag((XY(b->sp[0], b->sp[1]) - foot) / d0);
+    b->gap = clip(.165 - .5 * (lat + lat0), 0, .12);
+    b->Tn = clip(T * (1 - P_[QUICK_LONG] * fmax(0, dr - P_[LONG]) - P_[QUICK_WIDE] * fmax(0, lat - P_[WIDE])), .80 * T, T) * (1 - (b->kn[st] < .72 ? .13 * b->weak : 0));
+    b->low += (clip(P_[SINK_K] * (dr - P_[SINK_FROM]), 0, P_[SINK_MAX]) - b->low) * DT / .04;
+    double hipx = creal((XY(s_->x + s_->vx * rem, s_->y + s_->vy * rem) - foot) / d0), zh = fmin(s_->z, zr) - .135;
+    double rmax = hipx + sqrt(fmax(P_[REACH] * P_[REACH] - zh * zh, .04));
+    tgt = foot + XY(clip(dr, -.6, clip(rmax, .45, P_[REACH_MAX])), -sg * lat) * d0;
+    think_swing(b, ft[sw], tgt, ypsi, b->Tn, sg, uy, F);
+    F[st] = 1; F[sw] = 0; F[9] = sw; F[27] = P_[TOE]; F[28] = -P_[HEEL]; F[29] = P_[HALF];
+    if ((s_->c[sw] && (b->ph > P_[TOUCH] || (b->ph > .6 && hypot(b->fe[0], b->fe[1]) < .22))) || b->ts > T + .15) { b->st = sw; b->steps++; think_lift(b, ft); }
+  }
+  double em = b->mode == WALK && b->ts > .02 ? clip((cabs(err) - P_[EM_FROM]) / P_[EM_OVER], 0, 1) : 0;
+  b->em = fmax(em, b->em - DT / .15); b->slow = fmax(b->em, b->slow - DT / 1.2);
+  /* trunk */
+  double cy = cos(yaw), sy = sin(yaw), cr = cos(s_->roll), sr = sin(s_->roll), cp = cos(s_->pitch), sp_ = sin(s_->pitch);
+  double a1 = s_->wy * sr + s_->wz * cr, wyy = s_->wy * cr - s_->wz * sr, wxx = cp * s_->wx + sp_ * a1, wzz = -sp_ * s_->wx + cp * a1;
+  double ar = -P_[TR_KP] * s_->roll - P_[TR_KD] * wxx, ap = P_[TR_KP] * (P_[LEAN] - s_->pitch) - P_[TR_KD] * wyy;
+  F[2] = cy * ar - sy * ap; F[3] = sy * ar + cy * ap; F[4] = P_[YAW_KP] * wrap(b->psi - yaw) + P_[YAW_KD] * (b->r - wzz);
+  double dz = com[2] - s_->z; if (!b->zoset) { b->zo = dz; b->zoset = 1; } b->zo += (dz - b->zo) * DT / .3;
+  F[5] = clip(P_[Z_KP] * (zr + b->zo - com[2]) - P_[Z_KD] * cv[2], -6, 8);
+  for (int l = 0; l < 2; l++) { double qk = q[3 + 6*l], dk = dq[3 + 6*l], a = dk < 0 ? dk * dk / (2 * fmax(qk - .05, .03)) : 0; F[31 + 2*l] = a > 50 ? a : qk < P_[KNEE_AT] ? 400 * (P_[KNEE_AT] - qk) - 40 * dk : -1e4; }
+  F[6] = creal(p); F[7] = cimag(p); F[8] = P_[MU]; F[16] = b->kg[0]; F[17] = b->kg[1];
+  F[18] = P_[W_TRUNK] - P_[W_TRUNK_EM] * b->em; F[19] = P_[W_Z]; F[20] = P_[W_SW] + P_[W_SW_EM] * b->em; F[21] = P_[W_COP]; F[22] = P_[W_SWROT];
+  F[32] = b->ph < .55 ? P_[W_SWZ0] : P_[W_SWZ1]; F[25] = P_[W_FOOT]; F[26] = P_[FOOT_KD]; F[30] = P_[W_YAW]; F[36] = P_[REG_Q]; F[37] = P_[REG_F];
+  if (wbc_solve(F, X) < 0) { memcpy(u, b->u, sizeof b->u); return; }                /* no answer: go on with the last command */
+  think_adapt(b, cv[2], X, q, Mt);
+  for (int j = 0; j < 12; j++) u[j] = b->u[j] = clip(X[j] / LIM[j] * (j == 3 ? b->kg[0] : j == 9 ? b->kg[1] : 1), -1, 1);
+}
+static void think_act(Think *b, const State *seen, double *u) {
+  think_choose(b, seen, u); say(&b->said, u, fmax(0, b->p[TAU]), b->p[FORCE]);
+}
