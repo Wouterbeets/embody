@@ -24,6 +24,7 @@ The first squeeze is the grasp itself, on the table. The rule counts it. The oth
 | covered (tongs unseen once the hand is on them) | 60 | **35** |
 
 `covered` is the real weakness: the body judges "shut" and "open" by eye. Reading the opening from the finger angles is the obvious next step.
+Done since, and the unchanged body also won 150 of 150 from the benchmark's own camera images: see [PIXELS.md](PIXELS.md).
 
 ## What touch was worth: nothing, as used here
 One touch reflex was tried, raising the hand when the thumb lands on something. It lost 3 of 40 development seeds that the same body won without it.
