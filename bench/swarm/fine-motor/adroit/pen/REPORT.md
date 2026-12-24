@@ -1,49 +1,39 @@
 # Adroit pen
 
-150 fresh seeds per row (3 x 50), body frozen first. "Any" is the environment's own success, "held" means in the goal for more than 20 of 200 steps.
+150 fresh seeds per row, 4000000 to 4000149, because the first body had already been looked at on the usual ones. Body frozen first.
+"Any" is the environment's own success, "held" more than 20 of 200 steps in the goal, "end" in the goal at the last step.
 
-| eyes | touch | any | held | median first success |
-|---|---|---:|---:|---:|
-| exact | off | 100.0 | 98.0 | 1.35 s |
-| exact | on | 100.0 | 98.0 | 1.35 s |
-| camera | off | 100.0 | 98.7 | 1.35 s |
-| camera | on | 100.0 | 98.7 | 1.35 s |
+| eyes | start | any | held | end | dropped |
+|---|---|---:|---:|---:|---:|
+| exact | standard | 100.0 | 100.0 | 100.0 | 0 |
+| exact | 2 mm and 2 deg off | 100.0 | 100.0 | 100.0 | 0 |
+| camera | standard | 99.3 | 98.7 | 98.0 | 0 |
+| camera | 2 mm and 2 deg off | 100.0 | 100.0 | 100.0 | 0 |
 
-Best published without demonstrations: reaches 90 (DAPG paper, reinforcement learning from scratch, from state).
+Offsets are the spread per axis. Motor noise of 0.05 gives the same picture (`steady.json`, made by `steady.py`). Touch on or off is identical, because the body
+does not read it. Median first success: 0.3 s. Best published without demonstrations: reaches 90 (DAPG paper, reinforcement learning from scratch, from state).
 
-**Read this first: it is a memory, not a skill.** In this benchmark the pen starts in the same place every time and only the wanted
-direction changes. The body picks one of 441 practised moves and plays it back. It looks at the goal once and hardly uses the pen's position.
-That is why blurred eyes cost nothing. Disturb the world a little and it breaks (`shaky.py`, 100 development seeds each):
+**The first body was a memory, not a skill.** It also scored 100.0, by playing practised moves back from the one start the benchmark
+has. On the same new seeds, exact eyes:
 
-| disturbance | any | held |
-|---|---:|---:|
-| none | 100 | 98 |
-| motor commands, noise of 0.01 of the half range | 83 | 63 |
-| motor commands, 0.05 | 59 | 34 |
-| pen starts 0.5 mm and 0.5 deg off | 75 | 58 |
-| pen starts 2 mm and 2 deg off | 50 | 36 |
-
-Holding completely still already wins some goals, those near the starting direction.
-
-**It also drops the pen.** The task counts any moment in the goal, and the bar for "held" is 21 steps (0.2 s). How the same 300 confirm episodes end
-(`ending.py`):
-
-| eyes | over 20 steps in a row | in the goal at the last step | dropped after success |
+| start | any: first / now | end: first / now | dropped: first / now |
 |---|---:|---:|---:|
-| exact | 97.3 | 75.3 | 11.3 |
-| camera | 98.0 | 73.3 | 9.3 |
+| standard | 100.0 / 100.0 | 75.3 / 100.0 | 10.0 / 0 |
+| 0.5 mm and 0.5 deg off | 78.7 / 100.0 | 26.7 / 100.0 | 30.7 / 0 |
+| 2 mm and 2 deg off | 50.7 / 100.0 | 9.3 / 100.0 | 52.7 / 0 |
+| standard, motor noise 0.05 | 53.3 / 100.0 | 5.3 / 100.0 | 68.7 / 0 |
 
-`clip.mp4` shows one of the drops. Practice added up time in the goal and never asked where the pen ends, so
-a move that passes through the goal slowly and then lets go looks as good as a real hold.
+The benchmark's score cannot tell the two apart.
 
-**How it learned.** `practice.py` returns the simulator to places it has already reached and tries one short finger move from there, about
-1.04 million short tries in under an hour on 4 cores. It aims at a 21 x 21 grid of directions, never at a benchmark seed. Resetting to saved states is
-something a training run does; the finished body never touches the simulator.
+**How the new one learned.** `train.py`: reinforcement learning (PPO) from scratch, no demonstrations and no benchmark seed, 35 million steps in
+about 95 minutes on 4 cores. The mind chose what to see, what to pay for and what to disturb. The fingers' reflex is a trained network, not written by hand.
+Half the pupils see the late, blurred camera, starts are shifted, motors are noisy, some start from another hand's present grip, and letting go ends the pay.
 
-**What did not work** (`history/`): random variations of whole moves stalled at 36 % of directions held, and drilling one
-direction at a time at 37 %. Short tries from saved places held 82 % and reached all of them. Keeping the quickest way to each place, not only the
-calmest, mattered: before that the two seconds ran out on the way.
+**What mattered** (150 development seeds, camera, shifted start, share in the goal at the end):
+all of it 100, without knowing the picture's age 98.7, without the second way to bet (aim past the goal) 100, so that one is not earning its place.
+With the pen seen only at the start 15.3: watching it is the skill.
 
-**Touch:** not used. **Misses:** none by the environment's rule, but see the drops above. About 2 % pass through the goal without staying long enough.
+**Where it breaks** (development, exact eyes, end): start 5 mm and 5 deg off 80, 5 mm and 10 deg off 69. Motor noise of 0.2 still 97.
+Pen weight, size and friction never varied, so nothing here says it can turn another pen.
 
-**Next.** Score practice on where the pen is at the end, practise with disturbances on, and correct the fingers from the pen's position while the move plays.
+**History.** 01 and 02 pick and play remembered moves (made by `history/practice.py`). 03 is 02 as first confirmed, with its scores (`history/03-*`).
