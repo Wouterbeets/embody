@@ -40,3 +40,16 @@ Prefer the rival over either if it wins with the same clock.
 **Then the champion.** If something holds, patch `kitchen60/runs/2-unknown-k54/body` and play the full PlainKitchen task, paired, on fresh seeds.
 
 **Seeds.** Practice below 1,000; official sets start at 500,000, 600,000 and 700,000, run once after the code is final.
+
+## Changed after practice, before the official sets
+
+Practice used seeds 10 to 135 of `main`; all arms were seen there on 28 trials (early 0.61, late stamped 0.75, late fixed 0.39, rival stamped 0.68 hits,
+in an earlier version of the scene). So the predictions above are not blind any more, but they are left as written.
+
+- The camera's own housing no longer blocks its view, and the two marks moved into the picture.
+- The robot stands 46 to 50 cm from the target instead of 40 to 44, and its fingers dip 0.35 rad: the wrist had jammed against the chest and the curled
+  middle finger had hit the counter's edge, in every arm alike.
+- The hand stops pushing 0.10 s after first contact instead of at once.
+- The estimated clock may watch every frame, since the camera runs anyway. The aim uses only its arm's frames.
+- "Trusts old frames less" is the filter's own forgetting (odometry drift since then), not an extra discount.
+- Arms, thresholds, error sizes and adoption rules are unchanged.
