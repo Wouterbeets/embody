@@ -57,9 +57,17 @@ score exists for them, so each needs a written rule, a simple baseline and a lim
 | Javelin, underarm | mean 11.2 m with illegal throws as zero, best 16.6 m, 7 of 10 legal | |
 | Table tennis, 100 serves | **85** returned, 98 touched, 67 land within 30 cm of the target, no falls (note 2) | |
 | Batting, 100 pitches | **98** hit fair, mean **66.1 m** over all pitches, best 86.0 m, no falls (note 2) | |
+| Penalties, 50 kicks, empty goal (note 5) | **41** goals, 19 within 50 cm of the target, 2 falls | without rehearsal: 16 goals, 0 within 50 cm |
+| Longest kick, 30 kicks (note 5) | mean flight **14.6 m**, best 19.8 m; the ball stops at 30.4 m on average | without rehearsal: 4.8 m flight |
+| Keeper, 100 shots on target at 6 to 12 m/s (note 5) | **81** saved | without rehearsal: 22; standing still: 9 |
+| Shoot-out, 50 kicks | 15 goals, 22 saves, 13 off target | |
 
 Note 2: the racket and the bat are fixed to the hand. The impact on the bat pushes the wrist to 1.37 times its published top speed for
 a moment, so read the batting distances as simulator results.
+
+Note 5: the robot rehearses in a rougher copy of the simulator while the world waits. The goal and spot distance are scaled by 0.733 to
+the robot's height, the ball is a full size 5. The keeper is told where and when a shot will cross as soon as it is struck, and ends
+every shot on the ground.
 
 The javelin was scored on seeds 1010 to 1019, because a withdrawn earlier version had used the first ten.
 
