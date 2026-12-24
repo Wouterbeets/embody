@@ -11,3 +11,5 @@ Work in progress.
 |---|---|---|
 | 0 | sprint starter, unchanged | 60 (h1, seeds 0-3), 4 falls of 4 |
 | 1 | bar height follows success, restarts from own run-ups, 11 minutes of training | 212 (h1, seeds 0-7), 8 falls of 8, 2 to 5 bars |
+| 2 | same, 24 minutes | 521 (h1, seeds 0-7), 7 falls, 4 to 10 bars; with hands 121 |
+| 3 | one policy for both robots: half the cores practise with the hands' weight; 80% of bars at full height; 7 more minutes | **796** (h1, seeds 0-7), 1 fall, ten bars in every run; with hands 346, 7 falls, 2 to 10 bars |

@@ -5,6 +5,8 @@ ground: two bars that move along with each robot, at a height that rises when it
 falls, and restarts from its own earlier run-ups.
 """
 import os
+import re
+import xml.etree.ElementTree as ET
 
 import mujoco
 import numpy as np
@@ -58,31 +60,57 @@ class Body(Event):
         return self.small_control() * stand * self.move(5.0)
 
 
+def practice_model(robot):
+    """The run lane with two bars that can be moved. The hands get stiff fingers: same mass, 48 fewer joints to step."""
+    def save(tree, path):
+        tmp = path.with_suffix(f".{os.getpid()}")
+        tree.write(tmp)
+        tmp.replace(path)
+
+    tree = ET.parse(ASSETS / f"{robot}_pos_run.xml")
+    if robot == "h1hand":
+        body, finger = ET.parse(ASSETS.parent / "robots" / "h1hand_pos.xml"), re.compile("[lr]h_")
+        for parent in list(body.iter()):
+            for i, e in enumerate(list(parent)):           # the hands are separate files
+                if e.tag == "include":
+                    parent.remove(e)
+                    for part in reversed(ET.parse(ASSETS.parent / "robots" / e.get("file")).getroot()):
+                        parent.insert(i, part)
+        for parent in list(body.iter()):
+            for e in list(parent):
+                named = [e.get(k) or "" for k in ("name", "joint", "tendon", "actuator")]
+                if e.tag == "tendon" or e.tag in ("joint", "position", "jointpos", "jointvel", "actuatorfrc") and any(map(finger.match, named)):
+                    parent.remove(e)
+        save(body, ASSETS.parent / "robots" / "h1hand_pos_stiff.xml")
+        for e in tree.iter("include"):
+            e.set("file", e.get("file").replace("h1hand_pos.xml", "h1hand_pos_stiff.xml"))
+        for e in tree.iter("key"):
+            e.set("qpos", " ".join(e.get("qpos").split()[:28]))
+    world = ET.Element("worldbody")
+    for j in (0, 1):
+        bar = ET.SubElement(world, "body", name=f"bar{j}", pos=f"{GAP * j} 0 0")
+        ET.SubElement(bar, "geom", type="box", size=" ".join(map(str, HALF)))
+    tree.getroot().insert(len(tree.getroot()) - 1, world)
+    save(tree, ASSETS / f"{robot}_pos_hurdle_practice.xml")
+    return f"{robot}_pos_hurdle_practice"
+
+
 class Train(Body):
-    MODEL = "h1_pos_hurdle_practice"
+    ROBOTS = ("h1", "h1hand")                              # one policy for both; each core practises with one of them
     TOUCH = ("ankle", "knee")
     START, LIMIT = 0.03, 0.39                              # first height of the bars, and the highest
     REPLAY = 0.5                                           # share of restarts from the robot's own earlier run-ups
-    HANDS = 0.8                                            # kg: up to this much on each forearm, the weight of a hand
+    FULL = 0.8                                             # share of bars at the present height; the rest are lower
     BONUS, HIT, LIFT = 3.0, 0.5, 1.0
 
     def __init__(self, count=1, seed=0, **kw):
-        path = ASSETS / f"{self.MODEL}.xml"
-        text = (ASSETS / "h1_pos_run.xml").read_text()
-        bar = "".join(f'<body name="bar{j}" pos="{GAP * j} 0 0"><geom type="box" size="{" ".join(map(str, HALF))}"/></body>'
-                      for j in (0, 1))
-        tmp = path.with_suffix(f".{os.getpid()}")
-        tmp.write_text(text.replace("<keyframe>", f"<worldbody>{bar}</worldbody><keyframe>"))
-        tmp.replace(path)
+        self.MODEL = practice_model(self.ROBOTS[seed % len(self.ROBOTS)])
         super().__init__(count, seed, **kw)
 
     def setup(self):
         super().setup()
         m, k = self.m, self.k
         self.bar_body = np.array([m.body("bar0").id, m.body("bar1").id])
-        self.forearm = np.array([m.body(f"{s}_elbow_link").id for s in ("left", "right")])
-        self.bare = m.body_mass[self.forearm].copy()
-        self.extra = np.zeros(k)
         self.level = np.full(k, float(self.START))
         self.passed, self.clean = np.zeros(k, bool), np.zeros(k, bool)
         self.count, self.hits, self.dirty = np.zeros(k, int), np.zeros(k, int), np.zeros(k, bool)
@@ -90,7 +118,7 @@ class Train(Body):
 
     def new_height(self, i):
         top = self.level[i]
-        return float(top if self.rng.random() < 0.7 else self.rng.uniform(0.3, 1) * top)
+        return float(top if self.rng.random() < self.FULL else self.rng.uniform(0.3, 1) * top)
 
     def begin(self, i):
         if self.t[i] and self.t[i] < self.HORIZON:         # it fell: easier bars
@@ -99,7 +127,6 @@ class Train(Body):
         self.h[i] = 0, self.new_height(i)
         self.count[i] = self.hits[i] = self.seen[i] = 0
         self.dirty[i] = self.passed[i] = False
-        self.extra[i] = self.rng.choice([0, self.HANDS]) if self.rng.random() < 0.7 else self.rng.uniform(0, self.HANDS)
 
     def reset_state(self, i):
         d = self.d[i]
@@ -145,7 +172,6 @@ class Train(Body):
             m.body_pos[self.bar_body, 2] = np.where(self.h[i] > 0.01, self.h[i] - HALF[2], -5)
             if n > BARS:
                 m.body_pos[self.bar_body[1], 2] = -5
-            m.body_mass[self.forearm] = self.bare + self.extra[i]
             d.ctrl[:] = self.rest
             d.ctrl[self.act_id] = q[i]
             mujoco.mj_step(m, d, self.substeps)
