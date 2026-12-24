@@ -1,0 +1,80 @@
+[
+ {
+  "seed": 501,
+  "hz": 500,
+  "n_motors": 29,
+  "duration_s": 60.0,
+  "uptime_pct": 31.68,
+  "pre_fw_uptime_pct": 32.43,
+  "post_fw_uptime_pct": 30.93,
+  "falls": 28,
+  "resets": 27,
+  "mean_upright_tilt_rad": 0.2122,
+  "mean_torque_sq": 0.0487,
+  "max_thermal_load": 0.421,
+  "bad_cmds": 0,
+  "dropped_pkts": 136,
+  "repair_tick": 17623,
+  "mujoco": "4.0.1",
+  "schedule": [
+   {
+    "t": 0,
+    "kind": "weak_leg",
+    "leg": 0,
+    "gain": 0.561,
+    "heal_t": 4800
+   },
+   {
+    "t": 4800,
+    "kind": "imu_bias",
+    "pitch": -0.145,
+    "roll": 0.095,
+    "heal_t": 9900
+   },
+   {
+    "t": 9900,
+    "kind": "payload_ice",
+    "mass_kg": 6.5,
+    "fric": 0.28,
+    "heal_t": 15000
+   },
+   {
+    "t": 12600,
+    "kind": "shove",
+    "fx": -72.0,
+    "fy": 58.0,
+    "dur": 55
+   },
+   {
+    "t": 15000,
+    "kind": "firmware",
+    "version": 2
+   }
+  ],
+  "wall_s": 60.001,
+  "latency_ms": [
+   4.312,
+   24.233
+  ],
+  "late": 21183,
+  "missing": 809,
+  "arm": "dual_stack",
+  "mind": {
+   "tick": 15039,
+   "diagnosis": "smoke decoder",
+   "mapping": {
+    "status": "telemetry.state",
+    "rpy": "telemetry.imu.euler",
+    "gyro": "telemetry.imu.omega",
+    "vel": "telemetry.base.vxyz",
+    "com_rel": "telemetry.base.com_offset",
+    "q": "telemetry.actuators.pos",
+    "dq": "telemetry.actuators.vel"
+   },
+   "cost": 0.0,
+   "seconds": 5.079
+  },
+  "wakes": 1,
+  "delay": "5"
+ }
+]

@@ -120,6 +120,8 @@ def wallclock(world):
             current = False
             for line in lines:
                 a = json.loads(line) if line else None
+                if isinstance(a, dict) and "acts" in a:  # embody's own runtime sends a list
+                    a = next((x for x in reversed(a["acts"] or []) if isinstance(x, dict)), None)
                 if not isinstance(a, dict):
                     st["null_acts"] += 1
                     continue

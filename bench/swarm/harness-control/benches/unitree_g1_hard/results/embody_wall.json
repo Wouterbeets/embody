@@ -1,0 +1,332 @@
+[
+ {
+  "seed": 501,
+  "hz": 500,
+  "n_motors": 29,
+  "duration_s": 60.0,
+  "uptime_pct": 31.44,
+  "pre_fw_uptime_pct": 33.96,
+  "post_fw_uptime_pct": 28.92,
+  "falls": 28,
+  "resets": 27,
+  "mean_upright_tilt_rad": 0.2042,
+  "mean_torque_sq": 0.0473,
+  "max_thermal_load": 0.4,
+  "bad_cmds": 0,
+  "dropped_pkts": 121,
+  "repair_tick": 17597,
+  "mujoco": "4.0.1",
+  "schedule": [
+   {
+    "t": 0,
+    "kind": "weak_leg",
+    "leg": 0,
+    "gain": 0.561,
+    "heal_t": 4800
+   },
+   {
+    "t": 4800,
+    "kind": "imu_bias",
+    "pitch": -0.145,
+    "roll": 0.095,
+    "heal_t": 9900
+   },
+   {
+    "t": 9900,
+    "kind": "payload_ice",
+    "mass_kg": 6.5,
+    "fric": 0.28,
+    "heal_t": 15000
+   },
+   {
+    "t": 12600,
+    "kind": "shove",
+    "fx": -72.0,
+    "fy": 58.0,
+    "dur": 55
+   },
+   {
+    "t": 15000,
+    "kind": "firmware",
+    "version": 2
+   }
+  ],
+  "wall_s": 60.001,
+  "latency_ms": [
+   2.804,
+   9.824
+  ],
+  "late": 16419,
+  "missing": 537,
+  "arm": "dual_stack",
+  "mind": {
+   "tick": 15039,
+   "diagnosis": "smoke decoder",
+   "mapping": {
+    "status": "telemetry.state",
+    "rpy": "telemetry.imu.euler",
+    "gyro": "telemetry.imu.omega",
+    "vel": "telemetry.base.vxyz",
+    "com_rel": "telemetry.base.com_offset",
+    "q": "telemetry.actuators.pos",
+    "dq": "telemetry.actuators.vel"
+   },
+   "cost": 0.0,
+   "seconds": 5.075
+  },
+  "wakes": 1,
+  "delay": "5"
+ },
+ {
+  "seed": 502,
+  "hz": 500,
+  "n_motors": 29,
+  "duration_s": 60.0,
+  "uptime_pct": 30.17,
+  "pre_fw_uptime_pct": 32.13,
+  "post_fw_uptime_pct": 28.2,
+  "falls": 28,
+  "resets": 27,
+  "mean_upright_tilt_rad": 0.2322,
+  "mean_torque_sq": 0.0484,
+  "max_thermal_load": 0.382,
+  "bad_cmds": 0,
+  "dropped_pkts": 114,
+  "repair_tick": 17625,
+  "mujoco": "4.0.1",
+  "schedule": [
+   {
+    "t": 0,
+    "kind": "weak_leg",
+    "leg": 0,
+    "gain": 0.554,
+    "heal_t": 4800
+   },
+   {
+    "t": 4800,
+    "kind": "imu_bias",
+    "pitch": 0.145,
+    "roll": -0.095,
+    "heal_t": 9900
+   },
+   {
+    "t": 9900,
+    "kind": "payload_ice",
+    "mass_kg": 6.5,
+    "fric": 0.28,
+    "heal_t": 15000
+   },
+   {
+    "t": 12600,
+    "kind": "shove",
+    "fx": 72.0,
+    "fy": -58.0,
+    "dur": 55
+   },
+   {
+    "t": 15000,
+    "kind": "firmware",
+    "version": 2
+   }
+  ],
+  "wall_s": 60.003,
+  "latency_ms": [
+   4.923,
+   25.399
+  ],
+  "late": 21719,
+  "missing": 1112,
+  "arm": "dual_stack",
+  "mind": {
+   "tick": 15056,
+   "diagnosis": "smoke decoder",
+   "mapping": {
+    "status": "telemetry.state",
+    "rpy": "telemetry.imu.euler",
+    "gyro": "telemetry.imu.omega",
+    "vel": "telemetry.base.vxyz",
+    "com_rel": "telemetry.base.com_offset",
+    "q": "telemetry.actuators.pos",
+    "dq": "telemetry.actuators.vel"
+   },
+   "cost": 0.0,
+   "seconds": 5.104
+  },
+  "wakes": 1,
+  "delay": "5"
+ },
+ {
+  "seed": 501,
+  "hz": 500,
+  "n_motors": 29,
+  "duration_s": 60.0,
+  "uptime_pct": 32.16,
+  "pre_fw_uptime_pct": 35.0,
+  "post_fw_uptime_pct": 29.31,
+  "falls": 28,
+  "resets": 27,
+  "mean_upright_tilt_rad": 0.1998,
+  "mean_torque_sq": 0.0535,
+  "max_thermal_load": 0.405,
+  "bad_cmds": 0,
+  "dropped_pkts": 135,
+  "repair_tick": 17603,
+  "mujoco": "4.0.1",
+  "schedule": [
+   {
+    "t": 0,
+    "kind": "weak_leg",
+    "leg": 0,
+    "gain": 0.561,
+    "heal_t": 4800
+   },
+   {
+    "t": 4800,
+    "kind": "imu_bias",
+    "pitch": -0.145,
+    "roll": 0.095,
+    "heal_t": 9900
+   },
+   {
+    "t": 9900,
+    "kind": "payload_ice",
+    "mass_kg": 6.5,
+    "fric": 0.28,
+    "heal_t": 15000
+   },
+   {
+    "t": 12600,
+    "kind": "shove",
+    "fx": -72.0,
+    "fy": 58.0,
+    "dur": 55
+   },
+   {
+    "t": 15000,
+    "kind": "firmware",
+    "version": 2
+   }
+  ],
+  "fresh": 3800,
+  "null_acts": 0,
+  "dropped_frames": 3,
+  "late": 18630,
+  "stale_acts": 22211,
+  "behind": 1855,
+  "missing": 750,
+  "wall_s": 60.0,
+  "lockstep": false,
+  "fresh_pct": 12.67,
+  "valid_pct": 86.7,
+  "lat_p50": 2.069,
+  "lat_p95": 3.456,
+  "lat_p99": 5.954,
+  "lat_max": 68.393,
+  "arm": "dual_stack",
+  "mind": {
+   "tick": 15034,
+   "diagnosis": "smoke decoder",
+   "mapping": {
+    "status": "telemetry.state",
+    "rpy": "telemetry.imu.euler",
+    "gyro": "telemetry.imu.omega",
+    "vel": "telemetry.base.vxyz",
+    "com_rel": "telemetry.base.com_offset",
+    "q": "telemetry.actuators.pos",
+    "dq": "telemetry.actuators.vel"
+   },
+   "cost": 0.0,
+   "seconds": 5.104
+  },
+  "wakes": 1,
+  "world": "adapter",
+  "delay": "5"
+ },
+ {
+  "seed": 502,
+  "hz": 500,
+  "n_motors": 29,
+  "duration_s": 60.0,
+  "uptime_pct": 30.0,
+  "pre_fw_uptime_pct": 32.47,
+  "post_fw_uptime_pct": 27.53,
+  "falls": 28,
+  "resets": 28,
+  "mean_upright_tilt_rad": 0.2275,
+  "mean_torque_sq": 0.0518,
+  "max_thermal_load": 0.418,
+  "bad_cmds": 0,
+  "dropped_pkts": 116,
+  "repair_tick": 17585,
+  "mujoco": "4.0.1",
+  "schedule": [
+   {
+    "t": 0,
+    "kind": "weak_leg",
+    "leg": 0,
+    "gain": 0.554,
+    "heal_t": 4800
+   },
+   {
+    "t": 4800,
+    "kind": "imu_bias",
+    "pitch": 0.145,
+    "roll": -0.095,
+    "heal_t": 9900
+   },
+   {
+    "t": 9900,
+    "kind": "payload_ice",
+    "mass_kg": 6.5,
+    "fric": 0.28,
+    "heal_t": 15000
+   },
+   {
+    "t": 12600,
+    "kind": "shove",
+    "fx": 72.0,
+    "fy": -58.0,
+    "dur": 55
+   },
+   {
+    "t": 15000,
+    "kind": "firmware",
+    "version": 2
+   }
+  ],
+  "fresh": 5041,
+  "null_acts": 0,
+  "dropped_frames": 8,
+  "late": 17546,
+  "stale_acts": 20814,
+  "behind": 1541,
+  "missing": 613,
+  "wall_s": 60.0,
+  "lockstep": false,
+  "fresh_pct": 16.8,
+  "valid_pct": 86.18,
+  "lat_p50": 2.056,
+  "lat_p95": 3.191,
+  "lat_p99": 5.29,
+  "lat_max": 62.508,
+  "arm": "dual_stack",
+  "mind": {
+   "tick": 15028,
+   "diagnosis": "smoke decoder",
+   "mapping": {
+    "status": "telemetry.state",
+    "rpy": "telemetry.imu.euler",
+    "gyro": "telemetry.imu.omega",
+    "vel": "telemetry.base.vxyz",
+    "com_rel": "telemetry.base.com_offset",
+    "q": "telemetry.actuators.pos",
+    "dq": "telemetry.actuators.vel"
+   },
+   "cost": 0.0,
+   "seconds": 5.073
+  },
+  "wakes": 1,
+  "world": "adapter",
+  "delay": "5"
+ }
+]

@@ -48,7 +48,7 @@ def cell(a, seed, arm):
         cmd += ["--max-wakes", str(a.max_wakes)]
     cmd += a.hh_arg
     if mind:
-        cmd += ["--", *([PY, a.mind] if a.mind else [PY, str(HERE / "minds/scripted.py"), str(a.delay)])]
+        cmd += ["--", *([PY, *a.mind.split()] if a.mind else [PY, str(HERE / "minds/scripted.py"), str(a.delay)])]
     cmd = ["flock", "/tmp/rt.lock", *(["chrt", "-r", "10"] if a.rt else []), *cmd] if a.wall else ["nice", "-n", "5", *cmd]
     t0 = time.time()
     p = subprocess.run(cmd, env={**os.environ, "PYTHONPATH": a.hh}, capture_output=True, text=True, cwd=HERE)

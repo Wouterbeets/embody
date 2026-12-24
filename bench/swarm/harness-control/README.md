@@ -43,7 +43,17 @@ No bench scores lower on `pick` or `control` than on base.
 | 5 s | 31.5 (30 to 33) | not run | not run | **70.8** (68 to 74), on main `73aac72` |
 | 10 s | 38.2 (33 to 46) | 30.4 (28 to 33) | 39.8 (36 to 45) | **67.3** (65 to 70) |
 
-Published, embody's own runtime with a live model: 85.0 and 75.0, mean 80.0. Its repairs landed 5.1 s and 10.4 s after the format change. So the harness has doubled its score, and is still about 10 points short of embody at the same mind speed.
+**With a live mind, and embody's own runtime on the same machine**
+
+| What runs | Mind | Uptime %, seed 501 | seed 502 | Mean |
+|---|---|---|---|---|
+| Harness, main `73aac72` | live, answers in 6.5 to 13.9 s | 60.0, 67.5 | 72.5, 57.5 | **64.4** |
+| Harness, main `73aac72` | scripted, 5 s | 74.4, 67.5 | 73.9, 67.5 | 70.8 |
+| No harness, body wired straight to the world | scripted, 5 s | 77.2, 67.5, 75.0 | 72.5, 72.5, 75.0 | 73.3 |
+| Embody's own runtime | scripted, 5 s | 31.4, 32.2 | 30.2, 30.0 | **31.0** |
+| Published: embody's own runtime, faster machine | live, 5.0 and 10.3 s | 85.0 | 75.0 | 80.0 |
+
+So on equal hardware the harness more than doubles embody's own runtime, and the published 80% is mostly the machine. [How that was found, and what is left](benches/unitree_g1_hard/FINDINGS.md#where-the-gap-to-80-comes-from).
 
 Most of the gain comes from the time per step. Base needs 1.3 to 2.1 ms (median) of the 2 ms it has, `fast` needs 0.8 to 1.0. Base therefore falls over even in the first 30 seconds, when no mind is needed.
 
