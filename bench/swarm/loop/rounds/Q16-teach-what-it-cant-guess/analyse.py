@@ -67,7 +67,7 @@ if __name__ == "__main__":
             print(f"| {a} | " + " | ".join(f"{mean(v):.0f} ({', '.join(map(str, v))})" if v else "" for v in (get(w, a, b) for b in budgets)) + " |")
         print(f"\nAt {budgets[-1]} episodes, in 100 trials: falls" + ("; a knee gave way" if w == "knee" else "; the hidden fact was met"))
         for a in ARMS:
-            print(f"  {a:6}", get(w, a, budgets[-1], "falls" if w == "knee" else "fell"), get(w, a, budgets[-1], "gave_way" if w == "knee" else "fact"))
+            print(f"  {a:6}", get(w, a, budgets[-1], "fell"), get(w, a, budgets[-1], "fact"))
         print()
     if len(R) < 132:
         sys.exit("Not finished: no tests.")

@@ -116,7 +116,10 @@ def one(job):
     except Exception as e:                      # one broken job must not take the other three down
         return f"{name} BROKE {type(e).__name__}: {e}"
     finally:
-        claim.rmdir()
+        try:
+            claim.rmdir()
+        except FileNotFoundError:               # another machine cleared it as left over
+            pass
 
 
 if __name__ == "__main__":
