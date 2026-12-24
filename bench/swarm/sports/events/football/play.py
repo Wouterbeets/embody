@@ -95,13 +95,14 @@ def play_kick(job):
             if landed is None and top > BALL_R + 0.05 and b[2] < BALL_R + 0.02 and t > struck + 5:
                 landed = float(np.hypot(*b[:2]))
         low = w.r.pos[0, 2] < 0.45
-        fell |= bool(low and (struck < 0 or t < struck + 100))
+        fell |= bool(low and (struck < 0 or t <= struck + 100))
         prev = b.copy()
         if film and t % 2 == 0:
             look = [b[0] * 0.5 if target else b[0], b[1] * 0.5, 0.6]
             film.shoot(w.d, look, distance=6.5 if target else 5 + 0.45 * abs(b[0]), azimuth=40 if target else 90, elevation=-12)
         still = np.linalg.norm(w.p.ball_v[0]) < 0.05
-        if struck >= 0 and t > struck + 100 and (still or t > struck + (110 if target else 600) or low and target):
+        done = target and at is not None and b[0] > SPOT + 0.5               # a slow ball gets the time it needs to roll over the line
+        if struck >= 0 and t > struck + 100 and (still or done or t > struck + 600):
             break
         if struck < 0 and (t > 500 or low):
             break
@@ -109,7 +110,7 @@ def play_kick(job):
         film.save(video)
     v = body.launch if body.launch is not None else np.zeros(3)
     res = {"seed": seed, "kick": n, "plan": body.plan, "struck": bool(body.s.t0[0] >= 0), "speed": round(float(np.linalg.norm(v)), 2),
-           "launch": np.round(v, 2).tolist(), "touches": body.touches, "fell": fell, "bets_kept": sum(r["kept"] for r in rows), "bets_missed": sum(not r["kept"] for r in rows)}
+           "launch": np.round(v, 2).tolist(), "promised": None if body.said is None else np.round(body.said, 2).tolist(), "touches": body.touches, "fell": fell, "bets_kept": sum(r["kept"] for r in rows), "bets_missed": sum(not r["kept"] for r in rows)}
     legal = body.touches == 1
     if target:
         inside = at is not None and abs(at[1]) < GOAL_W / 2 - BALL_R + 0.0 and at[2] < GOAL_H - BALL_R

@@ -1,8 +1,9 @@
-"""Rehearse the last steps before the ball: the trainer's rough physics plays many small variations of the policy's next half second,
+"""Rehearse the last steps before the ball: rough physics plays many small variations of the policy's next half second,
 and the variation whose ball goes where it should is the one that is done. Its predicted launch is also the bet.
 
-The rough model is not the judge's model. Started from the same state it calls the judge's launch direction to about 2 degrees
-0.2 s before contact and 4 degrees 0.35 s before, and is useless much earlier, so the plan is made anew every few decisions.
+The rough model is the trainer's (no arm or trunk collisions, welded fingers), but with 1 ms steps and a round friction cone near
+the ball. It calls the judge's launch to 1 to 2 degrees from 0.3 s before contact (the trainer's own settings: 4 degrees). Earlier than
+that it is useless, so the plan is made anew every few decisions.
 Rehearsing takes seconds; the simulated world waits for it.
 """
 import mujoco
@@ -15,12 +16,14 @@ from pitch import LIMB, SPOT, Physics, Robot, build
 
 STEER = np.array([*range(12), 12, 14])            # both legs, waist yaw and pitch: joints that a variation may shift
 WIDTH = np.array([0.20, 0.13, 0.20, 0.20, 0.20, 0.10] * 2 + [0.15, 0.10])
+SHAKES, SHAKE = 8, 0.03                           # disturbed repeats of each finalist, and by how much (rad)
 
 
 class Rehearsal:
     def __init__(self, pi, count=128, rounds=3, seed=0):
         self.pi, self.k, self.rounds, self.rng = pi, count, rounds, np.random.default_rng(seed)
-        self.m = build(fast=True, goal=False)
+        self.m = build(fast=True, goal=False, dt=0.001)
+        self.m.opt.cone, self.m.opt.iterations, self.m.opt.ls_iterations = mujoco.mjtCone.mjCONE_ELLIPTIC, 100, 50
         self.d = [mujoco.MjData(self.m) for _ in range(count)]
         self.r = Robot(self.m, self.d)
         self.p = Physics(self.m, self.d, [self.r], KP, KD)
@@ -70,23 +73,33 @@ class Rehearsal:
         return v, p0, up, foul
 
     def plan(self, m, d, robot, s, score, warm=None):
-        """score(v, p0) -> value of each launch. Returns the best shift found and what it should produce."""
-        n = len(STEER)
-        mean, width, best = np.zeros(n) if warm is None else warm.copy(), WIDTH.copy() * (1 if warm is None else 0.6), (-1e9, None, None)
-        for _ in range(self.rounds):
-            x = mean + width * self.rng.standard_normal((self.k, n))
-            x[0], x[1] = mean, 0 if best[1] is None else best[1]
-            x = np.clip(x, -0.7, 0.7)
+        """score(v, p0) -> value of each launch. Returns the best shift found, its value, and the launch it should give.
+
+        All rounds but the last search. The last plays the most promising variations SHAKES times each, slightly disturbed, and keeps
+        the one that does best on average: the single best of 128 rehearsals is mostly luck and does not survive the judge."""
+        def value(x):
             self._load(m, d, robot, s)
             v, p0, up, foul = self.play(x)
             hit = np.isfinite(v[:, 0])
-            y = np.where(hit, score(np.where(hit[:, None], v, [0.1, 0, 0]), p0), -8.0) - 3.0 * ~up - 1.0 * foul - 0.5 * (x ** 2).sum(1)
-            order = np.argsort(-y)
-            if y[order[0]] > best[0]:
-                best = y[order[0]], x[order[0]].copy(), v[order[0]].copy()
-            top = x[order[:self.k // 8]]
+            return v, np.where(hit, score(np.where(hit[:, None], v, [0.1, 0, 0]), p0), -8.0) - 3.0 * ~up - 1.0 * foul - 0.5 * (x ** 2).sum(1)
+        n = len(STEER)
+        mean, width = np.zeros(n) if warm is None else warm.copy(), WIDTH.copy() * (1 if warm is None else 0.6)
+        seen, worth = np.zeros((1, n)), np.array([-1e9])
+        for _ in range(self.rounds - 1):
+            x = mean + width * self.rng.standard_normal((self.k, n))
+            x[0], x[1] = mean, seen[np.argmax(worth)]
+            x = np.clip(x, -0.7, 0.7)
+            y = value(x)[1]
+            seen, worth = np.concatenate([seen, x]), np.concatenate([worth, y])
+            top = x[np.argsort(-y)[:self.k // 8]]
             mean, width = top.mean(0), 0.5 * width + 0.5 * top.std(0)
-        return best
+        x = np.concatenate([mean[None], seen[np.argsort(-worth)[:self.k // SHAKES - 1]]])
+        shaken = np.repeat(x, SHAKES, 0)
+        shaken += SHAKE * self.rng.standard_normal(shaken.shape) * (np.arange(self.k) % SHAKES > 0)[:, None]
+        v, y = value(shaken)
+        y = y.reshape(-1, SHAKES).mean(1)
+        i = int(np.argmax(y))
+        return y[i], x[i], np.median(np.nan_to_num(v.reshape(-1, SHAKES, 3)[i]), 0)
 
 
 def on_target(target, line=SPOT):
