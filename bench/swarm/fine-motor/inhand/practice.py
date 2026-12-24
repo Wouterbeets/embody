@@ -173,6 +173,27 @@ class Memory:
                 np.clip(rng.normal(size=(b, 20), scale=.1), -.25, .25).astype(np.float32))
 
 
+def read_plans(folder, seen, memory, world):
+    """Planner episodes are (seed, observations, actions, goal quaternion, angles), observations in the benchmark's order."""
+    import pickle
+    for f in sorted(Path(folder).glob('*.pkl')):
+        if f.name in seen:
+            continue
+        try:
+            episodes = pickle.loads(f.read_bytes())
+        except (EOFError, pickle.UnpicklingError):
+            continue
+        seen.add(f.name)
+        for _, o, a, g, _ in episodes:
+            n, pose = len(a), np.zeros((T + 1, 7))
+            pose[:n + 1] = o[:, 54:61]
+            x, act = np.zeros((T + 1, memory.x.shape[2]), np.float32), np.zeros((T, 20), np.float32)
+            x[:n + 1] = feel.state_view(world.kind, world.hand, o[:, :24], o[:, 24:48], o[:, 48:54], o[:, 54:61])
+            act[:n] = a
+            memory.add([x], [act], [pose], [np.r_[pose[n, :3], g]], [n], [n < T])
+        print('planner episodes', memory.n, flush=True)
+
+
 def init(key, sizes, small_last=1.0):
     out = []
     for i, (a, b) in enumerate(zip(sizes[:-1], sizes[1:])):
@@ -270,7 +291,11 @@ def main():
     ap.add_argument('--threads', type=int, default=4)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--resume')
+    ap.add_argument('--turn-only', action='store_true', help='the Rotate benches: position does not count')
+    ap.add_argument('--plans', help='folder of planner episodes (plan.py) mixed into every batch; new files are picked up as they land')
+    ap.add_argument('--plan-share', type=float, default=.25)
     a = ap.parse_args()
+    feel.PLACE = not a.turn_only
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / 'args.json').write_text(json.dumps(vars(a)))
@@ -301,6 +326,7 @@ def main():
         s = jax.tree.map(jnp.asarray, s)
         std = np.sqrt(m2 / count + 1e-4)
     mem = Memory(a.memory, dim)
+    shown, seen = Memory(20000, dim) if a.plans else None, set()
     update = make_update(a.gamma, a.l2, a.tau)
     X, A, P = np.zeros((N, T + 1, dim), np.float32), np.zeros((N, T, 20), np.float32), np.zeros((N, T + 1, 7))
     # every hand has its own temperament, from careful to wild
@@ -342,8 +368,16 @@ def main():
                     recent.append(bool(won(P[i, w.t[i]], w.goal[i]) and not fell[i]))
             w.reset(e)
             x[e] = w.view(e)
+        if a.plans and (step // N) % 400 == 1:
+            read_plans(a.plans, seen, shown, w)
         if mem.n * T > 20000:
-            s, ql, al, tm = update(s, [z.reshape((a.updates, a.batch) + z.shape[1:]) for z in mem.batch(rng, a.batch * a.updates, a.hindsight, a.progress)], mean.astype(np.float32), std.astype(np.float32),
+            b = a.batch * a.updates
+            b2 = int(b * a.plan_share) if shown and shown.n else 0
+            z = mem.batch(rng, b - b2, a.hindsight, a.progress)
+            if b2:
+                mix = rng.permutation(b)
+                z = [np.concatenate(u)[mix] for u in zip(z, shown.batch(rng, b2, a.hindsight, a.progress))]
+            s, ql, al, tm = update(s, [u.reshape((a.updates, a.batch) + u.shape[1:]) for u in z], mean.astype(np.float32), std.astype(np.float32),
                                    a.lr if step < .7 * a.steps else a.lr * .3)
             ups += 1
             if ups % 50 == 0:

@@ -11,6 +11,7 @@ import numpy as np
 
 JOINTS = 24
 PALM = np.array([1.0, 0.87, 0.16])
+PLACE = True      # False for the Rotate benches, where the goal's position does not count
 
 
 def quat_mat(q):
@@ -40,7 +41,7 @@ def turn_left(obj_quat, goal_quat):
 
 def gaps(pose, goal):
     """Distance in metres and turn in radians, as the benchmark measures them."""
-    return (np.linalg.norm(pose[..., :3] - goal[..., :3], axis=-1),
+    return (np.linalg.norm(pose[..., :3] - goal[..., :3], axis=-1) * PLACE,
             2 * np.arccos(np.clip((pose[..., 3:] * goal[..., 3:]).sum(-1), -1, 1)))
 
 
@@ -106,7 +107,7 @@ def state_view(kind, hand, qpos, qvel, obj_vel, pose, touch=None):
 
 
 def goal_view(pose, goal):
-    d, w = goal[..., :3] - pose[..., :3], turn_left(pose[..., 3:], goal[..., 3:])
+    d, w = (goal[..., :3] - pose[..., :3]) * PLACE, turn_left(pose[..., 3:], goal[..., 3:])
     a = np.linalg.norm(w, axis=-1, keepdims=True)
     half = np.concatenate([np.cos(a / 2), w * np.sinc(a / 2 / np.pi) / 2], -1)
     return np.concatenate([d * 20, np.tanh(d / .015), np.linalg.norm(d, axis=-1, keepdims=True) * 20, w, np.tanh(w / .15), a,
