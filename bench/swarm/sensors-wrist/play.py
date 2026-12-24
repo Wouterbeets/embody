@@ -8,8 +8,6 @@ With --wrist the camera of the working hand is drawn only while the body wants a
 physics. Pictures nobody looks at change nothing: they touch neither the physics nor another sense's noise.
 With --off D the head camera sees every loose object D m beside where it stands, in a direction drawn from the seed: a head camera knocked out
 of line, or a thing moved since it was last looked at.
-With --level the head camera sits exactly where the body computes it. In plain_kitchen.py the torso link lies 10 mm lower than in the body's own
-model of itself, so without this every head sighting carries that error.
 """
 import argparse
 import json
@@ -109,21 +107,6 @@ def misplace(world, eye, seed, off):
     world.on_frame = [shoot]
 
 
-def level(world, eye):
-    """Take the head camera's place from the body's own kinematics at the true pose: no error between the two is left."""
-    from robot_core import Kin
-    from vision import CAM_POS
-    drawn = eye.camera
-
-    def camera():
-        d = world.d
-        kin = Kin(d.qpos[world.qa].tolist(), tuple(d.qpos[world.bq + 3:world.bq + 7]), tuple(d.qpos[world.bq:world.bq + 3]))
-        C = d.xpos[world.pelvis].copy()
-        C[:] = kin.point("torso", CAM_POS)
-        return drawn()[0], C
-    eye.camera = camera
-
-
 def one(a):
     from g1_senses import SenseCfg
     from plain_kitchen import PlainKitchen, Player
@@ -132,8 +115,6 @@ def one(a):
     p = Player(w, a.body, a.seed)
     task = p.body.ctx.modules["task"]
     look = Watch(w)
-    if a.level:
-        level(w, p.body.ctx.modules["eye"].net)
     if a.off:
         misplace(w, p.body.ctx.modules["eye"].net, a.seed, a.off)
     if a.wrist:
@@ -152,7 +133,7 @@ def one(a):
         cam.shoot = shoot
     out_ = p.run(a.seconds, watch=lambda w, s, b: look(w, s, b, task))
     w.close()
-    line = {"seed": a.seed, "wrist": a.wrist, "off": a.off, "level": a.level, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
+    line = {"seed": a.seed, "wrist": a.wrist, "off": a.off, **out_, "attempts": look.tries, "events": [[t, k, v] for t, k, v in p.log]}
     print(json.dumps(line, default=float))
 
 
@@ -162,7 +143,6 @@ def main():
     ap.add_argument("--seeds", default="0")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--wrist", action="store_true")
-    ap.add_argument("--level", action="store_true")
     ap.add_argument("--off", type=float, default=0.0)
     ap.add_argument("--seconds", type=float, default=90)
     ap.add_argument("--jobs", type=int, default=4)
@@ -178,7 +158,7 @@ def main():
         while todo and len(live) < a.jobs:
             s = todo.pop(0)
             f = tempfile.TemporaryFile("w+")
-            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off)] + ["--wrist"] * a.wrist + ["--level"] * a.level
+            cmd = [sys.executable, __file__, "--body", a.body, "--seed", str(s), "--seconds", str(a.seconds), "--off", str(a.off)] + ["--wrist"] * a.wrist
             live[s] = subprocess.Popen(cmd, stdout=f, env=env), f
         for s, (proc, f) in list(live.items()):
             if proc.poll() is not None:

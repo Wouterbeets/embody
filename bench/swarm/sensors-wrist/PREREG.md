@@ -18,9 +18,11 @@ Question: do wrist cameras help the kitchen champion aim its hand, and does that
     774e1e1b05679805defb48d9391c67c3bac174688609b052b39db4e54e677a46  play.py
     cfaab683ad2b720ccb11eb11cb07dfd311faa5dc38833c7ffcb9a2c1d4d9b190  tally.py
 
-## Added after the first run, before the second
+## Changed after the first run, before the second
 
-A fault was then reported in `plain_kitchen.py`: the head camera sits 10 mm lower than the body believes, in every trial above. It is real (measured:
-10.0 mm at the neutral pose, wrists 0.0 mm) and could flatter the cameras by handicapping the blind body. So A is run again on the same 40 seeds with
-`--level`, which puts the head camera exactly where the body computes it; the module is unchanged. **That second run is the result to quote**,
-judged by the same rules; the first stays on record.
+A fault was then reported in `plain_kitchen.py`: the robot's waist was not the one the body was built for, so the head camera sat 10 mm lower than
+the body believes, in every trial above and in all development runs. Measured here: 10.0 mm. That is the size of the aim error the module removes, so
+the first run cannot tell help from repair. The file is now fixed (every link and the head camera agree with the body to 0.0 mm, checked here at three postures).
+
+A and B are run again, both bodies, with the fixed file (commit 253e760) on **fresh seeds: A 400 to 439, B 400 to 423**. The module has not changed
+(same hashes). The rules above stand. **Only this second run is the result**; the first stays on record in `runs/first-*`.
