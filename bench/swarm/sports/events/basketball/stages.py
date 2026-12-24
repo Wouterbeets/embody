@@ -92,9 +92,14 @@ class Carry(CarryBody, After):
 class Shoot(ShootBody, After):
     NEAR, FAR = 1.05, 1.55       # closer than this the ball meets the underside of the ring
     PACE = 0.3
+    AS_IS = False
     CUT = True          # end the episode at release and work the flight out on paper: 15 steps instead of 65
 
     def reset_state(self, i):
+        if self.AS_IS:                 # start exactly where the carry left off
+            self.from_bank(i)
+            self.paid[i], self.gapr[i], self.top[i], self.lifted[i], self.aimed[i] = False, 3.0, 0, 0, 0
+            return
         r, a = self.rng.uniform(self.NEAR, self.FAR), self.rng.normal(0, 0.12)
         x, y = HOOP[0] - r * np.cos(a), r * np.sin(a)
         j = self.from_bank(i, 0.0, 0.0, 0.0)

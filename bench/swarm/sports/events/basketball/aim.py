@@ -63,7 +63,7 @@ def throw(job):
     shoot, bank, aim, n, seed, noise, over = job
     import stages
     from ppo import Policy
-    e = type("T", (stages.Shoot,), {"FAST": False, "BANK": bank, "CUT": True, **over})(16, seed)
+    e = type("T", (stages.Shoot,), {"FAST": False, "BANK": bank, "CUT": True, "AS_IS": True, **over})(16, seed)
     pi, solver, rng = Policy(shoot), Aim(aim) if aim else None, np.random.default_rng(seed)
     start, th = e.obs(), np.zeros((16, 20))
     said = np.full(16, np.nan)
@@ -95,7 +95,7 @@ def throw(job):
     return np.array(rows)
 
 
-def fit(D, out, members=4, epochs=60, init=None):
+def fit(D, out, members=4, epochs=40, init=None):
     import torch
     torch.set_num_threads(4)
     ok = np.isfinite(D[:, -5])

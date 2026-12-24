@@ -28,7 +28,7 @@ def run(job):
         dead = e.reward()[1]
         lost[alive & dead] = t
         alive &= ~dead
-        for i in np.flatnonzero(alive & (when == t)):
+        for i in np.flatnonzero(alive & (t >= t0) & ((t - when) % 20 == 0)):
             out.append((e.d[i].qpos.copy(), e.d[i].qvel.copy(), e.last[i].copy(), e.side[i]))
     return alive.sum(), out
 
@@ -41,5 +41,5 @@ if __name__ == "__main__":
     with mp.Pool(4) as p:
         res = p.map(run, [(a.stage, a.policy, a.n // 4, 77 + s, a.t) for s in range(4)])
     rows = [r for _, o in res for r in o]
-    print("alive at the end", sum(r[0] for r in res) / a.n, "states", len(rows))
+    print("still up with the ball at the end", sum(r[0] for r in res) / a.n, "states", len(rows))
     np.savez_compressed(a.out, **{k: np.array([r[j] for r in rows]) for j, k in enumerate(("qpos", "qvel", "last", "side"))})

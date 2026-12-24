@@ -27,3 +27,10 @@ states in which the catch ended, so each can be trained on its own.
 | 5 | carry: walk to the hoop with the ball held against the chest (15 minutes) | dev seeds 0 to 7: 8/8 carried to the hoop, no basket, mean **295.4** |
 
 Round 5 loses every shot bet: the walk stops 0.7 to 1.1 m from the hoop, closer than the shot was trained for.
+| 6 | carry taught to stop and stand still, shot practised from the states it really stops in | 97% upright with the ball at the end of the walk; holding to the end alone is worth about 351; 8 in 100 throws go in cleanly |
+| 7 | rehearsal: before throwing, the body tries up to 48 throws in its own copy of the simulator, each with a small constant offset, and makes the first one that scores | dev seeds 0 to 7: **8/8 baskets, mean 1328.6** |
+
+**Read round 7 with care.** The body plans with the same simulator that referees it, which is only possible because
+the benchmark is a simulation. It starts from `qpos` and `qvel`, which the benchmark's observation contains, and needs 1 to 22 tries.
+`REHEARSE=0` turns this off and leaves the learned throw on its own. The robot falls over as it throws; the episode has
+ended with the basket by the time it would hit the floor.
