@@ -38,7 +38,7 @@ print("|---|---|" + "---:|" * 13)
 for n in sorted(by, key=lambda n: -mean[n]):
     v = by[n].values()
     f = [st.fmean(t["score"] for t in v if t["family"] == x) for x in fams]
-    vs = ["" if n == b else "{:+.3f} ± {:.3f}".format(*paired(n, b)) for b in ("champion", "q05")]
+    vs = ["" if n == b or b not in by else "{:+.3f} ± {:.3f}".format(*paired(n, b)) for b in ("champion", "q05")]
     g = lambda k: st.fmean(t["guards"][k] for t in v)
     print(f"| {n} | {arms.get(n, '')} | " + " | ".join(f"{x:.3f}" for x in f) + f" | **{mean[n]:.4f}** | {sum(t['guards']['falls'] for t in v):.0f} | "
           f"{sum(t.get('early_falls', 0) for t in v)} | {g('stand_s'):.2f} s | {g('effort'):.4f} | {vs[0]} | {vs[1]} | {sum('error' in t for t in v)} |")

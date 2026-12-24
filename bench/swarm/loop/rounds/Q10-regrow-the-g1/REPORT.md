@@ -1,7 +1,7 @@
 # Q10 report: regrowing the G1's controller from notes
 
-**Regrown bodies did as well as patched ones, and all 16 beat the champion they came from.** The best body gains +0.050 over that champion on 60 trials drawn after it was picked, and +0.028 over the champion that took its place
-meanwhile (Q06's tuned network). Nothing was frozen and no exam was spent.
+**Regrown bodies did as well as patched ones on average, and all 16 beat the champion they came from. The body to keep was grown from the notes alone.** On 120 trials drawn after it was picked out it scores 0.933. The first champion
+scores 0.875 there, and the present one (Q06's tuned network, promoted meanwhile) 0.909. Nothing was frozen and no exam was spent.
 
 | Arm, 4 bodies each | Got | Mean of 60 fresh trials | Lowest to highest | Payload | Slippery | Falls per trial |
 |---|---|---:|---:|---:|---:|---:|
@@ -14,25 +14,28 @@ meanwhile (Q06's tuned network). Nothing was frozen and no exam was spent.
 - **Regrown against patched, same notes: +0.004**, standard error 0.003 over bodies, permutation p 0.14. The planned reasons to drop regrowing did not occur.
 - Regrown against patched without notes: +0.003 ± 0.006. Notes against no notes: +0.009 ± 0.005, p 0.11. Notes alone against nothing: +0.018 ± 0.007, p 0.06.
 - Four bodies per arm can't show differences under about 0.01. Every body is listed in [results/score.md](results/score.md); none crashed.
+- **Patching did keep an old habit.** All four `code` bodies kept the champion's slow handover, which waits for a calm stand that ice may never give. The first 60 trials hardly showed it.
 
 ## The hand-in
 
-[candidate/](candidate/) is the highest of the 16, from the `code` arm. Being picked as the best flatters a score, so it was replayed on 60 new trials:
+[candidate/](candidate/) is the best body of the `notes` arm. The top body of the 60 trials came from the `code` arm and is in [candidate-patched/](candidate-patched/). Both, chosen after the first 60 trials, then played 120 new ones, 24 per family:
 
-| 60 new trials | plain | push | payload | slippery | weak leg | mean | falls |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| first champion | 0.911 | 0.893 | 0.926 | 0.853 | 0.909 | 0.898 | 5 |
-| Q05's candidate | 0.913 | 0.901 | 0.927 | 0.851 | 0.901 | 0.899 | 3 |
-| first champion + waist damping only | 0.934 | 0.906 | 0.943 | 0.902 | 0.930 | 0.923 | 5 |
-| present champion (Q06's network) | 0.928 | 0.910 | 0.939 | 0.899 | 0.928 | 0.921 | 5 |
-| best body grown from notes alone | 0.945 | 0.935 | 0.957 | 0.940 | 0.939 | 0.943 | 3 |
-| **candidate** | 0.949 | 0.935 | 0.968 | 0.931 | 0.960 | **0.948** | 4 |
-| candidate with Q06's network | 0.952 | 0.936 | 0.969 | 0.931 | 0.966 | **0.951** | 6 |
+| 120 new trials | plain | push | payload | slippery | weak leg | mean | falls | after 7 s | trials under 0.7 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| first champion | 0.909 | 0.885 | 0.906 | 0.759 | 0.913 | 0.875 | 33 | 16 | 6 |
+| present champion | 0.925 | 0.904 | 0.923 | 0.861 | 0.931 | 0.909 | 22 | 5 | 2 |
+| candidate-patched | 0.946 | 0.924 | 0.953 | 0.844 | 0.960 | 0.926 | 29 | 11 | 2 |
+| **candidate** | 0.942 | 0.926 | 0.941 | 0.912 | 0.945 | **0.933** | 12 | 2 | 1 |
 
-Candidate minus present champion: **+0.028**, standard error 0.003, better in every family. Swapping in Q06's network adds +0.002 ± 0.003, so the two gains hardly add up. All falls but two came before commands start.
+Candidate minus present champion: **+0.024**, standard error 0.003, better in every family. It stands up 0.2 s later on average and uses 0.002 more effort; both are inside the track's limits.
 
-**What it does.** Get-up network, then walking network, as before. New: the waist damps the pelvis' yaw wobble at 500 Hz, the command and the ankles correct the measured speed, the gait clock runs a little faster, and after its feet have slid it changes
-speed gently. **Half the gain is the waist alone:** one line added to the first champion gives +0.025 ± 0.003. All 16 bodies found it, in every arm.
+**The plan named the other body, and one trial changed that.** The plan was to hand in the top body of the 60 trials. It led the first 60 of these new trials too (0.948 against 0.943). A test run of the scoring script then hit an icy trial where it hopped and fell for 15 s and scored 0.34.
+I drew no conclusion from that one trial and played all four bodies on the full set of 60 it belonged to. There the patched body got 0.757 on ice and the regrown one 0.883. The difference between the two over the 120 trials is +0.008 ± 0.008, so the choice rests on the ice trials and their known cause more than on the mean.
+
+**What it does.** Early handover with the body's speed carried over, as the notes say, but with a wide gap: given at 0.83 upright, taken back below 0.50. Mirrored retry, harder push when stuck and faster steps on ice come from the notes too. New: the waist damps the pelvis' yaw wobble at 500 Hz,
+the ankles correct the measured speed, and it steps on the spot from 6.2 s so that the first command finds its feet moving.
+
+**Half of the gain is the waist alone.** One line added to the first champion gives +0.025 ± 0.003 (60 trials, [results/replay.md](results/replay.md)), about as much as Q06's search over the network. All 16 bodies found it, in every arm. Q06's network inside the patched body adds only +0.002 ± 0.003, so the two gains hardly add up.
 
 ## What the notes left out, and what they got wrong
 
@@ -47,8 +50,8 @@ Points 2 and 4 compare arms after the scores were known, so read their p-values 
 
 ## Other findings
 
-- **Q05's gain did not hold:** -0.003 against the first champion on these 120 trials, though it falls less (4 against 11). Its early handover can bounce straight back; the notes' warning about that was put to use by all eight bodies that read it.
-- **The timetable can be learned.** Three bodies time their steps to the change of command every 3 s. The candidate doesn't use that. Drawing the times at random would close it.
+- **Q05's gain did not hold:** -0.003 ± 0.005 against the first champion on 120 fresh trials (the 60 of the first table and 60 of the second), though it falls less (4 against 11). Its early handover can bounce straight back; the notes' warning about that was put to use by all eight bodies that read it.
+- **The timetable can be learned.** Three bodies time their steps to the change of command every 3 s. The candidate only knows that commands start at 7 s. Drawing the times at random would close it.
 - **The score looks only at the pelvis,** and the gyro has no noise. The torso takes up the wobble unpunished, so check the waist gain on a noisy gyro before a real robot, and with a head camera in mind.
 
 ## How far to trust the comparison
@@ -61,8 +64,9 @@ Points 2 and 4 compare arms after the scores were known, so read their p-values 
 
 ## Next
 
-1. Examine the candidate, with or without Q06's network, against the present champion.
-2. Search the candidate's dozen gains the way Q06 searched the network: they were set by hand on a few seeds.
-3. The first half second after a large change of command and getting up on ice are what is left.
+1. Examine the candidate against the present champion.
+2. Merge: the patched body follows better on dry floor and under a payload, the regrown one gets up and walks better on ice. The patched one's speed loop is the first thing to move over.
+3. Search the candidate's dozen gains the way Q06 searched the network: they were set by hand on a few seeds.
+4. **60 trials are too few to choose a body.** One bad seed in five on ice moves a family by 0.1. Compare on at least 120.
 
 **Files.** [PLAN.md](PLAN.md), [PROMPT.md](PROMPT.md), [INTERFACE.md](INTERFACE.md), [CONTINUE.md](CONTINUE.md); [tools/](tools/) grows, meters, scores and analyses; [results/](results/) has every trial.

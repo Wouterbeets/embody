@@ -11,14 +11,16 @@ Two networks, one switch. The get-up network owns the body from any lying pose u
 (command zero). When the robot falls, the get-up network takes it back. Feed the networks exactly as described, with their own
 gains, and add **fast feedback torques on top** (next section). That feedback is where most of the score came from.
 
-Means over the same 120 fresh trials (falls include those while getting up):
+Means over the same 60 fresh trials, and over up to 120 more (falls include those while getting up):
 
-| | plain | push | payload | slippery | weak leg | mean | falls |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| old champion | 0.914 | 0.885 | 0.923 | 0.864 | 0.899 | 0.897 | 11 |
-| reflex version | 0.919 | 0.896 | 0.914 | 0.866 | 0.878 | 0.894 | 4 |
-| best new body | 0.955 | 0.930 | 0.965 | 0.924 | 0.958 | 0.947 | 14 |
-| best new body grown from notes alone | 0.949 | 0.928 | 0.954 | 0.938 | 0.941 | 0.942 | 7 |
+| | plain | push | payload | slippery | weak leg | mean, 60 | mean, 120 more | falls in those 120 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| old champion | 0.918 | 0.878 | 0.921 | 0.876 | 0.890 | 0.896 | 0.875 | 33 |
+| reflex version | 0.924 | 0.890 | 0.901 | 0.880 | 0.856 | 0.890 | | |
+| best new body, patched from the old champion | 0.960 | 0.926 | 0.963 | 0.917 | 0.957 | 0.945 | 0.926 | 29 |
+| best new body grown from notes alone | 0.954 | 0.920 | 0.951 | 0.936 | 0.942 | 0.940 | **0.933** | 12 |
+
+The patched one kept the old way of switching (below) and pays for it on ice: 0.844 against 0.912 in the 120 trials, with one trial spent hopping and falling for 15 s.
 
 The reflex version switches the early way and has the "push" and "patter" reflexes; the old champion switches the old way and has none.
 
@@ -29,7 +31,7 @@ has the body: waist yaw torque = K x (measured turn rate - commanded turn rate),
 cut at 60 Nm, works. All 16 new bodies found this, with K from 15 to 60. On ice more is better (60 beat 25 beat 10 on three seeds); the feet can't slip from it.
 Keep it off during the handover: there it winds up the waist (8 falls in one trial). A share through the hip yaw joint of the loaded leg helps on dry floor (16 to 20) and should fade on ice.
 
-**2. Close a loop around the walking command, on dry floor.** The best body uses command = goal + k x (goal - measured speed), k = 1.2 forward and sideways and 0.6 for turning, inside the trained range, at 50 Hz. All eight bodies grown without
+**2. Close a loop around the walking command, on dry floor.** The patched body uses command = goal + k x (goal - measured speed), k = 1.2 forward and sideways and 0.6 for turning, inside the trained range, at 50 Hz. All eight bodies grown without
 notes closed a loop on speed, proportional, slow integral or both; the older notes had warned against it, fewer with notes did, and those scored 0.006 lower on the non-slippery, unloaded families (p 0.08, so a lead).
 An integral term did fail on the old champion, on ice above all, so on ice cut k to about 0.2 and freeze any integral.
 
