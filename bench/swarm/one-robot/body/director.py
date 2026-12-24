@@ -18,7 +18,7 @@ from bus import NavGoal
 
 LESSONS = Path(__file__).with_name("lessons.json")
 HOLD = 501                      # valid true ticks in a row that count as done, one more than the referee asks for
-BUDGET = 120000                 # ticks a step may take (4 minutes)
+BUDGET = 45000                  # ticks a step may take (90 s): rather move on and come back than be stuck on one job
 STUCK = 3                       # blocked walks to one place before starting the job from wherever we are
 AWAY = .15                      # m further back from the fixture after each blocked walk
 
