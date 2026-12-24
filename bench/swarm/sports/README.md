@@ -20,7 +20,7 @@ rewards, a stride clock and left-right symmetry, and about 7 million practice st
 | walk (1 m/s for 20 s) | 700 | 800 | 782 | 32 | **966** |
 | stand (20 s) | 800 | 623 | 809 | 208 | **976** |
 | hurdle (ten 37.5 cm bars) | 700 | 126 | 46 | 13 | **923** |
-| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | 295 in practice, carries the ball there, no basket (robot without hands) |
+| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | with hands: in training. Without hands: **1230**, 9 of 10 baskets (note 1) |
 | balance_simple (wobble board) | 800 | 20 | 41 | 62 | 854 in practice |
 | balance_hard | 800 | 46 | 48 | 43 | |
 | stair | 700 | 131 | 70 | 14 | |
@@ -28,6 +28,9 @@ rewards, a stride clock and left-right symmetry, and about 7 million practice st
 | pole | 700 | 658 | 226 | 46 | 978 in practice |
 | maze | 1200 | 272 | 244 | 145 | |
 | powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | high bar 43 in practice |
+
+Note 1: before throwing, this body rehearses throws in its own copy of the simulator and picks one that goes in. The learned
+throw alone scores about 14 in 100. The published scores are for the robot with hands and used no such copy.
 
 "In practice" means development seeds on work still in progress, not a final score.
 "Here" is the robot with hands on seeds 1000 to 1009; each event's `result-*.json` has every run and the robot without hands.
