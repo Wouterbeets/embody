@@ -2,6 +2,7 @@
 
   python held.py [exact|camera|pixels] [touch] [a:b ...]      uses simulator contacts to judge, never to control
 """
+import gc
 import sys
 from multiprocessing import get_context
 from pathlib import Path
@@ -16,6 +17,7 @@ from worlds import make  # noqa: E402
 
 def episode(job):
     seed, eyes, touch = job
+    gc.collect()                            # the last episode's model and pictures sit in a reference cycle
     world = make('bimanual_unlock_ipad', eyes=eyes, touch=touch)
     model, data = world.sim()
     pad = {model.geom(i).id for i in range(model.ngeom) if model.geom_bodyid[i] in world.things
