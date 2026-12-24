@@ -1,0 +1,1837 @@
+{
+ "task": "g1:pick_bucket",
+ "sensors": {
+  "eyes": "camera",
+  "touch": true,
+  "blur": 3.0
+ },
+ "kind": "dev",
+ "episodes": 40,
+ "success_pct": 70.0,
+ "block_std": 0.0,
+ "errors": 0,
+ "median_steps_when_won": 425.0,
+ "body_sha256": "59d57b96993c9ac628a24432156baba19c4408e543db4ec6bae4c81159ed387a",
+ "wall_s": 72.9,
+ "rows": [
+  {
+   "seed": 300,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 415,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 301,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 8,
+   "first_wakes": [
+    {
+     "t": 244,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": true,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 284,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 610,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": true,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 690,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 770,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": true,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 850,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    }
+   ],
+   "last_wakes": [
+    {
+     "t": 929,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": true,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 1009,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    }
+   ],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 9,
+    "down:kept": 9,
+    "close:kept": 4,
+    "raise:kept": 2,
+    "close:missed": 12,
+    "raise:missed": 2
+   }
+  },
+  {
+   "seed": 302,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 419,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 303,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 309,
+     "why": "miss",
+     "bet": {
+      "id": "drop",
+      "expect": {
+       "inside": true,
+       "gripped": false
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": true,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": true,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 410,
+     "why": "miss",
+     "bet": {
+      "id": "press",
+      "expect": {
+       "bar": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": true,
+      "stage": "handle"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 2,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:missed": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:missed": 20
+   }
+  },
+  {
+   "seed": 304,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 433,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 305,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 371,
+     "why": "miss",
+     "bet": {
+      "id": "press",
+      "expect": {
+       "bar": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": true,
+      "stage": "handle"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:missed": 21
+   }
+  },
+  {
+   "seed": 306,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 424,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 307,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 408,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 308,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 404,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 309,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 424,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 310,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 434,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 311,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 685,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 525,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "high": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "handle"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 2,
+    "straddle:kept": 2,
+    "press:kept": 2,
+    "drag:kept": 2,
+    "swing:kept": 2,
+    "hoist:kept": 2,
+    "lift:missed": 1
+   }
+  },
+  {
+   "seed": 312,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 412,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 313,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 261,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": true,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 301,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 666,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": true,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    },
+    {
+     "t": 706,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 11,
+    "down:kept": 11,
+    "close:kept": 7,
+    "raise:kept": 6,
+    "close:missed": 6,
+    "raise:missed": 1,
+    "carry:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1
+   }
+  },
+  {
+   "seed": 314,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 447,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 315,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 382,
+     "why": "miss",
+     "bet": {
+      "id": "press",
+      "expect": {
+       "bar": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": true,
+      "stage": "handle"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:missed": 21
+   }
+  },
+  {
+   "seed": 316,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 414,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 317,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 409,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 318,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 427,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 319,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 444,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 320,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 432,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 321,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 689,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 537,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "high": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "handle"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 2,
+    "straddle:kept": 2,
+    "press:kept": 2,
+    "drag:kept": 2,
+    "swing:kept": 2,
+    "hoist:kept": 2,
+    "lift:missed": 1
+   }
+  },
+  {
+   "seed": 322,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 418,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 323,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 446,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 324,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 432,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 325,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 385,
+     "why": "miss",
+     "bet": {
+      "id": "press",
+      "expect": {
+       "bar": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": true,
+      "stage": "handle"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:missed": 21
+   }
+  },
+  {
+   "seed": 326,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 415,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 327,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 480,
+     "why": "miss",
+     "bet": {
+      "id": "hoist",
+      "expect": {
+       "lifted": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 8,
+      "top": false,
+      "free": true,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "handle"
+     }
+    },
+    {
+     "t": 580,
+     "why": "miss",
+     "bet": {
+      "id": "press",
+      "expect": {
+       "bar": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 8,
+      "top": false,
+      "free": true,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": true,
+      "stage": "handle"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 2,
+    "straddle:kept": 2,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:missed": 1,
+    "press:missed": 16
+   }
+  },
+  {
+   "seed": 328,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 420,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 329,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 219,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "around": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": true,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:missed": 7,
+    "down-low:missed": 6
+   }
+  },
+  {
+   "seed": 330,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 413,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 2,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 331,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 431,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 332,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 359,
+     "why": "miss",
+     "bet": {
+      "id": "press",
+      "expect": {
+       "bar": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": true,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": false,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": true,
+      "stage": "handle"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:missed": 22
+   }
+  },
+  {
+   "seed": 333,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 415,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 334,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 210,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "around": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": true,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:missed": 7,
+    "down-low:missed": 6
+   }
+  },
+  {
+   "seed": 335,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 434,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 336,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 440,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 337,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true
+   },
+   "steps": 426,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:kept": 1,
+    "close:kept": 1,
+    "raise:kept": 1,
+    "carry:kept": 1,
+    "drop:kept": 1,
+    "rim:kept": 1,
+    "straddle:kept": 1,
+    "press:kept": 1,
+    "drag:kept": 1,
+    "swing:kept": 1,
+    "hoist:kept": 1
+   }
+  },
+  {
+   "seed": 338,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 210,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "around": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": true,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:missed": 7,
+    "down-low:missed": 6
+   }
+  },
+  {
+   "seed": 339,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false
+   },
+   "steps": 1200,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 221,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "around": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "inside": false,
+      "bar": false,
+      "boxup": false,
+      "turn": 0,
+      "top": false,
+      "free": false,
+      "lifted": false,
+      "high": false,
+      "above": true,
+      "around": false,
+      "placed": false,
+      "over": false,
+      "astride": false,
+      "stage": "box"
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "reach:kept": 1,
+    "down:missed": 7,
+    "down-low:missed": 6
+   }
+  }
+ ]
+}

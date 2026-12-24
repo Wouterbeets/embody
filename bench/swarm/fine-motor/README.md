@@ -38,6 +38,9 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | bimanual_microwave_cook | [100 (100)](bimanual_microwave_cook/REPORT.md) | - | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
 | bimanual_photograph | [100 (100)](bimanual_photograph/REPORT.md) | - | 56.7 | DP-T | 56.7 | 24.0 | 7.3 | 54.7 | 40.7 |
 
+The same three tasks with a Unitree G1 and its own Dex3-1 hand, standing on a 16 cm step: hammer_nail 100, click_mouse 100, pick_bucket 99.3
+([report](g1_hands/REPORT.md)). No published number exists for that robot.
+
 Shadow Hand, touch off / 92 touch sensors on, from state, reinforcement learning ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8275974/), convergence level):
 Egg 82 / 83, BlockRotateXYZ 92 / 93, PenRotate 27 / 32, Block 30 / 43. These are read at the last step of the episode.
 

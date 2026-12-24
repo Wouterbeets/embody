@@ -1,0 +1,1970 @@
+{
+ "task": "g1:hammer_nail",
+ "sensors": {
+  "eyes": "camera",
+  "touch": true,
+  "blur": 3.0
+ },
+ "kind": "dev",
+ "episodes": 40,
+ "success_pct": 92.5,
+ "block_std": 0.0,
+ "errors": 0,
+ "median_steps_when_won": 208.0,
+ "body_sha256": "eb0351d85767f7d5a132adb788b9f0970f1a1d04df666a6a8c249cfa30525ad8",
+ "wall_s": 32.0,
+ "rows": [
+  {
+   "seed": 300,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 193,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 301,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.04686977641607901,
+    "hammer_hit": true
+   },
+   "steps": 198,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 195,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 0,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1,
+    "hit10:kept": 1
+   }
+  },
+  {
+   "seed": 302,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 197,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 303,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.04473951387365991,
+    "hammer_hit": true
+   },
+   "steps": 213,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 304,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 199,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1,
+    "hit10:kept": 1
+   }
+  },
+  {
+   "seed": 305,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.04202809286933549,
+    "hammer_hit": true
+   },
+   "steps": 292,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 226,
+     "why": "miss",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": -1,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": false
+     }
+    },
+    {
+     "t": 291,
+     "why": "empty",
+     "bet": {
+      "id": "hit7",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 2,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 2,
+    "hit10:missed": 1,
+    "hit7:kept": 1
+   }
+  },
+  {
+   "seed": 306,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.044027228136525466,
+    "hammer_hit": true
+   },
+   "steps": 271,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 270,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 0,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 2,
+    "hit10:kept": 2
+   }
+  },
+  {
+   "seed": 307,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.058267701056281276,
+    "hammer_hit": true
+   },
+   "steps": 307,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 276,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 3,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 3,
+    "hit10:kept": 3
+   }
+  },
+  {
+   "seed": 308,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 195,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 309,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 190,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 310,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.041108377863852553,
+    "hammer_hit": true
+   },
+   "steps": 225,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 198,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 0,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 2,
+    "hit10:kept": 2
+   }
+  },
+  {
+   "seed": 311,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 191,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 312,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.06302799322911308,
+    "hammer_hit": true
+   },
+   "steps": 338,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 125,
+     "why": "miss",
+     "bet": {
+      "id": "down5",
+      "expect": {
+       "around": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": true,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 279,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 1,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    },
+    {
+     "t": 300,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 4,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:missed": 1,
+    "down3:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 3,
+    "hit10:kept": 2
+   }
+  },
+  {
+   "seed": 313,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 208,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 314,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.047963075366335574,
+    "hammer_hit": true
+   },
+   "steps": 237,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 315,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 237,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 198,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 4,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    },
+    {
+     "t": 231,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 4,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 2,
+    "hit10:kept": 2
+   }
+  },
+  {
+   "seed": 316,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.04632452845080779,
+    "hammer_hit": true
+   },
+   "steps": 195,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 317,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "nail_depth": 0.0,
+    "hammer_hit": false
+   },
+   "steps": 1000,
+   "wakes": 12,
+   "first_wakes": [
+    {
+     "t": 163,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": true,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 253,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": true,
+      "around": true,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 293,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 381,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": true,
+      "around": true,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 461,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 546,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": true,
+      "around": true,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    }
+   ],
+   "last_wakes": [
+    {
+     "t": 791,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 874,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": true,
+      "around": true,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 954,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    }
+   ],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 7,
+    "down5:kept": 7,
+    "close:kept": 1,
+    "lift:missed": 1,
+    "close:missed": 14
+   }
+  },
+  {
+   "seed": 318,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.06362653881866716,
+    "hammer_hit": true
+   },
+   "steps": 245,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 189,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 0,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    },
+    {
+     "t": 210,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 2,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    },
+    {
+     "t": 228,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 6,
+      "swing": 3,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 4,
+    "hit10:kept": 3
+   }
+  },
+  {
+   "seed": 319,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 202,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 320,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 195,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 321,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 243,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1,
+    "hit10:kept": 1
+   }
+  },
+  {
+   "seed": 322,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.04279721081305963,
+    "hammer_hit": true
+   },
+   "steps": 334,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 216,
+     "why": "miss",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": false
+     }
+    },
+    {
+     "t": 246,
+     "why": "empty",
+     "bet": {
+      "id": "hit7",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 0,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    },
+    {
+     "t": 306,
+     "why": "empty",
+     "bet": {
+      "id": "hit7",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 1,
+      "swing": 3,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 4,
+    "hit10:missed": 1,
+    "hit7:kept": 2
+   }
+  },
+  {
+   "seed": 323,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.056622501717489705,
+    "hammer_hit": true
+   },
+   "steps": 209,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 207,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 2,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1,
+    "hit10:kept": 1
+   }
+  },
+  {
+   "seed": 324,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "nail_depth": 0.030924437788231174,
+    "hammer_hit": false
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 258,
+     "why": "miss",
+     "bet": {
+      "id": "aim45",
+      "expect": {
+       "aimed": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": true,
+      "depth": 1,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 387,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 1,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    },
+    {
+     "t": 509,
+     "why": "miss",
+     "bet": {
+      "id": "close",
+      "expect": {
+       "gripped": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": 4,
+      "swing": 2,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 659,
+     "why": "miss",
+     "bet": {
+      "id": "over",
+      "expect": {
+       "above": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": true,
+      "depth": 5,
+      "swing": 2,
+      "stage": "fetch",
+      "deeper": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 3,
+    "down5:kept": 3,
+    "close:kept": 2,
+    "lift:kept": 1,
+    "aim45:missed": 1,
+    "aim25:kept": 2,
+    "hit10:kept": 2,
+    "close:missed": 1,
+    "over:missed": 3
+   }
+  },
+  {
+   "seed": 325,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.040822952119226465,
+    "hammer_hit": true
+   },
+   "steps": 189,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 326,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.04385690950663255,
+    "hammer_hit": true
+   },
+   "steps": 307,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 276,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 4,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 3,
+    "hit10:kept": 2
+   }
+  },
+  {
+   "seed": 327,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.040502491489029936,
+    "hammer_hit": true
+   },
+   "steps": 192,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 328,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 207,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 329,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 254,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 216,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 4,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 2,
+    "hit10:kept": 1
+   }
+  },
+  {
+   "seed": 330,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 222,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 331,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "nail_depth": 0.008152474206548632,
+    "hammer_hit": false
+   },
+   "steps": 1000,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 264,
+     "why": "miss",
+     "bet": {
+      "id": "aim45",
+      "expect": {
+       "aimed": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": false,
+      "up": false,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": true,
+      "depth": 1,
+      "swing": 0,
+      "stage": "fetch",
+      "deeper": false
+     }
+    },
+    {
+     "t": 624,
+     "why": "miss",
+     "bet": {
+      "id": "aim25",
+      "expect": {
+       "aimed": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": true,
+      "depth": 1,
+      "swing": 0,
+      "stage": "strike",
+      "deeper": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 2,
+    "down5:kept": 2,
+    "close:kept": 2,
+    "lift:kept": 1,
+    "aim45:missed": 2,
+    "over:missed": 1,
+    "aim25:missed": 1,
+    "aim70:missed": 1
+   }
+  },
+  {
+   "seed": 332,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 194,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 333,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 182,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 334,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 233,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 183,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 1,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    },
+    {
+     "t": 213,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 4,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 3,
+    "hit10:kept": 2
+   }
+  },
+  {
+   "seed": 335,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 198,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 336,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.05782602650444697,
+    "hammer_hit": true
+   },
+   "steps": 247,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 213,
+     "why": "empty",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": false,
+      "depth": 2,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 2,
+    "hit10:kept": 1
+   }
+  },
+  {
+   "seed": 337,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.04739958646508045,
+    "hammer_hit": true
+   },
+   "steps": 277,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 220,
+     "why": "miss",
+     "bet": {
+      "id": "hit10",
+      "expect": {
+       "deeper": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": false,
+      "high": false,
+      "depth": 0,
+      "swing": 1,
+      "stage": "strike",
+      "deeper": false
+     }
+    },
+    {
+     "t": 252,
+     "why": "empty",
+     "bet": {
+      "id": "hit7",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 0,
+      "swing": 2,
+      "stage": "strike",
+      "deeper": true
+     }
+    },
+    {
+     "t": 270,
+     "why": "empty",
+     "bet": {
+      "id": "hit7",
+      "expect": {
+       "deeper": true
+      },
+      "kept": true
+     },
+     "state": {
+      "subject": "hand",
+      "settled": true,
+      "gripped": true,
+      "up": true,
+      "above": false,
+      "around": false,
+      "aimed": true,
+      "high": true,
+      "depth": 0,
+      "swing": 3,
+      "stage": "strike",
+      "deeper": true
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 3,
+    "hit10:missed": 1,
+    "hit7:kept": 2
+   }
+  },
+  {
+   "seed": 338,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.050560308211027305,
+    "hammer_hit": true
+   },
+   "steps": 204,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  },
+  {
+   "seed": 339,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "nail_depth": 0.048,
+    "hammer_hit": true
+   },
+   "steps": 189,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "wait:kept": 1,
+    "over:kept": 1,
+    "down5:kept": 1,
+    "close:kept": 1,
+    "lift:kept": 1,
+    "aim45:kept": 1
+   }
+  }
+ ]
+}
