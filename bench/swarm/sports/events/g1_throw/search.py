@@ -58,7 +58,7 @@ def score(r):
     s -= max(0, r["line"] + .02) * 15 + (.5 if r["foul"] else 0) + (.5 if r.get("rehit") else 0)
     s -= 15 * max(0, r["overspeed"] - 1)                 # no joint faster than its motor's top speed before the release
     if KIND == "javelin" and r["land"] is not None:
-        s -= 10 * max(0, .15 + r["axis"][2])          # the point must come down first
+        s -= 10 * max(0, .3 + r["axis"][2])          # the point must come down first
     return s
 
 
