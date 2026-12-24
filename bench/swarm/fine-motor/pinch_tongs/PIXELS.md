@@ -6,6 +6,14 @@ Best published on this task: 57.3 (DP-C). Median win: 10.5 s of the 20 s allowed
 The body is `body.py`, unchanged from the pose tiers. All it knew about the scene (both tongs poses and the table height) came from the
 benchmark's four pictures: front, left, right and wrist. The finger and arm joint readings are the robot's own.
 
+## With touch
+**Also 150 of 150**, on the same seeds. Every episode took exactly the same number of steps as without touch, so the fingertip readings never changed
+what the body did. It only uses them to confirm that thumb and fingers are pressing, and here they always were. Touch neither helped nor hurt.
+
+This run was interrupted after seed 6000071 and finished later the same day, on seeds 6000072 to 6000149; no seed was scored twice. Seeds up to 6000071 have
+only the log (`results/pixels-confirm-touch-part1.log`). In between, `../kit/pixels.py` and `../kit/worlds.py` were updated for other tasks (gathering
+practice pictures, training, and a new `--every` option left at its old value), so those two no longer match `FROZEN-PIXELS.sha256`. Body and eye do.
+
 ## Still not identical to the published setting
 - The eye was trained on simulator labels: 9,000 pictures from 450 practice episodes played by our own body. The published policies had no such labels.
 - It knows the shape of the tongs and where the fixed cameras stand.
