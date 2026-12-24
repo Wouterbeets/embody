@@ -1,16 +1,17 @@
 # Board
 
-Rebuilt 2026-12-24T15:47:26Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T16:11:19Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
 43-motor G1 on a bare floor: get up from a random lying pose in 7 s, then follow five random walking commands. Families change what the controller is never told: a shove, 4 to 9 kg on the torso, a slippery floor, one weak leg.
 
-**Champion:** reign 1, `cafd388f1997cab1`, Q06: last layer and motor gains of the walking network, tuned on a CPU
+**Champion:** reign 2, `f26afe8cd6d6e8a0`, Q10: controller regrown from notes around the first champion's networks
 
 | Exam | Candidate | Champion score | Candidate score | Gain | Verdict |
 |---|---|---:|---:|---|---|
 | 001 | Q06: last layer and motor gains of the walking network, tuned on a CPU | 0.883 | 0.913 | +0.031 (p 0.0001, bar 0.0500) | replay +0.030; **promoted** |
+| 002 | Q10: controller regrown from notes around the first champion's networks | 0.895 | 0.923 | +0.029 (p 0.0001, bar 0.0500) | replay +0.020; **promoted** |
 
 Practice runs: 6. Best five, on practice trials only:
 
@@ -58,6 +59,10 @@ bench/robo's 12-motor walker following its route for 40 s, one unannounced fault
 
 **Champion:** reign 0, `ac3e413a8a66fcec`, reign 1 of robo12-v2: steers through corners, reads renamed telemetry, removes a false tilt
 
+Practice runs: 1. Best five, on practice trials only:
+
+- 0.649 `ac3e413a` champion 0
+
 ## Lessons
 
 | Track | Status | Claim | Breaks when |
@@ -83,6 +88,7 @@ bench/robo's 12-motor walker following its route for 40 s, one unannounced fault
 | all | inherited | Judge on trials drawn after the body is sealed | when the world itself is wrong: fresh seeds repeat its mistakes |
 | all | practice | A test bench has to reproduce the failure on the old body before its verdict on the new one means anything | when the failure can't be reproduced at all; then say so and call the fix unproven, as was done with the raised hand in kitchen 54 |
 | all | practice | The same body on the same seed can score differently on another machine, so compare only runs from one machine | an exam is safe if one machine plays both bodies; resuming it on another machine mixes them |
+| all | practice | With the same notes and budget, a body regrown from prose scores as well as one patched from the champion's code, and it leaves the old habits behind | when something essential and rare is missing from both notes and practice: three of four bodies with neither never learned to turn over when stuck, and lost 0.12 on payload |
 | all | practice | An exam of 60 trials can't tell a small steady gain from a small gain paid for by rare disasters | when disasters are common; at 5% of trials it wins the first exam 4.9% of the time |
 | all | inherited | Take numbers from receipts, not from summaries | when the receipt itself is written by the body being judged |
 | all | inherited | A fresh body grown from prose notes can beat the patched one it came from | never compared with patching under equal budgets, so it may be the second attempt that helped: that is Q03 |
@@ -103,6 +109,13 @@ bench/robo's 12-motor walker following its route for 40 s, one unannounced fault
 | g1-floor | practice | Adding Q05's reflexes to the tuned walking network cuts falls but does not raise the score | under a heavy load it can stand up far too late, 12.5 s instead of 3.5 s on payload 920004 |
 | g1-floor | practice | Tuning 62 numbers of the trained walking network on 4 CPU cores for 30 minutes beats the champion in every family | falls stay at 16 in 100 trials, because all of them happen while the get-up network is in charge |
 | g1-floor | confirmed | Half an hour of search over 62 numbers on 4 CPU cores makes a GPU-trained walking network better at every family it was tested on | falls during the get-up stay, because another network is in charge there; not tried in a kitchen |
+| g1-floor | confirmed | The controller regrown in Q10 wins on version 1 of the floor but fails when its senses arrive 8 ms late | the win holds only where sensing is instant, as in version 1; the delay test is small, but the gap is far larger than the spread |
+| g1-floor | practice | Speed feedback that helps on dry floor causes falls on ice, so a body should remember that its feet have slid and switch to gentle speed changes | when the detector fires on dry floor (one body lost 0.04 on a plain trial that way), and a shove also makes the feet slide |
+| g1-floor | practice | The track's fixed timetable (commands at 7 s and then every 3 s) can be exploited by a body that knows it | the gain was never measured on its own, and it would vanish with random change times |
+| g1-floor | practice | Notes that turn a few failed settings into a general ban keep the next builders from the best ideas | on ice and under a payload the same notes helped: +0.017 (p 0.03) and +0.045 (p 0.09) |
+| g1-floor | refuted | Q05's reflexes make the first champion fall less but don't raise its score | slippery trials with many falls before 7 s, where it still helps the fall count |
+| g1-floor | practice | 60 practice trials are too few to choose between two good bodies, because one icy trial in ten or twenty decides | when bodies differ in every trial, as with the waist damper, 60 are plenty (standard error 0.003) |
+| g1-floor | practice | A waist torque of 40 Nm per rad/s of turn-rate error, added while the walking network is in charge, improves command following in every family | during the handover from getting up, where it winds up the waist (8 falls in one practice trial); measured with a noise-free gyro only |
 | g1-floor | practice | Slowing down when loaded feet slide halves the falls but does not raise the score | a trial where the robot lies helpless for most of the time scored 0.04 unbraked and 0.27 braked, so the mean hides rescues |
 | hands | practice | Letting go is the expensive mistake, so ask for repeated proof before believing the object was dropped | when a real drop must be answered at once, such as an object rolling off the table |
 | hands | practice | When a reach fails for no clear reason, look at the joint limits before touching any gain | when the score fixes every angle and there is no freedom to spend |

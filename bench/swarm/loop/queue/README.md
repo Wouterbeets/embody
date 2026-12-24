@@ -1,6 +1,6 @@
 # Queue
 
-One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13 and Q15 need the kitchen files.
+One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15 and Q18 need the kitchen files.
 
 | Brief | Question | Track |
 |---|---|---|
@@ -20,6 +20,8 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q14](Q14-tune-the-getup.md) | Can the same cheap search fix the G1's get-up? | g1-floor |
 | [Q15](Q15-tuned-legs-in-the-kitchen.md) | Do the tuned legs help in a real kitchen? | kitchens |
 | [Q16](Q16-teach-what-it-cant-guess.md) | Is a person's showing and telling worth more than a model alone? | new, G1 |
+| [Q17](Q17-harder-floor.md) | Do the G1's gains survive noise, surprise commands and exact stops? | g1-floor-v2 |
+| [Q18](Q18-open-the-cabinet.md) | Can the kitchen champion open every wall cabinet? | kitchens |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without (needs Q03); a longer lineage on the winning
 recipe (Q03); better hands for the two weakest kitchen tasks (Q13).
