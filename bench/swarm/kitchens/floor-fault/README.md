@@ -10,7 +10,7 @@ The same test is in `kit/floor.py`, `kit/spawn.py` and `observe_world.py` in `be
 
 **The fix.** Accept any name that matches `floor_(\d+_)?room_main`. `setup/visit.py` applies it when it loads the three files, so the published harness stays as it was. In kitchens 1 to 10 it matches exactly the same floor as before. `--floor asis` turns it off.
 
-**What it does.** In Kitchen 54 the unchanged champion fell twice and was reset once in its first 20 simulated seconds with the published floor. With the fix it held its first task inside 20 seconds, without a fall.
+**What it does.** In Kitchen 54 the unchanged champion fell twice and was reset by the guard in its first 20 simulated seconds with the published floor ([receipt](k54-asis-1.json)). That is one short visit. With the fix it held its first task inside 20 seconds, without a fall.
 
 **Did it affect the recorded Kitchen 54 runs?** Probably, but the records do not settle it.
 
