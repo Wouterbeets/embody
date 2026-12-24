@@ -13,6 +13,8 @@
 
 pick gives exactly the base numbers here: the bet is "the clock moves on", so none of its new parts are used.
 
+Newer real-time runs of every version, on an idle machine, are in the [README](../../README.md). They replace the ones here.
+
 **In real time** (base, SCHED_RR, on a machine shared with other jobs, so noisy):
 
 | Bet and mind delay | dual_stack | Note |

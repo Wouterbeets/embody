@@ -15,6 +15,8 @@
 | base, real time, 10 s mind | | | 44.29 / 62.45 |
 | same three, world drops stale lines itself | | | 63.91 / 87.48, 52.44 / 70.74, 72.46 / 79.37 |
 
+Newer real-time runs of every version, on an idle machine, are in the [README](../../README.md). They replace the ones here.
+
 Real-time runs were made on a machine shared with other jobs.
 
 ## Failures by primitive
