@@ -9,6 +9,9 @@ the body stays, and `kit/pixels.py` works out every pose, hinge angle and the ta
     python pixels.py check TASK ../TASK/body.py       # pose error and wins on 12 practice episodes
     python run.py ../TASK/body.py TASK --eyes pixels --seeds 0:20
 
+Measured on hammer_nail: 9,000 pictures, 28 minutes of training, marks found to about half a pixel of 640 (median, fixed cameras). In one practice
+episode the hammer was placed to 1.2 mm and 0.8 degrees (median). The unchanged body won 20 of 20 practice episodes. An episode takes 60 to 100 s, nearly all of it drawing.
+
 1. Run the frozen body unchanged first and write that score down. It is the honest baseline.
 2. If it fails, read `check` before touching the body. Is one object badly seen, seen late, or hidden by the hand? Fix the eye when the eye is wrong:
    more pictures from the stage that fails, or marks that show better. Fix the body when it asks for more than eyes can give.
