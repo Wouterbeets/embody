@@ -42,8 +42,8 @@ def skip_mesh_trees(m):
     """MuJoCo clears a drawing flag for every node of every mesh's search tree on each step: half the time of a robot step.
     Telling it there are none changes no physics (test_kit.py checks). Do not copy, save or cast rays with the model afterwards."""
     sizes = ctypes.cast(m._address, ctypes.POINTER(ctypes.c_int))
-    assert [sizes[i] for i in range(6)] == [m.nq, m.nv, m.nu, m.na, m.nbody, m.nbvh]
-    sizes[5] = 0
+    if [sizes[i] for i in range(6)] == [m.nq, m.nv, m.nu, m.na, m.nbody, m.nbvh]:       # 3.x; newer versions no longer need this
+        sizes[5] = 0
 
 
 class Event:

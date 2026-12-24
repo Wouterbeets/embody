@@ -57,3 +57,8 @@ cp /tmp/run1/best.npz events/run/policy.npz
   the exact physics (3x slower).
 - `kit/referee.py`: official scoring with the betting loop, video, and `wakes.jsonl` with every failed bet.
 - `events/<name>/`: `event.py` (training), `body.py` (skills, facts and bets), `policy.npz`, `result.json`, `README.md`.
+- `kit/g1.py`: the Unitree G1 with Dex3 hands for our own events, same interface as `kit/h1.py`. Menagerie model, Unitree's
+  measured torque-speed curves and rotor inertias, servo and contact summary in C (`g1_step.c`, compiled on first use).
+  Comes with a running policy (`g1_run.npz`, 0 to 6 m/s, turns and stops): subclass `Lane`, or `G1` and set `cmd`.
+  Put a ball, goal or bar in `ARENA`; bodies or geoms named `prop0`, `prop1`... are reported when the robot touches them.
+  `--init kit/g1_run.npz --std 0.15 --warm 15` fine-tunes it. Check with `kit/test_g1.py`.

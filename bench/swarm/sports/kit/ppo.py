@@ -83,14 +83,14 @@ def main():
     ap.add_argument("--epochs", type=int, default=5); ap.add_argument("--batch", type=int, default=2048)
     ap.add_argument("--kl", type=float, default=0.012); ap.add_argument("--ent", type=float, default=0.002)
     ap.add_argument("--gamma", type=float, default=0.985); ap.add_argument("--lam", type=float, default=0.95)
-    ap.add_argument("--std", type=float, default=0.5); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--std", type=float, default=0.5); ap.add_argument("--warm", type=int, default=0, help="first iterations train the critic only"); ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--set", nargs="*", default=[])
     a = ap.parse_args()
     torch.manual_seed(a.seed)
     torch.set_num_threads(a.cores)
     probe = load(a.event, a.set)(1, 0)
     no, na, E = probe.nobs, probe.nact, a.envs
-    T, sizes = a.steps, (no, 256, 256, 128, na)
+    T, sizes, frozen = a.steps, (no, *getattr(probe, "HIDDEN", (256, 256, 128)), na), getattr(probe, "FREEZE_NORM", False)
     buf = [shared((T + 1, E, no)), shared((T, E, na)), *(shared((T, E)) for _ in range(4)), shared((T, E, no))]
     weights = [shared((no,)), shared((no,))] + [shared(s) for i, o in zip(sizes, sizes[1:]) for s in ((o, i), (o,))] + [shared((na,))]
     pipes, edges = [], np.linspace(0, E, a.cores + 1).astype(int)
@@ -180,7 +180,7 @@ def main():
                 ratio = (lp - fl[idx]).exp()
                 loss_pi = -torch.min(ratio * fadv[idx], ratio.clamp(0.8, 1.2) * fadv[idx]).mean()
                 loss_v = (ac.vf(fn[idx])[:, 0] - fret[idx]).pow(2).mean()
-                loss = loss_pi + 0.5 * loss_v - a.ent * ls.sum() + 1e-3 * mu.pow(2).mean()
+                loss = 0.5 * loss_v if it < a.warm else loss_pi + 0.5 * loss_v - a.ent * ls.sum() + 1e-3 * mu.pow(2).mean()
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(ac.parameters(), 1.0); opt.step()
                 with torch.no_grad():
                     kl = (ls - ls0 + (ls0.exp() ** 2 + (mu0[idx] - mu) ** 2) / (2 * ls.exp() ** 2) - 0.5).sum(1).mean().item()
@@ -189,7 +189,7 @@ def main():
                 for gr in opt.param_groups:
                     gr["lr"] = lr
         ac.logstd.data.clamp_(np.log(0.05), np.log(1.0))
-        if it < 200 or it % 5 == 0:
+        if not frozen and (it < 200 or it % 5 == 0):
             ac.mean.copy_(ac.mean + d * n / tot); ac.var.copy_(var); ac.count.copy_(torch.clamp(tot, max=5e6))
         if it < 5:
             ac.rvar.copy_((R.var() * 20 + 1e-6))
