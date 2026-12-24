@@ -18,8 +18,8 @@ from robot_core import DT, Frame, heading, quat_mat, wrap
 
 SKILLS = Path(__file__).with_name("skills.json")
 KEYS = {"park", "torso", "to", "by", "probe", "arc", "hold", "t", "o", "hand", "ap", "w", "tool", "waist", "lean", "h",
-        "stiff", "need", "wait", "fail", "f", "v", "at", "press", "deg", "turn", "dz", "must", "f_max", "along", "i", "sweep", "side", "dodge", "again", "lag", "slack", "lip", "bar", "hop", "bow", "tall", "keep", "swing", "leaf", "z", "from", "tries", "aside", "grip", "shift", "hinge", "top", "drag", "under", "over", "push", "far", "slip"}
-VERBS = {"park", "to", "by", "probe", "arc", "hold", "sweep", "swing", "leaf", "drag"}
+        "stiff", "need", "wait", "fail", "f", "v", "at", "press", "deg", "turn", "dz", "must", "f_max", "along", "i", "sweep", "side", "dodge", "again", "lag", "slack", "lip", "bar", "hop", "bow", "tall", "keep", "tries", "grip", "shift", "top", "drag", "over", "deep", "mark", "since", "back", "haul", "push"}
+VERBS = {"park", "to", "by", "probe", "arc", "hold", "sweep", "drag"}
 
 # task -> (eye class, companions that must be near it, prior (x, behind the front, z), needs a closer look above this z)
 ANCHORS = {
@@ -132,6 +132,7 @@ class TaskRung:
         self.retry = False                  # the last attempt missed: take a fresh sighting even while standing at the stance
         self.tried, self.touch = 0, 0.0     # attempts since the last look, learned depth correction
         self.choice, self.blocked = None, {}
+        self.missed, self.done = {}, set()  # cabinet: how often each motion failed here, and which doors of a pair a hand has pushed wide
         self.top = None                     # worktop height a sweep has felt (pick and place only)
         self.home = 0                       # side of the sink (+1 right, -1 left) the target was laid down on (pick and place only)
         self.dips = 0                       # strokes into the basin since the last sweep (pick and place only)
@@ -156,6 +157,11 @@ class TaskRung:
         if "after" in self.skill:
             self.blocked = {}                   # the second step did not do it either: the first ones get another walk
         self.held_it = self.held_it or not self.servo.empty
+        if self.name == "OpenCabinet":
+            self.missed[r["id"]] = self.missed.get(r["id"], 0) + 1
+            self.done |= set(self.servo.marks)
+            if self.door == "both" and len(self.done) > 1 or self.door != "both":
+                self.done = set()                               # all pushed, yet not open: start over
         dry = self.servo.empty and not self.held_it     # no hand has had this handle yet, so it is not where we think: look again
         if self.born:
             self.born.update(last=r["id"], tried=self.tried, held=self.held_it, home=self.home)     # an install must not send us back to the first step
@@ -177,6 +183,7 @@ class TaskRung:
         if self.name == "OpenCabinet" and self.held_it and hasattr(self.ctx.eye, "doors_moved") and self.frame:
             self.ctx.eye.doors_moved((self.frame.x, self.frame.y, self.frame.z))
             void = void or "after" in self.skill or self.door == "both"     # a finish only fits a door left open: see how they stand first
+            void = void and not self.done       # the handles have swung away with their doors: a new look finds the neighbour's
         again = next((x["again"] for x in self.skill["steps"] if "again" in x), None) if dry and self.fixed else None
         self.beside = (self.beside + 1) % (BESIDE + 1) if again else 0
         if self.beside:                         # the eye takes a bright door edge for the bar beside it, on every look: feel toward the bar
@@ -566,14 +573,17 @@ class TaskRung:
             pool = [s for s in pool if s["side"] == pickplace.hand(self.scene) and all((k in s) == (k in self.scene) for k in ("dip", "drag"))] \
                 or [s for s in pool if s["side"] == pickplace.hand(self.scene) and "dip" not in s and "drag" not in s] or pool
         if self.name == "OpenCabinet":
-            pool = [s for s in pool if s["hinge"] == self.door] or pool     # a door only opens about its own hinge
-            if self.door == "both" and self.ctx.eye and hasattr(self.ctx.eye, "leaves"):        # what the eye saw beats what the last miss suggests
-                doors = self.ctx.eye.leaves(self.frame, HANDLE)
-                if "open" in doors.values() or set(doors.values()) == {"shut"}:
-                    # a second step carries on from its first step's door: the one the hand of that side pulls open
-                    pool = [s for s in pool if ("after" in s) == (doors[s.get("ajar", "r")] == "open")] or pool
-                    if pool and all("after" in s and self.blocked.get(s["id"], 0) < 2 for s in pool):
-                        return max(pool, key=lambda s: s["want"] * trust(s["id"]))
+            doors = self.ctx.eye.leaves(self.frame, HANDLE) if self.ctx.eye and hasattr(self.ctx.eye, "leaves") else {}
+            here = {"l", "r"} if self.door == "both" else {self.door} if self.door else {"l", "r"}
+            ajar = {x for x in here if doors.get(x) == "open"} - self.done
+            if ajar and self.last:                          # a door left hanging halfway wants only the push from inside
+                pool = [s for s in pool if s.get("ajar") in ajar and self.missed.get(s["id"], 0) < 2] or [s for s in pool if "ajar" not in s]
+            else:
+                pool = [s for s in pool if "ajar" not in s]
+            if self.done and self.door == "both":           # one of the pair stands open: the other door's own motions
+                return max([s for s in pool if s["hinge"] in "lr" and s["hinge"] not in self.done] or pool, key=self._worth)
+            if not all("ajar" in s for s in pool):
+                pool = [s for s in pool if s["hinge"] == self.door] or pool     # a door only opens about its own hinge
         # a cabinet in a corner leaves no room straight before a handle on its corner side: a stance toward the hinge ("corner") is only
         # for when every straight one was blocked, and only when the door tells which way that is; blocked too, the two take turns
         plain = [s for s in pool if not s.get("corner")]
@@ -585,7 +595,10 @@ class TaskRung:
         pool = [s for s in pool if "after" in s and (self.last in s["after"] or all(map(self.blocked.get, s["after"]))) and self.blocked.get(s["id"], 0) < 2] \
             or [s for s in pool if "after" not in s] or pool
         # the motion that just missed here would meet the same thing in the same place: any other one goes first
-        return max(pool, key=lambda s: s["want"] * trust(s["id"]) * 0.5 ** (self.blocked.get(s["id"], 0) + 2 * (s["id"] == self.last)))
+        return max(pool, key=self._worth)
+
+    def _worth(self, s):
+        return s["want"] * self.ctx.loop.trust(s["id"]) * 0.5 ** (self.blocked.get(s["id"], 0) + 2 * (s["id"] == self.last) + self.missed.get(s["id"], 0))
 
     def _publish(self, tag, stance, mode, pos_tol, yaw_tol, slack=0.0):
         x, y, yaw = self.frame.pose_out(stance)
@@ -643,7 +656,8 @@ class TaskRung:
         self.after = self.after + 1 if self.servo.done else 0
         act = self._with_legs(state, cmd)
         secs = sum(x.get("t", x.get("hold", 0.0)) + x.get("wait", 0.6)
-                   + (math.dist(x["probe"], (0, 0, 0)) / x.get("v", 0.06) if "probe" in x else 0.0) for x in self.skill["steps"])
+                   + (math.dist(x["probe"], (0, 0, 0)) / x.get("v", 0.06) if "probe" in x else 0.0)
+                   + ((x.get("tries", 0) + 1) * (x["t"] + 6.0) if "drag" in x else 0.0) for x in self.skill["steps"])
         return {"act": act, "expect": {"derived.task_held": True}, "fail": {"derived.down": True, "derived.task_jam": True},
                 "within": max(800, int((secs + 3.0) / DT) + 2 * HOLD), "want": self.skill["want"], "tier": REACHING, "role": "attempt"}
 

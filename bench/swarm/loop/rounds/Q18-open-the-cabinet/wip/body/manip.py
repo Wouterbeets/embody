@@ -23,10 +23,9 @@ BAR = 0.012                                 # m a probe may stop before the expe
 PASSED = 0.015                              # m a probe may swing back from its farthest point and still count as touching: no surface stands where the hand has been
 SHUT = 0.015                                # rad short of fully clamped; on air every finger ends within 0.01
 PULLED = 0.5                                # share of a pull after which the grip is checked again
-EDGE = 0.045                                # m from a handle to the free edge of its door
-DOORS = (0.27, 0.62)                        # m from hinge to handle, the narrowest and the widest door believed
 ASTRAY = 0.09                               # m the hand may trail its reference, for 0.6 s at most
-ENOUGH = 27.0                               # degrees past which a door let go stays open
+SPRUNG = 0.03                               # m a finger pressing up under a door may rise before it has clearly slipped off the edge
+ENOUGH = 11.0                               # degrees of opening that leave room for the fingers behind the door
 K_YIELD = 500.0                             # N/m, how far the reference gives way per newton of excess
 
 # ---------------------------------------------------------------- small linear algebra
@@ -205,7 +204,6 @@ class Hand:
         'open':   (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
         'tucked': (0.0, 0.9, 1.2, -0.15, -0.25, -0.15, -0.25),
         'flat':   (0.0, 0.9, 1.2, 0.0, 0.0, 0.0, 0.0),
-        'crook':  (0.0, 0.9, 1.2, -0.05, -0.45, -0.05, -0.45),
         'hook':   (0.0, -0.6, 0.0, -0.15, -1.45, -0.15, -1.45),
         'point':  (0.0, 0.9, 1.4, -1.2, -1.5, 0.0, -0.08),
         'cage':   (0.0, -0.5, 0.1, -0.35, -0.60, -0.35, -0.60),
@@ -251,6 +249,7 @@ def smooth(s):
 REST = (0.0, 0.0, 0.0, 0.1, 0.35, 0.0, 0.6, 0.0, 0.0, 0.0)          # elbow-out posture, left arm
 PARK = {'fold': (0.25, 0.25, 0.0, -0.35, 0.0, 0.0, 0.0), 'side': (0.35, 0.30, 0.0, 0.7, 0.0, 0.0, 0.0),
         'lift': (0.55, 0.35, 1.30, -1.0, 0.0, 0.0, 0.0),
+        'curl': (0.95, 0.25, 0.65, -1.0, 0.0, 0.0, 0.0),       # forearm up while the elbow is still behind the back: past the edge of a worktop
         'back': (0.95, 0.25, 0.0, 0.10, 0.0, 0.0, 0.0), 'high': (0.45, 0.25, 0.0, -1.0, 0.0, 0.0, 0.0)}
 W_FULL = (1.0, 1.0, 1.0, 0.16, 0.16, 0.16)
 
@@ -274,6 +273,8 @@ def mirrored(skill):
     out = dict(skill, side='l' if skill.get('side', 'r') == 'r' else 'r', id=skill['id'] + '_m')
     if skill.get('hinge') in ('l', 'r'):
         out['hinge'] = 'l' if skill['hinge'] == 'r' else 'r'
+    if 'ajar' in skill:
+        out['ajar'] = 'l' if skill['ajar'] == 'r' else 'r'
     x, y, yaw = skill['stance']
     out['stance'] = [-x, y, -yaw]
     if 'beside' in skill:               # m the body may stand to the right (+) of its stance when furniture stops it there
@@ -286,17 +287,14 @@ def mirrored(skill):
                 s[k] = [-s[k][0]] + list(s[k][1:])
         if 'o' in s:
             s['o'] = [-s['o'][0], s['o'][1], -s['o'][2]]
-        for k in ('swing', 'drag'):
-            if k in s:
-                s[k] = -s[k]
-        if 'aside' in s:
-            s['aside'] = -s['aside']
+        if 'drag' in s:
+            s['drag'] = -s['drag']
         if 'torso' in s:
             s['torso'] = [-s['torso'][0], -s['torso'][1], s['torso'][2]]
         if 'deg' in s and 'arc' in s:
             s['deg'] = -s['deg']
-        if 'hinge' in s:
-            s['hinge'] = 'l' if s['hinge'] == 'r' else 'r'
+        if 'mark' in s:
+            s['mark'] = 'l' if s['mark'] == 'r' else 'r'
         if 'side' in s:
             s['side'] = 'l' if s['side'] == 'r' else 'r'
         out['steps'].append(s)
@@ -310,18 +308,15 @@ class ManipServo:
          by    {"by": [dx,dy,dz], "t": s}                      relative to the present reference
          probe {"probe": [dx,dy,dz], "v": m/s, "f": N}         advance until the surface pushes back; learns the offset
          arc   {"arc": [cx,cy], "deg": a, "t": s, "turn": k}   swing about a vertical hinge; `again` [dx,dy,dz]: where to grip next if the hand comes away empty
-         swing {"swing": W, "deg": a, "t": s, "turn": k}       pull a held handle around a hinge W m to the side (sign: which side) that is only guessed: the
-                                                               path the hand is forced along tells the real one. A handle lost on the way is gripped again
-                                                               (`tries` times, `aside` m further along x each time) from the step marked `grip`
-         drag  {"drag": W, "deg": a, "t": s, "push": N}        the same without a grip: one finger leans on the free-edge side of the handle, toward the hinge, and
-                                                               friction takes the door along. It feels for the handle first; gone past it, it tries again
-         leaf  {"leaf": [r, n], "z": z, "from": a, "deg": a}   to the point r (0 hinge .. 1 handle) along the door and n m behind it, were it open by `from` degrees (none:
-                                                               as far as it was pulled); with `deg` on along its swing to there
+         drag  {"drag": W, "deg": a, "t": s, "push": N}        draw a door by its lower edge until it stands open by a (reckoned for a door W wide; the sign says on which side its
+                                                               hinge is): the finger already under it presses up with N and pulls by friction, for t at most. Off the edge
+                                                               it goes back under, `tries` times; from the step marked `grip` if the door never moved
          hold  {"hold": s}
-       Shared keys: top (`to`: never higher than this above the floor, m), keep (on a step that hands over to the other `side`: the first hand holds on instead of parking), slack (a hand this many m behind ends the step where it is), lip (a probe stopped this many m early gives the skill up), dodge [dx,dy,dz] (a probe stopped more than `bar` m early tries again that far aside; with `hop` it first backs up so many m), hand, ap, w (6 weights), tool, waist, lean [x,y] (CoM shift), bow (trunk pitch at the hips, rad), tall (knees straightened by, rad), tilt, twist, elbow (limits of waist pitch, waist yaw, elbow, rad), stay (no pull toward the rest posture), h, stiff, need (max tip error to finish), along (cap force only along `by`, end when stuck 2 s).
+       Shared keys: deep (`by`: no further behind the front than this), over (`by`: end this far above the edge last pressed on), mark (reached only once this door, 'l' or 'r', stands open), top (`to`: never higher than this above the floor, m), keep (on a step that hands over to the other `side`: the first hand holds on instead of parking), slack (a hand this many m behind ends the step where it is), lip (a probe stopped this many m early gives the skill up), dodge [dx,dy,dz] (a probe stopped more than `bar` m early tries again that far aside; with `hop` it first backs up so many m), hand, ap, w (6 weights), tool, waist, lean [x,y] (CoM shift), bow (trunk pitch at the hips, rad), tall (knees straightened by, rad), tilt, twist, elbow (limits of waist pitch, waist yaw, elbow, rad), stay (no pull toward the rest posture), h, stiff, need (max tip error to finish), along (cap force only along `by`, end when stuck 2 s).
     """
-    KP_ARM, KD_ARM, KP_WAIST, KD_WAIST = 5.0, 5.0, 5.0, 6.0
-    KI, INT_MAX, ARM_SLEW, FF_WAIST = 1.5, 0.06, 2.0, 1.0
+    KP_ARM, KD_ARM, KP_WAIST, KD_WAIST = 5.0, 2.2, 5.0, 2.0
+    KI, INT_MAX, ARM_SLEW, FF_WAIST = 0.5, 0.06, 2.0, 1.0
+    STEADY = {'KD_ARM': 5.0, 'KD_WAIST': 6.0, 'KI': 1.5}       # skills marked `steady`: the hand swings 5 cm about its path without, and only then is `v_ref` used
     empty = None                            # after a grasp: did the fingers close on nothing?
 
     def __init__(self, robot):
@@ -334,6 +329,8 @@ class ManipServo:
         self.skill, self.frame = skill, frame
         self.side = skill.get('side', 'r')
         self.q_ref = list(state['motors']['q'])
+        for k, v in self.STEADY.items():
+            setattr(self, k, v if skill.get('steady') else getattr(type(self), k))
         self.i, self.k, self.t = -1, 0, 0.0
         self.q_was, self.v_ref = None, [0.0] * len(self.q_ref)      # last command, and how fast it moves
         self.offset = [0.0, 0.0, 0.0]       # tactile correction of the fixture frame (fixture axes)
@@ -347,10 +344,10 @@ class ManipServo:
         self.frozen, self.err, self.idle = None, 0.0, None
         self.force, self.give = [0.0] * 3, [0.0] * 3
         self.stalled = 0
-        self.empty = None
+        self.empty, self.marks = None, []          # `mark`: a step that is only reached once this door ('l' or 'r') stands open
         self.log = []
-        self.width, self.opened, self.regrips, self.hinge_y = 0.44, 0.0, 0, 0.015      # what pulling has told about the door
-        self.astray, self.goon, self.edge = 0, False, 0.0
+        self.opened, self.regrips = 0.0, 0
+        self.astray, self.goon, self.edge = 0, False, None
         self.parks, self.trail = [], []     # how the working hand got where it is: joint poses, then places passed
         self.meas, self.R_meas = self._measure(state, kin or world_kin(state))
         self._next(state)
@@ -388,6 +385,9 @@ class ManipServo:
             self.integ, self.give, self.force = [0.0] * 3, [0.0] * 3, [0.0] * 3
             self.meas, self.R_meas = self._measure(state, self.kin)
         self.offset = [a + b for a, b in zip(self.offset, s.get('shift', (0.0, 0.0, 0.0)))]
+        if 'mark' in s:
+            self.marks.append(s['mark'])
+        self.idling, self.paused = 0, None
         self.t, self.stalled, self.speed, self.last = 0.0, 0, s.get('v', 0.06), None
         self.shape, self.ap = s.get('hand', self.shape), s.get('ap', self.ap)
         self.w, self.stiff = tuple(s.get('w', self.w)), s.get('stiff', self.stiff)
@@ -417,12 +417,8 @@ class ManipServo:
         elif 'R' in s:
             self.R1 = s['R']
         self.dlog = rotlog(mul(self.R1, transpose(self.R0)))
-        if 'swing' in s:
-            self.m0, self.width, self.loose = list(self.meas), abs(s['swing']), 0
         if 'drag' in s:
-            self.m0, self.width, self.loose, self.lead, self.opened, self.gone = None, abs(s['drag']), 0, 0.0, 0.0, 0.0
-        if 'leaf' in s:
-            self.a0 = s['from'] if s.get('from') is not None else self.opened
+            self.m0, self.loose, self.lead = None, 0, 0.0
 
     def _check_grip(self, state, word):
         """Fingers that shut all the way hold nothing, so why go on. Before the pull that can deceive both ways (a thin bar reads as
@@ -436,22 +432,10 @@ class ManipServo:
     def _reference(self, s, k):
         """Reference at normalised time k for Cartesian segments."""
         if 'to' in s:
-            p1 = s['to'] if 'top' not in s else [*s['to'][:2], min(s['to'][2], s['top'] - self.frame.z)]
+            p1 = [*s['to'][:2], min(s['to'][2], s.get('top', 9.9) - self.frame.z)]
         elif 'by' in s:
             p1 = [self.p0[i] + s['by'][i] for i in (0, 1, 2)]
-            if 'over' in s:                                     # so high above the edge the finger has been pressing on
-                p1[2] = self.edge - self.offset[2] + s['over']
-        elif 'leaf' in s and 'deg' not in s:
-            p1 = self._leaf(s, self.a0)
-        elif 'leaf' in s:
-            self.p_ref = self._leaf(s, self.a0 + k * (s['deg'] - self.a0))
-            self.R_ref = mul(rot(2, self._hinged() * math.radians(s['deg'] - self.a0) * k * s.get('turn', 0.0)), self.R0)
-            return
-        elif 'swing' in s:
-            g, a = math.copysign(1.0, s['swing']), math.radians(s['deg']) * k
-            self.p_ref = [self.p0[0] + g * self.width * (1 - math.cos(a)), self.p0[1] - self.width * math.sin(a), self.p0[2] + s.get('dz', 0.0) * k]
-            self.R_ref = mul(rot(2, g * a * s.get('turn', 1.0)), self.R0)
-            return
+            p1[1] = min(p1[1], s.get('deep', 9.9))
         elif 'arc' in s:
             cx, cy = s['arc']
             a = math.radians(s['deg']) * k
@@ -462,6 +446,8 @@ class ManipServo:
             return
         else:
             p1 = self.p0
+        if 'over' in s and self.edge is not None:               # so high above the edge the finger has been pressing on
+            p1 = [*p1[:2], self.edge - self.offset[2] + s['over']]
         self.p_ref = [self.p0[i] + k * (p1[i] - self.p0[i]) for i in (0, 1, 2)]
         n = math.sqrt(sum(c * c for c in self.dlog))
         if n > 1e-6:
@@ -474,113 +460,58 @@ class ManipServo:
                  [z * x * v - y * d, z * y * v + x * d, c + z * z * v]]
             self.R_ref = mul(E, self.R0)
 
-    def _hinged(self):
-        """+1 for a door hinged on the right, -1 on the left"""
-        return 1.0 if self.seg.get('hinge', self.skill.get('hinge')) == 'r' else -1.0
-
-    def _leaf(self, s, deg):
-        g, a, (r, n) = self._hinged(), math.radians(deg), s['leaf']
-        c, d, along = math.cos(a), math.sin(a), r * self.width
-        return [g * (EDGE + self.width) - g * along * c - g * n * d, self.hinge_y - along * d + n * c, s.get('z', self.p0[2])]
-
-    def _swing(self, state, meas):
-        """The hand on the handle runs on a circle around the hinge: how far it has gone gives the angle, and how far aside the radius."""
-        s, g = self.seg, math.copysign(1.0, self.seg['swing'])
-        dx, dy = g * (meas[0] - self.m0[0]), self.m0[1] - meas[1]
-        if dy > 0.05:
-            if dx > 0.002:
-                self.width += 0.01 * (clamp((dx * dx + dy * dy) / (2 * dx), *DOORS) - self.width)
-            self.opened = math.degrees(math.asin(clamp(dy / self.width, 0.0, 0.95)))
-        q = state['motors']['q']
-        gap = max(abs(SIGN[self.side] * q[j] - v) for j, v in zip(HAND[self.side], Hand.SHAPES[self.shape]))
-        self.loose = self.loose + 1 if gap < SHUT else 0
-        if self.loose < 25:
-            return False
-        self.log.append(('lost', self.i, round(self.opened, 1), [round(c, 3) for c in meas]))
-        self.empty, steps = True, self.skill['steps']
-        if self.regrips >= s.get('tries', 0) or self.opened > ENOUGH:
-            self.jam = self.opened <= ENOUGH
-            self._next(state)
-            return True
-        self.regrips += 1
-        first = max(i for i, x in enumerate(steps[:self.i]) if x.get('grip'))
-        aside = s.get('aside', 0.0) * (-1) ** self.regrips
-        back = [{'by': [0, -0.07, 0], 't': .5, 'hand': steps[first].get('hand', 'claw'), 'lean': steps[first].get('lean', self.lean), 'wait': .2},
-                dict(steps[first], t=.7, shift=[aside, 0, 0])]
-        self.skill = dict(self.skill, steps=steps[:self.i + 1] + back + steps[first + 1:])
-        self._next(state)
-        return True
-
     def _drag(self, state, meas):
-        s, g = self.seg, math.copysign(1.0, self.seg['drag'])
-        a = math.radians(self.opened)
-        u, v = (g * math.cos(a), math.sin(a)), (g * math.sin(a), -math.cos(a))        # toward the hinge along the door, and the way the handle goes
-        under = s.get('under')                                  # the finger presses up on the lower edge of the door instead: an edge stays level however far the door turns
-        firm = -self.force[2] if under else -(self.force[0] * u[0] + self.force[1] * u[1])
-        if self.m0 is None and under:                           # the probe before this step stands on it already
-            self.m0, self.edge = list(meas), meas[2]
-            self.integ, self.lead, self.opened = [0.0] * 3, 0.015, 0.0
-        if self.m0 is None:                                     # still on the way to the handle
-            self.p_ref = [self.p0[0] + g * s.get('v', 0.06) * self.t, self.p0[1], self.p0[2]]
-            ahead = g * (self.p_ref[0] + self.offset[0] - meas[0])
-            self.loose = self.loose + 1 if firm > 0.4 * s['push'] and ahead > 0.01 else 0
-            if self.loose >= 15:
-                self.m0, self.t, self.loose = list(meas), 0.0, 0
-                self.offset = [self.offset[0] + meas[0] - self.offset[0] - self.p0[0], *self.offset[1:]]        # from here on p0 is where the handle was met
-                self.integ, self.lead, self.opened = [0.0] * 3, 0.015, 0.0
-                self.log.append(('handle', self.i, [round(c, 3) for c in meas]))
-            elif abs(self.p_ref[0] - self.p0[0]) > s.get('far', 0.08):
-                return self._again(s, 'missed', meas)
-            return False
-        dx, dy = g * (meas[0] - self.m0[0]), self.m0[1] - meas[1]
-        if dy > (0.01 if under else 0.05):
-            if dx > 0.002 and not under:                        # (along an edge the finger is free to slide, so its path tells no radius)
-                self.width += 0.01 * (clamp((dx * dx + dy * dy) / (2 * dx), *DOORS) - self.width)
-            self.opened = math.degrees(math.asin(clamp(dy / self.width, 0.0, 0.95)))
+        """The finger presses up on the lower edge of a door and draws it open by friction. Only the pull is commanded: sideways the
+        door carries the finger along on its own circle, however wide it is. The pull stays a fixed share of the press, or the finger creeps off the front."""
+        s = self.seg
+        firm = -self.force[2]
+        if self.m0 is None:                                     # the probe before this step stands on it already
+            self.m0, self.edge = s.get('since') or list(meas), meas[2]
+            self.integ, self.lead, self.haul, self.slide, self.drawn = [0.0] * 3, 0.015, 0.0, self.p0[0], self.p0[1]
+        self.opened = math.degrees(math.asin(clamp((self.m0[1] - meas[1]) / abs(s['drag']), 0.0, 0.95)))
         self.lead = clamp(self.lead + DT * clamp(0.02 * (s['push'] - firm), -0.06, 0.06), 0.0, 0.08)
         self.loose = self.loose + 1 if firm < 0.25 * s['push'] and self.lead > 0.05 else 0
-        if self.loose > 50 or under and meas[2] > self.m0[2] + 0.03:
+        if self.loose > 50 or meas[2] > self.edge + SPRUNG:
             return self._again(s, 'lost', meas)
-        # the clock runs only while the handle is pressed and comes along: pulled harder than friction holds, the finger slides off the front
-        a = math.radians(s['deg'])
-        c = self.gone * a
-        x, y = self.p0[0] + g * self.width * (1 - math.cos(c)), self.p0[1] - self.width * math.sin(c)
-        if under:
-            self.p_ref = [x, y, self.p0[2] + self.lead]
-        else:
-            self.p_ref = [x + u[0] * self.lead, y + u[1] * self.lead * (1.0 if self.opened > 5 else 0.0), self.p0[2]]
-        self.R_ref = mul(rot(2, g * c * s.get('turn', 0.5)), self.R0)
-        late = (x - meas[0] + self.offset[0]) * v[0] + (y - meas[1] + self.offset[1]) * v[1]
-        self.gone += DT / s['t'] * clamp(2.0 * firm / s['push'] - 0.9, 0.0, 1.0) * clamp(1.5 - late / s.get('slip', 0.012), 0.0, 1.0)
-        if self.t > s['t'] + 6.0:
+        x, y, v = meas[0] - self.offset[0], meas[1] - self.offset[1], s.get('v', 0.10)
+        self.slide += DT * 8.0 * (x - self.slide)
+        self.drawn += clamp(y - self.drawn, -v * DT, v * DT)
+        self.haul = clamp(self.haul + DT * clamp(0.02 * (s.get('haul', 0.45) * firm - self.force[1]), -0.10, 0.10), 0.0, 0.12)
+        self.p_ref = [self.slide, self.drawn - self.haul, self.p0[2] + self.lead]
+        gone = min(1.0, self.opened / s['deg'])
+        self.R_ref = mul(rot(2, math.copysign(math.radians(s['deg']), s['drag']) * gone * s.get('turn', 0.5)), self.R0)
+        if self.t > s['t']:
             return self._again(s, 'stuck', meas)
-        if self.gone >= 1.0:
-            self.log.append(('dragged', self.i, round(self.opened, 1), round(self.width, 3)))
-            self._next(state)
+        if gone >= 1.0:
+            self.log.append(('dragged', self.i, round(self.opened, 1)))
+            self.goon = True
             return True
         return False
 
     def _again(self, s, word, meas):
-        """The hand came off the handle: far enough open is good enough, else back to the step marked `grip`, a little aside."""
+        """The finger came off the edge. Far enough open is good enough. A door on its way falls shut slowly: a little back under it at
+        once, and on. One that never moved is taken from the step marked `grip` again."""
         self.log.append((word, self.i, round(self.opened, 1), [round(c, 3) for c in meas]))
-        steps, self.empty = self.skill['steps'], True
+        steps, self.empty, self.goon = self.skill['steps'], self.opened < 4, True
         if self.regrips >= s.get('tries', 0) or self.opened > ENOUGH:
             self.jam = self.opened <= ENOUGH
-            self.goon = True
             return True
         self.regrips += 1
-        first = max(i for i, x in enumerate(steps[:self.i]) if x.get('grip'))
-        aside = s.get('aside', 0.0) * (-1) ** self.regrips
-        back = [{'by': [0, 0, -0.08] if s.get('under') else [math.copysign(0.03, -s['drag']), -0.08, 0], 't': .5, 'wait': .2}, dict(steps[first], t=.6, shift=[-self.offset[0] + aside, 0, 0])]
-        self.skill = dict(self.skill, steps=steps[:self.i + 1] + back + steps[first + 1:])
-        self.goon = True
+        if self.opened > 4:
+            x, y, low = meas[0] - self.offset[0], meas[1] - self.offset[1], self.edge - self.offset[2] - 0.035
+            back = [{'to': [x, y, low], 't': .2, 'wait': 0., 'need': .03}, {'to': [x, y + s.get('back', .08), low], 't': .25, 'wait': .1, 'need': .03},
+                    {'probe': [0, 0, .07], 'v': .2, 'f': 6.0, 'f_max': 20, 'press': 0.0}, dict(s, since=self.m0)]
+        else:
+            first = max(i for i, x in enumerate(steps[:self.i]) if x.get('grip'))
+            back = [{'by': [0, 0, -0.08], 't': .5, 'wait': .2}, dict(steps[first], t=.6), *steps[first + 1:self.i + 1]]
+        self.skill = dict(self.skill, steps=steps[:self.i + 1] + back + steps[self.i + 1:])
         return True
 
     def _advance(self, state, meas):
         s = self.seg
         self.t += DT
-        self.astray = self.astray + 1 if 'park' not in s and self.err > ASTRAY else 0
-        if self.astray > 300 and any('swing' in x or 'drag' in x for x in self.skill['steps']):       # the feet have moved: this reach is over
+        self.astray = self.astray + 1 if not any(k in s for k in ('park', 'drag', 'slack')) and self.err > ASTRAY else 0
+        if self.astray > 300 and any('drag' in x for x in self.skill['steps']):       # the feet have moved: this reach is over
             self.log.append(('astray', self.i, round(self.err, 3)))
             self.jam = True
             return
@@ -595,12 +526,17 @@ class ManipServo:
             if self.t >= dur:
                 self._next(state)
             return
-        if 'probe' in s and self.err > s.get('slack', 9.9):     # as far as the arm goes
-            self.log.append(('reach', self.i, [round(c, 3) for c in meas]))
-            self.p_ref = [meas[i] - self.offset[i] for i in (0, 1, 2)]
-            self.integ = [0.0, 0.0, 0.0]
-            self._next(state)
-            return
+        if 'probe' in s and self.err > s.get('slack', 9.9):     # what it pushes comes along only so fast: wait for it, until nothing moves any more
+            self.t -= DT
+            self.idling += 1
+            here = math.dist(meas, self.paused) if self.paused else 9.9
+            if self.idling % 100 == 1:
+                self.paused = list(meas)
+                if here < 0.002:                                # as far as the arm goes
+                    self.log.append(('reach', self.i, [round(c, 3) for c in meas]))
+                    self.p_ref, self.integ = [a - b for a, b in zip(meas, self.offset)], [0.0] * 3
+                    self._next(state)
+                    return
         if 'probe' in s:
             d = s['probe']
             far = math.sqrt(sum(c * c for c in d))
@@ -653,11 +589,10 @@ class ManipServo:
             return
         if 'again' in s and self.t - DT < PULLED * dur <= self.t:
             self._check_grip(state, 'pull')
-        if 'swing' in s and self._swing(state, meas):
-            return
         if 'drag' in s:
             if self._drag(state, meas) and self.goon:
                 self.goon = False
+                self.p_ref, self.integ = [a - b for a, b in zip(meas, self.offset)], [0.0] * 3       # on from where the finger is, not from where it was pulling to
                 self._next(state)
             return
         self._reference(s, smooth(self.t / dur))
@@ -677,7 +612,7 @@ class ManipServo:
         if late >= 0 and (self.err <= s.get('need', 0.02) or idle or late > s.get('wait', 0.6)):
             if self.err > s.get('fail', 9.9):
                 self.jam = True
-            self.log.append(('swung', self.i, round(self.opened, 1), round(self.width, 3)) if 'swing' in s else (self.i, round(self.err, 3)))
+            self.log.append((self.i, round(self.err, 3)))
             self._next(state)
 
     def reach(self):
@@ -707,7 +642,7 @@ class ManipServo:
                 steps.append({'to': p, 'R': R, 'tool': tool, 't': max(.35, math.dist(p, q) / RETRACE), 'wait': .1})
             steps += [{'park': p, 't': .7, 'hand': 'tucked'} for p in self.parks[::-1]]
         steps = [s if 'park' in s else dict(s, hand='open', w=w, f_max=F_MAX) for s in steps]
-        return {'id': 'withdraw', 'side': self.side, 'h': self.h, 'steps': steps + [{'park': 'back', 't': .7, 'hand': 'tucked'}]}
+        return {'id': 'withdraw', 'steady': self.skill.get('steady', False), 'side': self.side, 'h': self.h, 'steps': steps + [{'park': 'back', 't': .7, 'hand': 'tucked'}]}
 
     def freeze(self, state):
         """Success: hold what is, not what was asked for, and ease the weight back."""
@@ -774,7 +709,7 @@ class ManipServo:
         out, kp, kd, tau = [None] * n, [None] * n, [None] * n, [0.0] * n
         ref = self.frozen or self.q_ref
         for j in (*WAIST, *ARM['l'], *ARM['r']):         # damp what differs from the wanted motion, not the motion itself
-            v = clamp((ref[j] - self.q_was[j]) / DT, -2.5, 2.5) if self.q_was else 0.0
+            v = clamp((ref[j] - self.q_was[j]) / DT, -2.5, 2.5) if self.q_was and self.skill.get('steady') else 0.0
             self.v_ref[j] += 0.15 * (v - self.v_ref[j])
         self.q_was = list(ref)
         idle = 'l' if self.side == 'r' else 'r'
