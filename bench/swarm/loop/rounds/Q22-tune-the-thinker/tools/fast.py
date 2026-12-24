@@ -79,7 +79,7 @@ def trial(family, seed, squeeze=1., delays=None):
         d = rng.uniform(3., 6.)
         x, y = round(x + d * math.cos(h), 2), round(y + d * math.sin(h), 2)
         t.route[i + 1][0], t.route[i + 1][1] = x, y
-    events = play.plan(family, random.Random(f"{family}:{seed}"))
+    events = late.plan(family, random.Random(f"{family}:{seed}"))
     t.nev = len(events)
     keys = {"weak_knee": ("leg", "gain"), "shove": ("fx", "fy"), "payload": ("mult",), "ice": ("fric",), "imu_bias": ("roll", "pitch"), "new_firmware": ("version",)}[family]
     for i, e in enumerate(events):
