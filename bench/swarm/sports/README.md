@@ -45,7 +45,7 @@ score exists for them, so each needs a written rule, a simple baseline and a lim
 ```sh
 sh kit/setup.sh                                  # a few minutes; ~/hb and ~/humanoid-bench
 ~/hb/bin/python kit/test_kit.py                  # vector reward equals the official one
-~/hbt/bin/python kit/ppo.py events/run/event.py --out /tmp/run1 --hours 2
+~/hb/bin/python kit/ppo.py events/run/event.py --out /tmp/run1 --hours 2
 cp /tmp/run1/best.npz events/run/policy.npz
 ~/hb/bin/python kit/referee.py events/run/body.py --env h1-run-v0 --seeds 0:4 --video 0 --out /tmp/res/run.json
 ```
