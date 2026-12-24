@@ -1,0 +1,12 @@
+# Who has seen which exam kitchen
+
+The exam kitchens were closed on 2026-12-24, 21:05 UTC. What happened before that:
+
+| Body | Exam kitchens it was worked on in | Run there, nothing changed | May take the exam |
+|---|---|---|---|
+| kitchen champion (`3e9b927f`) | none | 15 to 59, one task each, as the rival in the touch-grasp test | it is champion 0 |
+| champion with the new grasp (`f0d1ba20` in the kitchens' own numbering) | none; frozen first | all sixteen, sink task only, scene 4242 | yes |
+| all-skills body (`one-robot`) | none | none | yes |
+| new body, grown skill by skill | drawers 15, 17, 21, 23, 45, 47; faucet 15, 17, 21, 23; sink and walking 15 | 27, 29, 33, 35, 39, 41, 51 | no: compare it with the champion in the ten held-out kitchens instead |
+
+An exam draws scenes that none of these runs used, but a kitchen's layout is most of what there is to learn.
