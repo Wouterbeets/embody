@@ -6,7 +6,9 @@
   python run.py body.py TASK --eyes pixels             play with it
 
 How it works. Each object carries a few marked points, picked automatically from its shape. One network finds every mark in every
-picture. The marks from all cameras of one instant are then fitted with a rigid pose per object, using the cameras' known positions.
+picture. The marks from all cameras of one instant are then fitted with one pose per object plus one reading per hinge or slide, using
+the cameras' known positions and the object's known build. A round part is marked on its axis and
+at the corners of its outline; its spin about the axis is a guess.
 Table height and hinge angles come out of the same fit, so in this tier obs holds nothing about the scene that did not come from pictures.
 
 Pictures are what DexJoCo renders for its policies: its cameras, its lights and shadows, 640 x 640, here averaged down to 320 x 320.
@@ -30,6 +32,7 @@ from scipy.spatial.transform import Rotation  # noqa: E402
 
 HOME = Path(os.environ.get('FM_EYES', Path(__file__).resolve().parent.parent))     # weights: HOME/TASK/eye.npz
 DATA = Path(os.environ.get('FM_HOME', Path.home() / 'fm')) / 'pictures'
+SHAKY = .5                                  # weighted squared error per mark above which a pose is tried again from other turns
 GRID, SHOT = 160, 640                       # heat map cells per side, rendered pixels per side
 
 
@@ -40,6 +43,25 @@ def spread(points, n):
     while len(pick) < min(n, len(points)):
         pick.append(int(np.argmin(-np.min(np.linalg.norm(points[:, None] - points[pick], axis=2), axis=1))))
     return points[pick]
+
+
+def round_about(p):
+    """If the points are round about an axis of their frame, two points on that axis and its radius; else None. Turning a disc shows no camera anything."""
+    lo, hi = p.min(0), p.max(0)
+    mid, at = (lo + hi) / 2, np.linspace(0, np.pi * 2, 24, endpoint=False)
+    for a in range(3):
+        u, v = [i for i in range(3) if i != a]
+        flat, ok = (p - mid)[:, [u, v]], True
+        for low in (0, 1 / 3, 2 / 3):
+            slab = flat[(p[:, a] >= lo[a] + low * (hi - lo)[a] - 1e-6) & (p[:, a] <= lo[a] + (low + 1 / 3) * (hi - lo)[a] + 1e-6)]
+            if len(slab):
+                reach = (slab @ np.array([np.cos(at), np.sin(at)])).max(0)
+                ok &= np.ptp(reach) < .04 * max(reach.max(), 1e-6)
+        if ok:
+            ends = np.array([mid, mid])
+            ends[:, a] = lo[a], hi[a]
+            return ends, float(reach.max())
+    return None
 
 
 def outline(m, body):
@@ -65,7 +87,9 @@ def outline(m, body):
         else:
             p = box * size
         out.append(Rotation.from_quat(m.geom_quat[g], scalar_first=True).apply(p) + m.geom_pos[g])
-    return np.concatenate(out) if out else np.zeros((1, 3))
+    if not out:
+        return np.zeros((0, 3))
+    return np.concatenate(out)
 
 
 class Scene:
@@ -76,21 +100,76 @@ class Scene:
         have = [m.camera(i).name for i in range(m.ncam)]
         self.cams = [c for c in (('front', 'left', 'right') if 'front' in have else ('back',)) if c in have] \
             + [c for c in have if c.startswith('handcam')]
-        self.parts = {}
-        for b in world.things:
-            p = outline(m, b)
-            self.parts[m.body(b).name] = (b, spread(p, marks) if len(p) > 2 else p)
+        self.parts, self.round, self.fixed, shapes, loose = {}, {}, {}, {}, set()     # fixed: body -> (the part it is glued to, where on it)
+        for b in world.things:                          # bodies glued together are one part
+            up, p, joined = int(m.body_parentid[b]), outline(m, b), m.body_jntnum[b] > 0
+            if up in shapes and not len(shapes[up][0]) and m.body_parentid[up] == 0 and not m.body_jntnum[up]:
+                loose.add(b)                            # an empty shell: what hangs in it may be put anywhere at reset
+            if up in self.fixed and not joined and b not in loose:
+                home, pos, rot = self.fixed[up]
+                here = Rotation.from_quat(m.body_quat[b], scalar_first=True)
+                self.fixed[b] = home, pos + rot.apply(m.body_pos[b]), rot * here
+                shapes[home].append(self.fixed[b][1] + self.fixed[b][2].apply(p) if len(p) else p)
+            else:
+                self.fixed[b], shapes[b] = (b, np.zeros(3), Rotation.identity()), [p]
+        for b, p in shapes.items():
+            p = np.concatenate(p)
+            name, turned = m.body(b).name, round_about(p) if len(p) > 2 else None
+            p = p if len(p) else np.zeros((1, 3))
+            turned = turned if turned and turned[1] > 1e-4 else None
+            self.parts[name] = (b, turned[0] if turned else spread(p, marks) if len(p) > 2 else p)
+            if turned:
+                self.round[name] = turned[1]
+        self.names = {b: m.body(b).name for b in self.fixed}
+        self.trees = {}                                 # root part -> its parts, and the joints that move them
+        for name, (b, _) in self.parts.items():
+            up = int(m.body_parentid[b])
+            if up in self.fixed and b not in loose:
+                root = next(r for r, t in self.trees.items() if self.names[self.fixed[up][0]] in t[0])
+                self.trees[root][0].append(name)
+                self.trees[root][1].extend(range(m.body_jntadr[b], m.body_jntadr[b] + m.body_jntnum[b]))
+            else:
+                self.trees[name] = [name], []
         top = m.site('table_top')
         self.table = [int(top.bodyid[0]), np.array([[x, y, 0] for x in (-.35, 0, .35) for y in (-.6, 0, .6)], float)]
         self.slices, n = {}, 0
-        for k, (_, p) in self.parts.items():
-            self.slices[k], n = slice(n, n + len(p)), n + len(p)
+        for k in self.parts:
+            more = 6 if k in self.round else len(self.parts[k][1])
+            self.slices[k], n = slice(n, n + more), n + more
         self.slices['table'], self.n = slice(n, n + 9), n + 9
 
-    def truth(self):
-        """World position of every mark, from the simulator. For labels only."""
+    def limbs(self, root, pos, rot, bends):
+        """Pose of every part of a tree, from its root's pose and its joints' readings."""
+        m, out = self.w.sim()[0], {root: (pos, rot)}
+        for name in self.trees[root][0][1:]:
+            b = self.parts[name][0]
+            home, p, r = self.fixed[int(m.body_parentid[b])]
+            p0, r0 = out[self.names[home]]
+            p, r = p0 + r0.apply(p + r.apply(m.body_pos[b])), r0 * r * Rotation.from_quat(m.body_quat[b], scalar_first=True)
+            for j in range(m.body_jntadr[b], m.body_jntadr[b] + m.body_jntnum[b]):
+                q = bends[self.trees[root][1].index(j)] - m.qpos0[m.jnt_qposadr[j]]
+                if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_SLIDE:
+                    p = p + r.apply(m.jnt_axis[j]) * q
+                else:
+                    pin = p + r.apply(m.jnt_pos[j])
+                    r = r * Rotation.from_rotvec(m.jnt_axis[j] * q)
+                    p = pin - r.apply(m.jnt_pos[j])
+            out[name] = p, r
+        return out
+
+    def spots(self, name, pos, rot, eye):
+        """World positions of a part's marks. A round part adds the four corners of its outline, which depend on where the camera stands."""
+        p = pos + rot.apply(self.parts[name][1])
+        if name not in self.round:
+            return p
+        side = np.cross(p[1] - p[0], p - eye)
+        side *= self.round[name] / (np.linalg.norm(side, axis=1, keepdims=True) + 1e-9)
+        return np.concatenate([p, p + side, p - side])
+
+    def truth(self, eye):
+        """World position of every mark for a camera at `eye`, from the simulator. For labels only."""
         d = self.w.sim()[1]
-        out = [d.xpos[b] + p @ d.xmat[b].reshape(3, 3).T for b, p in self.parts.values()]
+        out = [self.spots(k, d.xpos[b], Rotation.from_matrix(d.xmat[b].reshape(3, 3)), eye) for k, (b, _) in self.parts.items()]
         return np.concatenate(out + [d.site('table_top').xpos + self.table[1]])
 
     def camera(self, name):
@@ -204,51 +283,83 @@ def crossing(views):
     return np.linalg.solve(A + 1e-9 * np.eye(3), b)
 
 
-def settle(points, views, guess, loose):
-    """Best rigid pose for one object. views = [(cam, where, weight)], guess = (pos, rotation), loose = how far to stray from it."""
-    pos0, rot0 = guess
+def settle(scene, root, views, guess, loose=(.1, 1., 1.)):
+    """Best pose of one tree of parts. views = [(cam, where, weight)], guess = (pos, rotation, joint readings), loose = how far to stray."""
+    pos0, rot0, bends0 = guess
+    m, (names, joints) = scene.w.sim()[0], scene.trees[root]
+    size = np.array([.02 if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_SLIDE else .3 for j in joints])
+    low = np.array([m.jnt_range[j][0] if m.jnt_limited[j] else -np.inf for j in joints])
+    high = np.array([m.jnt_range[j][1] if m.jnt_limited[j] else np.inf for j in joints])
+    stiff = 1 / np.r_[[loose[0]] * 3, [loose[1]] * 3, size * 3 * loose[2]]
+
+    at = scene.limbs(root, pos0, rot0, bends0)
+    pivot = np.concatenate([at[k][0] + at[k][1].apply(scene.parts[k][1]) for k in names]).mean(0)   # turn about the middle of the marks
+
+    def place(v):
+        turn = Rotation.from_rotvec(v[3:6])
+        return pivot + turn.apply(pos0 - pivot) + v[:3], turn * rot0, bends0 + v[6:]
 
     def miss(v):
-        world = Rotation.from_rotvec(v[3:]).apply(rot0.apply(points)) + pos0 + v[:3]
-        out = [((project(world, cam)[0] - where) * w[:, None]).ravel() for cam, where, w in views]
-        return np.concatenate(out + [v / loose])
-    fit = least_squares(miss, np.zeros(6), loss='soft_l1', max_nfev=15, x_scale=[.01] * 3 + [.1] * 3)
-    v = fit.x
-    return pos0 + v[:3], Rotation.from_rotvec(v[3:]) * rot0
+        pos, rot, bends = place(v)
+        at = scene.limbs(root, pos, rot, bends)
+        out = [((project(np.concatenate([scene.spots(k, *at[k], cam[0]) for k in names]), cam)[0] - where) * w[:, None]).ravel()
+               for cam, where, w in views]
+        return np.concatenate(out + [v * stiff, (np.clip(bends, low, high) - bends) / (size + 1e-9) * 30])
+    fit = least_squares(miss, np.zeros(6 + len(joints)), loss='soft_l1', max_nfev=40, x_scale=np.r_[[.01] * 3, [.1] * 3, size / 3])
+    return place(fit.x), fit.cost / max(1, sum((w > 0).sum() for *_, w in views))
 
 
 class Fitter:
     """Turns the marks found in one set of pictures into poses, starting from the last ones."""
 
     def __init__(self, scene, usual):
-        self.scene, self.usual = scene, usual           # usual: {name: (pos, quat)} averaged over practice resets
+        self.scene, self.usual = scene, usual           # usual: {part: (pos, quat)} averaged over practice resets
         self.last = {}
 
     def __call__(self, seen):
         """seen = [(cam, where, spread, sure)] for one instant -> ({name: (pos, quat)}, {name: bool}, table height)"""
-        poses, good = {}, {}
-        for name, (_, points) in self.scene.parts.items():
-            s, views = self.scene.slices[name], []
+        scene, poses, good = self.scene, {}, {}
+        for root, (names, joints) in scene.trees.items():
+            s, views = np.concatenate([np.arange(scene.n)[scene.slices[k]] for k in names]), []
             for cam, where, wide, sure in seen:
                 w = np.where(sure[s] > .3, sure[s], 0) / np.hypot(wide[s], .25)
                 if w.max() > 0:
                     views.append((cam, where[s], w))
-            strong = [sum(v[2][k] > .5 for v in views) for k in range(len(points))]
-            good[name] = sum(strong) >= min(6, 2 * len(points))
-            guess = self.last.get(name)
-            fresh = guess is None
-            if fresh:
-                guess = self.usual[name][0], Rotation.from_quat(self.usual[name][1], scalar_first=True)
-            if good[name]:
-                both = [k for k in range(len(points)) if strong[k] >= 2]
-                if len(both) >= 4 and len(points) > 4:  # start from marks two cameras agree on
+            strong, a = np.array([sum(v[2][k] > .5 for v in views) for k in range(len(s))]), 0
+            for k in names:
+                n = scene.slices[k].stop - scene.slices[k].start
+                good[k], a = bool(strong[a:a + n].sum() >= min(6, 2 * n)), a + n
+            guess = self.last.get(root)
+            first = guess is None
+            if first:
+                usual = {k: self.usual[k] for k in names}
+                guess = np.array(self.usual[root][0]), Rotation.from_quat(self.usual[root][1], scalar_first=True), \
+                    np.array([bend(scene.w.sim()[0], j, usual) for j in joints])
+            if strong.sum() >= min(6, 2 * len(s)):
+                firm = np.concatenate([np.arange(scene.slices[k].stop - scene.slices[k].start) < len(scene.parts[k][1]) for k in names])
+                both = np.flatnonzero((strong >= 2) & firm)
+                at = scene.limbs(root, np.zeros(3), Rotation.identity(), guess[2])
+                own = np.concatenate([scene.spots(k, *at[k], np.zeros(3) + 9) for k in names])
+                if len(both) >= 4 and len(s) > 4:       # start from marks two cameras agree on
                     far = np.array([crossing([(c, w[k], q[k] ** 2) for c, w, q in views if q[k] > .5]) for k in both])
-                    mid, own = far.mean(0), points[both].mean(0)
-                    rot = Rotation.align_vectors(far - mid, points[both] - own)[0]
-                    if np.linalg.norm(rot.apply(points[both] - own) + mid - far, axis=1).mean() < .03:
-                        guess = mid - rot.apply(own), rot
-                self.last[name] = guess = settle(points, views, guess, np.array([.1] * 3 + [1.] * 3))
-            poses[name] = guess[0], guess[1].as_quat(scalar_first=True)
+                    mid, centre = far.mean(0), own[both].mean(0)
+                    rot = Rotation.align_vectors(far - mid, own[both] - centre)[0]
+                    if np.linalg.norm(rot.apply(own[both] - centre) + mid - far, axis=1).mean() < .03:
+                        guess = mid - rot.apply(centre), rot, guess[2]
+                best, cost = settle(scene, root, views, guess)
+                if cost > SHAKY and len(s) > 4:             # a poor fit: one camera can mistake front for back, so try other turns
+                    for turn in (60, 120, 180, 240, 300):
+                        turn = Rotation.from_euler('z', turn, degrees=True)
+                        mid = guess[0] + guess[1].apply(own.mean(0))
+                        other = settle(scene, root, views, (mid + turn.apply(guess[0] - mid), turn * guess[1], guess[2]), (.3, 3., 3.))
+                        best, cost = min((best, cost), other, key=lambda f: f[1])
+                self.last[root] = guess = best
+            for k, (pos, rot) in scene.limbs(root, *guess).items():
+                poses[k] = pos, rot
+        out, sight = {}, {}
+        for b, (home, pos, rot) in scene.fixed.items():
+            p0, r0 = poses[scene.names[home]]
+            out[scene.names[b]], sight[scene.names[b]] = (p0 + r0.apply(pos), (r0 * rot).as_quat(scalar_first=True)), good[scene.names[home]]
         s, z0 = self.scene.slices['table'], self.usual['table']
         num = den = 0
         for cam, where, wide, sure in seen:
@@ -260,7 +371,7 @@ class Fitter:
         if den > 0:
             old = self.last.get('table', (z0, 0.0))
             self.last['table'] = ((old[0] * old[1] + (z0 + num / den) * den) / (old[1] + den), old[1] + den)
-        return poses, good, float(self.last.get('table', (z0, 0))[0])
+        return out, sight, float(self.last.get('table', (z0, 0))[0])
 
 
 class PixelEyes:
@@ -337,7 +448,8 @@ def practice(job):
     while not done and len(out) < 20:
         if world.t >= wait:
             for c in rng.choice(len(scene.cams), min(2, len(scene.cams)), False):
-                where, depth = project(scene.truth(), scene.camera(scene.cams[c]))
+                cam = scene.camera(scene.cams[c])
+                where, depth = project(scene.truth(cam[0]), cam)
                 where[depth < .02] = -99
                 out.append((scene.shoot(scene.cams[c]), int(c), where.astype(np.float32)))
             wait = world.t + int(rng.integers(5, 70))
