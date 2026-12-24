@@ -28,11 +28,11 @@ the eye learned from simulator labels and knows each object's shape. Every score
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
 | hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | [100](hammer_nail/PIXELS.md) | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
 | click_mouse | [100 (100)](click_mouse/REPORT.md) | [100](click_mouse/PIXELS.md) | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
-| pick_bucket | [100 (100)](pick_bucket/REPORT.md) | - | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
+| pick_bucket | [100 (100)](pick_bucket/REPORT.md) | [100](pick_bucket/PIXELS.md) | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
 | pinch_tongs | [99.3 (100)](pinch_tongs/REPORT.md) | - | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
 | fold_glasses | 98.0 (100), first body; second not run yet | - | 72.0 | pi0.5 | 53.3 | 54.0 | 47.3 | 72.0 | 27.3 |
 | water_plant | [100 (100)](water_plant/REPORT.md) | [100](water_plant/PIXELS.md) | 88.7 | pi0.5 | 84.0 | 63.3 | 47.3 | 88.7 | 72.7 |
-| bimanual_unlock_ipad | [100 (100)](bimanual_unlock_ipad/REPORT.md) | - | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
+| bimanual_unlock_ipad | [100 (100)](bimanual_unlock_ipad/REPORT.md) | 100 | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
 | bimanual_hanoi | [100 (100)](bimanual_hanoi/REPORT.md) | - | 24.7 | DP-T | 24.7 | 12.7 | 6.0 | 23.3 | 0.7 |
 | bimanual_assembly | [100 (100)](bimanual_assembly/REPORT.md) | - | 4.7 | DP-T | 4.7 | 3.3 | 0.0 | 2.7 | 0.7 |
 | bimanual_microwave_cook | [100 (100)](bimanual_microwave_cook/REPORT.md) | - | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
@@ -81,6 +81,7 @@ click_mouse 100 (100), hammer_nail 100 (100), pick_bucket 99.3 (100). This pairi
 - `--eyes covered`: an object within 9 cm of the palm or a fingertip goes unseen.
 - Shadow Hand's success rule treats a rotation and its long way round as different. On BlockRotateXYZ, 20% of 400 starts need a turn of more than 180 degrees to score.
 - Shadow Hand's pen: 8% of 1,000 goals fail even when the goal itself is handed in as the result, so the ceiling is about 92%.
+- **Touch added nothing measurable on any finished bench, with perfect joint readings.** With joints that wander, it rescued one body of five ([rough-joints](rough-joints/REPORT.md)).
 - Several success rules are looser than their names. Say how each win happened.
 
 ## Run it
