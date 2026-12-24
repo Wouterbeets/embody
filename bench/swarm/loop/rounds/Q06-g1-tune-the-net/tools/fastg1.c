@@ -30,8 +30,8 @@ typedef struct {
 } Episode;
 
 typedef struct {
-    double score_sum, effort_sum, score_sum_fam[MAXGOALS];
-    int t, falls, stood_at, up_ticks, down_at_end, down_ticks, handover, pad_;
+    double score_sum, effort_sum, goal_score[MAXGOALS], late_err[MAXGOALS][3], late_sq[MAXGOALS][3];   // late: after a command's first second
+    int t, falls, stood_at, up_ticks, down_at_end, down_ticks, handover, late_n[MAXGOALS], pad_;
 } Result;
 
 typedef struct { const Net *net; int k, primed; double prev[NB], tgt[NB], phase; } Runner;
@@ -207,7 +207,13 @@ void episode(mjModel *m, mjData *d, const Robot *rb, const Net *up, const Net *w
         double ex = c * d->qvel[0] + s * d->qvel[1] - goal[0], ey = c * d->qvel[1] - s * d->qvel[0] - goal[1], ew = .5 * (d->qvel[5] - goal[2]);
         double r = exp(-(ex * ex + ey * ey + ew * ew) / .09);
         res->score_sum += r;
-        if (seg >= 0 && seg < MAXGOALS) res->score_sum_fam[seg] += r;
+        if (seg < 0 || seg >= MAXGOALS) continue;
+        res->goal_score[seg] += r;
+        if ((t - e->floor_ticks) % e->seg_ticks > 500) {
+            double err[3] = {ex, ey, 2 * ew};
+            for (int i = 0; i < 3; i++) res->late_err[seg][i] += err[i], res->late_sq[seg][i] += err[i] * err[i];
+            res->late_n[seg]++;
+        }
     }
     res->t = t, res->down_at_end = down;
 }

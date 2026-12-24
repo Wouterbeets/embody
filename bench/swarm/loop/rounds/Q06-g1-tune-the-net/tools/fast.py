@@ -54,9 +54,10 @@ class CEpisode(C.Structure):
 
 
 class CResult(C.Structure):
-    _fields_ = [("score_sum", Dbl), ("effort_sum", Dbl), ("score_sum_goal", Dbl * MAXGOALS), ("t", C.c_int), ("falls", C.c_int),
+    _fields_ = [("score_sum", Dbl), ("effort_sum", Dbl), ("goal_score", Dbl * MAXGOALS), ("late_err", (Dbl * 3) * MAXGOALS),
+                ("late_sq", (Dbl * 3) * MAXGOALS), ("t", C.c_int), ("falls", C.c_int),
                 ("stood_at", C.c_int), ("up_ticks", C.c_int), ("down_at_end", C.c_int), ("down_ticks", C.c_int),
-                ("handover", C.c_int), ("pad", C.c_int)]
+                ("handover", C.c_int), ("late_n", C.c_int * MAXGOALS), ("pad", C.c_int)]
 
 
 def _build():
