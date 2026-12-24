@@ -20,9 +20,41 @@ Plain test kitchen, counter to sink, 90 s per kitchen, same seeds for both bodie
 | kitchens done | 22 | 22 (2 gained, 2 lost) |
 | done on the first try | 14 | 20 (p = 0.11) |
 
-- **The aim is clearly better.** Whether that finishes more kitchens is not settled: the champion usually succeeds on a second or third try anyway.
+- **The aim is clearly better.** These 40 kitchens alone do not settle whether that finishes more of them; the next two sections do.
 - **Without camera input nothing changes:** 4 of 4 kitchens identical, event for event.
-- **What still fails** with cameras is not aim: in all three misses the hand came down within 7 mm of the plan and the object (apple, potato) then rolled or slid away from the sweep.
+- **What still fails** with cameras is not aim: in all three misses of this table the hand came down within 7 mm of the plan and the object (apple, potato) then rolled or slid away from the sweep.
+
+## With arm encoders that are off
+
+Each arm joint reads wrong by its own angle for the whole trial, normal with 0.7 degrees, at most 1.5 (`--joint 0.7`). That moves the fingertip 0.9 cm at the
+median. The size follows calibration of the TALOS humanoid ([arXiv 2507.16369](https://arxiv.org/abs/2507.16369)); no figure for the G1 was found.
+64 fresh kitchens, seeds 600 to 663, rule written first; the module was not changed for it.
+
+| | without | with wrist cameras |
+|---|---|---|
+| kitchens done | 44 | **60** (16 gained, 0 lost, p = 0.00003): **passed** |
+| done on the first try | 39 | 59 |
+| where the hand really comes down, distance from plan, median | 1.2 cm | 0.6 cm |
+| the same at first contact, worst | 4.6 cm | 1.6 cm |
+
+In all four misses with cameras the first try was aimed within 8 mm and the object (two apples, a potato, a banana) moved off without landing in the sink.
+Whether encoder errors by themselves cost kitchens was not tested: no run on these seeds has perfect encoders.
+
+## One figure for the wrist cameras, perfect encoders
+
+The sensor comparison (`../sensors/results/final_*`, seeds 300 to 339) found 29 without and 38 with; this directory found 34 and 39. **Together: 63 of 80
+without, 77 of 80 with (16 gained, 2 lost, p = 0.0013).** Same champion, same module, no kitchen in common, each kitchen compared only with itself.
+Adding them up was decided after both were known.
+
+Why the two "without" numbers differ, from playing the bare champion on both sets of seeds in both versions of the test kitchen:
+
+| kitchens done without wrist cameras | seeds 300 to 339 | seeds 500 to 539 |
+|---|---|---|
+| `plain_kitchen.py` a9a46641 (head shell invisible to the head camera) | 29 | 31 |
+| 253e760 with `kitchen-head.patch` (the head shell fills about 8 % of the picture) | 30 | 34 |
+
+In one version the gap is 2 or 4 kitchens instead of 5, and neither version nor seeds make a difference that chance could not (versions: 8 against 4 of the
+12 kitchens that came out differently, p = 0.39). With all 80 kitchens in a9a46641 the result is the same: 60 without, 76 with (18 gained, 2 lost, p = 0.0004).
 
 **Which part helps?** The camera gives the object's place, its width, and the height of the worktop. On the 13 kitchens that only the full module did on
 the first try, place alone did 6 and worktop height alone 2. The other five need the width or several parts together. These kitchens were picked
@@ -54,6 +86,5 @@ The 15 joins two versions: 8 seeds were run again after a correction for flat th
 
 ## Not tested
 
-- **Joint errors.** The simulated joints report their angles exactly. A camera on the wrist should cancel most of an arm's joint error, because it sees the object
-  from the hand itself, but that has not been run. An error in how the camera is mounted would not cancel.
+- **Other errors of a real arm.** Backlash, bending under load, waist and leg encoders, and above all a camera mounted askew: that error does not cancel.
 - **Real kitchens.** The head detector is a stand-in with guessed noise, objects are plain shapes, and depth is cleaner than a D405 gives on shiny or clear things.
