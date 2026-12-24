@@ -32,8 +32,8 @@ FINGERS = tuple(f'right_hand_{f}_joint' for f in ('thumb_0', 'thumb_1', 'thumb_2
 TIPS = {'thumb': ('right_hand_thumb_2_link', (0, 0.045, 0)), 'index': ('right_hand_index_1_link', (0.045, 0, 0)),
         'middle': ('right_hand_middle_1_link', (0.045, 0, 0))}
 STAND = np.array([-0.66, 0.0, 0.95])                      # pelvis at the table's edge, robot on a 16 cm step
-FLOOR = np.array([-0.62, 0.0, 0.793])                     # the same without the step: task 'g1floor:...'
-HOME = np.array([0, 0, 0.15, -0.5, -0.5, 0.0, -0.3, 0, 0.3, 0])
+FLOOR = np.array([-0.70, 0.0, 0.793])                     # the same without the step: task 'g1floor:...'
+HOME = np.array([0, 0, .05, -.45, -1.35, 0, -.25, -.1, .3, .4])    # palm down 37 cm above the table, elbow out
 OPEN = np.array([0, 0.5, 0, 0.3, 0.2, 0.3, 0.2])
 SPEED = np.array([1.5, 1.5, 1.5] + [6.0] * 7)             # rad/s
 LEFT = {'left_shoulder_roll_joint': 0.25, 'left_elbow_joint': 1.5}
@@ -115,9 +115,11 @@ class Arm:
         self.q = self.m.jnt_qposadr[[self.m.joint(n).id for n in ARM]]
         self.v = self.m.jnt_dofadr[[self.m.joint(n).id for n in ARM]]
         self.lo, self.hi = self.m.jnt_range[[self.m.joint(n).id for n in ARM]].T
+        self.hi = self.hi.copy()
+        self.hi[ARM.index('right_shoulder_roll_joint')] = -0.05     # any further in and the upper arm rubs on the chest
         self.site = self.m.site('attachment_site').id
-        self.body = self.m.body('right_wrist_yaw_link').id
-        self.rest = HOME.copy()
+        self.elbow = self.m.body('right_elbow_link').id
+        self.rest, self.floor = HOME.copy(), -np.inf          # floor: the elbow is kept above this height where the task allows
 
     def reset(self):
         self.d.qpos[:] = 0
@@ -148,6 +150,12 @@ class Arm:
         near = np.clip(room / 0.15, 0.02, 1.0)
         drift = 2.0 * dt * (self.rest - q)
         away = np.sign(self.rest - q)
+        low = self.floor - self.d.xpos[self.elbow][2]
+        if low > 0:
+            up = np.zeros((3, self.m.nv))
+            mujoco.mj_jacBody(self.m, self.d, up, None, self.elbow)
+            up = up[2, self.v]
+            drift = drift + up * low * min(1.0, 20 * dt) / (up @ up + 1e-3)
         W = w * near
         A = (J * W) @ J.T + 1e-4 * np.eye(6)
         dq = W * (J.T @ np.linalg.solve(A, e))
@@ -224,6 +232,7 @@ class G1Table(worlds.DexJoCo):
         d.ctrl[self.env.arm_actuator_ids] = HOME
         d.ctrl[self.env.finger_actuator_ids] = OPEN
         mujoco.mj_forward(m, d)
+        self.arm.floor = float(d.site('table_top').xpos[2]) + .10
         if self.touch:
             from g1_senses import SenseRig
             self.rig = SenseRig(m, d, senses=('tactile',), seed=seed)

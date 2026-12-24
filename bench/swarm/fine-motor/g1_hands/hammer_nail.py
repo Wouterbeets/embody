@@ -84,8 +84,14 @@ class Body:
         self.aimed &= name in ('aim', 'hit')
         if name in ('over', 'down', 'close'):
             c, R = self.grasp
-        if name == 'over':
+        if name == 'wait':
             h.shape(OPEN)
+            h.to([h.p[0], h.p[1], self.table + .28], h.R, v=.8)
+        elif name == 'over':
+            h.shape(OPEN)
+            if h.p[2] < self.table + .26 and np.linalg.norm((c - h.p)[:2]) > .08:
+                h.to([h.p[0], h.p[1], self.table + .28], h.R, v=.8)            # up first, over the hammer
+                return h.action()
             d, a = h.to(c + [0, 0, .16], R, v=.8, w=4)
             self.above = self.above or bool(d < .02 and a < .1 and h.lag < .02)
         elif name == 'down':
