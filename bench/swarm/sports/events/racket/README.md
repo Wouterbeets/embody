@@ -43,12 +43,14 @@ the pitcher; a miss or a foul counts as 0 m. We report the mean over all pitches
   bets), solves the arm pose at the contact and bends the arm's path to it every 10 ms until 30 ms before contact.
 - `base.py` trains one small network with PPO (`kit/ppo.py`) that holds the pelvis with legs, waist roll and pitch while the arm swings.
 - `learn.py` fits the body's systematic error between the ball it asked for and the ball it got, on development serves.
-- `swing.py` searches the bat swing with CMA-ES. `batter.py` bends that swing to meet each pitch.
+- `swing.py` searches the bat swing with CMA-ES: wind-up, contact pose, joint speeds. `practice.py` then swings a thousand times at
+  nothing with small changes and learns how each change moves the real bat, with the hips turning and the joints lagging, and
+  takes batting practice to remove what error is left. `batter.py` uses that to bend the swing to meet each pitch.
 
 The bets: the ball will meet the racket within 3 cm and 12 ms of the plan; it will land within 30 cm of the target. For the bat,
 within 4 cm and 8 ms. Lost bets are written to `*.wakes.jsonl`, and those decided what was rewritten next.
 
-## Rounds
+## Rounds, table tennis
 
 Development serves; the serve sets differ between rounds, so compare rates only roughly.
 
@@ -65,3 +67,21 @@ Development serves; the serve sets differ between rounds, so compare rates only 
 Before round 6 the same body returned 193 of 240 on other serves, so rounds 6 and 7 moved the rate little. What did not work:
 teaching the legs to take side steps failed three ways (rewarding the place, rewarding the feet, following a stepping pattern).
 The robot kept leaning instead, so balls far to either side are out of reach.
+
+## Rounds, bat
+
+| Round | What was wrong | What changed | On development pitches |
+|---|---|---|---|
+| 1 | nothing yet | swing search, no ball | 17 m/s at the bat, but not where the plan said |
+| 2 | could not be aimed | searched again with a penalty for joints away from the plan | 16 m/s; no contact in 6 |
+| 3 | the aim ignored that the hips turn in the swing | aim from a rehearsed swing | 26 contacts in 40, 12 fair, 6.6 m on average, 13 falls |
+| 4 | falls | trained the legs for the swing | no falls, but the legs held the hips still and the swing was ruined |
+| 5 | slow bat | bat speed added to the legs' reward, swing searched again | 25 m/s |
+| 6 | aim solved by geometry jumped between arm poses | aim from a map learned by practice swings | 34 contacts in 40, 23 fair, 21 m, 19 falls |
+| 7 | robot stayed up in training, fell in the test world | leg training lacked the arm's feed-forward torque; added it | 40 contacts in 40, no falls |
+| 8 | bat passed too far under the ball, balls went straight up | raised the bat | 39 fair in 40, 53 m |
+| 9 | uneven hits | three more rounds of batting practice | 80 contacts in 80, 77 fair, 63 m |
+
+Distances are where the ball first lands. The scorer once stopped after 6 s and lost the highest balls; it now waits 9 s.
+When the ball strikes, it kicks the wrist to as much as 1.6 times its published top speed for a few hundredths of a second. Before
+contact no joint passes 0.85. A real wrist might not survive this, and the bat is bolted on, so read the distances as a simulator result.

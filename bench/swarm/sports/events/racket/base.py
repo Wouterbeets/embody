@@ -9,7 +9,7 @@ import numpy as np
 
 import rig as R_
 from arm import ARM, Arm, quintic
-from body import BAND, HERE, STROKES, servo
+from body import BAND, HERE, STROKES, ready, servo
 
 LOW = np.r_[0:12, 13, 14]
 Q0 = np.zeros(29)
@@ -26,10 +26,12 @@ def bank(n=1500, seed=0):
     a, rng, out = Arm(r), np.random.default_rng(seed), []
     while len(out) < n:
         k = rng.integers(2)
-        (rest, face, _), band = list(STROKES.values())[k], list(BAND.values())[k]
+        (_, face, reach), band = list(STROKES.values())[k], list(BAND.values())[k]
         a.body(np.array([0, 0, HEIGHT + rng.normal(0, .01)]), [1, 0, 0, 0], Q0)
         m = np.array([1, rng.normal(0, .18), rng.normal(.25, .15)]); m /= np.linalg.norm(m)
-        q, e, t = a.ik(np.array([rng.uniform(.14, .28), rng.uniform(*band), rng.uniform(.88, 1.25)]), face * m, rest, rest)
+        rel = rng.uniform(*band)
+        rest = ready(list(STROKES)[k], rel)
+        q, e, t = a.ik(np.array([reach + rng.uniform(-.06, .06), rel, rng.uniform(.88, 1.25)]), face * m, rest, rest)
         if e < .01 and t < .1:
             out.append(np.r_[k, q, a.rates(q, m * rng.uniform(.8, 3.0))])
     return np.array(out)
@@ -49,8 +51,8 @@ def observe(pos, quat, vel, gyro, q, dq, last, goal, ttc, arm_q, arm_dq, plan_q,
 
 class Train:
     HORIZON, DT, SUB = 400, .004, 5
-    WIDE, QUIET, PLACE = .32, 1.3, 2.0
-    DOUBT, PUSH = .02, .005                    # chances per 20 ms: the body changes its mind about the ball; a nudge
+    WIDE, QUIET, PLACE = .30, 1.2, 2.5
+    DOUBT, PUSH = .008, .004                    # chances per 20 ms: the body changes its mind about the ball; a nudge
     BANK = None
     TOOL = "racket"
 
@@ -98,7 +100,7 @@ class Train:
         self.pq[i], self.pdq[i] = b[1:9], b[9:]
         self.clock[i], self.tc[i] = 0, self.rng.uniform(.5, 1.0)
         self.end[i] = self.tc[i] + self.rng.uniform(.9, 1.5)
-        self.goal[i] = 0, self.rng.uniform(-1, 1) * self.WIDE
+        self.goal[i] = 0, self.rng.uniform(-1, 1) * self.WIDE * (self.rng.random() < .75)
         self.stroke(i)
 
     def stroke(self, i):
@@ -112,7 +114,7 @@ class Train:
         """The forecast moved, perhaps so far that the other stroke is called for."""
         b, g = Train.BANK[self.rng.integers(len(Train.BANK))], self.rng
         self.rest[i], self.pq[i], self.pdq[i] = list(STROKES.values())[int(b[0])][0], b[1:9], b[9:]
-        self.goal[i, 1] = np.clip(self.goal[i, 1] + g.normal(0, .1), -self.WIDE, self.WIDE)
+        self.goal[i, 1] = np.clip(self.goal[i, 1] + g.normal(0, .06), -self.WIDE, self.WIDE)
         self.stroke(i)
 
     def pieces(self, i, path):
@@ -209,13 +211,13 @@ class Train:
         e = np.abs(self.goal - S["pos"][:, :2])
         near = np.exp(-(self.ttc() / .10) ** 2)
         v2, w2 = (S["vel"] ** 2).sum(1), (S["gyro"] ** 2).sum(1)
-        place = .5 * np.exp(-(e[:, 1] / .25) ** 2) + .5 * np.exp(-(e[:, 1] / .06) ** 2) + .4 * np.exp(-(e[:, 0] / .10) ** 2)
+        place = .8 * (1 - e[:, 1] / .3) + .5 * np.exp(-(e[:, 1] / .06) ** 2) + .4 * np.exp(-(e[:, 0] / .10) ** 2)
         quiet = np.exp(-v2 / .15 ** 2) + np.exp(-w2 / .6 ** 2)
         down = self.fp[:, :, 2] < self.floor()
         slip = (np.linalg.norm(self.fv[:, :, :2], axis=2) * down).sum(1)
         wide = self.fp[:, 0, 1] - self.fp[:, 1, 1]
         r = .3 + self.PLACE * place * (1 + 2 * near) + self.QUIET * quiet * (.3 + 2.5 * near) \
-            - 2 * (1 - up) * 5 - 1.0 * yaw ** 2 - .02 * w2 - 8 * (S["pos"][:, 2] - HEIGHT) ** 2 - .15 * slip \
+            - 2 * (1 - up) * 5 - 1.0 * yaw ** 2 - .02 * w2 - 8 * (S["pos"][:, 2] - HEIGHT) ** 2 - .15 * slip - 12 * (S["q"][:, 13:15] ** 2).sum(1) \
             - 1.5 * np.maximum(0, .19 - wide) - 1.0 * np.maximum(0, wide - .42) \
             - .02 * ((self.last - self.prev) ** 2).sum(1) - .004 * (self.last ** 2).sum(1) - 2e-4 * (S["dq"][:, LOW] ** 2).sum(1)
         dead = (S["pos"][:, 2] < .55) | (up < .75) | (e.max(1) > 1.0)

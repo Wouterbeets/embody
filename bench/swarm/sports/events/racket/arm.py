@@ -69,14 +69,21 @@ class Arm:
         x, a = self.fk(q)
         return q, float(np.linalg.norm(p - x)), float(np.arccos(np.clip(a @ n, -1, 1)))
 
-    def rates(self, q, v, waist=False):
-        """Joint speeds that move the blade centre at v (relative to a still pelvis) while the blade turns as little as is cheap."""
+    def rates(self, q, v, waist=False, runup=.15):
+        """Joint speeds that move the blade centre at v (relative to a still pelvis) while the blade turns as little as is cheap.
+        A joint without room for its run-up, about speed x runup, leaves the work to the others."""
         _, _, Jp, Jn = self.fk(q, True)
         if not waist:
             Jp[:, 0] = Jn[:, 0] = 0
         W = 1 / np.array([1.5, 1, 1, 1, 1, 1.5, 1.5, 1.5]) ** 2
         J = np.vstack([Jp, .15 * Jn])
-        JT = (W[:, None] * J.T) @ np.linalg.inv(J @ (W[:, None] * J.T) + np.diag([1e-5] * 3 + [3e-2] * 3))
-        dq = JT @ np.r_[v, 0, 0, 0]
-        dq += (W[:, None] * Jp.T) @ np.linalg.solve(Jp @ (W[:, None] * Jp.T) + 1e-5 * np.eye(3), v - Jp @ dq)
+        for _ in range(3):
+            JT = (W[:, None] * J.T) @ np.linalg.inv(J @ (W[:, None] * J.T) + np.diag([1e-5] * 3 + [3e-2] * 3))
+            dq = JT @ np.r_[v, 0, 0, 0]
+            dq += (W[:, None] * Jp.T) @ np.linalg.solve(Jp @ (W[:, None] * Jp.T) + 1e-5 * np.eye(3), v - Jp @ dq)
+            start = q - runup * dq
+            short = np.maximum(0, np.maximum(self.lo - start, start - self.hi)) / np.maximum(1e-6, runup * np.abs(dq))      # share of the run-up missing
+            if short.max() < .05:
+                break
+            W = W * np.clip(1 - short, .05, 1) ** 2
         return dq * min(1, 1 / max(1e-9, np.max(np.abs(dq) / self.vmax)))

@@ -120,6 +120,8 @@ def rally(job):
                 bet(facts, None)
         if over:
             row["end"] = over
+        if plan and "miss_mm" in plan:
+            row["meet"], row["arm_short_mm"], row["planned"] = plan["ball"][:3].round(3).tolist(), round(float(plan["miss_mm"]), 1), body.stroke
         r.park() if over in ("floor", "missed") else None
     fell = r.fallen
     for j in range(len(rows), serves):

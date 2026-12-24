@@ -19,16 +19,25 @@ from rig import DT, SERVO
 HERE = Path(__file__).resolve().parent
 STEP = DT * SERVO
 HOME = np.array([-.45, 0.0])
-#           ready pose of waist yaw + arm                             face  pelvis is this far left of the ball
-STROKES = {"forehand": (np.array([0, -.32, -.29, -.67, .54, -.03, -.46, -.98]), 1, .52),
-           "backhand": (np.array([0, -.57, -.45, .76, .41, .83, -.56, 1.08]), -1, -.08)}
-BAND = {"forehand": (-.65, -.38), "backhand": (.02, .33)}      # ball's side of the pelvis, in metres, that the arm reaches without the waist
+#           ready pose of waist yaw + arm                             face  how far in front of the pelvis it meets the ball
+STROKES = {"forehand": (np.array([.83, -.89, -.49, -2.05, .04, -.34, -.10, .14]), 1, .29),
+           "backhand": (np.array([0, -.57, -.45, .76, .41, .83, -.56, 1.08]), -1, .21)}
+BAND = {"forehand": (-.62, -.25), "backhand": (.02, .45)}      # how far left of the pelvis, in metres, the ball should pass
 KP_ARM, KD_ARM = np.array([120, 90, 90, 90, 90, 60, 40, 40.]), np.array([5, 3, 3, 3, 3, 1.5, 1.2, 1.2])
 
 
 def habits(ball, v_out, y):
     """What the body's own systematic error may depend on; learn.py fits the weights."""
-    return np.r_[1, ball[1] - y, ball[2] - 1.05, ball[3] + 2.3, ball[4], ball[5], v_out - [3.7, 0, 3.5]]
+    side, high = ball[1] - y, (ball[2] - 1.05) * 3
+    return np.r_[1, side, high, side ** 2 * 2, high ** 2, side * high, ball[3] + 2.3, ball[4], ball[5], v_out - [3.7, 0, 3.5]]
+
+
+def ready(stroke, rel):
+    """The ready pose with the waist turned towards a ball that passes `rel` metres left of the pelvis. It turns early and holds still in the swing."""
+    q = STROKES[stroke][0].copy()
+    if stroke == "backhand":
+        q[0] = np.clip(3.5 * (rel - .22), 0, 1.0)
+    return q
 
 
 def servo(kp, kd):
@@ -61,6 +70,8 @@ class Base:
 class Player:
     x_hit = -.20
     pace, freeze, clear = .20, .03, .15        # the pelvis leans sideways at about 0.2 m/s
+    settled, coast = .25, .0
+    deep = 2.36                                # never aim closer to the far edge than this, about 1.5 times the usual error
     settle = 34                                # sightings before a stroke is final; until then the body leans by its best guess
     mode = "plan"                              # or the baselines "block" and "blind"
 
@@ -107,7 +118,7 @@ class Player:
         if self.tr.fit() is None:
             return None
         ts, o = self.tr.ahead(self.tr.T[0] + 1.6)
-        self.x_hit = float(np.clip(s["pos"][0] + .21, -.34, -.12))
+        self.x_hit = float(np.clip(s["pos"][0] + STROKES[self.stroke or "backhand"][2], -.34, -.08))
         on = np.flatnonzero((o[1:, 0] < self.x_hit) & (o[:-1, 0] >= self.x_hit))
         if not len(on):
             return None
@@ -126,7 +137,7 @@ class Player:
 
     def pose_at(self, s, left):
         """Pelvis pose expected `left` seconds from now. Close to contact it coasts; before that it reaches its goal."""
-        w, h = s["gyro"], min(left, .10)
+        w, h = s["gyro"], min(left, self.coast)
         turn, q = np.zeros(4), np.zeros(4)
         a = np.linalg.norm(w) * h
         mujoco.mju_axisAngle2Quat(turn, w / max(1e-9, np.linalg.norm(w)), a)
@@ -140,9 +151,10 @@ class Player:
     def think(self, s, meet):
         """Choose the shot for this meeting: outgoing velocity, blade angle, blade speed."""
         t_c, b = meet
-        rest, face, off = STROKES[self.stroke]
-        self.goal_y = b[1] + off
-        out = shot(self.flight, b[:3], b[3:6], b[6:], self.target, clear=self.clear)
+        rest, face, _ = STROKES[self.stroke]
+        lo, hi = BAND[self.stroke]
+        self.goal_y = float(np.clip(0, b[1] - hi, b[1] - lo))     # move no more than it must
+        out = shot(self.flight, b[:3], b[3:6], b[6:], np.minimum(self.target, [self.deep, 9]), clear=self.clear)
         if out is None:
             return False
         ask = out[1]
@@ -161,10 +173,14 @@ class Player:
         pos, quat = self.pose_at(s, left)
         qb = s["q"].copy(); qb[13:15] += s["dq"][13:15] * min(left, .05)
         self.arm.body(pos, quat, qb)
+        if "ready" not in pl or left > .30:
+            pl["ready"] = ready(self.stroke, pl["ball"][1] - pos[1])
+        hold = pl["ready"]
         blade = pl["ball"][:3] - pl["n"] * (self.flight.r + .007 - .003)
-        q, e, a = self.arm.ik(blade, face * pl["n"], pl["q"], rest, 12)
+        near = left < self.settled and "dq" in pl
+        q, e, a = self.arm.ik(blade, face * pl["n"], pl["q"], np.r_[hold[0], pl["q"][1:]] if near else hold, 12)     # late on, change only what the aim needs
         if e + .2 * a > .02 and left > .15:    # stuck in an awkward pose: try again from the ready pose
-            q, e, a = min((q, e, a), self.arm.ik(blade, face * pl["n"], rest, rest, 25), key=lambda k: k[1] + .2 * k[2])
+            q, e, a = min((q, e, a), self.arm.ik(blade, face * pl["n"], hold, hold, 25), key=lambda k: k[1] + .2 * k[2])
         dq = self.arm.rates(q, pl["speed"] * pl["n"] - np.r_[s["vel"][:2] * (left < .15), 0])
         pl.update(q=q, dq=dq, miss_mm=e * 1e3, tilt=a)
         self.path = [(s["t"], pl["t"], quintic(*self.ref(s["t"]), q, dq, 0 * q, left), left),
