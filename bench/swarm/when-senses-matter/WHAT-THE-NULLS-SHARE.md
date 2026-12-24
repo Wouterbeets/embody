@@ -33,6 +33,16 @@ An extra sense or note pays only if it passes every one of these. Each null fail
 | **3. It is new, but nothing hangs on it** | *Wrist cameras* cut the aim error from 1.5 to 0.4 cm, yet 39 against 34 of 40 kitchens is not settled, because second tries succeed anyway. *Late look (Q08):* 3 mm of aim buys little when the sweep starts 8.5 cm behind the object. click_mouse still won with touch *and* finger lag removed |
 | **4. It is new and it matters, but it is used badly** | Adroit hammer: waiting for firm touch took it from 100 to 0. pinch_tongs: a touch reflex lost 3 of 40 that were won without it. L05: contact by the wrong link taught a good eye a wrong distance |
 
+**Added after the page was first written: 600 lifts by the regrown body** (its own thread publishes the report; 50 lifts per cell, so read differences with care).
+
+| error of the told place | neither sense | touch | wrist cameras | both |
+|---|---:|---:|---:|---:|
+| 2 cm | 38 | 46 | 49 | 50 |
+| 4 cm | 29 | 28 | 42 | 45 |
+
+More was hidden at 4 cm, and touch was worth *less*. That goes against "the more hidden, the more touch pays" and has a plain cause of kind 4: after a miss, that body
+searches in a fixed ring and doesn't use what it felt. At 2 cm touch paid mostly on a sponge that slips, which fits a fact the joints don't show, though nobody tested that.
+
 "The controllers never learned to use touch" (4) is real but can't be the main story: the iPad body used touch, needed it, and stopped needing it when a
 second channel opened.
 

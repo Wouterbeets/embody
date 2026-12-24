@@ -49,3 +49,14 @@ blind grab: below about 6 s, touch should lose.
 **What this can't show.** I chose the roughness and the weight of the part, so *that* a rough joint can hide a light touch is built in. Whether the
 pattern of past results needs this explanation, and how large each effect is under one honest controller, is what is measured.
 How rough real G1 joints are has to be measured on a G1.
+
+## Second test, added after the first was scored: a benchmark and a body not made for this question
+
+The pocket is my own world. `real_bench.py` asks the same of the iPad task in `../fine-motor`, with its frozen body. A press there is only about half a newton. Physics stays as it is, but
+every finger angle the body reads wanders by 0.01 rad rms and the wrist force by 0.5 N rms.
+
+- **A fair no-touch body.** The frozen one takes 0.009 rad for contact, so it would fail for a silly reason. `ipad_fair.py` asks for 3.5 times the wander instead, the best of 0, 2, 3.5, 5 and 7
+  in practice (4 of 6; the others 0 or 1 of 6). With touch nothing is changed.
+- **Trials.** Seeds 7,100,000 to 7,100,059, camera-like poses, four arms: clean or rough joints, with or without touch.
+- **Rule.** The pattern repeats if the touch gain with rough joints is larger than with clean joints, 95% interval above 0. Seen in practice: 5 seeds at 0.02 rad with the unchanged body,
+  5 of 5 with touch and 0 of 5 without.
