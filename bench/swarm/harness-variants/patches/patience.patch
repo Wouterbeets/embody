@@ -1,0 +1,39 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..326b7a3 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -60,6 +60,8 @@ class Loop:
+             proposals = propose(state)
+             if proposals is not None:  # null means the job is done
+                 bet = self.choose(state, proposals)
++                if bet and self.score[bet['id']][0] >= self.score[bet['id']][1]:
++                    wake = None  # the body still has a bet worth trying
+                 if bet:
+                     self.pending[subject] = bet.copy()
+                 elif not wake:
+diff --git a/hh/runner.py b/hh/runner.py
+index 40a4587..9b26118 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -185,7 +185,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
+     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
+     return (
+         f"# Hypothesis Harness Wake #{wake_id}\n\n"
+-        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
++        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified and no bet on offer has kept at least half its trials; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
+         f"- **Current state:** `{state}`\n"
+         f"- **Falsified bet result:** `{result}`\n"
+         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
+diff --git a/tests/test_embody.py b/tests/test_embody.py
+index 3b92652..b18ba9f 100644
+--- a/tests/test_embody.py
++++ b/tests/test_embody.py
+@@ -15,7 +15,7 @@ class TestEmbodyLoop(unittest.TestCase):
+         self.assertEqual(step(0)["bet"]["id"], "fast")
+         self.assertIsNone(step(0)["bet"])
+         miss = step(0)
+-        self.assertEqual(miss["wake"], "miss")
++        self.assertIsNone(miss["wake"])  # an untried bet is still on offer
+         self.assertEqual(miss["bet"]["id"], "safe")
+         self.assertEqual(loop.score["safe"], [1, 1])
+         self.assertTrue(step(1)["result"]["kept"])

@@ -1,0 +1,46 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..5ed869b 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -66,9 +66,16 @@ class Loop:
+                     wake = 'empty'
+         return {'state': state, 'result': result, 'bet': bet, 'wake': wake}
+ 
++    def renew(self):
++        """New code under an old name has kept nothing and missed nothing yet."""
++        self.pending.clear()
++        self.score.clear()
++
+     def replay(self, events):
+         for line in events:
+             event = json.loads(line)
++            if event['name'] == 'body.promoted':
++                self.renew()
+             if event['name'] not in ('embody.step', 'embody.wake'):
+                 continue
+             step = event['payload']
+diff --git a/hh/runner.py b/hh/runner.py
+index 40a4587..94dc26f 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -477,6 +477,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         promotions += 1
+                         _promote(paths["try"], paths["body"])
+                         reflex.close()  # the next propose() starts the new revision
++                        loop.renew()
+                         me.hear(
+                             {
+                                 "name": "body.promoted",
+diff --git a/tests/test_reflex.py b/tests/test_reflex.py
+index 3cdf052..d2e46a7 100644
+--- a/tests/test_reflex.py
++++ b/tests/test_reflex.py
+@@ -82,7 +82,7 @@ class TestReflex(HarnessCase):
+             max_wakes=3,
+         )
+         self.assertEqual(summary["promotions"], 3)
+-        self.assertEqual(sorted(summary["scores"]), ["v1", "v2", "v3"])
++        self.assertEqual(sorted(summary["scores"]), ["v3"])  # a promotion clears the older ones
+ 
+     def test_crash_wakes_mind_with_traceback_and_recovers(self):
+         summary = self.run_mind(

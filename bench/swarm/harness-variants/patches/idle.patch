@@ -1,0 +1,41 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..73a5b06 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -39,7 +39,7 @@ class Loop:
+     def choose(self, state, proposals):
+         best, winner = 0, None
+         for key, p in proposals.items():
+-            if not isinstance(p['expect'], dict) or not p['expect'] or p['act'] is None:
++            if not isinstance(p['expect'], dict) or not p['expect'] or 'act' not in p:
+                 raise ValueError(f'{key}: need an action and a nonempty expectation')
+             within, want = p.get('within', 1), p.get('want', 1)
+             if type(within) is not int or within < 1 or not 0 <= want <= 1:
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 69c8a47..2d72df2 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -32,8 +32,8 @@ def validate_proposals(proposals: Any) -> None:
+     for key, p in proposals.items():
+         if not isinstance(p, dict):
+             raise ValueError(f"{key}: proposal must be a dict")
+-        if not isinstance(p.get("expect"), dict) or not p["expect"] or p.get("act") is None:
+-            raise ValueError(f"{key}: need non-null `act` and non-empty dict `expect`")
++        if not isinstance(p.get("expect"), dict) or not p["expect"] or "act" not in p:
++            raise ValueError(f"{key}: need `act` and non-empty dict `expect`")
+         within = p.get("within", 1)
+         want = p.get("want", 1)
+         if type(within) is not int or within < 1:
+diff --git a/hh/runner.py b/hh/runner.py
+index 40a4587..a4d7ef4 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -32,7 +32,7 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+ 
+     {
+         "hypothesis_id": {
+-            "act": <JSON-serializable action sent to world.py>,
++            "act": <JSON-serializable action sent to world.py; None to bet on doing nothing>,
+             "expect": {<state keys and exact values expected to hold>},
+             "within": 1,     # optional int >= 1 (steps before falsification)
+             "want": 1.0,     # optional float in [0, 1] (priority weight)

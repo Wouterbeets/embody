@@ -1,0 +1,209 @@
+diff --git a/hh/cli.py b/hh/cli.py
+index 1d84598..279b25e 100644
+--- a/hh/cli.py
++++ b/hh/cli.py
+@@ -94,6 +94,7 @@ def _cmd_run(argv: list[str]) -> int:
+     p.add_argument("--world-overlay", action="append", default=[], help="Extra tmpfs-overlay mount HOST[:GUEST] for world sandbox")
+     p.add_argument("--world-env", action="append", default=[], type=_parse_env, help="Extra KEY=VAL env var for world process")
+     p.add_argument("--expose-world", action="store_true", help="Mount world directory read-only at /world inside mind sandbox")
++    p.add_argument("--live", action="store_true", help="Keep the world and the current body running while the mind works")
+     p.add_argument("-q", "--quiet", action="store_true", help="Suppress stderr progress logs")
+     p.add_argument("--json", dest="as_json", action="store_true", help="Print final summary as JSON on stdout")
+ 
+@@ -118,6 +119,7 @@ def _cmd_run(argv: list[str]) -> int:
+             world_overlays=tuple(_parse_mount(m) for m in args.world_overlay),
+             world_env=tuple(args.world_env),
+             expose_world=args.expose_world,
++            live=args.live,
+             quiet=args.quiet,
+         )
+     )
+diff --git a/hh/runner.py b/hh/runner.py
+index 40a4587..b6c8598 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -67,6 +67,7 @@ class RunConfig:
+     world_overlays: tuple[tuple[Path, str], ...] = ()
+     world_env: tuple[tuple[str, str], ...] = ()
+     expose_world: bool = False
++    live: bool = False
+     quiet: bool = False
+ 
+ 
+@@ -328,6 +329,20 @@ def _consult(
+     return {**done, "ok": ok, "msg": msg}
+ 
+ 
++class _Working(threading.Thread):
++    """One mind at work on try/. The answer is in `done` once the thread ends."""
++
++    def __init__(self, cfg, paths, world_path, wake_packet, *, use_bwrap):
++        super().__init__(daemon=True)
++        self.args, self.use_bwrap = (cfg, paths, world_path, wake_packet), use_bwrap
++        self.wake_packet = wake_packet
++        self.done = {"ok": False, "msg": "REJECTED: the wake itself failed", "rc": 1, "dur_s": 0.0, "err": ""}
++        self.start()
++
++    def run(self) -> None:
++        self.done = _consult(*self.args, use_bwrap=self.use_bwrap)
++
++
+ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+     """Run the full hypothesis harness loop and return a summary dict."""
+     world_path = cfg.world.resolve()
+@@ -358,12 +373,17 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+         nonlocal reflex_error
+         reflex_error = None
+         try:
+-            return reflex.propose(state)
++            bets = reflex.propose(state)
++            if working and bets and working.wake_packet["result"]:
++                bets.pop(working.wake_packet["result"]["id"], None)  # a falsified bet rests meanwhile
++            return bets
+         except ReflexError as exc:
+             reflex_error = str(exc)
+             log(f"reflex error: {reflex_error.splitlines()[-1]}")
+             return {}
+ 
++    working: _Working | None = None  # the mind now editing try/; with cfg.live, body/ keeps acting
++
+     # Launch world process (isolated via bwrap with --unshare-net by default)
+     if use_bwrap:
+         w_cmd, w_fds = world_sandbox(
+@@ -412,6 +432,29 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+         f"sandbox={'bwrap' if use_bwrap else 'off'} rev=r{revision:03d}"
+     )
+ 
++    def settle() -> bool:
++        """Wait for the mind and promote or reject its edit. Only called between two steps."""
++        nonlocal working, revision, promotions, rejections
++        working.join()
++        done, wake_id, working = working.done, working.wake_packet["wake"], None
++        ok, msg, m_rc, dur_s = done["ok"], done["msg"], done["rc"], done["dur_s"]
++        if m_rc:
++            log(f"mind exited rc={m_rc}: {done['err']}")
++        if ok:
++            revision += 1
++            promotions += 1
++            _promote(paths["try"], paths["body"])
++            reflex.close()  # the next propose() starts the new revision
++            payload = {"wake": wake_id, "revision": f"r{revision:03d}", "rc": m_rc, "dur_s": dur_s}
++            me.hear({"name": "body.promoted", "payload": payload}, via="gate")
++            log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
++        else:
++            rejections += 1
++            payload = {"wake": wake_id, "reason": msg, "rc": m_rc, "dur_s": dur_s}
++            me.hear({"name": "body.rejected", "payload": payload}, via="gate")
++            log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
++        return ok
++
+     try:
+         assert world_proc.stdout is not None and world_proc.stdin is not None
+         for raw_line in world_proc.stdout:
+@@ -428,6 +471,8 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                 log(f"[world] non-object line ignored: {line[:120]}")
+                 continue
+             steps += 1
++            if working and not working.is_alive():
++                settle()
+ 
+             reflex_error = None  # propose() is skipped while a bet is pending
+             step = loop.tick(state, propose)
+@@ -442,7 +487,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+ 
+             ev_name = "embody.wake" if step["wake"] else "embody.step"
+ 
+-            if step["wake"] and cfg.mind_cmd:
++            if step["wake"] and cfg.mind_cmd and working is None:
+                 if cfg.max_wakes and wakes >= cfg.max_wakes:
+                     log(f"max wakes ({cfg.max_wakes}) reached; continuing without waking mind")
+                 else:
+@@ -468,28 +513,8 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                         f"state={json.dumps(state)} -> invoking {' '.join(cfg.mind_cmd)}"
+                     )
+ 
+-                    done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
+-                    ok, msg, m_rc, dur_s = done["ok"], done["msg"], done["rc"], done["dur_s"]
+-                    if m_rc:
+-                        log(f"mind exited rc={m_rc}: {done['err']}")
+-                    if ok:
+-                        revision += 1
+-                        promotions += 1
+-                        _promote(paths["try"], paths["body"])
+-                        reflex.close()  # the next propose() starts the new revision
+-                        me.hear(
+-                            {
+-                                "name": "body.promoted",
+-                                "payload": {
+-                                    "wake": wakes,
+-                                    "revision": f"r{revision:03d}",
+-                                    "rc": m_rc,
+-                                    "dur_s": dur_s,
+-                                },
+-                            },
+-                            via="gate",
+-                        )
+-                        log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
++                    working = _Working(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
++                    if not cfg.live and settle():
+                         # Replace any stale bet proposed by the old reflex on this waking tick
+                         subject = state.get("subject", "")
+                         if step["bet"] is not None:
+@@ -502,16 +527,6 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+                                 if new_bet:
+                                     loop.pending[subject] = new_bet.copy()
+                                     step["bet"] = new_bet
+-                    else:
+-                        rejections += 1
+-                        me.hear(
+-                            {
+-                                "name": "body.rejected",
+-                                "payload": {"wake": wakes, "reason": msg, "rc": m_rc, "dur_s": dur_s},
+-                            },
+-                            via="gate",
+-                        )
+-                        log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
+ 
+             me.hear({"name": ev_name, "payload": step}, via="embody")
+ 
+@@ -524,6 +539,8 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+ 
+             if cfg.max_steps and steps >= cfg.max_steps:
+                 break
++        if working:  # the world ended first: keep what the mind learned for the next run
++            settle()
+     finally:
+         reflex.close()
+         for stream in (world_proc.stdin, world_proc.stdout):
+diff --git a/tests/test_lifecycle.py b/tests/test_lifecycle.py
+index 22b8330..a48ade5 100644
+--- a/tests/test_lifecycle.py
++++ b/tests/test_lifecycle.py
+@@ -1,5 +1,5 @@
+ """Regression tests for minds that leave children behind and for resumed runs."""
+-import json
++import textwrap
+ import time
+ import unittest
+ 
+@@ -29,6 +29,20 @@ class TestLifecycle(HarnessCase):
+         summary = self.run_mind(INC, max_steps=3)  # the world restarts at n=0
+         self.assertEqual((summary["wakes"], summary["kept"], summary["missed"]), (0, 2, 0))
+ 
++    def test_live_world_keeps_moving_while_the_mind_works(self):
++        world = """
++            import json, sys, time
++            for n in range(12):
++                print(json.dumps({"n": n}), flush=True)
++                sys.stdin.readline()
++                time.sleep(0.1)
++        """
++        summary = self.run_mind("import time; time.sleep(0.3)\n" + textwrap.dedent(INC), world=world, live=True)
++        self.assertEqual((summary["steps"], summary["wakes"], summary["promotions"]), (12, 1, 1))
++        self.assertGreaterEqual(summary["kept"], 3)
++        idle = [e for e in self.events("embody.wake") if e["bet"] is None]
++        self.assertGreaterEqual(len(idle), 3)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

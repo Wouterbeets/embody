@@ -1,0 +1,54 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 326b7a3..4a51549 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -18,6 +18,7 @@ class Loop:
+     def __init__(self):
+         self.pending = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
++        self.health = [10, 0]  # the same for all bets together, over about the last 20
+ 
+     def observe(self, subject, state):
+         bet = self.pending.get(subject)
+@@ -32,6 +33,7 @@ class Loop:
+         kept = holds(state, bet['expect'])
+         if not kept and bet['within']:
+             return None
++        self.health = [0.95 * n + (i != kept) for i, n in enumerate(self.health)]
+         del self.pending[subject]
+         self.score[bet['id']][0 if kept else 1] += 1
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+@@ -53,6 +55,8 @@ class Loop:
+ 
+     def tick(self, state, propose):
+         subject = state.get('subject', '')
++        due = self.pending.get(subject)
++        known = due and self.score[due['id']][1] > 1.05  # it has missed before, not long ago
+         result = self.observe(subject, state)
+         wake = 'miss' if result and not result['kept'] else None
+         bet = None
+@@ -60,8 +64,9 @@ class Loop:
+             proposals = propose(state)
+             if proposals is not None:  # null means the job is done
+                 bet = self.choose(state, proposals)
+-                if bet and self.score[bet['id']][0] >= self.score[bet['id']][1]:
+-                    wake = None  # the body still has a bet worth trying
++                if bet and 1.25 * self.score[bet['id']][0] >= self.score[bet['id']][1]:  # near even will do
++                    if (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
++                        wake = None  # an ordinary miss, and the body still has a bet worth trying
+                 if bet:
+                     self.pending[subject] = bet.copy()
+                 elif not wake:
+diff --git a/hh/runner.py b/hh/runner.py
+index 9b26118..da74a34 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -185,7 +185,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
+     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
+     return (
+         f"# Hypothesis Harness Wake #{wake_id}\n\n"
+-        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified and no bet on offer has kept at least half its trials; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
++        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified, and either that is new for it or no bet on offer has kept close to half its trials, or over a third of all recent bets missed; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
+         f"- **Current state:** `{state}`\n"
+         f"- **Falsified bet result:** `{result}`\n"
+         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"

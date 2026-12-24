@@ -1,0 +1,162 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..1c65ca3 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -17,6 +17,7 @@ def holds(state, expect):
+ class Loop:
+     def __init__(self):
+         self.pending = {}
++        self.last = {}
+         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+ 
+     def observe(self, subject, state):
+@@ -34,7 +35,8 @@ class Loop:
+             return None
+         del self.pending[subject]
+         self.score[bet['id']][0 if kept else 1] += 1
+-        return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
++        self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
++        return self.last[subject]
+ 
+     def choose(self, state, proposals):
+         best, winner = 0, None
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 69c8a47..2a530b4 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -20,6 +20,9 @@ from .sandbox import reflex_sandbox
+ PKG_DIR = Path(__file__).resolve().parent
+ 
+ 
++NOTHING_YET = {"last": None, "sent": None, "open": None, "scores": {}}
++
++
+ class ReflexError(Exception):
+     """`propose(state)` crashed, hung, or returned something that is not a set of bets."""
+ 
+@@ -56,6 +59,7 @@ class Reflex:
+         self.use_bwrap = use_bwrap
+         self.timeout_s = timeout_s
+         self.stderr_path = stderr_path
++        self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
+         self._proc: subprocess.Popen | None = None
+ 
+     def __enter__(self) -> "Reflex":
+@@ -120,7 +124,7 @@ class Reflex:
+         timer.daemon = True
+         timer.start()
+         try:
+-            proc.stdin.write((json.dumps(state) + "\n").encode("utf-8"))
++            proc.stdin.write((json.dumps([state, self.me]) + "\n").encode("utf-8"))
+             proc.stdin.flush()
+             line = proc.stdout.readline()
+         except OSError:
+diff --git a/hh/reflex_worker.py b/hh/reflex_worker.py
+index 430b3df..a578944 100644
+--- a/hh/reflex_worker.py
++++ b/hh/reflex_worker.py
+@@ -1,9 +1,10 @@
+ """Child process that hosts the mind-written `propose.py`.
+ 
+-Run by `hh.reflex.Reflex`, never imported by the harness: reads one JSON state per
++Run by `hh.reflex.Reflex`, never imported by the harness: reads one JSON `[state, me]` per
+ line on stdin and answers each with `{"ok": proposals}` or `{"error": traceback}`.
+ """
+ import importlib
++import inspect
+ import json
+ import os
+ import sys
+@@ -25,7 +26,9 @@ def main() -> None:
+         try:
+             if propose is None:
+                 propose = importlib.import_module("propose").propose
+-            reply = json.dumps({"ok": propose(json.loads(line))})
++                wants_me = "me" in inspect.signature(propose).parameters
++            state, me = json.loads(line)
++            reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
+         except (Exception, SystemExit):
+             reply = json.dumps({"error": traceback.format_exc()[-4000:]})
+         replies.write(reply + "\n")
+diff --git a/hh/runner.py b/hh/runner.py
+index 40a4587..195281b 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -42,10 +42,17 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+     }
+ 
+ Return `None` when the job is complete and no action or wake is needed.
++
++Take a second argument named `me` to see your own past. Entries are None until there is one:
++    me["last"]    {"id", "expect", "kept"} of the last bet settled
++    me["sent"]    the last action sent
++    me["open"]    the bet still open, if any; its "within" counts the steps left
++    me["scores"]  {id: [kept, missed]}, each starting at 1
++Module globals last until the next promotion. Files in /tmp are not a safe memory.
+ """
+ 
+ 
+-def propose(state: dict) -> dict | None:
++def propose(state: dict, me: dict) -> dict | None:
+     return {}
+ '''
+ 
+@@ -352,10 +359,18 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+         stderr_path=paths["history"] / "reflex.err",
+     )
+     reflex_error: str | None = None
++    sent: dict[str, Any] = {}  # last action per subject
+ 
+     def propose(state: dict) -> dict | None:
+         """A broken reflex offers no bets; the runner turns `reflex_error` into a wake."""
+         nonlocal reflex_error
++        subject = state.get("subject", "")
++        reflex.me = {
++            "last": loop.last.get(subject),
++            "sent": sent.get(subject),
++            "open": loop.pending.get(subject),
++            "scores": loop.score,
++        }
+         reflex_error = None
+         try:
+             return reflex.propose(state)
+@@ -522,6 +537,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+             except BrokenPipeError:
+                 break
+ 
++            sent[state.get("subject", "")] = act
+             if cfg.max_steps and steps >= cfg.max_steps:
+                 break
+     finally:
+diff --git a/tests/test_recall.py b/tests/test_recall.py
+new file mode 100644
+index 0000000..80546fe
+--- /dev/null
++++ b/tests/test_recall.py
+@@ -0,0 +1,26 @@
++"""The reflex can see its own last action, result and scores."""
++import unittest
++
++from test_reflex import HarnessCase
++
++
++class TestRecall(HarnessCase):
++    def test_reflex_sees_its_own_past(self):
++        summary = self.run_mind(
++            """
++            (work / "propose.py").write_text(
++                "def propose(s, me):\\n"
++                "    seen = [me['sent'], me['last'] and me['last']['kept'], me['scores'].get('a')]\\n"
++                "    return {'a': {'act': seen, 'expect': {'n': s['n'] + 1}}}\\n"
++            )
++            """,
++            max_steps=3,
++        )
++        self.assertEqual(summary["kept"], 2)
++        acts = [(e["bet"] or {}).get("act") for e in self.events("embody.wake") + self.events("embody.step")]
++        self.assertEqual(acts[0], [None, None, None])
++        self.assertEqual(acts[1], [acts[0], True, [2, 1]])
++
++
++if __name__ == "__main__":
++    unittest.main()

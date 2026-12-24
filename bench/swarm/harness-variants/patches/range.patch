@@ -1,0 +1,50 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..226f57e 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -9,9 +9,14 @@ from collections import defaultdict
+ from pathlib import Path
+ 
+ 
++def fits(x, v):
++    if isinstance(v, dict) and v and v.keys() <= {'min', 'max'}:
++        return type(x) in (int, float) and v.get('min', x) <= x <= v.get('max', x)
++    return type(x) is type(v) and x == v
++
++
+ def holds(state, expect):
+-    return all(k in state and type(state[k]) is type(v) and state[k] == v
+-               for k, v in expect.items())
++    return all(k in state and fits(state[k], v) for k, v in expect.items())
+ 
+ 
+ class Loop:
+diff --git a/hh/reflex.py b/hh/reflex.py
+index 69c8a47..f89ee01 100644
+--- a/hh/reflex.py
++++ b/hh/reflex.py
+@@ -43,6 +43,11 @@ def validate_proposals(proposals: Any) -> None:
+         for cond in ("until", "void"):
+             if p.get(cond) is not None and not isinstance(p[cond], dict):
+                 raise ValueError(f"{key}: `{cond}` must be a dict")
++        for cond in ("expect", "until", "void"):
++            for k, v in (p.get(cond) or {}).items():
++                if isinstance(v, dict) and v and v.keys() <= {"min", "max"}:
++                    if not all(type(x) in (int, float) for x in v.values()):
++                        raise ValueError(f"{key}: `{cond}` range for {k!r} needs numbers, got {v!r}")
+ 
+ 
+ class Reflex:
+diff --git a/hh/runner.py b/hh/runner.py
+index 40a4587..14a76cc 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -34,6 +34,8 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+         "hypothesis_id": {
+             "act": <JSON-serializable action sent to world.py>,
+             "expect": {<state keys and exact values expected to hold>},
++                             # a number can be a range: {"temp": {"min": 19, "max": 21}},
++                             # one side is enough; also works in until and void
+             "within": 1,     # optional int >= 1 (steps before falsification)
+             "want": 1.0,     # optional float in [0, 1] (priority weight)
+             "until": {...},  # optional early-termination condition

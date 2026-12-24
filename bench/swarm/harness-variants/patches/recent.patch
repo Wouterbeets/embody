@@ -1,0 +1,40 @@
+diff --git a/hh/cli.py b/hh/cli.py
+index 1d84598..fbb6a48 100644
+--- a/hh/cli.py
++++ b/hh/cli.py
+@@ -174,10 +174,10 @@ def _cmd_status(argv: list[str]) -> int:
+     print(f"Sandbox:  {'bwrap available' if bwrap_available() else 'no bwrap'}")
+     print(f"Steps:    {steps}  |  Surprises: {wakes}  |  Promoted: r{promos:03d}  |  Rejected: {rejects}")
+     if loop.score:
+-        print("Hypotheses (kept / missed, Laplace prior [1, 1]):")
++        print("Hypotheses (recent kept / missed, Laplace prior [1, 1]):")
+         for key, (k, m) in sorted(loop.score.items()):
+             rate = k / (k + m)
+-            print(f"  - {key}: kept={k - 1} missed={m - 1} (p={rate:.2f})")
++            print(f"  - {key}: kept={k - 1:.1f} missed={m - 1:.1f} (p={rate:.2f})")
+     return 0
+ 
+ 
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..cbd8bba 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -14,6 +14,9 @@ def holds(state, expect):
+                for k, v in expect.items())
+ 
+ 
++MEMORY = 0.8  # weight an outcome keeps after each newer one: about the last 5 count
++
++
+ class Loop:
+     def __init__(self):
+         self.pending = {}
+@@ -33,6 +36,8 @@ class Loop:
+         if not kept and bet['within']:
+             return None
+         del self.pending[subject]
++        for score in self.score.values():  # a bet left untried drifts back to even odds
++            score[:] = [1 + MEMORY * (n - 1) for n in score]
+         self.score[bet['id']][0 if kept else 1] += 1
+         return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+ 

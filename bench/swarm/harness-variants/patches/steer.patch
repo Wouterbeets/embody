@@ -1,0 +1,56 @@
+diff --git a/hh/embody.py b/hh/embody.py
+index 36ba241..80019c0 100755
+--- a/hh/embody.py
++++ b/hh/embody.py
+@@ -55,8 +55,11 @@ class Loop:
+         subject = state.get('subject', '')
+         result = self.observe(subject, state)
+         wake = 'miss' if result and not result['kept'] else None
+-        bet = None
+-        if subject not in self.pending:
++        bet = steer = None
++        if subject in self.pending:
++            if self.pending[subject].get('steer'):  # same bet, fresh action
++                steer = ((propose(state) or {}).get(self.pending[subject]['id']) or {}).get('act')
++        else:
+             proposals = propose(state)
+             if proposals is not None:  # null means the job is done
+                 bet = self.choose(state, proposals)
+@@ -64,7 +67,7 @@ class Loop:
+                     self.pending[subject] = bet.copy()
+                 elif not wake:
+                     wake = 'empty'
+-        return {'state': state, 'result': result, 'bet': bet, 'wake': wake}
++        return {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
+ 
+     def replay(self, events):
+         for line in events:
+@@ -92,4 +95,4 @@ if __name__ == '__main__':
+         event = json.dumps({'name': name, 'payload': step})
+         subprocess.run(['self', 'hear'], input=event + '\n', text=True,
+                        stdout=subprocess.DEVNULL, check=True)
+-        print(json.dumps(step['bet']['act'] if step['bet'] else None), flush=True)
++        print(json.dumps(step['bet']['act'] if step['bet'] else step['steer']), flush=True)
+diff --git a/hh/runner.py b/hh/runner.py
+index 40a4587..f073f4d 100644
+--- a/hh/runner.py
++++ b/hh/runner.py
+@@ -35,6 +35,9 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
+             "act": <JSON-serializable action sent to world.py>,
+             "expect": {<state keys and exact values expected to hold>},
+             "within": 1,     # optional int >= 1 (steps before falsification)
++            "steer": True,   # optional: while this bet is open, call propose(state) every step
++                             # and send the `act` it gives under the same id
++                             # (without it, `act` is sent once and then null until the bet closes)
+             "want": 1.0,     # optional float in [0, 1] (priority weight)
+             "until": {...},  # optional early-termination condition
+             "void": {...},   # optional withdraw-unscored condition
+@@ -515,7 +518,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
+ 
+             me.hear({"name": ev_name, "payload": step}, via="embody")
+ 
+-            act = step["bet"]["act"] if step["bet"] else None
++            act = step["bet"]["act"] if step["bet"] else step["steer"]
+             try:
+                 world_proc.stdin.write((json.dumps(act) + "\n").encode("utf-8"))
+                 world_proc.stdin.flush()
