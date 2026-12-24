@@ -33,3 +33,9 @@ impulse of arm and hand contact with furniture while a walk is running; falls; i
 - *Worse:* it loses two or more held tasks net, or falls more, or reaches the stance later by more than two standard errors. Then two halves are tried
   on the trials that got worse and on a fixed set of others: `no-arms` (Q06 without its arm and waist changes) and `old-gains` (Q06 with the champion's kp and kd).
 - A difference no larger than what repeats of one body show is reported as no difference.
+
+## Added after 52 of the 54 trials
+
+Pick-and-place looks better with the tuned network: held 4 of 4 so far, the champion 2 of 5. With this much luck between repeats that proves little, and it was
+noticed by looking at four tasks. So before anything is claimed, both bodies play pick-and-place twice more in each of the six kitchens (r2 and r3; the
+champion's second visit to kitchen 34 already exists). Only these fresh trials test the claim: it stands if the tuned body holds at least 4 more of the 12 than the champion.
