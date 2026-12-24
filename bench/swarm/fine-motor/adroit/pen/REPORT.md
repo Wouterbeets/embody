@@ -25,6 +25,17 @@ That is why blurred eyes cost nothing. Disturb the world a little and it breaks 
 
 Holding completely still already wins some goals, those near the starting direction.
 
+**It also drops the pen.** The task counts any moment in the goal, and the bar for "held" is 21 steps (0.2 s). How the same 300 confirm episodes end
+(`ending.py`):
+
+| eyes | over 20 steps in a row | in the goal at the last step | dropped after success |
+|---|---:|---:|---:|
+| exact | 97.3 | 75.3 | 11.3 |
+| camera | 98.0 | 73.3 | 9.3 |
+
+`clip.mp4` shows one of the drops. Practice added up time in the goal and never asked where the pen ends, so
+a move that passes through the goal slowly and then lets go looks as good as a real hold.
+
 **How it learned.** `practice.py` returns the simulator to places it has already reached and tries one short finger move from there, about
 1.04 million short tries in under an hour on 4 cores. It aims at a 21 x 21 grid of directions, never at a benchmark seed. Resetting to saved states is
 something a training run does; the finished body never touches the simulator.
@@ -33,6 +44,6 @@ something a training run does; the finished body never touches the simulator.
 direction at a time at 37 %. Short tries from saved places held 82 % and reached all of them. Keeping the quickest way to each place, not only the
 calmest, mattered: before that the two seconds ran out on the way.
 
-**Touch:** not used. **Misses:** none by the environment's rule. About 2 % pass through the goal without staying long enough.
+**Touch:** not used. **Misses:** none by the environment's rule, but see the drops above. About 2 % pass through the goal without staying long enough.
 
-**Next.** Practise with disturbances on, and correct the fingers from the pen's position while the move plays.
+**Next.** Score practice on where the pen is at the end, practise with disturbances on, and correct the fingers from the pen's position while the move plays.

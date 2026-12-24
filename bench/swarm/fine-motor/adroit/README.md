@@ -14,7 +14,7 @@ Success at any step, 150 fresh seeds, touch off. Sources and caveats are in [the
 poses, and the 99.0 was reached from images.
 
 **The pen score is a memory, not a skill.** The pen always starts in the same place, so practised moves can be played back. With the pen
-starting 2 mm and 2 degrees off, it drops to 50. The other three bodies watch the object and correct.
+starting 2 mm and 2 degrees off, it drops to 50. It also lets go: only about 75 are still in the goal at the last step, and about 10 drop the pen after succeeding. The other three bodies watch the object and correct.
 
 **Lessons that should carry to another hand**
 
