@@ -33,6 +33,12 @@ All minds here are scripts. Seeds are fresh: nobody tuned anything on them. Bold
 | Same, seeds 3101 to 3112 | not run | **1,852** | **1,879** | **1,879** |
 | Same, median microseconds per step | not run | 518 | 534 | 236 |
 | Security monitor, live stream, mind takes 3 s, seeds 3001 to 3008 | -554 on other seeds | -554 on other seeds | not run | **1,359** with `--live` |
+| Kitchen, one bet per task with `steer`, 12 seeds, tasks done | 0/7 on all (it has no `steer`) | 7/7 on 11, 6/7 on 1 | 7/7 on 11, 6/7 on 1 | 7/7 on 11, 6/7 on 1 |
+| Kitchen, same without `steer`: does a plan that never works wake the mind? | 3 wakes on each run | woke in 1 of 12 runs | 3 wakes on each run | 3 wakes on each run |
+| 500 Hz world, mind takes 2 s: longest silence | 81 ticks | 81 ticks | not run | 3 to 5 ticks with `--live`, 81 without |
+| False wakes from a true 99% bet, 5,000 bets | 53 | 45 | not run | 0 with `odds` |
+
+The last four rows come from the control benches.
 
 What this says:
 
@@ -44,7 +50,7 @@ What this says:
 
 More rows, on the original seeds: [non-robot benches](../harness-nonrobot/README.md), and control benches in `bench/swarm/harness-control/` on the science branch.
 Field, hydra and the first security-monitor row used an earlier build of `fix` and `next` with the same scoring and the same wakes for a plain bet.
-Robot-bench rows for `fix` and `next` are not run yet.
+Not run on `fix` or `next` yet: pendulum, floor_to_sprint, unitree_g1 and robo. Full-length real-time robot runs are in progress.
 
 ## Each change alone, and removed from the combination
 
