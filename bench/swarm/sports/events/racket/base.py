@@ -49,7 +49,7 @@ def observe(pos, quat, vel, gyro, q, dq, last, goal, ttc, arm_q, arm_dq, plan_q,
 
 class Train:
     HORIZON, DT, SUB = 400, .004, 5
-    WIDE, QUIET, PLACE, STRIDE = .34, 1.0, 2.0, 6.0
+    WIDE, QUIET, PLACE = .32, 1.3, 2.0
     BANK = None
     TOOL = "racket"
 
@@ -186,13 +186,11 @@ class Train:
             - 2 * (1 - up) * 5 - 1.0 * yaw ** 2 - .02 * w2 - 8 * (S["pos"][:, 2] - HEIGHT) ** 2 - .15 * slip \
             - 1.5 * np.maximum(0, .19 - wide) - 1.0 * np.maximum(0, wide - .42) \
             - .02 * ((self.last - self.prev) ** 2).sum(1) - .004 * (self.last ** 2).sum(1) - 2e-4 * (S["dq"][:, LOW] ** 2).sum(1)
-        mid = np.abs(self.goal[:, 1] - self.fp[:, :, 1].mean(1))
-        r -= self.STRIDE * mid                     # leaning is not enough: bring the feet
         dead = (S["pos"][:, 2] < .55) | (up < .75) | (e.max(1) > 1.0)
         r = np.where(dead, -5.0, r)
         at = np.abs(self.ttc()) < .011
         self.hit = np.where(at, e[:, 1], getattr(self, "hit", np.zeros(self.k)))
-        return r * .2, dead, {"official": near * (place + quiet) * .1, "miss_y": self.hit, "feet": mid, "yaw": np.abs(yaw)}
+        return r * .2, dead, {"official": near * (place + quiet) * .1, "miss_y": self.hit, "yaw": np.abs(yaw)}
 
     @staticmethod
     def floor():

@@ -41,18 +41,23 @@ def build(tool="racket", ball="pong", meshes=None, bare=False):
     else:
         s = mujoco.MjSpec.from_file(str(HERE / "g1_body.xml"))
     w = s.worldbody
+    s.visual.quality.shadowsize = 1024
+    s.visual.headlight.ambient, s.visual.headlight.diffuse = [.35, .35, .35], [.45, .45, .45]
     s.visual.global_.offwidth, s.visual.global_.offheight = 1920, 1080
     s.add_texture(name="tiles", type=mujoco.mjtTexture.mjTEXTURE_2D, builtin=mujoco.mjtBuiltin.mjBUILTIN_CHECKER,
-                  rgb1=[.32, .36, .40], rgb2=[.29, .33, .37], width=256, height=256)
+                  rgb1=[.62, .60, .56], rgb2=[.57, .55, .51], width=256, height=256)
     mat = s.add_material(name="tiles", texrepeat=[1, 1], texuniform=True)
     mat.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = "tiles"
     w.add_light(pos=[1, -2, 5], dir=[0, .3, -1], directional=True, castshadow=True)
     w.add_geom(name="floor", type=G.mjGEOM_PLANE, size=[60, 60, 1], contype=1, conaffinity=0, material="tiles")
     if ball == "pong" and not bare:
         cx = TABLE["net_x"]
-        w.add_geom(name="table", type=G.mjGEOM_BOX, size=[1.37, TABLE["y"], .06], pos=[cx, 0, TABLE["z"] - .06], contype=1, conaffinity=0, rgba=[.05, .25, .50, 1])
+        w.add_geom(name="table", type=G.mjGEOM_BOX, size=[1.37, TABLE["y"], .02], pos=[cx, 0, TABLE["z"] - .02], contype=1, conaffinity=0, rgba=[.05, .25, .50, 1])
         w.add_geom(name="net", type=G.mjGEOM_BOX, size=[.004, .915, TABLE["net_z"] / 2], pos=[cx, 0, TABLE["z"] + TABLE["net_z"] / 2],
                    contype=1, conaffinity=0, rgba=[.9, .9, .9, .5])
+        for x in (.35, 2.39):
+            for y in (-.6, .6):
+                w.add_geom(type=G.mjGEOM_BOX, size=[.025, .025, .36], pos=[x, y, .36], contype=0, conaffinity=0, rgba=[.2, .2, .22, 1])
         for y in (-.755, 0, .755):
             w.add_geom(type=G.mjGEOM_BOX, size=[1.37, .008 if y else .002, .0005], pos=[cx, y, TABLE["z"] + .0004], contype=0, conaffinity=0, rgba=[1, 1, 1, 1])
         w.add_body(name="target", mocap=True, pos=[2, 0, TABLE["z"]]).add_geom(
@@ -147,7 +152,7 @@ class Rig:
 
     def throw(self, pos, vel, spin=(0, 0, 0)):
         self.d.qpos[self.bq:self.bq + 7], self.d.qvel[self.bv:self.bv + 6] = [*pos, 1, 0, 0, 0], [*vel, *spin]
-        self.live, self.queue, self.seen, self.next_look = True, [], None, self.t
+        self.live, self.side, self.queue, self.seen, self.next_look = True, 1.0, [], None, self.t
 
     ball = property(lambda s: s.d.qpos[s.bq:s.bq + 3])
     ball_v = property(lambda s: s.d.qvel[s.bv:s.bv + 3])
@@ -159,27 +164,36 @@ class Rig:
         self.tau = np.zeros(29) if tau is None else tau
 
     def nearest(self, g, p):
-        """Closest point of solid g to p, for box, disc, capsule and floor."""
+        """Closest surface point of solid g to the ball's centre p, the outward normal there and the signed distance,
+        for box, disc, capsule and floor. A ball that sinks deep into the thin disc still leaves by the side it came from."""
         d, m = self.d, self.m
         R, o, size, t = d.geom_xmat[g].reshape(3, 3), d.geom_xpos[g], m.geom_size[g], m.geom_type[g]
         q = R.T @ (p - o)
         if t == G.mjGEOM_PLANE:
-            q[2] = 0
-        elif t == G.mjGEOM_BOX:
-            inside = np.all(np.abs(q) < size)
-            c = np.clip(q, -size, size)
-            if inside:
-                i = np.argmin(size - np.abs(q)); c[i] = np.copysign(size[i], q[i])
-            q = c
-        elif t == G.mjGEOM_CYLINDER:
-            rad = np.hypot(q[0], q[1])
-            if rad > size[0]:
-                q[:2] *= size[0] / rad
-            q[2] = np.clip(q[2], -size[1], size[1])
-        else:                               # capsule: a point on its surface
+            c, n, dist = np.array([q[0], q[1], 0]), np.array([0, 0, 1.]), q[2]
+        elif t == G.mjGEOM_CAPSULE:
             ax = np.array([0, 0, np.clip(q[2], -size[1], size[1])])
-            q = ax + (q - ax) * size[0] / max(1e-9, np.linalg.norm(q - ax))
-        return o + R @ q
+            r = max(1e-9, np.linalg.norm(q - ax))
+            n = (q - ax) / r
+            c, dist = ax + n * size[0], r - size[0]
+        else:
+            disc = t == G.mjGEOM_CYLINDER
+            c, rad = np.clip(q, -size, size), np.hypot(q[0], q[1])
+            if disc:
+                c = q * [min(1, size[0] / max(rad, 1e-9)), min(1, size[0] / max(rad, 1e-9)), 1]
+                if abs(q[2]) > size[1] and rad < size[0]:
+                    self.side = np.sign(q[2])
+                c[2] = np.clip(q[2], -size[1], size[1])
+            dist = np.linalg.norm(q - c)
+            if dist > 1e-9 and not (disc and rad < size[0]):
+                n = (q - c) / dist
+            else:                           # over the blade's face, or inside
+                i = 2 if disc else np.argmin(size - np.abs(q))
+                n, half = np.zeros(3), size[1] if disc else size[i]
+                n[i] = self.side if disc else np.copysign(1, q[i])
+                c = q.copy(); c[i] = n[i] * half
+                dist = n[i] * q[i] - half
+        return o + R @ c, R @ n, dist
 
     def touch(self, hits):
         """The ball's own contact law, a damped spring with Coulomb friction, equal and opposite on the racket or bat.
@@ -196,12 +210,9 @@ class Rig:
                     continue
             elif abs(p[2] - d.geom_xpos[g][2]) > .2:
                 continue
-            c = self.nearest(g, p)
-            gap = p - c
-            dist = np.linalg.norm(gap)
-            if dist >= r or dist < 1e-9:
+            c, n, dist = self.nearest(g, p)
+            if dist >= r:
                 continue
-            n = gap / dist
             u = v + cross(self.ball_w, -n * r)
             if name in ("racket", "bat"):
                 vel = np.zeros(6)

@@ -5,7 +5,7 @@ import numpy as np
 
 
 class Film:
-    def __init__(self, rig, path, size=(1280, 720), every=.01, fps=50, look=(.75, 0, .85), distance=3.9, azimuth=-62, elevation=-14):
+    def __init__(self, rig, path, size=(960, 540), every=.02, fps=25, look=(.75, 0, .85), distance=3.9, azimuth=-62, elevation=-14):
         self.r, self.every, self.next = rig, every, 0.0
         self.gl = mujoco.Renderer(rig.m, size[1], size[0])
         self.cam, self.opt = mujoco.MjvCamera(), mujoco.MjvOption()
