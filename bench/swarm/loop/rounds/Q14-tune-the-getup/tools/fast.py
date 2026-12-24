@@ -49,8 +49,8 @@ class CNet(C.Structure):
 
 class Rules(C.Structure):
     """When walking takes over and how the get-up pushes; see fastg1.c. The default is the champion."""
-    _fields_ = [("early", C.c_int), ("catch_ticks", C.c_int), ("push_at", C.c_int), ("stuck_max", C.c_int), ("up_z", Dbl), ("up_cos", Dbl),
-                ("slip_on", Dbl), ("push", Dbl), ("push_max", Dbl)]
+    _fields_ = [("early", C.c_int), ("catch_ticks", C.c_int), ("push_at", C.c_int), ("stuck_max", C.c_int), ("wait", C.c_int), ("pad", C.c_int), ("up_z", Dbl), ("up_cos", Dbl),
+                ("slip_on", Dbl), ("push", Dbl), ("push_max", Dbl), ("drop", Dbl)]
 
 
 class CEpisode(C.Structure):
@@ -232,9 +232,9 @@ def getup(s, hold=750):
     return e
 
 
-def getup_cost(r):
-    """Seconds: time not standing, 1 per fall, 2 if not standing at the end, 5 x summed effort."""
-    return (r.t - r.up_ticks) * DT + r.falls + 2. * (not r.stand_end) + 5. * r.effort_sum * DT
+def getup_cost(r, fall=1.):
+    """Seconds: time not standing, `fall` per fall, 2 if not standing at the end, 5 x summed effort."""
+    return (r.t - r.up_ticks) * DT + fall * r.falls + 2. * (not r.stand_end) + 5. * r.effort_sum * DT
 
 
 def bank(families, seeds, cache=Path(tempfile.gettempdir()) / "q14-banks"):

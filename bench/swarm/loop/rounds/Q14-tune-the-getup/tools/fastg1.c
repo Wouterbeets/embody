@@ -24,9 +24,10 @@ typedef struct {
 
 // When the walking network takes over, and how the get-up pushes. Champion: early 0, push 0, hold 0.
 typedef struct {
-    int early;                              // 0: only a calm stand; 1: always early; 2: early while the loaded feet slide; 3: early unless it was stuck
-    int catch_ticks, push_at, stuck_max;    // speed carry-over after an early handover; start of the stiffness ramp; mode 3's limit
-    double up_z, up_cos, slip_on, push, push_max;
+    int early;                              // 0: only a calm stand; 1: always early; 2: early while the loaded feet slide; 3: early unless it was stuck;
+                                            // 4: `wait` ticks after it first stood without calm; 5: once it stood and then tips by `drop`
+    int catch_ticks, push_at, stuck_max, wait, pad_;    // speed carry-over after an early handover; start of the stiffness ramp; mode 3's limit
+    double up_z, up_cos, slip_on, push, push_max, drop;
 } Rules;
 
 typedef struct {
@@ -153,7 +154,8 @@ void episode(mjModel *m, mjData *d, const Robot *rb, const Net *up, const Net *w
     memset(res, 0, sizeof *res);
     res->stood_at = -1, res->handover = -1;
     Runner ru = {.net = up}, rw = {.net = walk};
-    int down = e->start_down, good = 0, low = 0, flip = 0, was_up = !down, t = 0, stuck = 0, worst = 0, since = 1 << 30, fc = 0, primed = 0, owned = 0;
+    int down = e->start_down, good = 0, low = 0, flip = 0, was_up = !down, t = 0, stuck = 0, worst = 0, since = 1 << 30, fc = 0, primed = 0, owned = 0, stood = 0;
+    double peak = 0;
     double slip = 0, last[2][2];
     static const double still[3] = {0, 0, 0};
     for (; t < e->ticks; ) {
@@ -173,6 +175,7 @@ void episode(mjModel *m, mjData *d, const Robot *rb, const Net *up, const Net *w
         double sum = o.fn[0] + o.fn[1];
         if (o.up < rb->cos_min || o.z < rb->z_fall || (o.z < rb->z_crouch && sum < 200)) {
             if (!down) reset(&ru), low = flip = worst = 0;
+            stood = 0, peak = 0;
             down = 1, good = 0;
             low = o.z < .45 ? low + 1 : 0;
             stuck = o.z < .45 ? stuck + 1 : 0;
@@ -181,7 +184,9 @@ void episode(mjModel *m, mjData *d, const Robot *rb, const Net *up, const Net *w
         } else if (down) {
             int calm = o.z > .66 && o.up > .92 && hypot(o.vel[0], o.vel[1]) < .5 && hypot(o.ang[0], o.ang[1]) < 1 && fmin(o.fn[0], o.fn[1]) > 5;
             good = calm ? good + 1 : 0;
-            int want = ru_->early == 1 || (ru_->early == 2 && slip > ru_->slip_on) || (ru_->early == 3 && worst < ru_->stuck_max);
+            if (o.z > .6 && o.up > .85) stood++, peak = fmax(peak, o.up);
+            else if (stood) stood++;
+            int want = (ru_->early == 4 && stood > ru_->wait) || (ru_->early == 5 && stood && o.up < peak - ru_->drop) || ru_->early == 1 || (ru_->early == 2 && slip > ru_->slip_on) || (ru_->early == 3 && worst < ru_->stuck_max);
             int early = want && o.z > ru_->up_z && o.up > ru_->up_cos;
             if (good >= 100 || early) {
                 down = 0, reset(&rw);
