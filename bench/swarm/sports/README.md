@@ -29,11 +29,19 @@ sprint and up to 48 million for the stairs. The courses are fixed and the polici
 | pole | 700 | 658 | 226 | 46 | **985** (straight lane between the poles) |
 | maze | 1200 | 272 | 244 | 145 | **1811** |
 | crawl (tunnel) | 700 | 879 | 957 | 330 | **985** (walks folded, no hands on the floor) |
-| powerlift, highbar | 800, 750 | see the benchmark's `logs/main_results.json` | | | high bar 314 in practice, best published 36 |
+| highbar (`h1strong`) | 750 | 8 | 0 | 12 | **435**, pass mark not reached (note 3) |
+| powerlift | 800 | 254 | 92 | 117 | 347, **no lift** (note 4) |
 
 Note 1: before throwing, this body rehearses throws in its own copy of the simulator and picks one that goes in. The published
 learners had no such copy. The learned throw alone makes 25 of 80 baskets and averages 645 on practice seeds. Without hands the
 final score is 1230, 9 of 10 baskets, also with rehearsal.
+
+Note 3: full giant circles with a short handstand. Two of the ten runs lose the grip. These ten seeds contain no bad start: 40
+practice seeds average 369. Published values for highbar and powerlift are final averages from the benchmark's `logs/main_results.json`.
+That file also lists PPO at 36 for highbar, but it holds the identical PPO curve for 17 different events, so we leave it out.
+
+Note 4: the robot stands still and never lifts the bar. The reward pays for standing and for a bar on the floor, so this beats
+the published score without doing the event.
 
 "In practice" means development seeds on work still in progress, not a final score.
 "Here" is the robot with hands on seeds 1000 to 1009; each event's `result-*.json` has every run and the robot without hands.
