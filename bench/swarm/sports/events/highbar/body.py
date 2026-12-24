@@ -37,6 +37,9 @@ class Skills:
         out[self.ev.act_id] = q * SIGN
         return out
 
+    def camera(self, cam):
+        cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (0.31, 0, 2.8), 5.2, 115, -3
+
     def after(self):
         e = self.ev
         e.read(0); e.t += 1

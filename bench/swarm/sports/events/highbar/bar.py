@@ -64,10 +64,12 @@ def fast(timestep=0.004):
         f.joint(f"{s}_hip_pitch").range[:] = HIP
     solid = f.geom_contype > 0
     f.geom_contype[:] = f.geom_conaffinity[:] = 0                  # self-collision is checked in the official model
-    for g in np.flatnonzero(solid):                                # but trunk and legs do hit the bar
+    for g in np.flatnonzero(solid):                                # but trunk and legs do hit the bar and the hands
         name = f.body(f.geom_bodyid[g]).name
         if name == "athletic_high_bar":
             f.geom_contype[g] = 1
+        elif "palm" in name or "elbow" in name:
+            f.geom_contype[g] = 2
         elif name in ("pelvis", "torso_link") or any(p in name for p in ("hip", "knee", "ankle")):
-            f.geom_conaffinity[g] = 1
+            f.geom_conaffinity[g] = 3
     return f
