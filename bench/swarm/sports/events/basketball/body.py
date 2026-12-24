@@ -10,12 +10,13 @@ import event
 import stages
 from event import HOOP, miss
 from ppo import Policy
+from steer import AT, Steer
 
 HERE = Path(__file__).parent
 SHOOT_AT = 425          # holding on near the hoop pays about 0.8 a tick; a shot takes about 55 ticks, the episode ends at 500
 LAST = 443              # shoot by now, whatever the rehearsal says
 REPEATS = 5             # how many disturbed repeats must also go in
-REHEARSE = int(os.environ.get("REHEARSE", 60))      # throws tried in the body's own copy of the simulator, 0 for none
+REHEARSE = int(os.environ.get("REHEARSE", 0))      # throws tried in the body's own copy of the simulator, 0 for none
 
 
 class Skills:
@@ -25,6 +26,7 @@ class Skills:
                      "land": make(stages.LandBody)}
         kit = HERE / "h1hand" if model.nu > 19 else HERE         # the body with hands has its own weights, same code
         self.pi = {k: Policy(kit / f"{k}.npz") for k in self.body if (kit / f"{k}.npz").exists()}
+        self.steer = Steer(kit / "steer.npz") if not REHEARSE and (kit / "steer.npz").exists() else None
         self.since = 0                                           # ticks since the ball left the arms
         self.settle = 60 if model.nu > 19 else 0                 # with hands, the carry only knows balls held this long
         for b in self.body.values():
@@ -118,7 +120,10 @@ class Skills:
             b.last[:], b.prev[:], b.t[:], b.phase[:] = a.last, a.last, 0, 0
             self.now = new
         b = self.body[self.now]
-        q = b.ctrl(self.pi[self.now](b.obs()) + (self.offset if self.now == "shoot" else 0))[0]
+        o = b.obs()
+        if self.now == "shoot" and self.steer and b.t[0] in AT:          # correct the throw by where the ball would land
+            self.offset[:19] = self.steer.solve(AT.index(b.t[0]), o)[0][0]
+        q = b.ctrl(self.pi[self.now](o) + (self.offset if self.now == "shoot" else 0))[0]
         out = b.rest.copy()
         out[b.act_id] = q
         return out
