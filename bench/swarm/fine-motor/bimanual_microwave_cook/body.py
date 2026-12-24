@@ -76,6 +76,8 @@ class Body:
         self.table = obs['table_z']
         self.running, self.path, self.wait = None, [], 0
         self.box, self.looks, self.empty, self.shift, self.pushed = np.zeros(3), 0, 0, 0., None
+        self.felt_shut = False
+        self.still, self.leaning = np.array(obs['L']['pos']), 0
 
     # ---- what the body knows about the scene -------------------------------------------------
     def eye(self, obs):
@@ -87,6 +89,14 @@ class Body:
         self.along = along if along[1] > 0 else -along
         self.angle = -obs['hinges']['microjoint']
         self.inside = self.food - self.box                       # world axes; the front wall is at x = -0.17
+
+    def leans(self, obs):
+        """The left hand is pushing the door home and has stopped well short of its target: the door is against its stop.
+        An angle read by eye can be two degrees out, which is more than the 0.6 degrees that counts as shut."""
+        here = obs['L']['pos']
+        moved, self.still = np.linalg.norm(here - self.still), here.copy()
+        arm = self.arms['L']
+        return (self.running or '').startswith('shut') and not self.path and moved < .0006 and arm.p[0] - here[0] > .03
 
     def feel(self, obs):
         """Which digits of the right hand are pressing on something, and whether the pinch has hold of something.
@@ -119,8 +129,13 @@ class Body:
         self.empty = 0 if grip else self.empty + 1               # ticks since the hand last had hold of something
         # The eyes are late, so the fingers say whether it is held: they cannot close on anything else up here.
         lifted = self.empty < 5 and obs['R']['pos'][2] > self.table + .20
+        self.leaning = self.leaning + 1 if self.leans(obs) else 0
+        if self.angle > .3:
+            self.felt_shut = False
+        elif self.leaning >= 8:
+            self.felt_shut = True
         return {'subject': 'cook',
-                'door': 'shut' if self.angle < .008 else 'wide' if self.angle > .95 else 'ajar',
+                'door': 'shut' if self.angle < .008 or self.felt_shut else 'wide' if self.angle > .95 else 'ajar',
                 'food': 'in' if settled else 'held' if lifted else 'loose',
                 'spent': self.running is not None and (not self.path and self.wait <= 0 or self.lost(food_in)),
                 'hand': 'clear' if np.linalg.norm(obs['R']['pos'] - self.door(RADIUS, .055, 0)) > .22 else 'busy',
@@ -204,8 +219,8 @@ class Body:
             for a in [a0, *np.arange(a0 - .15, -.01, -.15), 0]:
                 n = np.array([-np.cos(a), np.sin(a), 0])
                 off = .10 if a == a0 else .035
-                P.append(('L', self.door(.27, off, .30, a), pose(-Z, -n), FLAT, .4, 0))
-            P.append(('L', self.door(.27, .035 - lead, .30, 0), pose(-Z, X), FLAT, .4, 20))
+                P.append(('L', self.door(.27, off, .20, a), pose(-Z, -n), FLAT, .6 if a == a0 else .4, 0))
+            P.append(('L', self.door(.27, .035 - lead, .20, 0), pose(-Z, X), FLAT, .4, 20))
         elif kind == 'press':
             y, z = {'': (0, 0), 'left': (.025, 0), 'right': (-.025, 0), 'low': (0, -.02)}[how]
             near, tilted = self.reach(box + y * Y, -.27, z)
