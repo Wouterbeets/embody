@@ -34,6 +34,8 @@ PAST, TIE = 0.40, 2.0           # rad a finger may go on from where it met the t
 CURL = 0.55                     # share of it at the second joint: the pad then pushes straight across
 WANT, FIRM, MOST = 4.0, 9.0, 14.0   # N a finger should feel: at first, at most after slips, and what makes every finger ease off
 ASIDE, GROPES = 0.050, 2        # m the hand moves over after closing on nothing, and how often
+DEEPER, FURTHER = 2, 0.03       # how often, and by how much (m), the hand reaches further in when the palm did not feel the thing
+TRIES = 2                       # grasps before the sweeps take over
 NEAR, STAND = 0.38, 0.17        # m from the pelvis: the thing at least, the counter front at least. A curled hand reaches 8 cm less far than a flat one
 RUN = 0.08                      # m/s the pads close at, picking from above
 FEEL = 0.6                      # N on all cells together: something is there
@@ -69,7 +71,7 @@ def _skills():
         {"park": "lift", "t": 0.9, "hand": "tucked"},
         {"to": [0.10, -0.06, 0.22], "o": [0.0, 0.0, 0.0], "t": 1.5, "tool": "cup", "need": 0.03, "waist": 0.06, "wide": 1},
         {"to": [0.10, 0.0, 0.12], "above": 1, "t": 1.0, "need": 0.02, "wait": 1.0},
-        {"probe": [0, 0, -0.16], "v": 0.08, "f": 5.0, "lag": 0.03, "press": 0.0, "at": [0, 0, EDGE_UP]},
+        {"probe": [0, 0, -0.18], "v": 0.07, "f": 6.0, "lag": 0.05, "press": 0.0, "at": [0, 0, EDGE_UP]},
         {"by": [0, 0, 0.008], "t": 0.2, "wait": 0.1},
         {"by": [-0.18, 0, 0], "v": 0.10, "feel": FEEL, "plan": 0.115},
         {"grip": 1.2, "creep": [-0.02, 0, 0]},
@@ -96,8 +98,8 @@ def fit(skill, scene, lang=""):
         if "sweep" in step:
             step = {k: v for k, v in step.items() if k != "sweep"}
             step.update(by=[round(-s * far, 3), round(deep, 3), 0], t=round(0.4 + math.hypot(far, deep) / 0.30, 2))
-        if "waist" in step and scene["edge"] > 0.24:            # deep in: the trunk helps
-            step = dict(step, waist=0.3, lean=[0, 0.02])
+        if "waist" in step and scene["edge"] > 0.28:            # deep in: the weight goes forward and the wrist may turn. The trunk only a little: bent, it lays the upper arm on the worktop
+            step = dict(step, waist=0.15, lean=[0, 0.035], w=[1, 1, 1, 0.08, 0.08, 0.08])
         out["steps"].append(step)
     return out
 
@@ -110,7 +112,7 @@ class TouchServo(ManipServo):
 
     def start(self, skill, frame, state, kin=None):
         self.closing, self.wide, self.from_above = False, False, skill.get("grasp") == "top"
-        self.stop, self.near, self.groped, self.want, self.aside = None, 0, 0, WANT, 0.0
+        self.stop, self.near, self.groped, self.want, self.aside, self.deeper = None, 0, 0, WANT, 0.0, 0
         self.effort, self.felt, self.lost, self.peak, self.slips, self.age = {}, {}, 0, 0.0, 0, 0
         super().start(skill, frame, state, kin)
 
@@ -171,6 +173,11 @@ class TouchServo(ManipServo):
             if self.count >= 5 or gone >= stop or push:
                 if push:
                     self.p_ref = [meas[i] - self.offset[i] for i in (0, 1, 2)]
+                if self.cells and not self.from_above and self.felt["palm"] < 0.3 and self.deeper < DEEPER:       # only the fingers have it, or nothing: it stands further in
+                    self.deeper += 1
+                    out = 1 if self.side == "r" else -1
+                    more = [{"by": [out * 0.06, 0, 0], "t": 0.4, "wait": 0.3}, {"by": [0, FURTHER, 0], "t": 0.4, "waist": 0.15, "need": 0.012}, s]
+                    self.skill = dict(self.skill, steps=self.skill["steps"][:self.i + 1] + more + self.skill["steps"][self.i + 1:])
                 self.log.append(("felt" if self.count >= 5 else "pushed" if push else "stroke", self.i, round(gone, 3), {k: round(v, 1) for k, v in self.felt.items()}))
                 self._next(state)
             return
@@ -307,10 +314,18 @@ def install(rung, mode=None):
     def observe(state):
         got = mode == "blind" or bool((state.get("senses") or {}).get("tactile"))
         low = LOW & set((state.get("task") or {}).get("lang", "").lower().split("from the")[0].split())
-        pool = [k for k in mine if (k["grasp"] == "top") == bool(low)] + plain if got else plain
+        kind = "top" if low or rung.tried == 1 else "side"         # after a miss a tall thing most likely lies on its side
+        pool = [k for k in mine if k["grasp"] == kind] + plain if got and rung.tried < TRIES else plain
         if rung.acting is None and [k["id"] for k in pool] != [k["id"] for k in rung.pool[task]]:       # never under a hand at work: cells that die then leave it a blind grasp
             rung.pool[task] = pool
             if rung.choice and rung.choice["id"] not in [k["id"] for k in pool]:
                 rung.choice = None
         see(state)
     rung.observe = observe
+    judge = rung.on_result
+
+    def on_result(r):
+        judge(r)
+        if r["id"].startswith("grasp") and not r["kept"]:
+            rung.last = None                                    # nothing was swept to the rim, so there is nothing to fetch there
+    rung.on_result = on_result
