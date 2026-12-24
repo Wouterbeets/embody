@@ -28,7 +28,7 @@ class Statue:
     dives = False
 
     def __init__(self, robot, physics):
-        self.r, self.p, self.g, self.pi = robot, physics, Gait(robot, idle=True), Policy(g1.HERE / "g1_run.npz")
+        self.r, self.p, self.g, self.pi = robot, physics, Gait(robot), Policy(g1.HERE / "g1_run.npz")
         self.g.reset(0, 0.25)
         self.g.tick(np.zeros((1, 3)))
         self.t, self.shot, self.hit, self.at, self.when = 0, None, False, None, 0.0
@@ -62,11 +62,16 @@ class Statue:
     def after(self, shift=0):
         self.t += 1
         self.hit |= bool(self.shot is not None and (int(self.p.touch[0]) >> shift) & 3)
-        self.g.tick(np.zeros((1, 3)))
+        self.g.tick(self.command())
+
+    def command(self):
+        return np.zeros((1, 3))
 
 
 class Keeper(Statue):
-    LIBRARY, AGAIN = None, (0.0, 0.24)                 # s after the shot at which to rehearse
+    """Side-steps towards the ball while there is time, then dives, rehearsing again and again on the way down."""
+
+    LIBRARY, LEAD, AGAIN, LAST = None, 0.95, 0.1, 0.12        # s before the ball: go down; between rehearsals; too late to rehearse
 
     def __init__(self, robot, physics):
         super().__init__(robot, physics)
@@ -75,27 +80,34 @@ class Keeper(Statue):
             z = np.load(HERE / "dives.npz")
             Keeper.LIBRARY = {k: z[k] for k in z.files}
 
+    def command(self):
+        if self.shot is None or self.dive is not None:
+            return np.zeros((1, 3))
+        yaw = self.r.yaw()[0]
+        left = -(self.at[0] - self.r.pos[0, 1])
+        side = np.clip(1.5 * left, -0.5, 0.5) if abs(left) > 0.1 else 0.0
+        return np.array([[0.0, side, np.clip(2 * np.sin(np.pi - yaw), -0.5, 0.5)]])
+
     def rehearse(self):
-        mine = self.r.prefix
-        w = MODELS.setdefault("diver" + mine, Diver(64))
-        w.load(self.p.m, self.p.d[0], mine)
-        lib, now = self.LIBRARY, self.since()
-        self.right = bool(self.at[0] - self.r.pos[0, 1] > 0)
+        w = MODELS.setdefault("diver" + self.r.prefix, Diver(64))
+        w.load(self.p.m, self.p.d[0], self.r.prefix)
+        lib, left, reach = self.LIBRARY, self.when - self.since(), self.at[0] - self.r.pos[0, 1]
         if self.dive is None:
-            far = (((lib["at"] - [abs(self.at[0] - self.r.pos[0, 1]), self.at[1], self.when]) / [0.35, 0.45, 0.12]) ** 2).sum(1)
+            self.right, self.down = bool(reach > 0), self.since()
+            far = (((lib["at"] - [abs(reach), self.at[1], left]) / [0.35, 0.45, 0.12]) ** 2).sum(1)
             x0, rounds, width = lib["dive"][np.argsort(far)[:8]].astype(float), 4, 0.5
         else:
-            x0, rounds, width = self.dive[None], 3, 0.25
-        value, self.dive, self.promise = w.search(x0, self.right, now, self.when + 0.2, rounds, width)
+            x0, rounds, width = self.dive[None], 2, 0.3
+        now = self.since() - self.down
+        self.promise, self.dive, _ = w.search(x0, self.right, now, now + left + 0.15, rounds, width)
+        self.asked = self.since()
 
     def act(self, command):
-        q = super().act(command)
-        if self.shot is None:
-            return q
-        if self.asked < len(self.AGAIN) and self.since() >= self.AGAIN[self.asked] and self.since() < self.when:
+        if self.shot is None or (self.dive is None and self.when - self.since() > self.LEAD):
+            return super().act(command)
+        if self.dive is None or (self.since() - self.asked >= self.AGAIN - 1e-6 and self.when - self.since() > self.LAST):
             self.rehearse()
-            self.asked += 1
-        return np.clip(turned(poses(self.dive[None], self.since() + 0.02), self.right), self.r.lo, self.r.hi)
+        return np.clip(turned(poses(self.dive[None], self.since() - self.down + 0.02), self.right), self.r.lo, self.r.hi)
 
 
 # ---- referee ------------------------------------------------------------------------------------------------------------------
