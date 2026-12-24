@@ -22,7 +22,11 @@ Kitchen 42 is still running. This is one visit per kitchen, and visits vary: a s
 | 54 | yes, twice | 8/8 | 0 | 7 | 197 s | all_held | OpenCabinet, 47 s |  |
 | 60 | no | 6/8 | 0 | 11 | 900 s | cap | TurnOnSinkFaucet, 45 s | OpenCabinet |
 
-**Kitchen 18** ended early for an odd reason. For the fifth task the robot starts on the floor in front of a doorway. It stumbled back through the doorway while getting up, and the simulator has no floor on the other side, so it could not return. Nearly all its invalid ticks come from after that.
+**Kitchen 12** went wrong at the first task: the body spent the whole visit pulling the drawer next to the right one. See [k12-drawer](k12-drawer/).
+
+**Kitchen 18** ended early for an odd reason. For the two microwave tasks the robot starts on the floor in front of a doorway. It stumbled back through the doorway while getting up, and the simulator has no floor on the other side, so it could not return. Nearly all its invalid ticks come from after that. The same happened in both unscored retries in [rest](rest/), one for each microwave task.
+
+**Kitchens 24, 30 and 60** stopped at the cabinet. See [k24-k30-cabinet](k24-k30-cabinet/) and [k48-k60](k48-k60/).
 
 Print the table again with `python3 table.py`.
 
