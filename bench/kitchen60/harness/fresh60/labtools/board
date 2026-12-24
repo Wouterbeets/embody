@@ -1,0 +1,86 @@
+#!/usr/bin/python3 -B
+"""Shared coordination board for the 4 parallel Opus agents (/board)."""
+import fcntl
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+BOARD = Path(os.environ.get("BOARD_DIR", "/board"))
+MSGS = BOARD / "messages.jsonl"
+CLAIMS = BOARD / "claims.json"
+SLOT = os.environ.get("OPUS_SLOT", "host")
+ROLE = os.environ.get("OPUS_ROLE", "agent")
+
+
+def post(text: str) -> None:
+    BOARD.mkdir(parents=True, exist_ok=True)
+    rec = {"ts": round(time.time(), 1), "slot": SLOT, "role": ROLE, "text": text}
+    with MSGS.open("a", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        fh.write(json.dumps(rec) + "\n")
+        fh.flush()
+    print(f"[board] posted by slot-{SLOT} ({ROLE})")
+
+
+def read(n: int = 30) -> None:
+    if not MSGS.is_file():
+        print("(board empty)")
+        return
+    lines = MSGS.read_text(encoding="utf-8").splitlines()[-n:]
+    for line in lines:
+        try:
+            r = json.loads(line)
+            ts = time.strftime("%H:%M:%S", time.localtime(r["ts"]))
+            print(f"[{ts} s{r['slot']}/{r['role']}] {r['text']}")
+        except Exception:
+            print(line)
+
+
+def claim(topic: str, status: str = "active") -> None:
+    BOARD.mkdir(parents=True, exist_ok=True)
+    CLAIMS.touch(exist_ok=True)
+    with CLAIMS.open("r+", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            data = json.loads(fh.read() or "{}")
+        except ValueError:
+            data = {}
+        if status == "clear":
+            data.pop(topic, None)
+        else:
+            data[topic] = {"slot": SLOT, "role": ROLE, "status": status, "ts": round(time.time(), 1)}
+        fh.seek(0)
+        fh.truncate()
+        fh.write(json.dumps(data, indent=2) + "\n")
+    print(f"[board] claim {topic}={status}")
+
+
+def claims() -> None:
+    if not CLAIMS.is_file():
+        print("{}")
+        return
+    print(CLAIMS.read_text(encoding="utf-8"))
+
+
+def main():
+    argv = sys.argv[1:]
+    if not argv or argv[0] in ("-h", "--help"):
+        print("usage: board read [N] | board post <msg...> | board claim <topic> [status|clear] | board claims")
+        raise SystemExit(2)
+    cmd = argv[0]
+    if cmd == "read":
+        read(int(argv[1]) if len(argv) > 1 else 30)
+    elif cmd == "post":
+        post(" ".join(argv[1:]))
+    elif cmd == "claim" and len(argv) >= 2:
+        claim(argv[1], argv[2] if len(argv) > 2 else "active")
+    elif cmd == "claims":
+        claims()
+    else:
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()

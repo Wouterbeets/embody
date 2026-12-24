@@ -1,0 +1,36 @@
+#!/usr/bin/python3 -B
+"""Promote this slot's verified body files to main and hot-install onto the live 500 Hz robot."""
+import json
+import os
+import socket
+import sys
+
+SOCK = os.environ.get("PROMOTE_SOCK", "/run/robot/promote.sock")
+SLOT = int(os.environ.get("OPUS_SLOT", "-1"))
+
+
+def main():
+    msg = " ".join(sys.argv[1:]).strip() or f"install from slot-{SLOT}"
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.settimeout(60.0)
+        s.connect(SOCK)
+        s.sendall((json.dumps({"slot": SLOT, "message": msg}) + "\n").encode("utf-8"))
+        buf = b""
+        while b"\n" not in buf:
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            buf += chunk
+    if not buf:
+        sys.stderr.write("[install] empty reply from promote broker\n")
+        raise SystemExit(1)
+    rep = json.loads(buf.split(b"\n", 1)[0].decode("utf-8"))
+    if rep.get("stdout"):
+        sys.stdout.write(rep["stdout"])
+    if rep.get("stderr"):
+        sys.stderr.write(rep["stderr"])
+    raise SystemExit(int(rep.get("rc", 1)))
+
+
+if __name__ == "__main__":
+    main()

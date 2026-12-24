@@ -140,6 +140,7 @@ The full specification—headers, proposals, Bayesian surprise, `decide`, `limit
 
 ## Examples & benchmarks
 
+- [`bench/kitchen60`](bench/kitchen60): a fresh-body ground-up refactor from distilled lessons only (no legacy code or weights). Four parallel Claude Opus 5.6 engineers behind the 95-line `embody.py` harness cleared 11/11 consecutive RoboCasa kitchens 8/8 overnight (including Kitchen 10 8/8 unassisted in 6m38s, 0 falls), then cleared unseen held-out Kitchen 54 8/8 on a live arrival-awake test (`6/8` cold in 2m58s on Visit 1; `8/8` in 22m51s on Visit 2). Highlight reel & writeup: [embody.beets.cloud/g1](https://embody.beets.cloud/g1).
 - [`bench/kitchen42`](bench/kitchen42): one simulated Unitree G1 body inherited across four generations and three models. All eight kitchen tasks in two kitchens, part of a third with no model connected, then a 10 m sprint in 1.87 s and getting up from a fall in about a second.
 - [`examples/desk`](examples/desk): a person's desk as the world, offline in 10 s (no model, no network).
 - [`examples/myelin`](examples/myelin): a 30 FPS TrueColor terminal boss-rush game built purely inside `self` with three nested `embody` agents—every boss attack is a real bet, dodging breaks precision and triggers a stagger fallback.

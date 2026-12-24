@@ -1,0 +1,208 @@
+commit 4523be000defa103c6d37f479894123cc016479a
+Author: opus-slot-0 <slot-0@unknown-k54.local>
+Date:   Thu Dec 24 09:18:36 2026 +0100
+
+    pick&place: after a miss go to the target's own side where the eye sees it (no blind dip); restart brings a reaching hand home
+
+ eval_jobs1.json         |   1 +
+ eval_jobs2.json         |   1 +
+ scratch_b.jpg           | Bin 0 -> 63456 bytes
+ scratch_h.jpg           | Bin 0 -> 50809 bytes
+ scratch_home.py         |  14 ++++++++++++++
+ scratch_now.jpg         | Bin 0 -> 130781 bytes
+ scratch_pan_env.py      |  14 ++++++++++++++
+ scratch_safe_install.py |  19 +++++++++++++++++++
+ scratch_sheet.jpg       | Bin 0 -> 163109 bytes
+ scratch_sheet2.jpg      | Bin 0 -> 155275 bytes
+ 10 files changed, 49 insertions(+)
+
+commit abd15d8efa497f800ca329b1b9a7e213e74ccc26
+Author: opus-slot-0 <slot-0@unknown-k54.local>
+Date:   Thu Dec 24 09:17:05 2026 +0100
+
+    pick&place: an open vessel is looked for up to .80 m from the sink centre, other leftovers up to .55
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_pan.py      | 39 +++++++++++++++++++++++++++++++++++++++
+ pickplace.py     |  8 ++++----
+ test_leftover.py |  2 ++
+ 3 files changed, 45 insertions(+), 4 deletions(-)
+
+commit df25ee4c6354f36073e2924fa97aa2d91b298af2
+Author: opus-slot-3 <slot-3@unknown-k54.local>
+Date:   Thu Dec 24 09:15:56 2026 +0100
+
+    tasks/manip: a restart brings a reaching hand home the way it came; nav: a missed walk logs its goal, pose and revisions
+    
+    An install mid-ACT left the new process unaware of the raised arm: Stand pulled it
+    straight down through an open cabinet door and the body fell. The checkpoint now keeps
+    the hand's path while it is out, and the first thing after a restart is the withdraw.
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py              | 13 ++++++++++++-
+ nav.py                | 18 +++++++++++++++++-
+ tasks.py              | 17 ++++++++++++++---
+ test_restart_reach.py | 33 +++++++++++++++++++++++++++++++++
+ 4 files changed, 76 insertions(+), 5 deletions(-)
+
+commit b531412cb589475a533c156edc6d66a5b6dd92fb
+Author: opus-slot-0 <slot-0@unknown-k54.local>
+Date:   Thu Dec 24 09:10:07 2026 +0100
+
+    pick&place: after a miss go back to the target's own side; blind rim stroke only when the eye sees nothing there; open vessels named in the task get the 'drag' stroke
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_cab_stress.py | 63 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ pickplace.py       | 30 +++++++++++++++++++++++++-
+ tasks.py           | 16 ++++++++++----
+ test_leftover.py   | 22 +++++++++++++++++++
+ 4 files changed, 126 insertions(+), 5 deletions(-)
+
+commit c1e63e1c1f931f30d81d37b35d0f5880f6d394c0
+Author: opus-slot-2 <slot-2@unknown-k54.local>
+Date:   Thu Dec 24 09:03:29 2026 +0100
+
+    cabinet: R hand enters the second leaf 7.5cm higher, clear of the leaf's bottom edge (sweep pending)
+
+ eval_break.py         | 59 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ eval_snap_contacts.py | 12 +++++++----
+ scratch_mkgrip.py     | 16 ++++++++++++++
+ skills.json           | 18 ++++++++--------
+ 4 files changed, 92 insertions(+), 13 deletions(-)
+
+commit 15869910c15fee61d452d9f5d43672e14392d307
+Author: opus-slot-2 <slot-2@unknown-k54.local>
+Date:   Thu Dec 24 08:57:40 2026 +0100
+
+    revert cabinet arcs 90->75: wrong diagnosis (R leaf was open); skills.json back to the champion's
+
+ eval_cab_finish.py    |  7 +++++--
+ eval_leaf_stop.py     | 25 +++++++++++++++++++++++++
+ eval_leaf_wrap.py     | 12 ++++++++++++
+ eval_pull_guard.py    | 10 ++++++++++
+ eval_snap_ab.py       | 10 ++++++++++
+ eval_snap_contacts.py | 37 +++++++++++++++++++++++++++++++++++++
+ skills.json           | 18 +++++++++---------
+ 7 files changed, 108 insertions(+), 11 deletions(-)
+
+commit 91660ccfd32e892a3b6b105b05f06b9e686ac099
+Author: opus-slot-0 <slot-0@unknown-k54.local>
+Date:   Thu Dec 24 08:53:38 2026 +0100
+
+    own gripped cabinet anchor never dropped by misses
+
+ scratch_hinge.py |  2 +-
+ test_cab_rest.py | 10 ++++++----
+ test_ours.py     |  2 +-
+ 3 files changed, 8 insertions(+), 6 deletions(-)
+
+commit 648bff89dbbf7cd988c9f3abd85b2a298e0d3a4a
+Author: opus-slot-0 <slot-0@unknown-k54.local>
+Date:   Thu Dec 24 08:53:17 2026 +0100
+
+    tasks: our own gripped cabinet anchor is never dropped by misses (the 6th-miss escape walked to another wall)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+commit 7111829d282a6e1d429f60b381aa0de93642a120
+Author: opus-slot-3 <slot-3@unknown-k54.local>
+Date:   Thu Dec 24 08:51:11 2026 +0100
+
+    nav/looks: skip a viewpoint the ring shows is inside furniture; a look pressed against a counter counts once the heading is right
+
+ nav.py       |  2 +-
+ obstacles.py | 12 ++++++++++++
+ tasks.py     |  9 +++++++++
+ 3 files changed, 22 insertions(+), 1 deletion(-)
+
+commit c5e0aee2ab828eeb82415ce1f8ab691b10859a27
+Author: opus-slot-2 <slot-2@unknown-k54.local>
+Date:   Thu Dec 24 08:47:12 2026 +0100
+
+    cabinet: finishing arcs aim 15deg past the hinge stop so contact, not a fixed angle, ends them
+
+ eval_cab_ab.py     | 11 +++++++++++
+ eval_cab_finish.py | 36 ++++++++++++++++++++++++++++++++++++
+ eval_late_eye.py   | 38 ++++++++++++++++++++++++++++++++++++++
+ skills.json        | 18 +++++++++---------
+ 4 files changed, 94 insertions(+), 9 deletions(-)
+
+commit bb1056b1e0910871b0722b11d180d029f885f6b3
+Author: opus-slot-0 <slot-0@unknown-k54.local>
+Date:   Thu Dec 24 08:47:06 2026 +0100
+
+    keep gripped cabinet anchor past miss 3 (no neighbour cabinet)
+
+ scratch_film.py    | 14 ++++++++++++++
+ scratch_headgap.py | 12 ++++++++++++
+ scratch_hinge.py   | 15 +++++++++++++++
+ scratch_margin.py  |  9 +++++++++
+ scratch_pinch.py   | 11 +++++++++++
+ scratch_pop.py     |  8 ++++++++
+ scratch_restore.py |  8 ++++++++
+ scratch_watch.py   | 21 +++++++++++++++++++++
+ test_cab_rest.py   | 47 +++++++++++++++++++++++++++++++++++++++++++++++
+ test_find_pairs.py | 15 +++++++++++++++
+ test_nav_wall.py   | 28 ++++++++++++++++++++++++++++
+ test_ours.py       | 21 +++++++++++++++++++++
+ test_smoke.py      | 13 +++++++++++++
+ 13 files changed, 222 insertions(+)
+
+commit 54e77fdad623257b1dd2eb0f6271e2c443ee1ae1
+Author: opus-slot-0 <slot-0@unknown-k54.local>
+Date:   Thu Dec 24 08:47:06 2026 +0100
+
+    tasks: a gripped cabinet anchor survives the third miss (its handles swung away; the eye took the neighbour's)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+commit a516b4992da1a985f4b4c5bc5b97fe17d4727aa2
+Author: fresh60-champion <champion@fresh60.local>
+Date:   Thu Dec 24 08:36:32 2026 +0100
+
+    Fresh60 champion seed (main@71defbc, 11/11 8/8 clears K01-K11)
+
+ .gitignore        |    6 +
+ bet_loop.py       |  197 +++
+ bus.py            |  136 ++
+ embody.py         |   95 ++
+ eye_net.bin       |  Bin 0 -> 4052104 bytes
+ eye_net.c         |  199 +++
+ gcp1.json         |    1 +
+ gcp1_best.json    |    1 +
+ gcp1_mean.json    |    1 +
+ gcp2.json         |    1 +
+ gcp2_best.json    |    1 +
+ gcp2_mean.json    |    1 +
+ getup_policy.bin  |  Bin 0 -> 889788 bytes
+ getup_policy.json |    1 +
+ libeye_net.so     |  Bin 0 -> 33376 bytes
+ libloco_net.so    |  Bin 0 -> 15520 bytes
+ loco_net.c        |   30 +
+ loco_policy.bin   |  Bin 0 -> 889788 bytes
+ loco_policy.json  |    1 +
+ loco_policy.py    |  156 ++
+ manip.py          |  618 ++++++++
+ motor.py          |  157 ++
+ nav.py            |  198 +++
+ obstacles.py      |  236 +++
+ pickplace.py      |  196 +++
+ robot_core.py     |  465 ++++++
+ self.py           |   98 ++
+ servo.py          |  311 ++++
+ sg_a.json         |    1 +
+ skills.json       | 4401 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ stance.py         |  173 +++
+ tasks.py          |  625 ++++++++
+ vision.py         |  764 ++++++++++
+ whole_body.py     |   81 +
+ 34 files changed, 9151 insertions(+)

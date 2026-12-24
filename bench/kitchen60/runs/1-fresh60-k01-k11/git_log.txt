@@ -1,0 +1,2936 @@
+commit 6b440d2791f90bf39d0007ca0f3e3677478fcc53
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 07:20:25 2026 +0100
+
+    Nav: a goal gives way to the side when a stove or wall beside the body stops it short, where the task has room (coffee machine in a corner, K13 K1); evaluator names what touched before a kick
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ bus.py          |  1 +
+ eval_kitchen.py |  6 +++++-
+ manip.py        |  2 ++
+ nav.py          | 22 ++++++++++++++++++++--
+ skills.json     |  3 +++
+ tasks.py        |  6 +++---
+ test_nav.py     | 10 ++++++++++
+ 7 files changed, 44 insertions(+), 6 deletions(-)
+
+commit c59b0709657fdab451a4b2267b707257e301aa0e
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 07:19:15 2026 +0100
+
+    Faucet: right-hand stance when the straight one cannot be walked to or has been used up (K11); manip key 'keep' (unused so far)
+
+ eval_ck_k11.json |  1 +
+ eval_paired.py   | 19 +++++++++++++++++++
+ 2 files changed, 20 insertions(+)
+
+commit 322a21e03450778c212664c3d5cdc7473b196e69
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 07:19:04 2026 +0100
+
+    Cabinet bench: traces name their case
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_cab.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit d7e13dd2f77ce29e194a27f329110b46e44c8114
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 07:17:22 2026 +0100
+
+    Manipulation: a hand can keep its hold while the other one works ('keep', off unless a step asks for it)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py      |  9 +++++----
+ tasks.py      |  2 +-
+ test_manip.py | 19 +++++++++++++++++++
+ 3 files changed, 25 insertions(+), 5 deletions(-)
+
+commit 41e508e9c73612f15196faa24f1345e647ee25cc
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 07:10:59 2026 +0100
+
+    Cabinet bench: forked cases leave directly
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_cab.py | 1 +
+ 1 file changed, 1 insertion(+)
+
+commit 1bfe4177d5a62f3880601bf07ea292b6ff5384b9
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 07:06:35 2026 +0100
+
+    Faucet: the right-hand stance waits for the last straight stroke, not for the first miss; cabinet bench runs several cases from one build
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_cab.py | 19 ++++++++++++-------
+ skills.json |  2 --
+ 2 files changed, 12 insertions(+), 9 deletions(-)
+
+commit 043efdcf8e49a9e3dcc69e85ce9beb3b55640dd0
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 07:04:02 2026 +0100
+
+    Pick and place: after a sweep whose object went over the rim, a second stroke tips what leans on the basin wall (K11 live)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ pickplace.py      | 30 +++++++++++++++--
+ skills.json       | 98 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tasks.py          | 27 ++++++++++++---
+ test_pickplace.py |  7 +++-
+ 4 files changed, 154 insertions(+), 8 deletions(-)
+
+commit 482a47fc7864b5588a8b3de62fee2a361691a69c
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 07:00:32 2026 +0100
+
+    Faucet: the right-hand stance is the last resort, never tried before the straight strokes
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_faucet.py | 4 ++--
+ skills.json    | 5 +++++
+ 2 files changed, 7 insertions(+), 2 deletions(-)
+
+commit d60d473a2c4628b99af18fef0acb96546105c335
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 06:54:49 2026 +0100
+
+    Eye: worktop objects seen first survive a long walk (a full memory drops frames from the most crowded view, not the oldest); bench eval_pick: which object the first sweep goes for
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_pick.py   | 63 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ test_vision.py | 18 +++++++++++++++++
+ vision.py      | 13 ++++++++----
+ 3 files changed, 90 insertions(+), 4 deletions(-)
+
+commit 3d8745792f6a471e4739cca95248e39c464fa47c
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 06:50:06 2026 +0100
+
+    A look counts even when a stool shoves the body off its place; a cabinet beside a turned-away spawn is judged along its own wall (K12)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ nav.py        | 12 +++++++++---
+ tasks.py      |  7 +++++++
+ test_nav.py   | 11 +++++++++++
+ test_tasks.py | 16 ++++++++++++++++
+ 4 files changed, 43 insertions(+), 3 deletions(-)
+
+commit c38038756de59ed5ea946c837a3462a68602488d
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 06:35:58 2026 +0100
+
+    Faucet: second stance right of the cabinet handles, with a stroke that rises on the pin and then finishes low (K11)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 315 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 314 insertions(+), 1 deletion(-)
+
+commit b197e795d46cfb85057a5c81adc832c8b4e27129
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 06:33:45 2026 +0100
+
+    Microwave, second pull: straight knees and a 4 cm lean, for a handle the hand could not reach (K11 live)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 13 +++++++++++--
+ tasks.py    |  2 +-
+ 2 files changed, 12 insertions(+), 3 deletions(-)
+
+commit b13433773214f8175fe374776555b0b15589956f
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 06:33:10 2026 +0100
+
+    Cabinet pair, second strategy: the left hand pushes the leaf on from inside before the hands swap, so it does not fall shut (K11)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 473 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 472 insertions(+), 1 deletion(-)
+
+commit 10babab2a8996238f5c7446fdd28524133d5ee15
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 06:19:29 2026 +0100
+
+    Test: mw_in unreachable falls back to mw_finish
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ test_tasks.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+commit c5a87ca465bd787e2c96da9cef5fdd465218f309
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 06:14:52 2026 +0100
+
+    Microwave ajar half way: the right hand goes in behind the door's free edge from close by (K11 live); benches take a style and one pull
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_faucet.py  |  14 +++--
+ eval_kitchen.py |   3 +
+ eval_pull.py    |  13 ++--
+ skills.json     | 184 +++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ test_tasks.py   |  11 ++--
+ 5 files changed, 207 insertions(+), 18 deletions(-)
+
+commit 1dbb0a5dc7f271be938fe61ee32415ce79b5f2be
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 06:14:13 2026 +0100
+
+    Eye: a stray second vote on one machine no longer overrules the first (K11 coffee aimed 18-21 cm too deep)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ test_vision.py | 20 +++++++++++++++++++-
+ vision.py      |  6 +++++-
+ 2 files changed, 24 insertions(+), 2 deletions(-)
+
+commit 66c1c69e8c835b3fbd98e926c804d74e164503f7
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 06:09:53 2026 +0100
+
+    Faucet bench: any style and seed (K:STYLE:SEED), and 'lean' prints what furniture the body stands against
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_faucet.py | 20 +++++++++++++++++---
+ 1 file changed, 17 insertions(+), 3 deletions(-)
+
+commit 13c5b387662bd29f6b2cace018772aed00a93a27
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 05:41:14 2026 +0100
+
+    Microwave door left ajar: the second hand goes round its free edge instead of pushing it shut (K9 live)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 60 +++++++++++++++++++++++++++++++++++++++++++++++-------------
+ 1 file changed, 47 insertions(+), 13 deletions(-)
+
+commit d735d31ae00c04063b5cefbd832206a563d42662
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 05:39:33 2026 +0100
+
+    Pull bench: ajar doors, stances and variants from a file
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_pull.py | 21 +++++++++++++--------
+ 1 file changed, 13 insertions(+), 8 deletions(-)
+
+commit e3b15e241c246eaff2d13878a0a8602163ffd43a
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 05:33:27 2026 +0100
+
+    Leaf bench: stiffness of the push
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_leaf.py | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+commit cc49b16b3f4d7c895050baad5044223f9611363e
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 05:30:47 2026 +0100
+
+    Microwave: the pulling arm is half as stiff, so it no longer winds up against the torso and kicks (K10); benches for pull, rise and settling
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_history.py | 23 ++++++++++++++++++
+ eval_pull.py    | 75 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ eval_rise.py    | 48 ++++++++++++++++++++++++++++++++++++
+ eval_settle.py  | 37 ++++++++++++++++++++++++++++
+ skills.json     | 12 ++++++---
+ 5 files changed, 191 insertions(+), 4 deletions(-)
+
+commit 4c8a24876cbc233695e9e2b6f00025614ff6dd99
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 05:30:13 2026 +0100
+
+    Cabinet probes reach 22 cm, microwave probes stay at 17; leaf bench can change the hand's shape
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_leaf.py | 5 +++--
+ skills.json  | 4 ++--
+ 2 files changed, 5 insertions(+), 4 deletions(-)
+
+commit a5c4702add96cca1cc8fa2dfd3f7aeef9ac8dc8f
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 05:29:55 2026 +0100
+
+    Faucet: first stroke meets the lever instead of passing over its top, and starts further from it (K9, K10)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_plant.py |  2 +-
+ skills.json   | 13 +++++++------
+ 2 files changed, 8 insertions(+), 7 deletions(-)
+
+commit 9643d9752006dc357f31e6241c12f59fef8f01fe
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 05:27:16 2026 +0100
+
+    Eye: of two coffee buttons one above the other take the upper one, not a point between them (K10)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ vision.py | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+
+commit c496c2697db07f14db3c6374c39ae07692e195cd
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 05:23:32 2026 +0100
+
+    Cabinet pair: the depth one hand felt serves the other too, longer handle probes; leaf bench traces rollbacks (work in progress)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_leaf.py | 26 +++++++++++++++++++-------
+ manip.py     |  3 ++-
+ skills.json  |  8 ++++----
+ 3 files changed, 25 insertions(+), 12 deletions(-)
+
+commit ebc6fd3e13ae43103815482b43b6f468820c9784
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 05:13:17 2026 +0100
+
+    Sweep: a hand that lands on the lid of a tall thing lifts, goes over its edge and comes down beside it (K9 jar)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    | 14 ++++++++++----
+ skills.json | 28 ++++++++++++++++++++++++++--
+ tasks.py    |  2 +-
+ 3 files changed, 37 insertions(+), 7 deletions(-)
+
+commit 7a32fce602f9fa245941842107b3f944e874a389
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 05:05:28 2026 +0100
+
+    Two-door cabinet: second-leaf push back to x -.03 (the nearer one lost K5 with the real eye); bench reports rollbacks and hand place
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_leaf.py | 7 ++++---
+ skills.json  | 4 ++--
+ 2 files changed, 6 insertions(+), 5 deletions(-)
+
+commit 6942141ad2ab5a9198a7b5fa1d07c8977c9a0970
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 05:04:08 2026 +0100
+
+    cab_pair: back to x -.03; -.08 trades K5 for K9 (real eye K5 1 of 4 against 2 of 2)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit 1b1ffb519c87a0d060c2d3d35f2a4422f09816c7
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 05:03:58 2026 +0100
+
+    Servo: a change of the body's record reaches the disk within half a second
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ servo.py | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+commit 9ff608c2330d7f13735639594ddad7e1145de6d2
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 05:03:33 2026 +0100
+
+    Servo: save the checkpoint within a second of any change of the body's record, so an install early in a scene keeps its spawn
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ servo.py      |  7 ++++++-
+ test_servo.py | 14 ++++++++++++++
+ 2 files changed, 20 insertions(+), 1 deletion(-)
+
+commit c4ca24af5b4d934eef15c956fc3e93e91940f2b8
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 05:03:06 2026 +0100
+
+    Servo: keep each new scene's record within half a second, so an install early in a scene no longer loses where it was laid down
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ servo.py           |  6 +++++-
+ test_checkpoint.py | 10 ++++++++++
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+
+commit 8955929d95b838520f199bc882b4a3b8c9f64157
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 04:57:46 2026 +0100
+
+    Sweep: the hand turns square to its slanting stroke, so round things no longer roll under the wrist (K8 egg)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ pickplace.py | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+commit 3d782e0c74b363254ff26828979051ad967a26fb
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 04:57:10 2026 +0100
+
+    Probe: a hand swinging back in free air is not a touch; no surface stands where the hand has already been (K9, K11)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+commit aace61e82f672c3aa8bf9864c9850a202494cf2d
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 04:51:13 2026 +0100
+
+    Faucet under a low spout: rolled hand shares the load between both wrist motors, weight leans into the push (K8)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 39 ++++++++++++++++++++++++++++-----------
+ tasks.py    |  4 ++--
+ 2 files changed, 30 insertions(+), 13 deletions(-)
+
+commit 455bcb63e0408c7cef8eb6097825a8e50bec352a
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 04:48:26 2026 +0100
+
+    Two-door cabinet: push the second leaf nearer its hinge, so a short anchor no longer lets it slip off and fall shut (K9)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_leaf.py | 53 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ skills.json  |  4 ++--
+ 2 files changed, 55 insertions(+), 2 deletions(-)
+
+commit 8e7d3fb7a794ca40bea56b65730a578ef7fe6344
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 04:47:31 2026 +0100
+
+    Legs carry the weight sideways when a skill leans that way; faucet stroke under the spout (work in progress)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 172 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ stance.py   |  13 +++--
+ tasks.py    |   2 +-
+ 3 files changed, 181 insertions(+), 6 deletions(-)
+
+commit e7b351600b1481e29fd1e1edf5699e93eba73f6b
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 04:45:01 2026 +0100
+
+    Faucet bench: contacts, lever and spout angle per step; trial skills from scratch
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_faucet.py | 68 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 68 insertions(+)
+
+commit 0108060e1ed80ef2acd457aaca2fa83428d059e4
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 04:32:35 2026 +0100
+
+    Corner cabinet bench: start with arms tucked, stop early when no attempt begins, more case parameters
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_corner.py | 15 +++++++++++----
+ 1 file changed, 11 insertions(+), 4 deletions(-)
+
+commit 9bba1d03a874a1f68433ed3a649223e95142df22
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 04:29:41 2026 +0100
+
+    Corner cabinet: blocked at both stances they take turns, instead of never coming back to the corner one
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 7 ++++---
+ test_tasks.py | 1 +
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+commit 3d781df67f25bb367ed2e8693b62d0fde923be30
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 04:25:07 2026 +0100
+
+    Faucet: back to the shallower strokes; the deeper ones hold on the bench but miss with the real eye from the floor (K5, K7, K8)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 16 ++++++++--------
+ 1 file changed, 8 insertions(+), 8 deletions(-)
+
+commit 431f9afcf88bb1070cc9e7a283429a4c41309ef8
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 04:24:54 2026 +0100
+
+    Bench: cabinet skills from the stance on free legs, kitchen built once
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_corner.py | 53 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 53 insertions(+)
+
+commit 97aeb5ea10b3abc06bbada923fbaa654fc0f2523
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 04:24:25 2026 +0100
+
+    Corner cabinet: open its door from a stance toward the hinge (K7)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 10 ++++++++++
+ tasks.py      |  6 ++++--
+ test_manip.py |  2 +-
+ 3 files changed, 15 insertions(+), 3 deletions(-)
+
+commit 5bcebbdcaeef21b82017cb22fcfc1057bc05f0e4
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 04:20:21 2026 +0100
+
+    Faucet: strokes go in midway between spout and lever, 2.5 cm deeper and 1 cm lower, so an anchor read too near no longer sweeps past in front (K7)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_faucet.py |  7 ++++++-
+ skills.json    | 16 ++++++++--------
+ 2 files changed, 14 insertions(+), 9 deletions(-)
+
+commit be4ad1ac270e14194c9d63f8bc74b9f293163520
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 04:18:49 2026 +0100
+
+    Cabinet in a corner: when no straight stance fits, a skill marked corner stands toward the hinge
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      |  8 +++++++-
+ test_tasks.py | 14 ++++++++++++++
+ 2 files changed, 21 insertions(+), 1 deletion(-)
+
+commit 525539a165c3492d83e875398892249b81529c51
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 04:13:05 2026 +0100
+
+    CloseDrawer: a drawer that only tips us over when pushed is shut, so the next try goes to another one
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 11 +++++++++--
+ test_tasks.py | 14 ++++++++++++++
+ 2 files changed, 23 insertions(+), 2 deletions(-)
+
+commit 8499bf536a82e7a0b80b30f21c63eb0b24ab2e21
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 04:12:59 2026 +0100
+
+    Faucet bench: one build per kitchen, forked cases with a chosen eye error
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_faucet.py | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 48 insertions(+)
+
+commit 59c053ce514821d3a5a4deb3fff4ab92e527adaf
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 04:09:22 2026 +0100
+
+    Close drawer: stand 5 cm nearer so the first push shuts the drawer all the way
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+commit 1d9b536ec1b459aec173cea3fc14eae03e139605
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 04:08:11 2026 +0100
+
+    Close drawer: a handle level with the others on its wall is a shut drawer, keep looking; turn a step back from the spawn; truth scoring against the task's own fixture
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  5 +++--
+ tasks.py        | 25 +++++++++++++++++++++----
+ test_tasks.py   | 17 +++++++++++++++++
+ 3 files changed, 41 insertions(+), 6 deletions(-)
+
+commit 2b70dac23a906ccee81aedb6bc36816395550705
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 04:06:52 2026 +0100
+
+    CloseDrawer: an open drawer level with the feet is seen too, so its shut neighbour is no longer pushed (K7)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      |  3 ++-
+ test_tasks.py | 10 ++++++++++
+ 2 files changed, 12 insertions(+), 1 deletion(-)
+
+commit bb953d1984011f608e1e85c66c055fca0c852485
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 03:58:05 2026 +0100
+
+    Microwave button search: the probe above reaches past what the first poke already covered
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit cabc83007d94b67e671fb633ccfd3c6ab778fcb4
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 03:56:02 2026 +0100
+
+    Microwave start button: stand 4 cm nearer so the arm does not sag while it pushes; the search around it feels above first
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 40 ++++++++++++++++++++--------------------
+ 1 file changed, 20 insertions(+), 20 deletions(-)
+
+commit bd49216edefbb1fd8fb3de2c938ef02de4f40d15
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 03:47:55 2026 +0100
+
+    Pick and place: among deep things the one nearer the front goes first, and just past the limit the plain stroke is tried before the long one
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ pickplace.py      | 9 ++++++---
+ test_pickplace.py | 5 +++++
+ 2 files changed, 11 insertions(+), 3 deletions(-)
+
+commit 30b260e0d344bdb195da4f19871e57915dc72326
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 03:41:46 2026 +0100
+
+    Test: flat things, fingertips past the middle, hand not too far out
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ test_pickplace.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit df585096e40ada551abc7c9b4e3e266065e766cd
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 03:41:35 2026 +0100
+
+    Pick and place: the pelvis stands 12 cm nearer the thing, so the elbow stays off the worktop, and both strokes send the fingertips past the middle of flat things
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_stroke.py    | 30 ++++++++++++++++++++++++++++++
+ pickplace.py      |  3 ++-
+ skills.json       |  2 +-
+ test_pickplace.py |  5 +++++
+ 4 files changed, 38 insertions(+), 2 deletions(-)
+
+commit 3971fda84b10a561821175feffd38b0b7b16c9d4
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 03:38:50 2026 +0100
+
+    Pick and place: a retry trusts the measured depth without pulling it to the usual one; build-once sweep bench
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_sweep_tip.py | 42 ++++++++++++++++++++++++++++++++++++++++++
+ pickplace.py      |  2 +-
+ test_pickplace.py |  2 +-
+ 3 files changed, 44 insertions(+), 2 deletions(-)
+
+commit d734f46db96e1b4231ec70d7f04a76e6fb3fbdfc
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 03:31:40 2026 +0100
+
+    Pick and place: the first retry goes to the depth the eye measured, the back of the worktop only every other retry
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ pickplace.py      | 7 +++++--
+ test_pickplace.py | 3 +++
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+commit cd05c01922db6bb2c73b5672638c0421c44b2492
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 03:11:50 2026 +0100
+
+    Cabinet pair: feel the panel before the grip, swing 42 deg turning with the door: it ends at .84 rad instead of near the snap
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 30 ++++++++++++++++++------------
+ 1 file changed, 18 insertions(+), 12 deletions(-)
+
+commit d502b3490346f1019e96c0edb6ceaae28c41e84d
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 03:11:47 2026 +0100
+
+    Cabinet bench with a pinned pelvis (8 s per grip) and the cab_wedge recipe; nothing in the live body changes
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_cab_wedge.py | 25 ++++++++++++++++++++++++
+ eval_grip.py      | 57 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 82 insertions(+)
+
+commit 00cd3d2794baeecaac413cfc4eb9ab7f3f284b20
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 03:05:20 2026 +0100
+
+    eval_reach: cabinet door angles and contacts per step, close-up pictures
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py | 22 +++++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+commit 6471326896e60788359cc69e63b795a2f5f2e070
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 03:02:58 2026 +0100
+
+    Cabinet pair: the grip presses the bar toward the hinge, clear of the panel, and swings slowly: thin bars (K5) pass the angle where a door opens itself. Slip check dropped, merges slot-2's search
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    | 9 ++-------
+ skills.json | 7 +++----
+ 2 files changed, 5 insertions(+), 11 deletions(-)
+
+commit c4d7b0a682add2669df2a312eadd2adeeae6287d
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 02:57:03 2026 +0100
+
+    Search: step back to see overhead fixtures when laid down turned away; a pair is told by its partner handle when we start beside it
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 34 +++++++++++++++++++++-------------
+ test_tasks.py |  9 +++++++++
+ 2 files changed, 30 insertions(+), 13 deletions(-)
+
+commit 2f6d382a62b1c36309f2f847e1b702a2a85f37b6
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 02:54:46 2026 +0100
+
+    Test: the neighbour's handles must be in view to be turned down
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ test_tasks.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+commit d3690c770cf33166c6eba98b3972b5e8b7f9c098
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 02:53:37 2026 +0100
+
+    Cabinet: own handles reach .59 m from the spawn line (K2), so the limit is .70
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 2 +-
+ test_tasks.py | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+commit 568cea572586e589b8bc4e81fe3c478c91810d81
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 02:51:43 2026 +0100
+
+    eval_pair, eval_leaves: cabinet anchor and door state of the real eye against the truth, 10 s per kitchen
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_leaves.py |  6 +++---
+ eval_pair.py   | 52 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 55 insertions(+), 3 deletions(-)
+
+commit 76cde416a08e153dabbfdb3e6164b34d2d8b92f5
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 02:51:37 2026 +0100
+
+    Cabinet: the next cabinet's handles are not ours
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 4 +++-
+ test_tasks.py | 6 ++++++
+ 2 files changed, 9 insertions(+), 1 deletion(-)
+
+commit 6ddb98eeb7b7f6215b27e9e8c601409f3e377186
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 02:50:36 2026 +0100
+
+    Revert: pair anchor from both handles (no gain on 15 paired sightings: depth 1.5 -> 1.5 cm, side .25 -> .18)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 14 ++------------
+ test_tasks.py | 12 ------------
+ 2 files changed, 2 insertions(+), 24 deletions(-)
+
+commit 95ddf45500bf7a6790117150ed9e0f95d8258180
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 02:46:51 2026 +0100
+
+    Cabinet pair: the anchor is the middle of both handles, weighted by how sure each sighting is
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 14 ++++++++++++--
+ test_tasks.py | 12 ++++++++++++
+ 2 files changed, 24 insertions(+), 2 deletions(-)
+
+commit 5c776e0e9f0938b3177111d562584d1ad5b6ac44
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 02:45:11 2026 +0100
+
+    Cabinet pair: a bar that slips during the pull ends the attempt at once; look before a second step
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    | 9 +++++++--
+ skills.json | 1 +
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+commit 0f22b873d54dd1343b89261d52574a501376d1a9
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 02:43:15 2026 +0100
+
+    eval_cab: cabinet doors and finger gap against the truth, 15 s per kitchen
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_cab.py | 55 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 55 insertions(+)
+
+commit 1c618298c79dc73469a2e512479568435c60ac01
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 02:42:56 2026 +0100
+
+    Cabinet pair: after any miss look how the doors stand before choosing a finish; eval_leaves bench
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_leaves.py | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
+ tasks.py       |  2 +-
+ 2 files changed, 49 insertions(+), 1 deletion(-)
+
+commit 8a1d8a0dccc7e8c3ac7819da14a54a406d44c1a0
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 02:18:58 2026 +0100
+
+    Eye: microwave handle, start and stop told apart (weights retrained with 90 kitchens of microwave views, every style)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_mw_parts.py     |  34 ++++++++++++++++++++++++++++++++++
+ eye_net.bin          | Bin 4052104 -> 4052104 bytes
+ train_vision_data.py |  29 +++++++++++++++++++----------
+ train_vision_net.py  |  20 +++++++++++++-------
+ 4 files changed, 66 insertions(+), 17 deletions(-)
+
+commit ea36eb4c8f7fb12d796bb3af38eaf14aa9ac83a6
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 02:15:14 2026 +0100
+
+    eval_reach: start offset, drawers shown
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+commit e9ad2289e18d5337d84f8b2b46d4e0540436f8f3
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 02:12:13 2026 +0100
+
+    Drawer hook: only a lip 6 cm early or more gives it up (K4 holds at 4.7)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+commit 61b79e4d07e9667880ba5280eefabe2eb0771b9d
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 02:11:25 2026 +0100
+
+    Pick and place: the rake reaches behind a thing against the wall and rolls it off in one stroke
+    
+    New step keys twist, elbow (limits), stay (keep posture while dragging); hand shape flat.
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py          | 15 ++++++++++-----
+ pickplace.py      | 16 +++++++++-------
+ test_pickplace.py |  2 +-
+ 3 files changed, 20 insertions(+), 13 deletions(-)
+
+commit fdcf36c1d1d69a814ac0ae6188636ddb63227d32
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 02:05:04 2026 +0100
+
+    Drawer: palm-down pinch for thin bars; the hook gives up at once on a worktop lip
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    |  6 +++-
+ skills.json | 91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tasks.py    |  2 +-
+ 3 files changed, 96 insertions(+), 3 deletions(-)
+
+commit 7a80025dcf165ded94850009c70a1e9754b2478f
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 01:56:19 2026 +0100
+
+    Stance: step keys 'tall' (straighter knees) and 'tilt' (waist pitch limit), so the shoulder stays off the worktop
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_livetip.py | 15 +++++++++++++++
+ manip.py        |  9 ++++++---
+ stance.py       | 17 +++++++++++------
+ tasks.py        |  2 +-
+ 4 files changed, 33 insertions(+), 10 deletions(-)
+
+commit a3bc4f8b3bd0f3f04af9a8b577be8aad769f8bdf
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 01:47:42 2026 +0100
+
+    eval_livetip.py: where the live fingertips and pelvis went, from the recorded history
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_livetip.py | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+commit 150a1f9deeb428e3c5b51161559a89b53585ce66
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 01:44:14 2026 +0100
+
+    Pick and place: with things in sight at the back, the unseen front strip gets one try in six, not one in three
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ pickplace.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit db3f1b51393937f4c016a054d6b86c4aa0063b8c
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 01:42:27 2026 +0100
+
+    eval_reach: face the task's own fixture, not the sink (drawers were benched from inside the side cabinet)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+commit 0b2a684d06b3a4e4792b2ea0161923442877e03c
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 01:42:04 2026 +0100
+
+    Microwave: a push ends where the hand falls 11 cm behind, instead of winding the arm up against the torso
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    |  8 +++++++-
+ skills.json | 12 ++++++++----
+ tasks.py    |  2 +-
+ 3 files changed, 16 insertions(+), 6 deletions(-)
+
+commit 2d23979e3bfe81a4d54c744c3c1b30000d15d20d
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 01:40:31 2026 +0100
+
+    Microwave: feel toward the bar in two steps of 2.4 cm; one of 4.8 jumped over small errors (K2)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 4 ++--
+ tasks.py      | 7 ++++---
+ test_tasks.py | 6 ++++--
+ 3 files changed, 10 insertions(+), 7 deletions(-)
+
+commit 94b376e32e9f4988789d7a0a6e2aa706e409d1e8
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 01:40:30 2026 +0100
+
+    Pick and place: a low thing against the wall is pressed from above and dragged nearer, where the hook stroke gets it
+    
+    Nothing gets behind an object 58 cm deep: waist and elbow at their limits, knees on the cabinet. The fingertips do get on top of it.
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ pickplace.py      | 15 +++++++++++++++
+ stance.py         |  2 +-
+ test_pickplace.py |  2 ++
+ 3 files changed, 18 insertions(+), 1 deletion(-)
+
+commit 2a01450fa7ad24eb7b535ac2e1396f2f602423a8
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 01:34:40 2026 +0100
+
+    Pick and place at the back of the worktop: closer stance, and past 47 cm a tilted trunk (new step key 'bow') and a free wrist
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  4 ++++
+ manip.py        |  5 +++--
+ pickplace.py    | 14 ++++++++++----
+ stance.py       | 13 +++++++++----
+ tasks.py        |  2 +-
+ 5 files changed, 27 insertions(+), 11 deletions(-)
+
+commit b6ab3ce9a0978a783f45189c77ec09c2e573d9a2
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 01:32:10 2026 +0100
+
+    Mid-pull grip check only for steps that ask for it (again)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit 75f7eed0b03980f58fa7866f8599dae20ce0699f
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 01:31:00 2026 +0100
+
+    Microwave: an empty hand is told during the pull, and the anchor then moves one step toward the hinge (the eye takes K5's bright door edge for the bar); mw_finish only after a door was really pulled
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py      | 22 +++++++++++++++-------
+ skills.json   | 10 ++++++++++
+ tasks.py      | 13 ++++++++++++-
+ test_manip.py | 15 +++++++++++++++
+ test_tasks.py |  5 +++++
+ 5 files changed, 57 insertions(+), 8 deletions(-)
+
+commit 631db9395a1d4081d1c2f2347b09db1e18090d07
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 01:20:08 2026 +0100
+
+    Pick and place: hook stroke for things at the back of the worktop
+    
+    The flat hand started 0.30 m to its own side, ended 5-10 cm short there and met only the near edge, so things slid off the
+    fingertips toward the wall. Now it starts before its own shoulder with the fingers leading by 0.5 rad: 18-28 cm per stroke
+    instead of 4-11 (rolling pin, sim). eval_kitchen: --group, --tweak, --put with a turn.
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py   | 14 +++++++++++---
+ pickplace.py      | 37 +++++++++++++++----------------------
+ test_pickplace.py |  8 +++++---
+ 3 files changed, 31 insertions(+), 28 deletions(-)
+
+commit 037378687824198e270db7b9716d8d06a77cd758
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 01:19:44 2026 +0100
+
+    Eye: loose objects located by crossing lines of sight, no phantoms from the net's short depth; a sweep that missed wipes the object map
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |   9 ++--
+ tasks.py        |   2 +
+ test_vision.py  |  29 ++++++++++-
+ vision.py       | 146 ++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ 4 files changed, 178 insertions(+), 8 deletions(-)
+
+commit 0bb431dedecd1a4786f4ce805b1ae3052bb283eb
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 01:17:45 2026 +0100
+
+    Microwave: the right hand stops pushing where its arm still reaches (door 60 deg); beyond that the upper arm jammed on the torso at 100 N and the release tipped the robot
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 18 ++++++++++--------
+ 1 file changed, 10 insertions(+), 8 deletions(-)
+
+commit 57240915d9c4af11a8c0573f9775c3ab454c1c09
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 01:00:48 2026 +0100
+
+    WIP pick and place: every other retry reaches the back of the worktop
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  5 +++++
+ pickplace.py    | 42 +++++++++++++++++++++++++++++++++---------
+ tasks.py        |  2 +-
+ 3 files changed, 39 insertions(+), 10 deletions(-)
+
+commit 9121df828dc1b4b717e30273141709a3beae01cb
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 00:53:07 2026 +0100
+
+    Eye: a cabinet door is open when its handle's place stays bare in the last views; needs no partner handle, so both-open is told too
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ scratch/leaf/go.sh     |  5 +++++
+ scratch/leaf/lossy.py  | 10 ++++++++++
+ scratch/leaf/rec.py    | 35 +++++++++++++++++++++++++++++++++++
+ scratch/leaf/replay.py | 25 +++++++++++++++++++++++++
+ tasks.py               |  7 ++-----
+ test_vision.py         | 24 ++++++++++++++++++++++++
+ vision.py              | 47 ++++++++++++++++++++++++-----------------------
+ 7 files changed, 125 insertions(+), 28 deletions(-)
+
+commit 4cf070d588743bbe027b6272478935cdf5b64c81
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 00:51:19 2026 +0100
+
+    Cabinet pair: the second door is pulled 34 deg, not 45; past that the hand lay flat on the panel and the contact solver blew up (rollback, tip). eval_rollback.py shows joint speeds and contacts before a rollback
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_rollback.py | 196 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ skills.json      |   4 +-
+ 2 files changed, 198 insertions(+), 2 deletions(-)
+
+commit d85e3f9f7e08c0672d617406cd0a0840fd340a4d
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 00:50:11 2026 +0100
+
+    Single doors: fingers start 1 cm further from the bar, and any touch 1.2 cm early is the bar
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    | 2 +-
+ skills.json | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+commit a6cd108f402ed1b1ca286df904001baaaeb54605
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 00:44:14 2026 +0100
+
+    Single doors: a probe stopped 3 cm early met the handle bar, so pass beside it; a soft touch of a stretched arm counts
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  7 +++++--
+ manip.py        | 17 +++++++++++++++--
+ skills.json     |  8 +++++++-
+ tasks.py        |  2 +-
+ 4 files changed, 28 insertions(+), 6 deletions(-)
+
+commit 6f9e5727879f8bfe4091eb0bfc3dbb800a0b325c
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 00:42:52 2026 +0100
+
+    Cabinet pair: go in 8 cm beside the seam, then slide behind the second door (at 3 cm the finger landed on its edge in K1); same hook for cab_pair_rest
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 20 ++++++++++----------
+ 1 file changed, 10 insertions(+), 10 deletions(-)
+
+commit f3b1aac668a0f674a61da966d0105d306c966286
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 00:37:17 2026 +0100
+
+    Cabinet pair: after a miss with one door already open, open the rest instead of gripping a handle that swung away
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_rest.py |  24 ++++++
+ skills.json  | 243 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 267 insertions(+)
+
+commit 4e88f6dbb36d5bf637f9cd5908612864bef3b83a
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 00:37:11 2026 +0100
+
+    Cabinet pair: the eye decides whether the second half is what is left to do
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 13 +++++++++++++
+ test_tasks.py | 16 ++++++++++++++++
+ 2 files changed, 29 insertions(+)
+
+commit 42b6dc498e6c956bd0fbd70bca79be0068e12502
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 00:36:41 2026 +0100
+
+    Eye: tell which door of a cabinet pair already stands open
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ vision.py | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+commit 2170dce2d07e06a6c56204d2dc804d781a9bd938
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 00:34:45 2026 +0100
+
+    Bench: --off copies a live sighting error exactly
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+commit 3a58830066dbb813fda858c5ed268e3045c1b3a4
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 00:34:35 2026 +0100
+
+    Cabinet pair: the second door is hooked 5 cm deep, not 14; the palm jammed on the cabinet floor, wound the arm up and the release tipped the robot
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+commit 7eda297f0753dc453cb394aabbfc7ed9e69eefed
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Thu Dec 24 00:30:12 2026 +0100
+
+    Single-door cabinets: cab_one, one hand and one skill for both hinge sides (feel for the door, pinch, pull, push the inside)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    |   1 +
+ skills.json | 113 +++++++++++++++++++++++++-----------------------------------
+ 2 files changed, 47 insertions(+), 67 deletions(-)
+
+commit 4aecefd5306cc607f3a99474029aed9f44c23647
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 00:20:16 2026 +0100
+
+    Coffee: 6 cm further left, clear of a fridge even with an exact anchor on the nearer twin button
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit 5b30a7d6353ac2f62656fada44821440d2ad01c8
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 00:17:03 2026 +0100
+
+    Faucet: only faucet_low pushes deeper; faucet_tip keeps the depth that holds in K1-K4, so the two cover each other
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit 5b7163369edd601793466ed1cb0e1be7b6bd67ea
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 00:16:13 2026 +0100
+
+    Coffee: the right-hand stance waits until the left ones are blocked or have failed repeatedly
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 2 +-
+ test_tasks.py | 3 +++
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+
+commit f75de8263d0745d8d7ec7049aeb754f4ebcfb7d8
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 00:14:44 2026 +0100
+
+    Faucet: push 2 cm deeper; with the anchor 1.5 cm short the fingertip swept past in front of the lever
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+commit 3f9b087b25e225158f9c57596928d0eccc682878
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 00:12:00 2026 +0100
+
+    Coffee replay tools: recordings, truth, lossy replay, vote tuning
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ scratch/cofrays.py  | 23 +++++++++++++++++++++++
+ scratch/cofrep.py   | 37 +++++++++++++++++++++++++++++++++++++
+ scratch/coftruth.py |  9 +++++++++
+ scratch/coftune.py  | 23 +++++++++++++++++++++++
+ scratch/ev.sh       |  6 ++++++
+ scratch/rec_cof.sh  |  4 ++++
+ 6 files changed, 102 insertions(+)
+
+commit 2abd5e4ed909c70b5cac6f205f6c9ab85ff14e89
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Thu Dec 24 00:11:08 2026 +0100
+
+    Coffee: stand 7 cm closer, probe 18 cm deep (sightings come 10-14 cm short); a block from the side rules out every stance on that side
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 20 ++++++++++----------
+ tasks.py      |  4 +++-
+ test_tasks.py |  3 ++-
+ 3 files changed, 15 insertions(+), 12 deletions(-)
+
+commit 93a0ac5c85203668206b5f2702e0a27d4ce2b4d3
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 00:08:55 2026 +0100
+
+    Coffee vote leans less on the detector's distance; slot-3's coffee stances
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 2 +-
+ vision.py   | 2 ++
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+
+commit 8a7788027e7014b39db97f4d9dc045e97e094062
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Thu Dec 24 00:05:00 2026 +0100
+
+    Faucet: stand 4 cm closer; the arm's reach ended where the walk was allowed to stop
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+commit 425dcd7a868ce83b3a1ce67258cdaf80483a4b14
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 23:53:28 2026 +0100
+
+    After a miss another strategy goes first: the same motion at the same place meets the same thing
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      |  3 ++-
+ test_tasks.py | 16 +++++++++++++++-
+ 2 files changed, 17 insertions(+), 2 deletions(-)
+
+commit 1c38417079f7587a553833fd437076b9126977c2
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Thu Dec 24 00:02:48 2026 +0100
+
+    Eye: a weak vote for the coffee button publishes doubt, so the body keeps looking; steer on sightings no vaguer than the one we walk to
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py  | 2 +-
+ vision.py | 8 ++++++++
+ 2 files changed, 9 insertions(+), 1 deletion(-)
+
+commit 8c731f52356f89ffa17dfd3b808e1e2b0c31eeab
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 23:59:11 2026 +0100
+
+    Single-door cabinets: the left hand pulls a left-hinged door, so only the thumb needs room beside the neighbour
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 229 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 227 insertions(+), 2 deletions(-)
+
+commit ef6b0ec5e7447182b16bd003e96967d875447f2c
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 23:58:04 2026 +0100
+
+    Coffee: the two strategies stand in different places, so a stance that is walled in (K1) leaves the other one
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+commit 57e26f77c3358a3d2e54e016fcd28b3ee336dcab
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 23:56:26 2026 +0100
+
+    Coffee: second stance on the right for machines with furniture on their left; a blocked place counts for every motion that stands there
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 58 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tasks.py      |  2 +-
+ test_tasks.py | 14 ++++++++++++++
+ 3 files changed, 73 insertions(+), 1 deletion(-)
+
+commit a86fdf1711d1287b1caf822d22f605eb32d51762
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 23:54:15 2026 +0100
+
+    A sighting the hand disproved takes its votes along
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ test_vision.py | 12 ++++++++++++
+ vision.py      |  3 +++
+ 2 files changed, 15 insertions(+)
+
+commit 29acbf2b74502a160281f03eb4dc37b3ecc85db2
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 23:53:46 2026 +0100
+
+    Coffee: stand further left so the arm raise clears a fridge beside the machine; probes in vain discard the sighting and look from both sides
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  6 +++++-
+ skills.json     | 16 ++++++++--------
+ tasks.py        | 19 +++++++++++++++----
+ test_tasks.py   | 22 ++++++++++++++++++++++
+ 4 files changed, 50 insertions(+), 13 deletions(-)
+
+commit e9d95347532ade93b3f85a12755f401cf542e78a
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 23:53:28 2026 +0100
+
+    After a miss another strategy goes first: the same motion at the same place meets the same thing
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      |  3 ++-
+ test_tasks.py | 16 +++++++++++++++-
+ 2 files changed, 17 insertions(+), 2 deletions(-)
+
+commit 0f00170667c9b548a6d9e383653b785a859c3674
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 23:51:11 2026 +0100
+
+    Eye: a coffee machine's start button by vote among its look-alikes; lean back to see things at camera height
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py       |  5 +++--
+ test_vision.py | 18 ++++++++++++++++++
+ vision.py      | 33 ++++++++++++++++++---------------
+ 3 files changed, 39 insertions(+), 17 deletions(-)
+
+commit c6c21559c5724753c72bb44adee1585a70f9586c
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 23:50:11 2026 +0100
+
+    Microwave: the hand reaches in until it feels the door, so an anchor 3 cm short no longer means a fingertip grip
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  8 +++++++-
+ skills.json     | 32 ++++++++++++++++++++++----------
+ 2 files changed, 29 insertions(+), 11 deletions(-)
+
+commit d0623dd572a0f9e70a8f0c9d551d5dd59a0a7ba8
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 23:44:24 2026 +0100
+
+    Bench: --move shifts a fixture and the robot, to rebuild a live scene the seed does not give
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+commit f78e079f67a7ff50ca364b58687f388cf3be3b8a
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 23:37:01 2026 +0100
+
+    Benches for missed reaches and grips; live-motion replay; untrack scratch output
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ .gitignore        |   2 ++
+ cab_sweep.json    |   1 -
+ scratch/cut.py    |  15 +++++++++++++++
+ scratch/freeze.sh |   2 ++
+ scratch/replay.py |  26 ++++++++++++++++++++++++++
+ scratch_snap.jpg  | Bin 45617 -> 0 bytes
+ 6 files changed, 45 insertions(+), 1 deletion(-)
+
+commit c57937e6258d276622e86fd8d0ccca9e94a2ec96
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 23:34:36 2026 +0100
+
+    Cabinet grasp that holds in K2; a missed reach folds the arm back before walking; no ghost handle anchors; empty hand looks again
+
+ cab_sweep.json   |   1 +
+ scratch_snap.jpg | Bin 0 -> 45617 bytes
+ 2 files changed, 1 insertion(+)
+
+commit 88e47251eb599524f5ab519536e2752972ed4594
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 23:33:48 2026 +0100
+
+    Eye: a lone handle is set aside only when it fits both halves of a pair; drift bench leans back for overhead anchors
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_drift.py |  2 +-
+ vision.py     | 11 ++++++-----
+ 2 files changed, 7 insertions(+), 6 deletions(-)
+
+commit 1be310b8ebd91ee79655e0be3b6adc03e00f2efb
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 23:33:17 2026 +0100
+
+    Empty-hand threshold below the thinnest real grip (K1 .021 rad; air <= .010)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+commit 2fc2aca9727fdcf25708dc30082315361ac362d5
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 23:29:33 2026 +0100
+
+    Cabinet grasp that holds the handle in K2; fingers shut on air end the attempt and look again
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py              |   9 +++
+ scratch/bench_grip.py |  36 ++++++++++++
+ scratch/bench_miss.py |  51 +++++++++++++++++
+ skills.json           | 152 +++++++++++++++++++++++++++++++++++++++++++-------
+ tasks.py              |   7 ++-
+ test_tasks.py         |  15 +++++
+ 6 files changed, 248 insertions(+), 22 deletions(-)
+
+commit 9d71ff6525570f3e90d7be7c86ff8e775ac419df
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 23:29:05 2026 +0100
+
+    Eye: the two handles of a cabinet no longer fuse into a ghost in front of its doors; a stored anchor counts its misses
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py       | 10 ++++++----
+ test_tasks.py  |  5 ++++-
+ test_vision.py | 17 +++++++++++++++++
+ vision.py      | 37 ++++++++++++++++++++++++++++++-------
+ 4 files changed, 57 insertions(+), 12 deletions(-)
+
+commit 2b8e93426a9db507a92d9f75e106d4735e322a4d
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 23:27:17 2026 +0100
+
+    Microwave: the new one-attempt pull gets its own id, so it no longer inherits the distrust its old motion earned
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_door.py  |  4 ++--
+ skills.json   |  4 ++--
+ test_tasks.py | 16 ++++++++--------
+ 3 files changed, 12 insertions(+), 12 deletions(-)
+
+commit 3913bbba2a92041e9996a1cdd38b3938b0c9549e
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 23:20:01 2026 +0100
+
+    A missed reach folds the arm back on planted legs before the walk: the arm no longer sweeps the kitchen and hooks handles
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py      | 29 ++++++++++++++++++++++++++++-
+ tasks.py      | 28 +++++++++++++++++++++++++---
+ test_tasks.py | 28 ++++++++++++++++++++++++++++
+ 3 files changed, 81 insertions(+), 4 deletions(-)
+
+commit 3fa8a71eb6481fbb67496759f5373fd4458546fd
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 23:18:46 2026 +0100
+
+    A blocked stance also rules out the stances further in; the microwave finish stands clear of a range oven's open door
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 2 +-
+ tasks.py      | 5 ++++-
+ test_tasks.py | 4 ++++
+ 3 files changed, 9 insertions(+), 2 deletions(-)
+
+commit b3f1295c19640e0eec7458ae5d5deeac41e16726
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 23:15:23 2026 +0100
+
+    Grounding: a front seen from the side no longer turns the anchor by 90 degrees; estimate jitter no longer restarts a look
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py | 15 ++++++++++-----
+ 1 file changed, 10 insertions(+), 5 deletions(-)
+
+commit 2a98e45b485e0bed2b498fb3433d88bd93e66ea6
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 23:13:12 2026 +0100
+
+    Door bench: options are arguments (sim_run drops environment variables), prints the oven angle, walk-up start and worn trust
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_door.py | 21 ++++++++++++---------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
+
+commit cb00c0b6ca2f2fbd23c5123c1bd7d1dd9faec129
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 23:10:18 2026 +0100
+
+    Bench: start from a copy of the live pose and checkpoint
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 17 +++++++++++++----
+ 1 file changed, 13 insertions(+), 4 deletions(-)
+
+commit 90e4cb1c2f350aba321b7a5e9fe453cc09242e38
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 23:10:09 2026 +0100
+
+    Microwave finish pushes the door's edge from behind an open oven door; it also takes over when no pull stance can be reached
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_door.py  |  8 ++++++--
+ skills.json   | 60 ++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ tasks.py      |  7 +++++--
+ test_tasks.py |  6 +++++-
+ 4 files changed, 65 insertions(+), 16 deletions(-)
+
+commit 7ab19c60ea9d4d2bcb4131fe0489277ce8aa6f22
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 23:09:22 2026 +0100
+
+    Bench: preset any fixture joint (--set JOINT=FRACTION), to copy a scene earlier attempts left behind
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+commit 957937063c0992319c9070a37859403aa7fe3b96
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 22:59:58 2026 +0100
+
+    An attempt outlives a short telemetry fault instead of starting over; more than three faults is a miss
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ stance.py      |  3 ++-
+ tasks.py       | 10 +++++++++-
+ test_resume.py | 18 ++++++++++++++++++
+ test_tasks.py  |  5 ++---
+ 4 files changed, 31 insertions(+), 5 deletions(-)
+
+commit 32c29176b1f80fd1c3b6833cfb69de982f06458b
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:58:51 2026 +0100
+
+    Merge slot-3 microwave pull; the finishing push follows either pull
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 2 +-
+ tasks.py      | 4 ++--
+ test_tasks.py | 2 +-
+ 3 files changed, 4 insertions(+), 4 deletions(-)
+
+commit 79f1d827f7b3c2de567572d9f255ba42cbbaac9b
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 22:58:43 2026 +0100
+
+    Microwave anchor with the door ajar: kept from before the first touch across installs, else placed from the buttons
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  7 +++++++
+ eval_reach.py   | 20 +++++++++++++-------
+ tasks.py        | 47 +++++++++++++++++++++++++++++++++++++++--------
+ test_tasks.py   | 15 +++++++++++++++
+ 4 files changed, 74 insertions(+), 15 deletions(-)
+
+commit d54c58487cb4b90f5576579a49caf3df5e604335
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:58:26 2026 +0100
+
+    Test: a follow-up skill is never tried cold and survives an install
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ test_tasks.py | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+commit d658913cef93d59882ada65b8df7e3d7bf8a351f
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 22:57:45 2026 +0100
+
+    Microwave: pull and left-hand push open the door in one attempt; second stance clear of a stove front
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py    |   7 +-
+ scratch/floor.sh |   5 +
+ scratch/par.sh   |   5 +
+ skills.json      | 299 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ 4 files changed, 312 insertions(+), 4 deletions(-)
+
+commit c56f8d2c149c19ade51957c96d1b51f46b36aad3
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:56:31 2026 +0100
+
+    Microwave: a door left ajar is finished by a left-hand push from inside; follow-up skills run only after their first step
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_door.py      | 43 ++++++++++++++++++++++++++++++++++++
+ eval_workspace.py | 42 +++++++++++++++++++++++++++++++++++
+ skills.json       | 66 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tasks.py          | 10 +++++++--
+ 4 files changed, 159 insertions(+), 2 deletions(-)
+
+commit c00fdbe5b419486d8c2e0575ddcfb1bed06acdab
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 22:44:03 2026 +0100
+
+    Withdraw the deeper-target search (no gain on the new legs); keep faucet_low, which opened the live tap; retry waits for a sighting
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 172 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tasks.py      |   7 +--
+ test_tasks.py |  18 ------
+ 3 files changed, 173 insertions(+), 24 deletions(-)
+
+commit 7aaedd4728ca116da866054d7c5ff332f98e84c9
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 22:42:11 2026 +0100
+
+    A full reach that met nothing moves the target deeper (0, 2, 4 cm); bench can start from a half-turned lever
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py |  8 ++++++--
+ tasks.py      |  9 +++++++--
+ test_tasks.py | 18 ++++++++++++++++++
+ 3 files changed, 31 insertions(+), 4 deletions(-)
+
+commit 6d6842ab315308b5f31c65126208d8704df1532f
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 22:39:49 2026 +0100
+
+    Stale reach torque no longer stays on while walking; stiffer planted legs balance sideways from the hips
+
+ sg_a.json | 1 +
+ 1 file changed, 1 insertion(+)
+
+commit 0ec6dc1a43986071e2efd487822ff69c46ed3aa0
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:39:12 2026 +0100
+
+    Drop the unproven second faucet strategy: no hold from the floor, no gain at the live anchor error
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 172 ------------------------------------------------------------
+ 1 file changed, 172 deletions(-)
+
+commit 605ec02499308b33639a1a57abf695ae68c0923c
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 22:37:23 2026 +0100
+
+    Workspace check without a simulator; faucet bench: height error, finger yaw, what the probe felt
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py     | 12 +++++++-----
+ eval_workspace.py | 42 ++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 49 insertions(+), 5 deletions(-)
+
+commit edd3b5badb9a649055fa5b30dd779808d53fdcbb
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 22:37:09 2026 +0100
+
+    Every command states its torque: a reach's gravity feed-forward no longer stays on while walking; sideways balance from the hips, not the ankle edge
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_plant.py | 9 ++++++---
+ robot_core.py | 3 ++-
+ stance.py     | 5 +++--
+ test_motor.py | 2 ++
+ 4 files changed, 13 insertions(+), 6 deletions(-)
+
+commit 88b4f1295867b49b0ecf5e2534a27ba99bab0e63
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:35:20 2026 +0100
+
+    Faucet: a second strategy with lower passes, further left of the lever
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 172 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 172 insertions(+)
+
+commit ce8815386939d7dbf79894c3216b8a873c69d5ed
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:34:12 2026 +0100
+
+    Bench: height error and second pass height
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+commit ca33ae7796afe3ad241479175e329c2b8b1c21d7
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 22:31:37 2026 +0100
+
+    After a missed reach, aim the retry at the freshest sighting; tap vote leans less on single-view depth
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py  | 5 ++++-
+ vision.py | 4 ++--
+ 2 files changed, 6 insertions(+), 3 deletions(-)
+
+commit d6d2e21a7041c16d37c044df903230a29fdd378a
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:29:51 2026 +0100
+
+    Bench: finger offset beside the lever
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+commit 4da466f024bdfe6e2df946959d2e385f6f4c1f92
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:29:12 2026 +0100
+
+    Push test loads the body it sits next to; bench options for each faucet pass
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py | 3 ++-
+ test_stand.py | 4 ++--
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+commit a65aa7d6eca28c11272d5538a1513769c4e661d9
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 22:29:03 2026 +0100
+
+    Faucet lever by vote over views: detections of the pillar beside it no longer pull the depth 10 cm off; replay tools for grounding drift
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_drift.py   | 72 +++++++++++++++++++++++++++++++++++++++++
+ eval_kitchen.py | 10 ++++++
+ test_vision.py  | 22 +++++++++++++
+ vision.py       | 99 +++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ 4 files changed, 201 insertions(+), 2 deletions(-)
+
+commit f328ab6b9f0ce1f44332dedfbfbd28a389889c6e
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:26:27 2026 +0100
+
+    Approach: a vaguer sighting elsewhere does not move the goal
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py |  4 +++-
+ tasks.py      | 16 +++++++++++-----
+ test_tasks.py | 13 +++++++++++++
+ 3 files changed, 27 insertions(+), 6 deletions(-)
+
+commit d87f60c76da3e7323525df26b1133c3682a4b571
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:23:06 2026 +0100
+
+    Faucet: stand 3.5 cm closer and lean 1 cm more, on the stiffer legs
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit 13b724361ffb7d976d989d67aa7ecf1b077ea0cb
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:20:12 2026 +0100
+
+    eval_reach: several variants of one skill from the same start state in a minute
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_reach.py | 60 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 60 insertions(+)
+
+commit c4c8b413c84a7b0ce22ad2db513d3d65e69a0d09
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 22:18:36 2026 +0100
+
+    Planted legs hold the CoM: forward and sideways feedback stiff enough for an outstretched arm; no new reach while still tipping
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ stance.py     | 4 ++--
+ tasks.py      | 2 +-
+ test_tasks.py | 4 ++--
+ 3 files changed, 5 insertions(+), 5 deletions(-)
+
+commit 4643102b7c8fbe62fd3636925390e8eafc1ad279
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 22:16:59 2026 +0100
+
+    wip
+
+ eval_plant.py | 37 +++++++++++++++++++++++++++++++++++++
+ stance.py     | 11 +++++++----
+ 2 files changed, 44 insertions(+), 4 deletions(-)
+
+commit e4d189536f4e1c8e0f117f31a0d7353323072da2
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 22:12:23 2026 +0100
+
+    Search measures the room once with straight rays and turns to the nearest worktop when nothing is ahead
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 34 ++++++++++++++++++++++++----------
+ test_tasks.py | 16 ++++++++++++++++
+ 2 files changed, 40 insertions(+), 10 deletions(-)
+
+commit 3feda70249ba77ccc8b2e9ea7e2c465f434c5783
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 22:10:48 2026 +0100
+
+    Search: the spawn prior is measured once with the straight ray; nothing ahead means turn, not step up
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 22 ++++++++++++++++------
+ test_tasks.py | 11 +++++++++--
+ 2 files changed, 25 insertions(+), 8 deletions(-)
+
+commit 15ab585abb8f7a59034f33eab28a81f72f28176b
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 21:57:43 2026 +0100
+
+    A fault in mid-reach no longer leaves the task rung idle in ACT
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py | 2 ++
+ 1 file changed, 2 insertions(+)
+
+commit 9bf75a5950f985ea5438eafe06c65100c344b27c
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:48:13 2026 +0100
+
+    Pick and place: which way the sink faces from all its parts; turn before stepping up
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  4 ++--
+ pickplace.py    | 14 +++++++++-----
+ tasks.py        |  2 +-
+ 3 files changed, 12 insertions(+), 8 deletions(-)
+
+commit e7f22a9d3bcd0239ab7d0179a41c2e8cee34e980
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 21:47:52 2026 +0100
+
+    Waist gravity feed-forward ends the hand rocking; a skill can switch hands midway
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  2 +-
+ manip.py        | 13 ++++++++++---
+ tasks.py        |  8 +++++++-
+ 3 files changed, 18 insertions(+), 5 deletions(-)
+
+commit 4db7ff45987ed0f62a06214e157fc5eeffe7a693
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:45:13 2026 +0100
+
+    Pick and place: slant into the basin, counter front by median, decoys told from targets, scene tied to its sighting
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ pickplace.py      | 93 ++++++++++++++++++++++++++++++++++++++-----------------
+ tasks.py          | 18 ++++++-----
+ test_pickplace.py |  5 ++-
+ test_tasks.py     | 11 +++++++
+ 4 files changed, 90 insertions(+), 37 deletions(-)
+
+commit bba80dffee438486076f7e78296a41630776410f
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 21:45:12 2026 +0100
+
+    Tipping guard leaves a hold that is 200 ticks in alone; paired-run flag and firing trace in eval_kitchen
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  9 +++++++--
+ tasks.py        |  3 ++-
+ test_tipping.py | 13 +++++++++++++
+ 3 files changed, 22 insertions(+), 3 deletions(-)
+
+commit 876f5bf1fdfc19721c80820e616118e10e4452ed
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:41:08 2026 +0100
+
+    Pick and place: straighter descent, a wide second sweep instead of the palm-down drag
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  2 ++
+ skills.json     | 26 +++++++++++++-------------
+ 2 files changed, 15 insertions(+), 13 deletions(-)
+
+commit 2f9a1295ce0a726eefc2feb6c2b8fdc5d1263321
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 21:36:12 2026 +0100
+
+    A stance that was blocked once is accepted from further away on the next try; eval trace explains every fall
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 6 +++++-
+ tasks.py        | 3 ++-
+ 2 files changed, 7 insertions(+), 2 deletions(-)
+
+commit 4155e8060b9086d914de50893e84caa9b8d1c68e
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:35:19 2026 +0100
+
+    Pick and place: trust the seen depth more, aim the fingertips past the object
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ pickplace.py | 9 +++++++--
+ skills.json  | 6 +++---
+ tasks.py     | 2 +-
+ 3 files changed, 11 insertions(+), 6 deletions(-)
+
+commit 8552057cf88132c3ff7d9c6c34dfc9237ae042bf
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 21:34:36 2026 +0100
+
+    Eyes: handle and buttons of a microwave pool their front depth; offline replay of look-stance detections
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_looks.py  | 81 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ test_vision.py |  7 +++++
+ vision.py      | 20 ++++++++++++++-
+ 3 files changed, 107 insertions(+), 1 deletion(-)
+
+commit 03dc19652f3f80b188b1385fde44863e152f66f5
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:32:24 2026 +0100
+
+    PickPlaceCounterToSink: sweep the object over the rim, sized from the seen sink and counter front
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  10 +++-
+ pickplace.py    |  71 ++++++++++++++++++++++++
+ skills.json     | 164 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tasks.py        |  23 ++++++--
+ 4 files changed, 262 insertions(+), 6 deletions(-)
+
+commit 67f60c6a717017f2f9f4ecf26088dddc2e7e5e10
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 21:29:33 2026 +0100
+
+    Tipping guard: an attempt ends when the capture point leaves the planted feet, so the learned legs can step
+    
+    16 paired hand pulls (29-59 N): falls 16/16 without, 1/16 with.
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_tip.py | 34 ++++++++++++++++++++++++++++++++++
+ tasks.py    |  7 +++++--
+ 2 files changed, 39 insertions(+), 2 deletions(-)
+
+commit 28a9b175acc389e3c4507a102dccad09fc631fe1
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 21:27:02 2026 +0100
+
+    OpenCabinet: pick the strategy whose hinge side matches the door (spawn axis, else partner handle)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 23 ++++++++++++++++++++---
+ test_tasks.py | 13 +++++++++++++
+ 2 files changed, 33 insertions(+), 3 deletions(-)
+
+commit 8757b45dd01d822f21c7b80561f14d4d25df1817
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 21:25:15 2026 +0100
+
+    eval_kitchen --oracle: truth-fed eye so floor-to-hold sweeps run on CPU-only VMs
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 20 ++++++++++++++++++++
+ eval_sweep.py   |  4 ++--
+ 2 files changed, 22 insertions(+), 2 deletions(-)
+
+commit b69380c48a0a611a2e34f751c555c05c5a61c586
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 21:22:01 2026 +0100
+
+    getup: a wedged policy tries its mirror image; tests run the live rung
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_falls.py  | 14 ++++++++++----
+ eval_stuck.py  | 29 +++++++++++++++++++++++++++++
+ loco_policy.py | 24 ++++++++++++++++++++++--
+ 3 files changed, 61 insertions(+), 6 deletions(-)
+
+commit 4ed9b5b9c7ba07a1047725b8cd63358c78fab407
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 21:17:50 2026 +0100
+
+    Back to the installed skills.json; the faucet experiment stays in de0398f
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 72 +++++++++++++++----------------------------------------------
+ 1 file changed, 17 insertions(+), 55 deletions(-)
+
+commit b8ab14026dd7fc54917559fddbffe62080f17c7e
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:17:50 2026 +0100
+
+    Retire faucet_flat: tuned under the lean bug, no hold and a live fall since
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 90 -------------------------------------------------------------
+ 1 file changed, 90 deletions(-)
+
+commit de0398f89f079b2988ae9ae104ff4e0b54aff95a
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 21:17:50 2026 +0100
+
+    EXPERIMENT, not for install: faucet settle point before the gap, height over depth (0/4 floor starts on r005)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 70 +++++++++++++++++++++++++++++++++++++++++++++++--------------
+ 1 file changed, 54 insertions(+), 16 deletions(-)
+
+commit 18f986b01d288e24015b1efa38fb76b0f7c03fb0
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 21:13:09 2026 +0100
+
+    Rewritten faucet motion gets a new id: trust belongs to a motion, not to a name
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+commit b5192ed61aa5a3391a8164f6999028c41ac89f20
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 21:12:38 2026 +0100
+
+    Directional force cap is opt-in (as a default the drawer pull fell over); stuck pushes end after 2 s; faucet entry centred
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    | 16 +++++++++++-----
+ skills.json | 14 ++++++++------
+ tasks.py    |  2 +-
+ 3 files changed, 20 insertions(+), 12 deletions(-)
+
+commit eea06f8c18459e97b0552b5335752c43a2bca0ec
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:11:03 2026 +0100
+
+    Faucet sweep enters between spout and lever; an attempt ends when the feet spin and the hand stands still
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   |  8 ++++----
+ tasks.py      | 15 +++++++++++++--
+ test_tasks.py |  8 ++++++++
+ 3 files changed, 25 insertions(+), 6 deletions(-)
+
+commit 90c8b9a435562a3f87e42b9aa9c2480ceedc31e5
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 21:09:19 2026 +0100
+
+    Getup v2: trained beside counters
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ getup_policy.bin | Bin 889788 -> 889788 bytes
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+
+commit 271a5267f86fb55219727aca0f57ec7dd2faa68f
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 21:08:08 2026 +0100
+
+    eval_kitchen: live track error against simulator truth (report only)
+
+ eval_kitchen.py | 3 +++
+ 1 file changed, 3 insertions(+)
+
+commit 5f806c7b06459c56756d4f0d9e872f0c1d508ac4
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 21:06:51 2026 +0100
+
+    Force cap acts along the push direction only; faucet leans less on the counter and pushes further
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    | 12 +++++++++---
+ skills.json |  6 +++---
+ 2 files changed, 12 insertions(+), 6 deletions(-)
+
+commit 82adeb81ab54b8611b3645e474be2b2a53fb1042
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:05:49 2026 +0100
+
+    nav: tuck flag exists before the first goal; tests for tuck and back-off
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ nav.py        |  2 +-
+ test_nav.py   | 17 +++++++++++++++--
+ test_tasks.py | 13 +++++++++++++
+ 3 files changed, 29 insertions(+), 3 deletions(-)
+
+commit 8f7873c580a2ea6dae71fd0a67c4a1d50a69cc64
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 21:05:37 2026 +0100
+
+    nav tucks the arms near furniture; a blocked stance backs off before trying again; eval can resume a live pose
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py |  8 ++++++++
+ nav.py          | 13 +++++++++----
+ tasks.py        |  6 ++++++
+ whole_body.py   | 21 ++++++++++++---------
+ 4 files changed, 35 insertions(+), 13 deletions(-)
+
+commit 1c4103f0a855449008c99609ecc9d4f54c4f7e36
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 21:03:18 2026 +0100
+
+    train getup beside counters; paired fall evaluation
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_falls.py |  7 ++++---
+ train_loco.py | 45 +++++++++++++++++++++++++++++++++------------
+ 2 files changed, 37 insertions(+), 15 deletions(-)
+
+commit 4bb3a8558dad44dba2c36acc9d19ab8f91f68702
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 21:00:50 2026 +0100
+
+    vision: waist gaze for overhead things, tracks no longer drift or split, one track per microwave part; tasks: looks end when the gaze has shown everything
+
+ eval_ground.py  |  7 +++++++
+ eval_kitchen.py | 11 ++++++++++-
+ eval_march.py   |  2 +-
+ tasks.py        | 11 +++++++----
+ test_tasks.py   |  3 +++
+ vision.py       | 60 +++++++++++++++++++++++++++++++++++++++++++++++++++------
+ 6 files changed, 82 insertions(+), 12 deletions(-)
+
+commit 2dfe9387b3bb9b93c0bd8015cdb42ffae1645d67
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:59:00 2026 +0100
+
+    Faucet turns: lean reaches the legs, stance and push height solved for reach and torque; contact trace in eval
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 16 ++++++++++++++++
+ skills.json     | 50 ++++++++++++++++++++++++++++++--------------------
+ stance.py       | 12 ++++++++----
+ tasks.py        |  6 +++++-
+ 4 files changed, 59 insertions(+), 25 deletions(-)
+
+commit ec7ff5fdcbc4d3d07f50bab0cebee4e5ac70837a
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:57:44 2026 +0100
+
+    Planted legs honour the skill's CoM lean; faucet: two passes near the lever tip, 18 N cap, unloaded pushes end early
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    |   5 +-
+ skills.json | 148 ++++++++++++++++++++++++++++++++++++++++++++++++------------
+ stance.py   |  11 +++--
+ tasks.py    |   3 +-
+ 4 files changed, 131 insertions(+), 36 deletions(-)
+
+commit c6b12576a1d61fd2e6a8c519ad134ba3d5354a86
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:56:44 2026 +0100
+
+    Walk v3: turning tracks 0.83/-0.77 of 0.8 rad/s (was 0.33/-0.29); K1/K6/K7/K9 CPU checked
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ loco_policy.bin | Bin 889788 -> 889788 bytes
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+
+commit c748563491bb69dca9c451804c77b60ccde95cfa
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:51:18 2026 +0100
+
+    vision: viewpoint-weighted evidence stops drift while marching; waist gaze; march evaluator
+
+ eval_ground.py | 10 +++++---
+ eval_march.py  | 39 ++++++++++++++++++++++++++++++
+ vision.py      | 75 +++++++++++++++++++++++++++++++++++++++++++++++++++-------
+ 3 files changed, 112 insertions(+), 12 deletions(-)
+
+commit 94915ef9a057e64dafbfaabe4c8125c137333df3
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:51:06 2026 +0100
+
+    tests: counter stall, planted-leg twist under hand load; nav eval in halves
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_nav.py         | 10 +++++++---
+ eval_plant_twist.py | 29 +++++++++++++++++++++++++++++
+ test_nav.py         | 10 ++++++++--
+ 3 files changed, 44 insertions(+), 5 deletions(-)
+
+commit c4b2c9b37d681ba6e06c57642bc47cc80fcd5146
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:51:02 2026 +0100
+
+    test_twist: planted feet spin under sideways hand load; limit the hand, not the hips
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ test_twist.py | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+commit b5bee086d41cb3c2877744e1431e6a3477326f79
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:47:50 2026 +0100
+
+    nav: plant when furniture stops us inside the goal's hold band; train: reward turning
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ nav.py        | 16 ++++++++++------
+ train_loco.py |  8 ++++----
+ 2 files changed, 14 insertions(+), 10 deletions(-)
+
+commit 74ea4f6fa53329d57ed896622bf36473093923e6
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:49:30 2026 +0100
+
+    eval_kitchen: early stops, tests the body beside it
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+commit dfa313b2079e7f959e5e4bf5bae6293db317a577
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:47:50 2026 +0100
+
+    nav: plant when furniture stops us inside the goal's hold band; train: reward turning
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ nav.py        | 16 ++++++++++------
+ train_loco.py |  8 ++++----
+ 2 files changed, 14 insertions(+), 10 deletions(-)
+
+commit d09e982fa5c1b9baa92fa8ce9aaea02a2366beec
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:45:39 2026 +0100
+
+    eval: recovery from real kitchen falls; torch path
+
+ eval_falls.py      | 26 ++++++++++++++++++++++++++
+ eval_loco_sweep.py |  4 ++--
+ train_loco.py      |  3 ++-
+ 3 files changed, 30 insertions(+), 3 deletions(-)
+
+commit 036c25d9dcc12ff06dc98df12b66452e1875ac51
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:45:37 2026 +0100
+
+    vision training: low-memory loader
+
+ test_eye_net.py     |  2 +-
+ train_vision_net.py | 11 +++++++----
+ 2 files changed, 8 insertions(+), 5 deletions(-)
+
+commit b677662ef66799aa224bec5dbfb51111443ee437
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:44:49 2026 +0100
+
+    tasks: a reach outranks walking, freeze only after 150 held ticks and thaw on slip, step back for overhead anchors; drawer stance 4 cm further
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py      |  5 +++++
+ skills.json   |  2 +-
+ tasks.py      | 11 ++++++++---
+ test_tasks.py |  2 +-
+ 4 files changed, 15 insertions(+), 5 deletions(-)
+
+commit 80b4c58a2be31f09d17b3d8ab055fb7a3b820565
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:41:34 2026 +0100
+
+    Drop the failed scripted launch; stance.py is the planted legs; per-rung tick profiler
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ bench_tick.py                |  25 ++++++++++
+ eval_kitchen.py              |   2 +-
+ motor.py                     |   5 +-
+ getup_script.py => stance.py |  63 ++-----------------------
+ test_reach.py                |   2 +-
+ test_reach_learned.py        |   4 +-
+ test_stand.py                |   2 +-
+ train_getup.py               | 110 -------------------------------------------
+ train_getup_gpu.py           |  77 ------------------------------
+ 9 files changed, 35 insertions(+), 255 deletions(-)
+
+commit e46d4aee497a6e9215ed27a6239f79d1f279afdf
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:40:27 2026 +0100
+
+    vision: votes count existence even when standing still; doubt alone carries depth quality
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ test_vision.py | 3 +++
+ vision.py      | 2 +-
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+
+commit 77068edfc1b8a7c3cfebde0831e70fdd1fa3b8f7
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:40:08 2026 +0100
+
+    tasks: step up to the expected stance before turning away; restore microwave stance that did not fall
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json   | 12 ++++++------
+ tasks.py      | 11 ++++++++---
+ test_tasks.py | 24 +++++++++++++++---------
+ 3 files changed, 29 insertions(+), 18 deletions(-)
+
+commit 087e92771c952a437078b8e86959cb8fadb9a7d2
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:39:19 2026 +0100
+
+    Learned getup (supine to standing in 1.1 s, no assist) and walk v2
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_loco_sweep.py |  14 ++++++++++++++
+ getup_policy.bin   | Bin 0 -> 889788 bytes
+ getup_policy.json  |   1 +
+ loco_policy.bin    | Bin 889788 -> 889788 bytes
+ 4 files changed, 15 insertions(+)
+
+commit a716ed3966793465a6d384ccc6026e87c09b16de
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:37:27 2026 +0100
+
+    tasks: grounding cost knows the anchor's height and that an open drawer protrudes
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+commit 3944a48cc99b6d9bd58cc25832c89f36fe02cf2f
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:37:19 2026 +0100
+
+    Torch-free GPU launch search
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ train_getup.py     |   8 ++--
+ train_getup_gpu.py | 117 ++++++++++++++++++++++++++---------------------------
+ 2 files changed, 62 insertions(+), 63 deletions(-)
+
+commit 191987fd47b426fcbd1394c0b757e913a211f11e
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:36:21 2026 +0100
+
+    tasks: turn on the spot when the fixture is not in view; simulator-free search tests
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ tasks.py      | 22 +++++++++++++++++++---
+ test_tasks.py | 59 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 78 insertions(+), 3 deletions(-)
+
+commit 8d3748698611a184bddbc8ef5e2c29febe1280a3
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:35:15 2026 +0100
+
+    skills: reachable microwave/cabinet stances (IK-checked only, NOT yet simulated)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+commit 0c211e4ba903a48e294bf002d77889f315e84f44
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:33:06 2026 +0100
+
+    manip: unbiased force estimate; simulator-free tests
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py      |   2 +-
+ test_manip.py | 102 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 103 insertions(+), 1 deletion(-)
+
+commit fcc9449f556bc8911acf539f1aec7a977a8876c0
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:30:41 2026 +0100
+
+    vision: detector v1 (3 min on 22k frames), grounding evaluator
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_ground.py |  57 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ eye_net.bin    | Bin 4052104 -> 4052104 bytes
+ 2 files changed, 57 insertions(+)
+
+commit 4a5bbf006556716ad6c8bff0aba2be6ee67c191d
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:30:36 2026 +0100
+
+    tasks: a held success cannot jam or time out; cabinet leaf skill draft
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 118 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tasks.py    |   4 +--
+ 2 files changed, 120 insertions(+), 2 deletions(-)
+
+commit f5e3ae91123395eed9be7c724bcf6ed62a65bef6
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:29:19 2026 +0100
+
+    nav: bounded yaw trim, measured plant-shift compensation; full-Body nav eval
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_nav.py | 36 ++++++++++++++++++++++++++++++++++++
+ nav.py      | 31 +++++++++++++++++++++++--------
+ 2 files changed, 59 insertions(+), 8 deletions(-)
+
+commit 14b2c922c8bc7cd065175c9f97946a13fd185820
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:28:52 2026 +0100
+
+    Planted legs for manipulation; task bets expect the full hold, not the first true tick
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ getup_script.py | 29 +++++++++++++++++++++++------
+ motor.py        |  1 +
+ tasks.py        | 10 ++++++----
+ 3 files changed, 30 insertions(+), 10 deletions(-)
+
+commit bde97fc199a4771b78682c4dec833d0248fbcb7f
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:28:52 2026 +0100
+
+    tasks: re-approach after a miss; higher hook entry
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 6 +++---
+ tasks.py    | 3 +--
+ 2 files changed, 4 insertions(+), 5 deletions(-)
+
+commit 3b1c3872faad43a1bc2143cc51b633eafcdc9fb4
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:27:09 2026 +0100
+
+    tasks: dict tracks; scanning pokes as second strategy; wider microwave swing
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ skills.json | 342 +++++++++++++++++++++++++++++++++++++++++++++++-------------
+ tasks.py    |  10 +-
+ 2 files changed, 272 insertions(+), 80 deletions(-)
+
+commit aa5c8625098f42ff35e2d5b7e45409a7fd9f4611
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:25:59 2026 +0100
+
+    eval: standing-start diagnostics, deduplicated events; GPU launch search
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py    | 22 ++++++++++++---
+ gcp1.json          |  1 +
+ gcp1_best.json     |  1 +
+ gcp1_mean.json     |  1 +
+ gcp2.json          |  1 +
+ gcp2_best.json     |  1 +
+ gcp2_mean.json     |  1 +
+ train_getup_gpu.py | 78 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 8 files changed, 103 insertions(+), 3 deletions(-)
+
+commit d76fbec18232163d123892357de914c766bcaed6
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:25:46 2026 +0100
+
+    First walking policy (4 min GPU): stands, crouches, walks and passes the reach suite in the CPU kitchen
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_loco.py          |  17 ++++++++++++-----
+ loco_policy.bin       | Bin 0 -> 889788 bytes
+ loco_policy.json      |   1 +
+ loco_policy.py        |   2 +-
+ nav.py                |  15 +++++++++------
+ test_nav.py           |   7 +++++++
+ test_reach_learned.py |   6 ++++++
+ train_loco.py         |   8 ++++++--
+ 8 files changed, 42 insertions(+), 14 deletions(-)
+
+commit 2b7fcad79e63278314a8b06219a9bbbfdb7e5584
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:25:34 2026 +0100
+
+    vision: find() returns plain dicts, honest doubt, geometry tests
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_vision.py |  2 ++
+ test_vision.py | 27 +++++++++++++++++++++++++++
+ vision.py      | 12 +++++++-----
+ 3 files changed, 36 insertions(+), 5 deletions(-)
+
+commit 36fcf5dce63b56a98db6bea4fe1974617b50ef89
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:24:57 2026 +0100
+
+    tasks: ground on vision.Track; pinch grasp, faucet and microwave skills
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    |   4 +-
+ skills.json | 221 +++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ tasks.py    |  15 ++---
+ 3 files changed, 190 insertions(+), 50 deletions(-)
+
+commit e96fac5be92622f0de2ea6e181daba1200e0434e
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:24:30 2026 +0100
+
+    Missing weights fall back and report as absent, not as errors
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_kitchen.py | 2 +-
+ getup_script.py | 3 ++-
+ motor.py        | 5 ++++-
+ test_motor.py   | 4 ++--
+ 4 files changed, 9 insertions(+), 5 deletions(-)
+
+commit 465fe585842f90f023d5ba1c9a9b98f65c5b121e
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:22:30 2026 +0100
+
+    eval: front fit and near-range recall
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_vision.py      | 3 +++
+ train_vision_net.py | 9 +++++----
+ 2 files changed, 8 insertions(+), 4 deletions(-)
+
+commit 4ae486394d650afa442889ca02f7126d120d683e
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:22:00 2026 +0100
+
+    Fall predicate respects a foot-borne crouch; reach tests
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ getup_script.py |  2 +-
+ robot_core.py   |  9 +++++++--
+ test_reach.py   | 32 ++++++++++++++++++++++++++++++++
+ 3 files changed, 40 insertions(+), 3 deletions(-)
+
+commit 3269fbd9d9137f922991183d84988e8ec3665293
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:21:25 2026 +0100
+
+    vision: first trained detector (40 s run); held-out layouts: drawer recall .95, 1 px, depth bias <1%
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eye_net.bin | Bin 4052104 -> 4052104 bytes
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+
+commit 51e0eefd6132efb9ac471d8e743c09038e63f283
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:20:49 2026 +0100
+
+    nav: revision-keyed navigator with tests; trainer slices and stop file
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ nav.py        | 15 ++++++++-------
+ test_nav.py   | 50 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ train_both.py |  5 +++++
+ train_loco.py |  7 +++++--
+ whole_body.py | 35 ++++++++++++++---------------------
+ 5 files changed, 82 insertions(+), 30 deletions(-)
+
+commit 3d73d26af216dfc45575071f106050fd32082117
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:20:31 2026 +0100
+
+    Kitchen sweep evaluator; cap local search threads
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_sweep.py  | 28 ++++++++++++++++++++++++++++
+ train_getup.py |  4 ++--
+ 2 files changed, 30 insertions(+), 2 deletions(-)
+
+commit 5dc3465d7602227efa321f451e1248a560749c56
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:20:24 2026 +0100
+
+    vision/obstacles: follow the reset(reason) contract; detector training and tests
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ bench_eye.py        |  16 +++++++++++++++
+ eval_vision.py      |  56 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ eye_net.bin         | Bin 0 -> 4052104 bytes
+ obstacles.py        |  10 ++++------
+ test_eye_net.py     |  20 +++++++++++++++++++
+ train_vision_net.py |  31 ++++++++++++++++++-----------
+ vision.py           |  16 +++++++--------
+ 7 files changed, 122 insertions(+), 27 deletions(-)
+
+commit 025873cc9f8ca96cc53aa9e80abc2c7b3b9daa02
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:19:45 2026 +0100
+
+    tasks: SEARCH/TRIANGULATE/APPROACH/ACT rung with spawn prior and touch memory; faucet + microwave-door drafts
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    |   1 +
+ skills.json | 176 +++++++++++++++++++++++++++++++++++--
+ tasks.py    | 285 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 455 insertions(+), 7 deletions(-)
+
+commit fecea9916606e59a64641e1032854d5c70a2eafa
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:19:33 2026 +0100
+
+    Eye/Obstacles: honour reset(reason)
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ obstacles.py | 4 +++-
+ vision.py    | 4 +++-
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+commit 39f5bb482f54224abdf0a8e0a61367d9b8db6f62
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:19:00 2026 +0100
+
+    Closed-loop CoM stand/rise, scripted getup rung, per-role fallback loading, constructor containment
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ getup_script.py | 191 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ motor.py        |  12 +++-
+ test_motor.py   |   7 ++-
+ test_stand.py   |  29 +++++++++
+ train_getup.py  | 110 ++++++++++++++++++++++++++++++++
+ 5 files changed, 346 insertions(+), 3 deletions(-)
+
+commit 7217a4a308bba402f2ef32f767de3296c02b7bb7
+Author: opus-slot-1 <slot-1@fresh60.local>
+Date:   Wed Dec 23 20:17:43 2026 +0100
+
+    loco: PPO trainer, C MLP kernel, policy runtime, whole_body, revision-keyed nav
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ eval_loco.py        |  48 +++++++
+ libloco_net.so      | Bin 0 -> 15520 bytes
+ loco_net.c          |  30 +++++
+ loco_policy.py      | 136 +++++++++++++++++++
+ nav.py              | 146 ++++++++++++++++++++
+ test_loco_parity.py |  17 +++
+ train_loco.py       | 380 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ whole_body.py       |  85 ++++++++++++
+ 8 files changed, 842 insertions(+)
+
+commit f2c26029ee78f19e023834689b62b67926c3bb4b
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:15:12 2026 +0100
+
+    manip: stall-based touch, mirrored skills; skills for drawer/coffee/microwave
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py    |  36 +++++++--
+ skills.json | 257 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 288 insertions(+), 5 deletions(-)
+
+commit 827f3006ae984a2643c673241606116bfc2b825a
+Author: opus-slot-3 <slot-3@fresh60.local>
+Date:   Wed Dec 23 20:13:34 2026 +0100
+
+    manip: SE(3) waist+arm IK, force-limited admittance servo, compliant hands
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ manip.py | 473 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 473 insertions(+)
+
+commit 054714fbde2e6b13ba5c04f052d18ede21454fab
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:13:20 2026 +0100
+
+    servo: drop the unneeded GC freeze; test client GC was the spike
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ servo.py      | 3 ---
+ test_servo.py | 3 ++-
+ 2 files changed, 2 insertions(+), 4 deletions(-)
+
+commit a8c92a060a3540525baf842c3064d8ece33f1a93
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:12:48 2026 +0100
+
+    servo: freeze the startup heap; untrack MuJoCo log
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ .gitignore     | 1 +
+ MUJOCO_LOG.TXT | 2 --
+ servo.py       | 3 +++
+ 3 files changed, 4 insertions(+), 2 deletions(-)
+
+commit a5e043270cdd5aadee695c2474c05e963f7e94b3
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:12:38 2026 +0100
+
+    BetLoop adapter, NavBus, WakePrim, motor skeleton, servo trust replay, evaluator and tests
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ MUJOCO_LOG.TXT   |   2 +
+ bet_loop.py      | 197 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ bus.py           | 135 ++++++++++++++++++++++++++++++++++++++
+ eval_kitchen.py  |  48 ++++++++++++++
+ motor.py         | 132 +++++++++++++++++++++++++++++++++++--
+ servo.py         |  30 +++++++--
+ test_bet_loop.py |  44 +++++++++++++
+ test_motor.py    |  29 ++++++++
+ test_servo.py    |  29 ++++++++
+ 9 files changed, 638 insertions(+), 8 deletions(-)
+
+commit 62c52e2d7cc9c773aa666d0a822756ebf451afd3
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:12:03 2026 +0100
+
+    obstacles: tests pass; vision on robot_core FK
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ .gitignore           |  1 +
+ MUJOCO_LOG.TXT       |  3 ---
+ obstacles.py         |  3 ++-
+ train_vision_data.py |  3 ++-
+ vision.py            | 35 ++++++-----------------------------
+ 5 files changed, 11 insertions(+), 34 deletions(-)
+
+commit 3af7350befe3a9ae8c6d746e8228c8d7fac89f74
+Author: opus-slot-2 <slot-2@fresh60.local>
+Date:   Wed Dec 23 20:11:44 2026 +0100
+
+    WIP vision + obstacles
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ MUJOCO_LOG.TXT       |   3 +
+ eye_net.c            | 199 +++++++++++++++++++++++++++++
+ libeye_net.so        | Bin 0 -> 33376 bytes
+ obstacles.py         | 237 ++++++++++++++++++++++++++++++++++
+ test_obstacles.py    |  36 ++++++
+ train_vision_data.py | 180 ++++++++++++++++++++++++++
+ train_vision_net.py  | 150 ++++++++++++++++++++++
+ vision.py            | 350 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ 8 files changed, 1155 insertions(+)
+
+commit e162cda2301d118c673cd9911bcf43fc286e857a
+Author: opus-slot-0 <slot-0@fresh60.local>
+Date:   Wed Dec 23 20:10:28 2026 +0100
+
+    robot_core: exact 43-DOF FK/Jacobians/CoM, limits, motor curve, Frame, Senses
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+ bench_core.py |  10 ++
+ robot_core.py | 459 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ test_core.py  |  63 ++++++++
+ 3 files changed, 532 insertions(+)
+
+commit 18ebfabbb7339a3becbf15ad1706a35955047414
+Author: fresh60 <fresh60@local>
+Date:   Wed Dec 23 20:02:14 2026 +0100
+
+    Fresh baseline body (embody.py + self.py + clean servo.py + blank motor.py)
+
+ .gitignore |   6 ++
+ embody.py  |  95 +++++++++++++++++++++
+ motor.py   |   8 ++
+ self.py    |  98 ++++++++++++++++++++++
+ servo.py   | 277 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 484 insertions(+)

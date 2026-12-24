@@ -1,0 +1,76 @@
+#!/usr/bin/python3 -B
+"""Dynamically spawn/use GCP Spot CPU VMs for parallel MuJoCo rollouts & sweeps (€100 cap)."""
+import json
+import os
+import socket
+import sys
+
+SOCK = os.environ.get("GCP_SOCK", "/run/robot/gcp.sock")
+SLOT = int(os.environ.get("OPUS_SLOT", "-1"))
+
+
+def _call(req: dict, sock_timeout: float) -> None:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.settimeout(sock_timeout)
+        s.connect(SOCK)
+        s.sendall((json.dumps(req) + "\n").encode("utf-8"))
+        buf = b""
+        while b"\n" not in buf:
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            buf += chunk
+    if not buf:
+        sys.stderr.write("[gcp_run] empty reply from broker\n")
+        raise SystemExit(1)
+    rep = json.loads(buf.split(b"\n", 1)[0].decode("utf-8"))
+    if rep.get("stdout"):
+        sys.stdout.write(rep["stdout"])
+    if rep.get("stderr"):
+        sys.stderr.write(rep["stderr"])
+    raise SystemExit(int(rep.get("rc", 1)))
+
+
+def main():
+    argv = sys.argv[1:]
+    if not argv or argv[0] in ("-h", "--help"):
+        sys.stderr.write(
+            "usage:\n"
+            "  gcp_run status\n"
+            "  gcp_run stop-all\n"
+            "  gcp_run [--cpus 8|16] [--timeout SEC] [--sync-back GLOB ...] (-c CODE | script.py) [args...]\n"
+        )
+        raise SystemExit(2)
+    if argv[0] in ("status", "stop-all"):
+        _call({"action": argv[0], "slot": SLOT}, 120.0)
+        return
+
+    cpus = 8
+    timeout = 300.0
+    sync_back = []
+    while argv and argv[0].startswith("--"):
+        opt = argv.pop(0)
+        if opt == "--cpus" and argv:
+            cpus = int(argv.pop(0))
+        elif opt == "--timeout" and argv:
+            timeout = float(argv.pop(0))
+        elif opt == "--sync-back" and argv:
+            sync_back.append(argv.pop(0))
+        else:
+            sys.stderr.write(f"unknown option: {opt}\n")
+            raise SystemExit(2)
+    if not argv:
+        sys.stderr.write("missing -c CODE or script.py\n")
+        raise SystemExit(2)
+    req = {"action": "run", "slot": SLOT, "cpus": cpus, "timeout": timeout, "sync_back": sync_back}
+    if argv[0] == "-c":
+        req["code"] = argv[1]
+        req["args"] = argv[2:]
+    else:
+        req["script"] = argv[0]
+        req["args"] = argv[1:]
+    _call(req, timeout + 420.0)
+
+
+if __name__ == "__main__":
+    main()
