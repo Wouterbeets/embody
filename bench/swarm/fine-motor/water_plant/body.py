@@ -27,7 +27,7 @@ class Body:
         self.pos, self.rot = obs['R']['pos'].copy(), rot(obs['R']['quat'])   # commanded pose, slewed towards goals
         self.fing = np.clip(obs['R']['fingers'], 0, .263)
         self.rest = None
-        self.grasped = False
+        self.grasped, self.carried = False, None
         self.last = None
         self.still = self.shut = 0
 
@@ -35,20 +35,27 @@ class Body:
     def see(self, obs):
         p, q = obs['things']['link_2']
         self.bottle, self.brot = p, rot(q)
-        self.touch = obs['touch']
+        seen = obs.get('seen', {}).get('link_2', True) and obs.get('seen', {}).get('link_0', True)
         self.trigger = (self.brot.inv() * rot(obs['things']['link_0'][1])).as_rotvec()[0]
         self.plant = obs['things']['plant'][0]
         if self.rest is None:
             self.rest = p.copy()
         hand = rot(obs['R']['quat'])
         self.hpos, self.hrot = obs['R']['pos'], hand
+        if self.carried and not seen:                         # the hand hides the bottle: it is where the grip holds it
+            self.bottle, self.brot = self.hpos + hand.apply(self.carried[0]), hand * self.carried[1]
+            p = self.bottle
         self.nozzle = p + self.brot.apply(NOZZLE)
+        self.touch = obs['touch']
         f = obs['R']['fingers']
         moving = 9 if self.last is None else np.abs(f - self.last).max()
         self.last = f.copy()
         self.still = self.still + 1 if moving < .004 else 0
         self.lag = self.fing - f
-        self.shut = self.shut + 1 if np.abs(self.fing[:4] - FF_PULL).max() < .02 else 0
+        self.shut = self.shut + 1 if (self.fing[1:4] > FF_PULL[1:4] - .02).all() else 0
+        if not seen:                                          # cannot see the trigger move: does it push back?
+            back = self.touch.get('Rff', 0) > 2.5 if self.touch else self.lag[1:4].max() > .12
+            self.trigger = .35 if self.shut > 15 and back else 0.
 
     def frame(self):
         u = self.brot.as_matrix()[:, 2].copy()
@@ -74,12 +81,15 @@ class Body:
         ang = (self.hrot * turn.inv()).magnitude()
         side = np.linalg.norm(d[:2])
         off = self.nozzle - self.plant
+        firm = self.grasped and self.still >= 5 and self.holding()
+        if firm and not self.carried:
+            self.carried = self.hrot.inv().apply(self.bottle - self.hpos), self.hrot.inv() * self.brot
         return {'subject': 'hand',
                 'over': bool(side < .03 and ang < .12),
                 'down': bool(side < .025 and abs(d[2]) < .012 and ang < .12),
                 'open': bool(np.abs(self.lag).max() < .15 and np.abs(self.fing[4:] - OPEN[4:]).max() < .05),
-                'gripped': bool(self.grasped and self.still >= 5 and self.holding()),
-                'lifted': bool(self.grasped and self.bottle[2] - self.rest[2] > .06),
+                'gripped': bool(firm),
+                'lifted': bool(self.grasped and self.holding() and self.bottle[2] - self.rest[2] > .06),
                 'inside': bool(np.hypot(*off[:2]) < .175 and abs(off[2]) < .17),
                 'aimed': bool(np.abs(self.fing[:4] - FF_AIM).max() < .02),
                 'finger_in': bool(self.shut > (15 if self.touch else 40) and self.trigger < .2),
@@ -120,7 +130,7 @@ class Body:
     def move(self, obs, bet):
         act = bet['act'] if bet else None
         if act == 'reach':
-            self.grasped = False
+            self.grasped, self.carried = False, None
             return self.slew(*self.grasp(.10, .02), OPEN)
         if act == 'lower':
             return self.slew(*self.grasp(0, .02), OPEN, v=.15)
