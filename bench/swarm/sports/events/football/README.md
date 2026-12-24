@@ -19,7 +19,7 @@ Seeds 1000 to 1009, played once with the code frozen beforehand. Every kick and 
 | Keeper, shots on target at 6 to 12 m/s | **81 of 100** | 22 of 100 | stands still 9, empty goal 0 |
 | ... near a post (over 1.5 m from the middle) | 24 of 39 | 2 of 39 | 0 of 39 |
 | ... faster than 10 m/s | 29 of 45 | 3 of 45 | 3 of 45 |
-| Shoot-out, kicker against keeper | being played | not played | |
+| Shoot-out, kicker against keeper | 15 goals, 22 saves, 13 wide or short, of 50 | not played | |
 
 Per seed, with rehearsal: goals of 5: 5 4 5 3 4 3 4 5 3 5. Mean flight (m): 11.5 15.0 13.5 17.6 17.3 14.4 12.4 14.4 13.3 16.8. Saves of 10:
 9 8 9 8 7 7 9 9 8 7. **Rehearsal does most of the work**: before acting, the robot tries variations in its own rougher copy of the simulator and does the
@@ -98,4 +98,4 @@ export OMP_NUM_THREADS=1
 ~/fb/bin/python play.py penalty --seeds 1000:1010 --film 1000 --out out     # also long, keeper, shootout, stand, empty; --plain
 ~/fb/bin/python film.py out/penalty-1000-0.npz kick.mp4
 ```
-On four cores: penalties about 35 minutes, longest kick 20, keeper 12, shoot-out an hour or so. `--plain` takes about a minute.
+On four cores: penalties about 23 minutes, longest kick 16, keeper 11, shoot-out 32. `--plain` takes about a minute.
