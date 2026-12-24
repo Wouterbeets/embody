@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""The analysis fixed in PLAN.md: analyse.py SCORES.jsonl ARMS.json. The unit is the body. Standard library only."""
+"""The analysis fixed in PLAN.md: analyse.py SCORES.jsonl ARMS.json [2]. The unit is the body. Standard library only.
+
+With 2 it uses uptime * progress / 80 instead, the second score, which was added after the start.
+"""
 import itertools
 import json
 import statistics as st
@@ -28,9 +31,12 @@ def exact_stratified(pairs):
     return d, sum(abs(x) >= abs(d) - 1e-12 for x in every) / len(every)
 
 
-def load(scores, arms):
+def load(scores, arms, scoring=1):
     """ARMS: {body: arm}. Returns one row per body."""
     rows, arms = [json.loads(x) for x in Path(scores).read_text().splitlines()], json.loads(Path(arms).read_text())
+    if scoring == 2:
+        for r in rows:
+            r["score"] = (r["uptime"] or 0) * min(1., max(0., (r["progress_m"] or 0) / 80))
     keys = {b: sorted((r["family"], r["seed"]) for r in rows if r["body"] == b) for b in arms}
     assert len({tuple(k) for k in keys.values()}) == 1 and len(set(next(iter(keys.values())))) == 72, "every body needs the same 72 trials, once"
     out = {}
@@ -43,8 +49,8 @@ def load(scores, arms):
     return out
 
 
-def main(scores, arms):
-    got = load(scores, arms)
+def main(scores, arms, scoring=1):
+    got = load(scores, arms, int(scoring))
     fams = list(next(iter(got.values()))["fam"])
     print("| Arm | Body | Score | Falls | Uptime | Progress, m | Crashed | " + " | ".join(fams) + " |\n|---|---|" + "---:|" * (5 + len(fams)))
     for b, x in sorted(got.items(), key=lambda t: (t[1]["arm"], -t[1]["score"])):
