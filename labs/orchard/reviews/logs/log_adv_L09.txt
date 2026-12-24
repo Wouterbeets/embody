@@ -1,0 +1,35 @@
+## 1. delivered JSON: false blame, candidate minus base, per block and pooled counts
+  A unrelated preemption -0.004 [-0.009,+0.000] base 54/445 cand 52/445 over limit in 0 of 12 blocks
+  A physical defeat -0.006 [-0.017,+0.000] base 95/193 cand 94/193 over limit in 0 of 12 blocks
+  A late or missing receipt -0.015 [-0.028,-0.004] base 475/708 cand 464/708 over limit in 0 of 12 blocks
+  F unrelated preemption +0.070 [+0.000,+0.131] base 54/445 cand 84/445 over limit in 9 of 12 blocks
+  F physical defeat -0.378 [-0.450,-0.305] base 95/193 cand 21/193 over limit in 0 of 12 blocks
+  F late or missing receipt -0.603 [-0.653,-0.550] base 475/708 cand 47/708 over limit in 0 of 12 blocks
+  H unrelated preemption +0.122 [+0.061,+0.182] base 54/445 cand 108/445 over limit in 9 of 12 blocks
+  H physical defeat -0.271 [-0.339,-0.193] base 95/193 cand 42/193 over limit in 1 of 12 blocks
+  H late or missing receipt -0.375 [-0.426,-0.331] base 475/708 cand 209/708 over limit in 0 of 12 blocks
+## 2. 120 fresh scratch blocks, unrelated preemption: chance a 12-block confirmation meets the false-blame limit
+  A mean -0.011 [-0.014,-0.008] P(meets limit) 1
+  F mean +0.064 [+0.048,+0.082] P(meets limit) 0.0958
+  H mean +0.094 [+0.081,+0.108] P(meets limit) 0.0019
+## 3. any tuned setting of F or H that keeps the limit? (lab's own scratch tuning file)
+  F settings 21 lowest worst-regime rise [(0.08069204166666666, (0, 12), 0.056), (0.08510558333333335, (0, 16), 0.058), (0.08510558333333335, (0, 20), 0.06)]
+  H settings 21 lowest worst-regime rise [(0.07573241666666666, (0, 12), 0.032), (0.08227945833333333, (0, 16), 0.022), (0.082425, (1, 12), 0.022)]
+## 4. skill choice taken out: every arm meets the same fixed skill sequence, so identical attempts and truths
+   unrelated preemption           base 0.806 A +0.035/acc +0.031/util +0.012/blame -0.009 | B +0.074/acc +0.044/util -0.027/blame -0.110 | C +0.035/acc +0.033/util +0.009/blame -0.009 | E +0.045/acc +0.023/util -0.010/blame -0.138 | F +0.109/acc +0.104/util +0.002/blame +0.068 | H +0.093/acc +0.092/util +0.004/blame +0.104
+   physical defeat                base 0.581 A +0.124/acc +0.129/util +0.059/blame -0.014 | B +0.285/acc +0.198/util +0.038/blame -0.391 | C +0.109/acc +0.114/util +0.046/blame -0.014 | E +0.125/acc +0.024/util -0.018/blame -0.421 | F +0.353/acc +0.308/util +0.089/blame -0.269 | H +0.309/acc +0.294/util +0.088/blame -0.143
+   late or missing receipt        base 0.591 A +0.065/acc +0.050/util +0.019/blame -0.023 | B +0.208/acc +0.202/util -0.027/blame -0.676 | C +0.066/acc +0.053/util +0.016/blame -0.023 | E +0.065/acc +0.064/util -0.123/blame -0.700 | F +0.269/acc +0.232/util -0.006/blame -0.624 | H +0.178/acc +0.125/util -0.018/blame -0.417
+## 5. worlds the author did not write F or A for (40 blocks): difference from base
+   unrelated, every push labelled reflex base 0.811 A +0.035/acc +0.032/util +0.026/blame -0.009 | B +0.072/acc +0.029/util -0.030/blame -0.110 | C +0.034/acc +0.031/util +0.014/blame -0.009 | E +0.043/acc +0.018/util -0.010/blame -0.138 | F +0.059/acc +0.053/util -0.008/blame +0.214 | H +0.008/acc +0.017/util -0.010/blame +0.372
+   unrelated, load 5 ticks late   base 0.787 A +0.039/acc +0.034/util +0.041/blame -0.012 | B +0.060/acc +0.014/util -0.009/blame -0.100 | C +0.046/acc +0.046/util +0.031/blame -0.012 | E +0.006/acc -0.042/util -0.031/blame -0.126 | F +0.061/acc +0.017/util -0.005/blame +0.082 | H -0.009/acc -0.085/util -0.037/blame +0.115
+   unrelated, load blind 30%      base 0.806 A +0.035/acc +0.031/util +0.028/blame -0.009 | B +0.075/acc +0.033/util -0.024/blame -0.110 | C +0.037/acc +0.036/util +0.019/blame -0.009 | E +0.040/acc +0.013/util -0.010/blame -0.138 | F +0.077/acc +0.037/util -0.011/blame +0.068 | H +0.029/acc -0.024/util -0.039/blame +0.104
+   defeat, reflex never           base 0.805 A +0.006/acc +0.005/util +0.004/blame -0.014 | B +0.088/acc -0.014/util -0.059/blame -0.391 | C +0.007/acc +0.007/util +0.004/blame -0.014 | E +0.125/acc +0.021/util -0.020/blame -0.421 | F +0.134/acc +0.072/util -0.015/blame -0.269 | H +0.094/acc +0.060/util -0.018/blame -0.143
+   defeat, load 5 ticks late      base 0.567 A +0.123/acc +0.145/util +0.092/blame -0.007 | B +0.274/acc +0.173/util +0.050/blame -0.405 | C +0.112/acc +0.131/util +0.068/blame -0.007 | E +0.089/acc -0.053/util -0.054/blame -0.428 | F +0.315/acc +0.215/util +0.092/blame -0.292 | H +0.214/acc +0.098/util +0.053/blame -0.173
+   defeat, all strikes            base 0.587 A +0.004/acc +0.001/util -0.002/blame -0.014 | B +0.277/acc +0.181/util +0.051/blame -0.391 | C +0.005/acc +0.003/util -0.002/blame -0.014 | E +0.124/acc +0.017/util -0.025/blame -0.421 | F +0.338/acc +0.279/util +0.098/blame -0.269 | H +0.295/acc +0.263/util +0.086/blame -0.143
+   defeat, all slips              base 0.573 A +0.250/acc +0.257/util +0.150/blame -0.014 | B +0.300/acc +0.212/util +0.068/blame -0.391 | C +0.222/acc +0.235/util +0.132/blame -0.014 | E +0.124/acc +0.020/util -0.022/blame -0.421 | F +0.371/acc +0.317/util +0.122/blame -0.269 | H +0.327/acc +0.301/util +0.117/blame -0.143
+## 6. real catches booked as misses, share of all catches (skills wrongly punished)
+   unrelated preemption ['base 0.000', 'A 0.001', 'C 0.008', 'F 0.013']
+   physical defeat ['base 0.000', 'A 0.000', 'C 0.002', 'F 0.004']
+   late or missing receipt ['base 0.012', 'A 0.029', 'C 0.023', 'F 0.260']
+   unrelated, load 5 ticks late ['base 0.008', 'A 0.058', 'C 0.041', 'F 0.209']
+   defeat, load 5 ticks late ['base 0.011', 'A 0.026', 'C 0.022', 'F 0.182']

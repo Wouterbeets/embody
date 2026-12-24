@@ -1,0 +1,9 @@
+base             score 0.683 clean 0.939 biased 0.427 wrong 0.12 deep 0.023 | score 0.613 clean 0.890 biased 0.335 wrong 0.23 deep 0.046 | score 0.519 clean 0.638 biased 0.399 wrong 0.61 deep 0.017
+G                score 0.782 clean 0.942 biased 0.623 wrong 0.11 deep 0.024 | score 0.705 clean 0.849 biased 0.561 wrong 0.23 deep 0.053 | score 0.562 clean 0.664 biased 0.460 wrong 0.60 deep 0.017
+
+minus base
+G                +0.099 [+0.095,+0.104] | +0.092 [+0.086,+0.098] | +0.043 [+0.040,+0.047] | mean +0.078 | guards broken: ['clean compliant target -0.041']
+clean change rigid handle +0.002 [+0.001,+0.003]
+clean change compliant target -0.041 [-0.045,-0.037]
+clean change wrong link hits first +0.026 [+0.022,+0.029]
+P(G meets every guard in 12 blocks per regime) = 0.0

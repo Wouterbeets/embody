@@ -1,0 +1,16 @@
+L03 confirmation arm G: mean +0.0706 [+0.0564, +0.0854]  W/L/T 34/2/0
+  drifting clock: base 0.7318 cand 0.8108 diff +0.0790 [+0.0547, +0.1102]  W/L/T 12/0/0
+  fixed delay: base 0.7309 cand 0.8038 diff +0.0729 [+0.0477, +0.0946]  W/L/T 11/1/0
+  jitter and dropouts: base 0.6745 cand 0.7344 diff +0.0599 [+0.0365, +0.0833]  W/L/T 11/1/0
+  MET    mean +0.0706 >= 0.03
+  MET    jitter and dropouts: gain +0.0599 >= 0.02
+  MET    drifting clock: gain +0.0790 >= -0.02
+  MET    drifting clock: wrong closes / targets base 0.0148 cand 0.0061 change -0.0087 <= 0.01
+  MET    drifting clock: non-attempts / targets base 0.0017 cand 0.0009 change -0.0009 <= 0.02
+  MET    fixed delay: gain +0.0729 >= -0.02
+  MET    fixed delay: wrong closes / targets base 0.0200 cand 0.0043 change -0.0156 <= 0.01
+  MET    fixed delay: non-attempts / targets base 0.0017 cand 0.0009 change -0.0009 <= 0.02
+  MET    jitter and dropouts: gain +0.0599 >= -0.02
+  MET    jitter and dropouts: wrong closes / targets base 0.0339 cand 0.0234 change -0.0104 <= 0.01
+  MET    jitter and dropouts: non-attempts / targets base 0.0026 cand 0.0026 change +0.0000 <= 0.02
+VERDICT ALL MARKS MET

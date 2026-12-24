@@ -1,0 +1,21 @@
+L04 confirmation arm F: mean +0.0769 [+0.0657, +0.0878]  W/L/T 29/7/0
+  camera offset: base 0.4930 cand 0.6812 diff +0.1883 [+0.1685, +0.2084]  W/L/T 12/0/0
+  hand occlusion: base 0.6790 cand 0.6856 diff +0.0066 [-0.0152, +0.0261]  W/L/T 7/5/0
+  moving target: base 0.5272 cand 0.5630 diff +0.0358 [+0.0193, +0.0527]  W/L/T 10/2/0
+  MET    mean +0.0769 >= 0.03
+  MET    camera offset: gain +0.1883 >= -0.02
+  MET    camera offset: lost / episodes base 0.0868 cand 0.0625 change -0.0243 <= 0.02
+  MET    camera offset: inverted / moves base 0.2850 cand 0.1148 change -0.1702 <= 0.02
+  MET    camera offset: no motion / episodes base 0.0486 cand 0.0486 change +0.0000 <= 0.01
+  MET    camera offset: wrong-hand burst error mm base 31.2456 cand 20.5967 change -10.6488 <= 2.0
+  MET    hand occlusion: gain +0.0066 >= -0.02
+  MET    hand occlusion: lost / episodes base 0.0347 cand 0.0382 change +0.0035 <= 0.02
+  MISSED hand occlusion: inverted / moves base 0.1245 cand 0.1511 change +0.0266 <= 0.02
+  MET    hand occlusion: no motion / episodes base 0.0347 cand 0.0347 change +0.0000 <= 0.01
+  MET    hand occlusion: wrong-hand burst error mm base 27.0192 cand 25.4288 change -1.5903 <= 2.0
+  MET    moving target: gain +0.0358 >= -0.02
+  MET    moving target: lost / episodes base 0.0417 cand 0.0347 change -0.0069 <= 0.02
+  MET    moving target: inverted / moves base 0.0771 cand 0.0617 change -0.0154 <= 0.02
+  MET    moving target: no motion / episodes base 0.0069 cand 0.0069 change +0.0000 <= 0.01
+  MET    moving target: wrong-hand burst error mm base 22.3758 cand 20.6075 change -1.7684 <= 2.0
+VERDICT NOT CONFIRMED

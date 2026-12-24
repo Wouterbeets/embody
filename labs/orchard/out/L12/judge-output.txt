@@ -1,0 +1,16 @@
+L12 confirmation arm E: mean +0.0544 [+0.0322, +0.0763]  W/L/T 28/8/0
+  held-out load: base 0.5018 cand 0.6256 diff +0.1238 [+0.0681, +0.1770]  W/L/T 10/2/0
+  seen perturbations: base 0.7130 cand 0.7590 diff +0.0460 [+0.0294, +0.0648]  W/L/T 12/0/0
+  spurious background: base 0.5719 cand 0.5652 diff -0.0067 [-0.0390, +0.0258]  W/L/T 6/6/0
+  MET    mean +0.0544 >= 0.02
+  MET    block wins 28/36 >= 24
+  MET    held-out load: gain +0.1238 >= -0.02
+  MET    held-out load: falls per episode base 0.3892 cand 0.1054 change -0.2838 <= 0.02
+  MET    held-out load: stumbles per episode base 0.0033 cand 0.0717 change +0.0683 <= 0.25
+  MET    seen perturbations: gain +0.0460 >= -0.02
+  MET    seen perturbations: falls per episode base 0.1083 cand 0.0408 change -0.0675 <= 0.02
+  MET    seen perturbations: stumbles per episode base 0.0013 cand 0.0371 change +0.0358 <= 0.25
+  MET    spurious background: gain -0.0067 >= -0.02
+  MET    spurious background: falls per episode base 0.1721 cand 0.1046 change -0.0675 <= 0.02
+  MET    spurious background: stumbles per episode base 0.0017 cand 0.0858 change +0.0842 <= 0.25
+VERDICT ALL MARKS MET
