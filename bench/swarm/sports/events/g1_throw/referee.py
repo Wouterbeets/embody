@@ -30,7 +30,7 @@ def film(T, frames, target):
     m, d = T.m, T.d
     R = mujoco.Renderer(m, 540, 960)
     cam = mujoco.MjvCamera(); cam.elevation = -9
-    look = [None]
+    look, trail = [None], []
 
     def shot(out):
         # side on, close to the robot until the release, then wide enough for robot and object, still once it has landed
@@ -45,7 +45,10 @@ def film(T, frames, target):
             marks += [(mujoco.mjtGeom.mjGEOM_CYLINDER, [r, .002, 0], [*target, h], c) for r, h, c in
                       ((.5, .002, [1, 1, 1, 1]), (.25, .004, [.85, .2, .2, 1]), (.1, .006, [1, 1, 1, 1]))]
         else:
-            marks += [(mujoco.mjtGeom.mjGEOM_BOX, [.02 if k % 5 else .05, k * SECTOR, .002], [k, 0, .002], [1, 1, 1, .8]) for k in range(1, 25)]
+            marks += [(mujoco.mjtGeom.mjGEOM_BOX, [.02 if k % 5 else .05, k * SECTOR, .002], [k, 0, .002], [1, 1, 1, .8]) for k in range(1, 31)]
+        if out.out:                     # drawn on the film only: the path of the object, thick enough to see from far away
+            if not out.landed: trail.append(d.qpos[T.g.oq:T.g.oq + 3].copy())
+            marks += [(mujoco.mjtGeom.mjGEOM_SPHERE, [.0035 * look[0][1]] * 3, q, [1, .85, .1, 1]) for q in trail]
         for ty, size, pos, c in marks:
             if s.ngeom < s.maxgeom:
                 mujoco.mjv_initGeom(s.geoms[s.ngeom], ty, np.array(size, float), np.array(pos, float), np.eye(3).ravel(), np.array(c, float))
