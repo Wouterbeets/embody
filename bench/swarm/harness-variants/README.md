@@ -38,9 +38,10 @@ All minds here are scripts. Seeds are fresh: nobody tuned anything on them. Bold
 | 500 Hz world, mind takes 2 s: longest silence | 81 ticks | 81 ticks | not run | 3 to 5 ticks with `--live`, 81 without |
 | False wakes from a true 99% bet, 5,000 bets | 53 | 45 | not run | 0 with `odds` |
 | G1 in real time at 500 Hz, mind answers at once, uptime % | 39.8 | not run | not run | 81.9 with `--live` |
+| Same, mind takes 5 s | 31.5 | not run | not run | 70.8 with `--live` |
 | Same, mind takes 10 s | 38.2 | 30.4 | not run | 67.3 with `--live` |
 
-The last six rows come from the control benches. The G1 rows are means over seeds 501 and 502 with two repeats each, so they are a first reading. The published mean for that bench is 80, with its own runtime and a live model. A second robot, the robo_evo walker, scored 67 to 92% on every version, with as much spread between repeats as between versions.
+The last seven rows come from the control benches. The G1 rows are means over seeds 501 and 502 with two repeats each, so they are a first reading. The published mean for that bench is 80, with its own runtime and a live model. Its repairs took 5 and 10 s, so at the same mind speed the harness is still about 10 points short. A second robot, the robo_evo walker, shows no gain: with a 10 s mind base scored 80.0, `pick` 79.3 and `next` 76.8. Repeats of one version differ by up to 22 points, so a small loss can't be ruled out. Published mean: 90.
 
 What this says:
 
