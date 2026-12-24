@@ -60,3 +60,8 @@ patch could simply be a hard fault. Reported: cost and net per position, and wha
 ## Checks
 
 [watch.py](watch.py) records every file opened, [audit.py](audit.py) lists what each repairer touched outside its folder. Any hit is reported. Kit and faults are pinned in a separate worktree at this plan's commit.
+
+## Changes after the start
+
+- **Other failing logs, changed before any repairer was started.** On seed 801 `rhythm` walked through the bent encoder and the "failing" log scored 0.96. The logs now come from the first three seeds from 801 on where all three
+  bodies score below 0.75: encoder 803, 805, 808; motor 803, 804, 805; battery and foot 801, 802, 803.
