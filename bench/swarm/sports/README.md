@@ -38,6 +38,15 @@ throw alone scores about 14 in 100. The published scores are for the robot with 
 **Ours.** Unitree G1 events that HumanoidBench lacks: jumping, kicking, throwing, hitting a moving ball. No published
 score exists for them, so each needs a written rule, a simple baseline and a limit on joint speed and torque.
 
+| Our event (G1) | Final score, ten unseen seeds | Hand-written baseline |
+|---|---|---|
+| Tennis ball for distance | mean **27.5 m**, best 28.8 m, 10 of 10 legal | 3.3 m, 6 of 10 legal |
+| Tennis ball at targets 3 to 8 m away | **52 of 60** within 25 cm, mean miss 16 cm; the aim is corrected after each miss | |
+| Javelin (300 g), overhand | mean **13.7 m**, best 14.3 m, 10 of 10 legal | no legal throw |
+| Javelin, underarm | mean 11.2 m with illegal throws as zero, best 16.6 m, 7 of 10 legal | |
+
+The javelin was scored on seeds 1010 to 1019, because a withdrawn earlier version had used the first ten.
+
 ## Rules
 
 1. Develop on seeds 0 to 999. Seeds **1000 to 1009** are for the final score only. Once they have been looked at,
