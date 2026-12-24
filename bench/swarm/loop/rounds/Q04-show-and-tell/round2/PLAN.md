@@ -35,3 +35,5 @@ Side questions, reported with p-values but not used for the call: `told` against
 
 **Guesses.** own near 0 and below alone. told about 40. own_look close to told at the end, because falls and knee angles stand side by side in its table.
 alone better than in round 1, because of the score.
+
+**Outcome (added after the runs).** `told` 32, `own` 8 of 100 at 1,920 episodes, +24.6, p = 0.002: yes. The `own_look` arm was not run here; the arm with two looks replaced it. Full results: [Q16](../../Q16-teach-what-it-cant-guess/REPORT.md).

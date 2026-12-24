@@ -48,3 +48,6 @@ far like alone. false like own or worse. shown at least as good as told.
 
 **Repairs after the start.** The first handle searches crashed while saving a finished result: a count was a numpy integer, which JSON can't hold. No result had been
 seen. Fixed in `facts.py` (`bool(...)`) and `run.py` (a broken job no longer stops the others). Neither changes a motion or a score, and the lost searches run again from the same seeds.
+
+Later, a runner that found its claim already cleared crashed on removing it. Fixed in `run.py`. Some searches ran twice from the same seeds; the last saved file counts.
+`analyse.py` was written while 38 to 41 of the 132 searches were finished; `entry.py` and `film.py` after that.
