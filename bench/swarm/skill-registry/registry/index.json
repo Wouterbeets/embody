@@ -1,0 +1,308 @@
+{
+ "penalty-kick": {
+  "says": "Football (soccer): run up to a ball on the ground and kick it into the goal. Penalties, shots at goal.",
+  "needs": {
+   "robot": "g1",
+   "tool": "none",
+   "wire": "29 joint targets at 50 Hz, running gains",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/football",
+  "files": [
+   {
+    "path": "bench/swarm/skill-registry/registry/penalty-kick/skill.py",
+    "commit": "science",
+    "bytes": 975,
+    "sha256": "53203b8571dcd5fcae2a13306d84d9986efee36bc189999892e09422cb35f9bf"
+   },
+   {
+    "path": "bench/swarm/skill-registry/registry/penalty-kick/bets.py",
+    "commit": "science",
+    "bytes": 180,
+    "sha256": "6df64682d8e5e1bb7955cf848bc4624a4872ac5cfbc52581884ff7098d4c2b07"
+   },
+   {
+    "path": "bench/swarm/sports/events/football/kick.py",
+    "commit": "0a14fbf591202e0844af5770032ad408df26941c",
+    "bytes": 10772,
+    "sha256": "e878561fc5ecf21f06ac3b4faf0db15c9128237a96f1b07a7276a44c08e2b42e"
+   },
+   {
+    "path": "bench/swarm/sports/events/football/flight.py",
+    "commit": "0a14fbf591202e0844af5770032ad408df26941c",
+    "bytes": 4267,
+    "sha256": "14dbf3c64dd90880dcc4dddc2d2e4d111bc4af376ccbd3e1afa1bec3b49a5e8a"
+   },
+   {
+    "path": "bench/swarm/sports/events/football/strike.npz",
+    "commit": "0a14fbf591202e0844af5770032ad408df26941c",
+    "bytes": 924564,
+    "sha256": "1db241df03088caa2515191222ea2893b638472aeeb82b9fdb36294b9c8a0fad"
+   }
+  ]
+ },
+ "sprint": {
+  "says": "Run flat out in a straight line: sprint, race, dash to the finish line.",
+  "needs": {
+   "robot": "g1",
+   "tool": "none",
+   "wire": "29 joint targets at 50 Hz, running gains",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/track",
+  "files": [
+   {
+    "path": "bench/swarm/skill-registry/registry/sprint/skill.py",
+    "commit": "science",
+    "bytes": 1400,
+    "sha256": "41505b47205995d2639ecad6ad8fb46b60a438e4fd2528ac9b294575ad98be54"
+   },
+   {
+    "path": "bench/swarm/skill-registry/registry/sprint/bets.py",
+    "commit": "science",
+    "bytes": 180,
+    "sha256": "4fd88880c8279c1ce24f5fdb3480ac9b5aad3d1f280b4c147ba8a10509eee0ac"
+   },
+   {
+    "path": "bench/swarm/sports/events/track/sprint.npz",
+    "commit": "0a14fbf591202e0844af5770032ad408df26941c",
+    "bytes": 888580,
+    "sha256": "26f8bbb8b6ba01573f1b4744ba998f20e3853d2da10da872df1b2b20757f59b3"
+   }
+  ]
+ },
+ "get-up": {
+  "says": "Get up from the floor after a fall and stand on both feet again.",
+  "needs": {
+   "robot": "g1",
+   "tool": "none",
+   "wire": "29 joint targets at 50 Hz, running gains",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/new-body/body",
+  "files": [
+   {
+    "path": "bench/swarm/skill-registry/registry/get-up/skill.py",
+    "commit": "science",
+    "bytes": 841,
+    "sha256": "d7690accc88cfe00725eee40692dab46b8a4f86289f115b7246de98fcadb2582"
+   },
+   {
+    "path": "bench/swarm/skill-registry/registry/get-up/bets.py",
+    "commit": "science",
+    "bytes": 145,
+    "sha256": "9ec7f10163c6107f4687fae5425a818c3f08a94fec6fa366141071047f19610b"
+   },
+   {
+    "path": "bench/swarm/new-body/body/getup.py",
+    "commit": "0a14fbf591202e0844af5770032ad408df26941c",
+    "bytes": 4921,
+    "sha256": "7d312e109f4281f82766f22a9f43edfd95b1a28042990a6d4bd1a5c7ec1d6792"
+   },
+   {
+    "path": "bench/swarm/new-body/body/getup.npz",
+    "commit": "0a14fbf591202e0844af5770032ad408df26941c",
+    "bytes": 519144,
+    "sha256": "837f5f4dd972457872d4d8d2c93c2d6f7d66d650c0de7351e46a4dc3e155ead5"
+   }
+  ]
+ },
+ "goalkeeper": {
+  "says": "Football goalkeeper: stand on the goal line, side-step and dive to save shots.",
+  "needs": {
+   "robot": "g1",
+   "tool": "none",
+   "wire": "29 joint targets at 50 Hz, running gains",
+   "think": "rehearses for seconds"
+  },
+  "source": "bench/swarm/sports/events/football",
+  "files": []
+ },
+ "throw-far": {
+  "says": "Throw a tennis ball or a javelin as far as possible.",
+  "needs": {
+   "robot": "g1",
+   "tool": "ball in hand",
+   "wire": "43 motors with stiff gains",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/g1_throw",
+  "files": []
+ },
+ "throw-at-target": {
+  "says": "Toss a ball so that it lands on a target 3 to 8 metres away.",
+  "needs": {
+   "robot": "g1",
+   "tool": "ball in hand",
+   "wire": "43 motors with stiff gains",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/g1_throw",
+  "files": []
+ },
+ "table-tennis": {
+  "says": "Table tennis (ping pong): return the ball over the net with a racket.",
+  "needs": {
+   "robot": "g1",
+   "tool": "racket fixed to the hand",
+   "wire": "29 joint targets at 50 Hz, running gains",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/racket",
+  "files": []
+ },
+ "bat-swing": {
+  "says": "Baseball: hit a pitched ball far with a bat.",
+  "needs": {
+   "robot": "g1",
+   "tool": "bat fixed to the hand",
+   "wire": "29 joint targets at 50 Hz, running gains",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/racket",
+  "files": []
+ },
+ "basketball": {
+  "says": "Basketball: catch a pass, carry the ball to the hoop and shoot it into the basket.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/basketball",
+  "files": []
+ },
+ "hurdles": {
+  "says": "Run and jump over a row of hurdles.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/hurdle",
+  "files": []
+ },
+ "run-20-seconds": {
+  "says": "Run at 5 metres per second for 20 seconds.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/run",
+  "files": []
+ },
+ "walk": {
+  "says": "Walk at 1 metre per second.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/walk",
+  "files": []
+ },
+ "stand": {
+  "says": "Stand still on the spot.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/stand",
+  "files": []
+ },
+ "wobble-board": {
+  "says": "Balance on a wobble board, a plank that rocks.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/balance",
+  "files": []
+ },
+ "stairs": {
+  "says": "Walk up and down stairs.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/course",
+  "files": []
+ },
+ "slope": {
+  "says": "Walk up and down slopes.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/course",
+  "files": []
+ },
+ "slalom-poles": {
+  "says": "Walk through a forest of poles without touching them.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/course",
+  "files": []
+ },
+ "maze": {
+  "says": "Find the way through a maze of walls.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/course",
+  "files": []
+ },
+ "high-bar": {
+  "says": "Gymnastics: hang from the high bar, swing up and stand on the hands above it.",
+  "needs": {
+   "robot": "h1",
+   "tool": "none",
+   "wire": "h1 joint targets at 50 Hz",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/sports/events/highbar",
+  "files": []
+ },
+ "counter-to-sink": {
+  "says": "Kitchen: sweep food or things from the counter into the sink.",
+  "needs": {
+   "robot": "g1",
+   "tool": "none",
+   "wire": "500 Hz torque wire of the kitchen",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/new-body",
+  "files": []
+ },
+ "hammer-nail": {
+  "says": "Pick up a hammer and drive a nail into a board.",
+  "needs": {
+   "robot": "bimanual arms",
+   "tool": "none",
+   "wire": "two arms",
+   "think": "reflex"
+  },
+  "source": "bench/swarm/fine-motor/hammer_nail",
+  "files": []
+ }
+}
