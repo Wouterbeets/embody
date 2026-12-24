@@ -45,7 +45,8 @@ def limbs(points, chains, radius):
 
 
 class Planner:
-    def __init__(self, hard, soft, weight=6.0):
+    def __init__(self, hard, soft, weight=6.0, back=0.0, ramp=1e-6):
+        self.back, self.ramp = back, ramp
         self.hard, self.soft, self.weight, self.old, self.shape = hard, soft, weight, None, None
 
     def edges(self, shape):
@@ -59,11 +60,14 @@ class Planner:
             self.A, self.B, self.L = map(np.concatenate, (A, B, L))
         return self.A, self.B, self.L
 
-    def way(self, corner, far, start, goal):
+    def way(self, corner, far, start, goal, facing=None):
         """Cheapest path (n, 2) from start to goal(X, Y) -> mask. Tight cells cost more, blocked ones a great deal."""
-        cost = 1 + self.weight * np.clip((self.soft - far) / (self.soft - self.hard), 0, 1) ** 2 + 60.0 * (far < self.hard)
+        cost = 1 + self.weight * np.clip((self.soft - far) / (self.soft - self.hard), 0, 1) ** 2 + 60.0 * np.clip((self.hard - far) / self.ramp, 0, 1)
         X = corner[0] + STEP * np.arange(far.shape[0])[:, None]
         Y = corner[1] + STEP * np.arange(far.shape[1])[None]
+        if facing is not None:                                    # turning round next to an obstacle is how it gets touched
+            ahead = (X - start[0]) * np.cos(facing) + (Y - start[1]) * np.sin(facing)
+            cost = cost + self.back * ((ahead < -0.1) & (np.hypot(X - start[0], Y - start[1]) < 1.2))
         if self.old is not None:                                  # stay with the last plan unless another is clearly better
             i = np.round((self.old - corner) / STEP).astype(int)
             i = i[((i >= 0) & (i < far.shape)).all(1)]

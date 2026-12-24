@@ -46,7 +46,7 @@ class Body:
         self.net = Net(Router if goal is not None else Weaver, file, model, data)
         self.ev, self.t = self.net.ev, 0
         self.map = Map()
-        self.plan = Planner(0.42, 0.75) if goal is not None else Planner(0.36, 0.70)
+        self.plan = Planner(0.42, 0.75) if goal is not None else Planner(0.36, 0.70, back=8.0, ramp=0.06)
         self.ids = [[model.body(n).id for n in c] for c in self.CHAINS]
         self.sites = [model.site(f"{s}_hand").id for s in ("left", "right")]
         self.path, self.speed = np.zeros((1, 2)), 0.0
@@ -75,7 +75,7 @@ class Body:
         if self.goal is None:
             corner, far = self.map.window((p[0] - 1.0, -4.0), (p[0] + 7.0, 4.0))
             end = p[0] + 6.0
-            path = self.plan.way(corner, far, p, lambda X, Y: (np.abs(X - end) < 0.06) & (np.abs(Y) < 3))
+            path = self.plan.way(corner, far, p, lambda X, Y: (np.abs(X - end) < 0.06) & (np.abs(Y) < 3), float(self.ev.heading()[0]))
         else:
             corner, far = self.map.window(np.minimum(p, self.goal) - 5, np.maximum(p, self.goal) + 5)
             path = self.plan.way(corner, far, p, lambda X, Y: np.hypot(X - self.goal[0], Y - self.goal[1]) < 0.08)
