@@ -9,7 +9,7 @@ Harness time per step is about the same (roughly 1 ms, measured on a busy machin
 
 ## Version by bench, older benches included
 
-`pick` was merged to main as pull request 1. The older benches then showed one of its changes, `surprise`, to be harmful, so two follow-ups are proposed: `fix` (pull request 2) and `next` (pull request 3, which contains `fix`).
+`pick` was merged to main as pull request 1. The older benches then showed one of its changes, `surprise`, to be harmful, so two follow-ups were made and merged: `fix` (pull request 2) and `next` (pull request 3, which contains `fix`). `next` is now main. The column named main below is the state after pull request 1.
 
 - **fix**: every miss wakes the mind again. A bet in a noisy world can state its `odds`, and then wakes it only on strong evidence against them.
 - **next**: `fix` plus several open bets (`async`), nested values, and `--live` for real-time worlds.
