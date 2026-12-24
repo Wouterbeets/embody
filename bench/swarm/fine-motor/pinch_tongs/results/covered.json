@@ -1,0 +1,5374 @@
+{
+ "task": "pinch_tongs",
+ "sensors": {
+  "eyes": "covered",
+  "touch": false
+ },
+ "kind": "dev",
+ "episodes": 60,
+ "success_pct": 35.0,
+ "block_std": 3.0,
+ "errors": 0,
+ "median_steps_when_won": 673.0,
+ "body_sha256": "ae8c6766e1e45de51aa614f7336198b47cde871aafb0261598db51efa6a37247",
+ "wall_s": 97.5,
+ "rows": [
+  {
+   "seed": 4000000,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 417,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 626,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000001,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 303,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 466,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 901,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 1
+   }
+  },
+  {
+   "seed": 4000002,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 450,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2
+   }
+  },
+  {
+   "seed": 4000003,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 153,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 313,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 533,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 638,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000004,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 3
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 304,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 795,
+     "why": "miss",
+     "bet": {
+      "id": "above",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 855,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 2,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "above:missed": 2
+   }
+  },
+  {
+   "seed": 4000005,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 802,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 153,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 312,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 675,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "grip:missed": 3,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000006,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 438,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2
+   }
+  },
+  {
+   "seed": 4000007,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 4
+   },
+   "steps": 918,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 458,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000008,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 532,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 642,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 982,
+     "why": "miss",
+     "bet": {
+      "id": "back_off",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "down:missed": 1,
+    "grip:missed": 4,
+    "back_off:missed": 1
+   }
+  },
+  {
+   "seed": 4000009,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 304,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 829,
+     "why": "miss",
+     "bet": {
+      "id": "back_off",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 2,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "back_off:missed": 1,
+    "above:missed": 1
+   }
+  },
+  {
+   "seed": 4000010,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 3
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 795,
+     "why": "miss",
+     "bet": {
+      "id": "back_off",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 2,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "back_off:missed": 1,
+    "above:missed": 1
+   }
+  },
+  {
+   "seed": 4000011,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 159,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 315,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 805,
+     "why": "miss",
+     "bet": {
+      "id": "back_off",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 991,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 4,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 5,
+    "back_off:kept": 1,
+    "back_off:missed": 1
+   }
+  },
+  {
+   "seed": 4000012,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 5,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 303,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 629,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 812,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 932,
+     "why": "miss",
+     "bet": {
+      "id": "back_off",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 1,
+    "back_off:missed": 1
+   }
+  },
+  {
+   "seed": 4000013,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 443,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 312,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2
+   }
+  },
+  {
+   "seed": 4000014,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 633,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000015,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 310,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 638,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000016,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 616,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000017,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 312,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 621,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000018,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 523,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 153,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 318,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 409,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "down:missed": 1
+   }
+  },
+  {
+   "seed": 4000019,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 952,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 156,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 315,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 720,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 817,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 1
+   }
+  },
+  {
+   "seed": 4000020,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 631,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 3
+   }
+  },
+  {
+   "seed": 4000021,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 636,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 5
+   }
+  },
+  {
+   "seed": 4000022,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 450,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 780,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 886,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 2
+   }
+  },
+  {
+   "seed": 4000023,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 673,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 306,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 2,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000024,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 304,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 625,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 958,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 3
+   }
+  },
+  {
+   "seed": 4000025,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 633,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000026,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 240,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 384,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 573,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "down:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000027,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 3
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 309,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 842,
+     "why": "miss",
+     "bet": {
+      "id": "back_off",
+      "expect": {
+       "over": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 2,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "back_off:missed": 1,
+    "above:missed": 1
+   }
+  },
+  {
+   "seed": 4000028,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 899,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 2,
+    "down:missed": 2
+   }
+  },
+  {
+   "seed": 4000029,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 4
+   },
+   "steps": 993,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 297,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 387,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 530,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "down:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000030,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 4
+   },
+   "steps": 930,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 458,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000031,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 513,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 395,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "down:missed": 1
+   }
+  },
+  {
+   "seed": 4000032,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 156,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 458,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 788,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 894,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 2
+   }
+  },
+  {
+   "seed": 4000033,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 665,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 2,
+    "above:missed": 1
+   }
+  },
+  {
+   "seed": 4000034,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 5
+   },
+   "steps": 963,
+   "wakes": 5,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 417,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 636,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 857,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": true,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 5,
+    "grip:kept": 3,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 2,
+    "down:missed": 1
+   }
+  },
+  {
+   "seed": 4000035,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 451,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2
+   }
+  },
+  {
+   "seed": 4000036,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 306,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 632,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 5
+   }
+  },
+  {
+   "seed": 4000037,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 652,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 306,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 2,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000038,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 432,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2
+   }
+  },
+  {
+   "seed": 4000039,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 155,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 303,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 465,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 573,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 7,
+    "down:kept": 3,
+    "grip:missed": 2,
+    "back_off:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "down:missed": 5
+   }
+  },
+  {
+   "seed": 4000040,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 304,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 629,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000041,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 448,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2
+   }
+  },
+  {
+   "seed": 4000042,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 4
+   },
+   "steps": 981,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 240,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 372,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 524,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "down:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000043,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 305,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 632,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000044,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 4
+   },
+   "steps": 933,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 153,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 461,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000045,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 455,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 891,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 2
+   }
+  },
+  {
+   "seed": 4000046,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 351,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 513,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 950,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 1
+   }
+  },
+  {
+   "seed": 4000047,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 300,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 460,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 894,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 2
+   }
+  },
+  {
+   "seed": 4000048,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 306,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 678,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 768,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 2,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 2,
+    "down:missed": 1,
+    "above:missed": 1
+   }
+  },
+  {
+   "seed": 4000049,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 303,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 627,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000050,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 616,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 5
+   }
+  },
+  {
+   "seed": 4000051,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 3
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 637,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 2
+   }
+  },
+  {
+   "seed": 4000052,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 304,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 628,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000053,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 920,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 461,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "grip:missed": 4,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000054,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 451,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 159,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 312,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 3,
+    "down:kept": 3,
+    "grip:kept": 3,
+    "lift:missed": 2
+   }
+  },
+  {
+   "seed": 4000055,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 629,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000056,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": true,
+    "pinch_count": 3
+   },
+   "steps": 695,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 307,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 2,
+    "down:kept": 3,
+    "grip:kept": 2,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1
+   }
+  },
+  {
+   "seed": 4000057,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 2
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 303,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 634,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 6,
+    "down:kept": 2,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 3,
+    "back_off:kept": 1,
+    "down:missed": 4
+   }
+  },
+  {
+   "seed": 4000058,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 1
+   },
+   "steps": 1000,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 147,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": true,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 306,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 631,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 951,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 5,
+    "down:kept": 3,
+    "grip:kept": 1,
+    "lift:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1,
+    "down:missed": 3
+   }
+  },
+  {
+   "seed": 4000059,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": false,
+    "pinch_count": 4
+   },
+   "steps": 1000,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 150,
+     "why": "miss",
+     "bet": {
+      "id": "lift",
+      "expect": {
+       "up": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": false,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 403,
+     "why": "miss",
+     "bet": {
+      "id": "down",
+      "expect": {
+       "low": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": false,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    },
+    {
+     "t": 541,
+     "why": "miss",
+     "bet": {
+      "id": "grip",
+      "expect": {
+       "shut": true
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "over": false,
+      "low": true,
+      "shut": false,
+      "part": true,
+      "up": false,
+      "felt": true,
+      "enough": false,
+      "over_and_done": false
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "above:kept": 4,
+    "down:kept": 4,
+    "grip:kept": 3,
+    "lift:missed": 2,
+    "down:missed": 1,
+    "grip:missed": 4,
+    "back_off:kept": 1
+   }
+  }
+ ]
+}

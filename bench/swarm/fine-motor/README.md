@@ -29,7 +29,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | - | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
 | click_mouse | [100 (100)](click_mouse/REPORT.md) | - | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
 | pick_bucket | [100 (100)](pick_bucket/REPORT.md) | - | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
-| pinch_tongs | in progress | - | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
+| pinch_tongs | [99.3 (100)](pinch_tongs/REPORT.md) | - | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
 | fold_glasses | 98.0 (100), first body; second not run yet | - | 72.0 | pi0.5 | 53.3 | 54.0 | 47.3 | 72.0 | 27.3 |
 | water_plant | [100 (100)](water_plant/REPORT.md) | - | 88.7 | pi0.5 | 84.0 | 63.3 | 47.3 | 88.7 | 72.7 |
 | bimanual_unlock_ipad | [100 (100)](bimanual_unlock_ipad/REPORT.md) | - | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
