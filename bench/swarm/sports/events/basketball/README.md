@@ -34,3 +34,7 @@ Round 5 loses every shot bet: the walk stops 0.7 to 1.1 m from the hoop, closer 
 the benchmark is a simulation. It starts from `qpos` and `qvel`, which the benchmark's observation contains, and needs 1 to 22 tries.
 `REHEARSE=0` turns this off and leaves the learned throw on its own. The robot falls over as it throws; the episode has
 ended with the basket by the time it would hit the floor.
+| 8 | 80 fresh dev seeds instead of 8 | 67 of 80. Eight had been too few to see it |
+| 9 | full state copy instead of recomputing positions | 37 of 80: the copy lost its contact list, so the policy was told it was not holding the ball. Restored: 67 of 80 |
+| 10 | a throw must also go in five more times with small disturbances | 70 of 80 |
+| 11 | traced a miss tick by tick: the ball was on course, but the toppling robot's pelvis sank below 0.5 m first, which ends the episode. Rehearsal now rejects such throws | dev seeds 8 to 87: **80 of 80, mean 1330.4**, lowest 1320.0 |

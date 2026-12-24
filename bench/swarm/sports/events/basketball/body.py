@@ -1,4 +1,5 @@
 """h1-basketball: catch, carry, shoot. Three learned skills on one body; each bet says what the ball does next."""
+import copy
 import os
 from pathlib import Path
 
@@ -12,8 +13,9 @@ from ppo import Policy
 
 HERE = Path(__file__).parent
 SHOOT_AT = 425          # holding on near the hoop pays about 0.8 a tick; a shot takes about 55 ticks, the episode ends at 500
-LAST = 442              # shoot by now, whatever the rehearsal says
-REHEARSE = int(os.environ.get("REHEARSE", 48))      # throws tried in the body's own copy of the simulator, 0 for none
+LAST = 443              # shoot by now, whatever the rehearsal says
+REPEATS = 5             # how many disturbed repeats must also go in
+REHEARSE = int(os.environ.get("REHEARSE", 60))      # throws tried in the body's own copy of the simulator, 0 for none
 
 
 class Skills:
@@ -26,36 +28,47 @@ class Skills:
             b.side[0] = data.qpos[-6] < 0
         self.now, self.t, self.quiet, self.best = "catch", 0, 0, 9.0
         self.offset, self.sure, self.tried = np.zeros(20), False, 0
-        self.head = mujoco.MjData(model)
-        self.mind = type("ShootBody", (stages.ShootBody,), {})(model=model, datas=[self.head], train=False)
+        self.mind = type("ShootBody", (stages.ShootBody,), {})(model=model, datas=[mujoco.MjData(model)], train=False)
         self.rng = np.random.default_rng(0)
 
     def rehearse(self):
-        """Throw in the head: same start, a random constant offset on the policy's output, until one goes in."""
-        e, now = self.mind, self.body[self.now]
-        d = self.body["catch"].d[0]
-        self.sure = False
+        """Throw in the head: same start, a random constant offset on the policy's output, until one goes in and still
+        goes in when it is repeated with small disturbances. A single lucky hit is not enough: rounding alone (1e-8 on
+        the controls) can grow to a few centimetres when the ball leaves the arms or clips the ring."""
+        most, self.sure = -1, False
         for k in range(REHEARSE):
             offset = np.zeros(20) if k == 0 else np.r_[self.rng.normal(0, 0.12, 19), 0]
-            mujoco.mj_resetData(e.m, self.head)
-            self.head.qpos[:], self.head.qvel[:], self.head.qacc_warmstart[:] = d.qpos, d.qvel, d.qacc_warmstart
-            mujoco.mj_forward(e.m, self.head)
-            e.begin(0); e.read(0)
-            e.side[0], e.last[:], e.prev[:], e.t[:], e.phase[:] = self.body["shoot"].side[0], now.last, now.last, 0, 0
-            self.tried += 1
-            flown = False
-            for _ in range(75):
-                e.step(self.pi["shoot"](e.obs()) + offset)
-                if np.linalg.norm(e.bp[0] - HOOP) < 0.045:
-                    self.offset, self.sure = offset, True
-                    return
-                if e.t[0] < 25 and e.free[0] == 3 and not flown:
-                    flown = True
-                    gap, ok, apex = miss(e.bp[0], e.bv[0])
-                    if not ok or gap > 0.12:
-                        break
-                if e.bp[0, 2] < 1.0 or (e.t[0] >= 25 and not flown):
-                    break
+            hits = 0
+            while hits <= REPEATS and self.imagine(offset, 0.003 * (hits > 0)):
+                hits += 1
+            if hits > most:
+                most, self.offset = hits, offset
+            if hits > REPEATS:
+                self.sure = True
+                return
+
+    def imagine(self, offset, shake):
+        e, now, d = self.mind, self.body[self.now], self.body["catch"].d[0]
+        # a full copy, not mj_forward on qpos and qvel: body positions lag one 2 ms substep after a step, and the
+        # rehearsal has to read what the real throw will read
+        e.d[0] = copy.copy(d)
+        e.begin(0); e.read(0)
+        e.held[:], e.contact[:] = now.held, now.contact          # the copy comes without its contact list
+        e.side[0], e.last[:], e.prev[:], e.t[:], e.phase[:] = self.body["shoot"].side[0], now.last, now.last, 0, 0
+        self.tried += 1
+        flown = False
+        for _ in range(60):          # the throw topples the robot, and the episode ends if its pelvis sinks to 0.5 m first
+            e.step(self.pi["shoot"](e.obs()) + offset + self.rng.normal(0, 1, 20) * shake)
+            if np.linalg.norm(e.d[0].xpos[e.ball] - HOOP) < 0.047:       # what the referee reads, with 3 mm to spare
+                return True
+            if e.t[0] < 25 and e.free[0] == 3 and not flown:
+                flown = True
+                gap, ok, _ = miss(e.bp[0], e.bv[0])
+                if not ok or gap > 0.06:
+                    return False
+            if e.qpos[0, 2] < 0.52 or e.bp[0, 2] < 1.0 or e.hit_hoop[0] or (e.t[0] >= 25 and not flown):
+                return False
+        return False
 
     def facts(self):
         e = self.body["catch"]
@@ -80,7 +93,7 @@ class Skills:
         if self.now == "shoot":
             return {"shoot": {"act": "shoot", "within": 60, "expect": {"aimed": True}}}
         if not s["near"]:
-            return {"carry": {"act": "carry", "within": 120, "expect": {"metre": s["metre"] - 1, "ball": "held"}}}
+            return {"carry": {"act": "carry", "within": 120, "expect": {"metre": s["metre"] - 1, "ball": "held"} if s["metre"] > 2 else {"near": True, "ball": "held"}}}
         if not s["late"]:
             return {"wait": {"act": "carry", "within": SHOOT_AT, "expect": {"late": True, "ball": "held", "up": True}}}
         if REHEARSE and not s["sure"] and self.t < LAST:
