@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """one_task.py plus a referee's notebook, to find out why a body misses. The body sees nothing of it.
 
-Writes OUT/private/truth.jsonl every 50 ticks: door angles as a share of fully open, the true place of the handle or button in the world,
-which hand is how far from it, and whether the right hand touches it (only the right hand can press a button here).
+Writes OUT/private/truth.jsonl every 50 ticks: door angles as a share of fully open, the true place of the button (and once of the
+handles) in the world, both hands, and whether anything touches the button (only the right hand can press a button here).
 """
 import json
 import sys
@@ -37,6 +37,10 @@ def notebook(world):
                     g = start[0]
                     out["button"] = [round(float(x), 3) for x in d.geom_xpos[g]]
                     out["press"] = bool((d.contact.geom[:d.ncon] == g).any())
+            grips = {m.geom(g).name: g for g in range(m.ngeom) if fx is not None and "handle" in m.geom(g).name + m.body(m.geom_bodyid[g]).name
+                     and (m.geom(g).name + m.body(m.geom_bodyid[g]).name).startswith(fx.naming_prefix)} if s["tick"] == 50 else {}
+            if grips:
+                out["grips"] = {n: [round(float(x), 3) for x in d.geom_xpos[g]] for n, g in grips.items()}
             if hasattr(env, "sink"):
                 try:
                     out["handle"] = round(float(env.sink.get_handle_state(env)["handle_joint"]), 3)

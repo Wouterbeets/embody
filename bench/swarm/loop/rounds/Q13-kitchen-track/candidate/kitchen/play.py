@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One kitchen task as one trial: play.py BODY FAMILY SEED LOG [CAP_S]
 
-FAMILY is the RoboCasa task. The seed picks the kitchen and the scene. Practice seeds (below 1,000,000) and exam seeds draw from
+FAMILY is a RoboCasa task, or "Easy" for one of the four that the first champion never misses. The seed picks the kitchen and the scene. Practice seeds (below 1,000,000) and exam seeds draw from
 two pools that share no kitchen, and the ten held-out kitchens are in neither. The visit itself is the frozen
 bench/swarm/kitchens/setup/visit.py, run by one_task.py with the same results, so a trial is one link of the published chain.
 
@@ -25,6 +25,7 @@ RUNNER = HERE / "one_task.py"
 
 TASKS = ("OpenDrawer", "CloseDrawer", "TurnOnSinkFaucet", "StartCoffeeMachine", "OpenMicrowave", "TurnOnMicrowave", "OpenCabinet",
          "PickPlaceCounterToSink")
+EASY = ("OpenDrawer", "CloseDrawer", "StartCoffeeMachine", "PickPlaceCounterToSink")
 HELD_OUT = frozenset(range(6, 61, 6))
 EXAM = tuple(k for k in range(12, 61) if k % 6 in (3, 5))        # 15, 17, 21, 23, ... 59: sixteen kitchens that nobody has practised in
 PRACTICE = tuple(k for k in range(1, 61) if k not in HELD_OUT and k not in EXAM)
@@ -35,13 +36,15 @@ SCENES = 100_000                            # scene seeds; the runner's own chai
 
 
 def pick(family, seed):
-    """Seed -> (kitchen, scene seed). Neighbouring seeds walk through the pool, so N trials visit N different kitchens."""
+    """Seed -> (task, kitchen, scene seed). Neighbouring seeds walk through the pool, so N trials visit N different kitchens."""
+    pool = PRACTICE if seed < 1_000_000 else EXAM
+    if family == "Easy":
+        family = EASY[(seed + seed // len(pool)) % len(EASY)]
     if family not in TASKS:
         raise SystemExit(f"unknown family {family!r}")
-    pool = PRACTICE if seed < 1_000_000 else EXAM
     kitchen = pool[(seed + 5 * TASKS.index(family)) % len(pool)]
     assert kitchen not in HELD_OUT
-    return kitchen, 1000 + seed // len(pool) % SCENES
+    return family, kitchen, 1000 + seed // len(pool) % SCENES
 
 
 def slot():
@@ -95,7 +98,7 @@ def given(rec):
 def result(rec, task, cap_s):
     held = rec["holds"].get(task)
     at = held and held["tick"] * 0.002
-    out = {"score": score_of(at, cap_s), "guards": {"falls": rec["falls"], "invalid": rec["invalid"]}, "held_s": at,
+    out = {"task": task, "score": score_of(at, cap_s), "guards": {"falls": rec["falls"], "invalid": rec["invalid"]}, "held_s": at,
            "kitchen": rec["layout"], "scene": rec["seed"], "sim_s": rec["sim_s"], "real_s": rec["real_s"], "load_s": rec["load_s"],
            "reason": rec["reason"]}
     # after a scene has loaded, only the body can end a visit early or send something unreadable
@@ -107,20 +110,20 @@ def result(rec, task, cap_s):
 
 
 def main(body, family, seed, log=None, cap_s=CAP_S):
-    kitchen, scene = pick(family, int(seed))
+    task, kitchen, scene = pick(family, int(seed))
     place = slot()      # held until we exit
     with tempfile.TemporaryDirectory(prefix="kitchen-") as tmp:
         made = ready(body, tmp)
         for spare in range(SPARE):          # a scene without room for the task, or already done, is void: both bodies then get the same next one
             out = Path(tmp) / f"visit{spare}"
             out.mkdir()
-            rec = visit(made, family, kitchen, scene + spare * SCENES, out, float(cap_s))
+            rec = visit(made, task, kitchen, scene + spare * SCENES, out, float(cap_s))
             if rec and not given(rec):
                 break
         else:
             sys.stderr.write((out / "world.log").read_text()[-1500:])
-            raise SystemExit(f"kitchen {kitchen}, scene {scene}, {family}: no usable scene")
-        got = result(rec, family, float(cap_s))
+            raise SystemExit(f"kitchen {kitchen}, scene {scene}, {task}: no usable scene")
+        got = result(rec, task, float(cap_s))
         if log:
             with open(log, "w") as f:
                 f.write(json.dumps({"trial": [family, int(seed)], "receipt": rec}) + "\n")
