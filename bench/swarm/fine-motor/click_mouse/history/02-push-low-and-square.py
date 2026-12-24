@@ -1,0 +1,167 @@
+"""Slide a computer mouse onto its pad with three fingertips, then click the left button with one.
+
+The arm follows its target like a slow spring (time constant 0.4 s), so targets are led: asking for
+`here + 0.4 * velocity` gives that velocity. `hinges`, which would show the button move, is never read.
+"""
+import numpy as np
+
+from hand import matrix, quat, rotvec, tip, turn
+
+UP = np.array([0, 0, 1.0])
+LOWEST = np.array([-.47, -.196, -.174, -.227] * 3 + [.263, -.105, -.189, -.162])
+HIGHEST = np.array([.47, 1.61, 1.709, 1.618] * 3 + [1.396, 1.163, 1.644, 1.719])
+STIFF, LIFT = 2.0, .4
+RAKE = [0, 1.0, .6, .2]          # finger hanging straight down
+FLAT = [0, -.15, 0, 0]           # finger out of the way
+THUMB = [.263, -.1, 1.6, 0]      # folded over the palm
+SHOVE_SPEED, PRESS_SPEED = .30, .08
+HALF_WIDTH, LOW, HIGH = .056, .016, .085      # mouse half width; fingertip heights over the table
+MARK = np.array([0, -.052])      # the point the pad is judged by, left and forward of the mouse body
+SPOTS = [('mf', .008, .0), ('mf', .012, .02), ('ff', .006, .0), ('rf', .006, .01), ('mf', .004, -.015)]
+
+
+def flat(v):
+    v = np.array([v[0], v[1], 0.0])
+    return v / np.linalg.norm(v)
+
+
+class Body:
+    def reset(self, obs, world):
+        self.dt, self.spot, self.contact_z, self.seen = world.dt, 0, None, None
+        self.fingers = np.array(obs['R']['fingers'], float)
+        self.was, self.shoving = None, False
+        self.look(obs)
+
+    # ---- senses
+    def look(self, obs):
+        me, things = obs['R'], obs['things']
+        self.p, self.r = me['pos'], matrix(me['quat'])
+        self.q = np.array(me['fingers'], float)
+        self.table = obs['table_z']
+        raw = {k: things[k] for k in ('link_3', 'link_0', 'mousepad')}
+        if raw['link_3'][0] is not self.was:       # a new look at the scene
+            self.was = raw['link_3'][0]
+            fresh = np.r_[raw['link_3'][0], flat(matrix(raw['link_3'][1])[:, 2]), raw['link_0'][0], raw['mousepad'][0]]
+            jump = self.seen is None or np.abs(fresh - self.seen)[[0, 1, 6, 7]].max() > .006
+            self.seen = fresh if jump else self.seen + .3 * (fresh - self.seen)
+        self.mouse, self.fwd = self.seen[:3], flat(self.seen[3:6])
+        self.button, self.pad = self.seen[6:9], self.seen[9:12]
+        self.left = np.cross(UP, self.fwd)
+        self.tips = {f: self.p + self.r @ tip(self.q, f) for f in ('ff', 'mf', 'rf')}
+        self.lag = self.fingers - self.q       # motor torque is 2 Nm per radian of this
+        self.touch = obs['touch']
+
+    def push_felt(self):
+        if self.touch:
+            return sum(self.touch['R' + f] for f in ('ff', 'mf', 'rf')) > 1
+        return float(np.abs(self.lag[[1, 2, 5, 6, 9, 10]]).sum()) > .30
+
+    def press_felt(self, finger):
+        if self.touch:
+            return self.touch['R' + finger] > 1
+        i = {'ff': 0, 'mf': 4, 'rf': 8}[finger]
+        return float(np.abs(self.lag[i + 1:i + 4]).sum()) > .15
+
+    def sense(self, obs):
+        self.look(obs)
+        mid = self.tips['mf'] - self.mouse
+        side, along, height = mid @ self.left, mid @ self.fwd, self.tips['mf'][2] - self.table
+        mark = self.mouse[:2] + (MARK[1] * self.fwd)[:2]
+        self.off = float(np.linalg.norm(mark - self.pad[:2]))
+        finger = SPOTS[self.spot % len(SPOTS)][0]
+        t, goal = self.tips[finger], self.goal_spot()
+        level = t[2] - self.table
+        over = np.linalg.norm((t - goal)[:2]) < .012 and level < .062
+        felt = bool(over and self.press_felt(finger))
+        if not felt:
+            self.contact_z = None
+        elif self.contact_z is None:
+            self.contact_z = t[2]
+        return {'subject': 'hand', 'home': self.off < .10, 'beside': bool(HALF_WIDTH < side < .13 and abs(along) < .04 and height < (.03 if self.shoving else .021)),
+                'touching': bool(height < .04 and self.push_felt()), 'over': bool(over), 'felt': felt,
+                'deep': bool(felt and self.contact_z - t[2] > .003), 'spot': self.spot % len(SPOTS)}
+
+    def goal_spot(self):
+        _, left, fwd = SPOTS[self.spot % len(SPOTS)]
+        return self.button + left * self.left + fwd * self.fwd
+
+    # ---- bets
+    def propose(self, s):
+        if not s['home']:
+            if not s['beside']:
+                return {'reach': {'act': 'reach', 'expect': {'beside': True}, 'within': 130}}
+            if not s['touching']:
+                return {'meet': {'act': 'shove', 'expect': {'touching': True}, 'within': 40},
+                        'reset': {'act': 'rise', 'expect': {'beside': False}, 'within': 40, 'want': .3}}
+            return {'shove': {'act': 'shove', 'expect': {'home': True}, 'within': 90},
+                    'reset': {'act': 'rise', 'expect': {'beside': False}, 'within': 40, 'want': .3}}
+        if not s['over']:
+            return {'hover': {'act': 'hover', 'expect': {'over': True}, 'within': 90}}
+        if not s['felt']:
+            return {'press': {'act': 'press', 'expect': {'felt': True}, 'within': 40},
+                    'other': {'act': 'next', 'expect': {'over': False}, 'within': 40, 'want': .3}}
+        if not s['deep']:
+            return {'click': {'act': 'press', 'expect': {'deep': True}, 'within': 25},
+                    'other': {'act': 'next', 'expect': {'over': False}, 'within': 40, 'want': .3}}
+        # A click on the pad ends the episode. Still being here means it did not register.
+        return {'hold': {'act': 'press', 'expect': {'deep': False}, 'within': 15, 'want': .2},
+                'other': {'act': 'next', 'expect': {'over': False}, 'within': 40, 'want': .5}}
+
+    # ---- hands
+    def go(self, finger, want, speed, pose, forward=None):
+        """Bring one fingertip to `want`, hand pointing across the mouse from its left side."""
+        # where that fingertip will be once the fingers have reached their pose
+        later = self.p + self.r @ tip(pose, finger)
+        off = want - later
+        if forward is not None:
+            off[2] = LIFT * (want[2] - self.tips[finger][2])       # grip on the wall holds the height; pressing down only adds drag
+        v = 6 * off
+        v *= min(1, speed / max(np.linalg.norm(v), 1e-9))
+        if forward is not None:
+            v = v + forward
+        # finger motors are soft: lean past the pose by what is still missing
+        self.fingers = np.clip(pose + np.clip(STIFF * (pose - self.q), -.6, .6), LOWEST, HIGHEST)
+        x = -self.square          # keep the row of fingers square while pushing: a flush mouse cannot spin
+        goal = np.stack([x, np.cross(-UP, x), -UP], 1)
+        w = 4 * rotvec(goal @ self.r.T)
+        w *= min(1, 3 / max(np.linalg.norm(w), 1e-9))
+        return np.r_[self.p + .4 * v, quat(turn(np.clip(.57 * w, -1.5, 1.5)) @ self.r), self.fingers]
+
+    def pose(self, down):
+        return np.r_[np.concatenate([RAKE if f in down else FLAT for f in ('ff', 'mf', 'rf')]), THUMB]
+
+    def move(self, obs, bet):
+        act = bet['act'] if bet else 'hold'
+        table = self.table * UP
+        self.shoving = act == 'shove'
+        if act != 'shove':
+            self.square = self.left
+        all3 = self.pose(('ff', 'mf', 'rf'))
+        now = self.tips['mf']
+        ground = lambda v, h: np.array([v[0], v[1], 0]) + table + h * UP  # noqa: E731
+        if act == 'reach':
+            start = self.mouse + (HALF_WIDTH + .035) * self.left
+            away = np.linalg.norm((now - start)[:2])
+            height = LOW if away < .03 else HIGH + .3 * min(away, .3)
+            return self.go('mf', ground(start, height), .9, all3)
+        if act == 'shove':
+            aim = self.pad - (self.mouse + MARK[1] * self.fwd)
+            ahead = np.cross(self.square, UP)
+            tilt = np.clip(flat(aim) @ ahead, -.25, .25)
+            slide = SHOVE_SPEED * flat(tilt * ahead - self.square)
+            behind = self.mouse - .007 * self.fwd + (now - self.mouse) @ self.left * self.left     # stay level with the middle
+            return self.go('mf', ground(behind, LOW), .15, all3, slide)
+        if act == 'rise':
+            return self.go('mf', ground(now, .15), .5, all3)
+        finger = SPOTS[self.spot % len(SPOTS)][0]
+        pose = self.pose((finger,))
+        goal, t = self.goal_spot(), self.tips[finger]
+        if act == 'hover':
+            away = np.linalg.norm((t - goal)[:2])
+            return self.go(finger, ground(goal, .055 if away < .02 else .085), .7, pose)
+        if act == 'press':
+            sink = ground(goal, t[2] - self.table)
+            return self.go(finger, sink, .1, pose, -PRESS_SPEED * UP)
+        if act == 'next':
+            return self.go(finger, ground(t, .15), .5, pose)
+        return self.go('mf', now, .1, all3)
