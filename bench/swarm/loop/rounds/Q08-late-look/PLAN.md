@@ -60,3 +60,15 @@ The late look as a patch: from 60% of the way to the object until the hand goes 
 60 fresh paired kitchens, seeds from 800,000, 90 s each. Seen before: seven champion runs, where the hand was already aimed within about 1 cm and both
 failures had good aims. Prediction: no difference beyond +-0.05 in tasks done. The clock is not tested here because the wire already stamps each frame.
 Adopt only if tasks done rise by at least 0.05 with the interval above 0, or stay level while first strokes gain that much.
+
+## Second official run, and why
+
+The three sets were run once on seeds from 500,000, 600,000 and 700,000. The hand-blind arm then did badly even with tiny errors, which led to a
+fault in the world: Menagerie's torso frame lies 10 mm lower than the one the champion's camera pose is written in, so `plain_kitchen.py` puts the
+camera 10 mm below where the body believes it is. Every trial of the first run carries that extra error, and "small errors" was not small.
+
+`reach.py` and `kitchen.py` now put the camera where the body believes it, without touching `plain_kitchen.py`. The sets run again on seeds nobody has seen,
+from 510,000, 610,000 and 710,000. That second run is the result; the first is kept as a test with a badly mounted camera.
+Rules, thresholds and predictions stay. Three arms are added, chosen after seeing the first run, so they only explain:
+`early_no_hand` (is it blindness to the hand or the schedule that hurts?), `late_measured` and `rival_measured` (one delay measured beforehand: is a clock per frame needed?).
+The slow-camera and small-error sets leave these three out, and the kitchen run starts after them.

@@ -21,6 +21,7 @@ def play(job):
     """In a fresh process, because the two bodies share their module names."""
     name, body, seed, seconds = job
     import plain_kitchen as pk
+    pk.CAM_POS = (*pk.CAM_POS[:2], pk.CAM_POS[2] + 0.010)       # where the body believes its camera to be: Menagerie's torso frame lies 10 mm lower
     w = pk.PlainKitchen(seed)
     p = pk.Player(w, body, seed)
     task, aim, last = p.body.ctx.modules["task"], [], [None, None]

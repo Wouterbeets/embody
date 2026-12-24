@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-PAIRS = (("late_stamped", "early"), ("late_fixed", "early"), ("late_estimated", "early"), ("late_no_hand", "early"), ("late_stamped", "late_blank"),
-         ("late_estimated", "late_fixed"), ("rival_estimated", "rival_fixed"), ("rival_stamped", "rival_fixed"),
+PAIRS = (("late_stamped", "early"), ("late_fixed", "early"), ("late_estimated", "early"), ("late_no_hand", "early"), ("late_no_hand", "early_no_hand"), ("early_no_hand", "early"), ("late_stamped", "late_blank"),
+         ("late_estimated", "late_fixed"), ("late_measured", "late_fixed"), ("late_estimated", "late_measured"), ("rival_estimated", "rival_fixed"), ("rival_estimated", "rival_measured"), ("rival_stamped", "rival_fixed"),
          ("rival_stamped", "early"), ("rival_fixed", "early"), ("rival_stamped", "late_stamped"), ("rival_fixed", "late_fixed"), ("rival_estimated", "late_estimated"))
 
 

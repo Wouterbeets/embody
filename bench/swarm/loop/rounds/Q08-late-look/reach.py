@@ -35,6 +35,7 @@ DT, FRONT, TOP = rc.DT, -pk.DEPTH, pk.TOP
 manip.TOOLS["fingertip"] = (0.216, 0.002, 0.0285)           # the end of the pointing index finger, measured on the model
 TALL = {"can": 0.0, "carton": 0.02, "bottle": -0.02, "cup": 0.0}     # what can fall over, and how far from its middle to touch it
 CAM_BACK = np.array(CAM_ROT)
+TORSO_LOW = 0.010               # m: Menagerie's torso frame lies this far below the one the champion's camera pose is written in
 
 FRAME = 50                      # ticks between frames: 10 Hz, as on the kitchen's wire
 REACH_T, BACK = 1.5, 0.24       # s and m of the nominal reach
@@ -47,14 +48,15 @@ NOTICE = 0.10                   # s from first contact until the hand stops push
 NOISE = {"joint": 0.012, "rot": 0.012, "shift": 0.003, "drift": 0.002, "sway": 0.008, "px": 1.5, "depth": 0.008}
 ASSUMED = 1.25                  # the filter believes the errors to be this many times NOISE, whatever they are
 SETS = {                        # delay (s), jitter sd (s), error factor, first seed
-    "main": ((0.03, 0.30), (0.0, 0.035), (0.5, 2.0), 500_000),
-    "slow_camera": ((0.30, 0.30), (0.0, 0.035), (0.5, 2.0), 600_000),
-    "small_errors": ((0.03, 0.30), (0.0, 0.035), (0.2, 0.2), 700_000),
+    "main": ((0.03, 0.30), (0.0, 0.035), (0.5, 2.0), 510_000),
+    "slow_camera": ((0.30, 0.30), (0.0, 0.035), (0.5, 2.0), 610_000),
+    "small_errors": ((0.03, 0.30), (0.0, 0.035), (0.2, 0.2), 710_000),
 }
 ARMS = {                        # frames, clock
-    "early": ("early", "fixed"),
+    "early": ("early", "fixed"), "early_no_hand": ("early_no_hand", "stamped"),
     "late_fixed": ("late", "fixed"), "late_estimated": ("late", "estimated"), "late_stamped": ("late", "stamped"),
     "late_blank": ("blank", "stamped"), "late_no_hand": ("no_hand", "stamped"),
+    "late_measured": ("late", "measured"), "rival_measured": ("all", "measured"),       # one delay, measured beforehand; the jitter stays unknown
     "rival_fixed": ("all", "fixed"), "rival_estimated": ("all", "estimated"), "rival_stamped": ("all", "stamped"),
 }
 
@@ -119,7 +121,7 @@ class World(pk.PlainKitchen):
         self.bias = np.zeros(43)
         self.bias[15:29] = r.normal(0, k["joint"], 14)                  # reported = true + bias
         turn = r.normal(0, k["rot"], 3)
-        self.cam_R, self.cam_t = CAM_BACK @ rodrigues(turn), r.normal(0, k["shift"], 3)
+        self.cam_R, self.cam_t = CAM_BACK @ rodrigues(turn), r.normal(0, k["shift"], 3) + (0, 0, TORSO_LOW - k.get("camera_low", 0.0))
         self.wander, self.speed, self.last_tip = np.zeros(3), 0.0, None
         self.delay, self.jitter = delay, jitter
         self.push = [(a * r.uniform(0, k.get("push", 8.0)), 2 * math.pi * r.uniform(0.3, 0.9), r.uniform(0, 6.28)) for a in (1.0, 1.0)]
@@ -402,7 +404,7 @@ def prepare(name, seed, over=None):
 def reach(arm, w, bot, eye):
     """One arm's reach from the shared start -> what came of it."""
     frames, clock = ARMS[arm]
-    start, belief, servo = w.tick, Belief(hand=frames != "no_hand"), bot.servo
+    start, belief, servo = w.tick, Belief(hand=not frames.endswith("no_hand")), bot.servo
     late, used, errs = 0, 0, []
 
     def take(f):
@@ -410,15 +412,16 @@ def reach(arm, w, bot, eye):
         used += 1
         if clock == "stamped":
             at, sd = f["tick"], 0.0
-        elif clock == "fixed":
-            at, sd = f["due"] - round(MEAN_DELAY / DT), 0.08 if frames == "all" else 0.0
+        elif clock in ("fixed", "measured"):
+            at = f["due"] - round((MEAN_DELAY if clock == "fixed" else w.delay) / DT)
+            sd = (0.08 if clock == "fixed" else 0.02) if frames == "all" else 0.0
         else:
             at, sd = eye.estimate(f, w.poses)
         errs.append((f["tick"] - at) * DT)
         belief.see(f["dets"], eye.look(w.poses, at), at, servo_speed(w, at), eye.swing(w.poses, at, sd) if sd else None)
 
     here = sorted((f for f in w.frames if f["due"] <= start), key=lambda f: f["due"])
-    for f in here[{"early": -EARLY, "all": 0}.get(frames, -PRE):]:
+    for f in here[{"early": -EARLY, "early_no_hand": -EARLY, "all": 0}.get(frames, -PRE):]:
         take(f)
     seen = {f["tick"] for f in here}
     look = Look(w.poses[max(w.poses)], w.side)
@@ -451,7 +454,7 @@ def reach(arm, w, bot, eye):
                     eye.estimate(f, w.poses)                            # the clock may watch every frame; the aim only its own
                 if frames == "all" or frames in ("late", "no_hand") and f.get("late"):
                     take(f)
-        if w.tick % 10 == 0 and frames not in ("early", "blank") and belief.ready():
+        if w.tick % 10 == 0 and frames in ("late", "no_hand", "all") and belief.ready():
             goal = belief.aim(Look(w.poses[max(w.poses)], w.side)) - f0
         gap = goal - servo.offset
         far = float(np.linalg.norm(gap))
@@ -516,7 +519,7 @@ def main():
     ap.add_argument("--seed", type=int, help="first seed (default: the set's official ones)")
     ap.add_argument("--trials", type=int, default=60)
     ap.add_argument("--arms", default=",".join(ARMS))
-    ap.add_argument("--over", type=json.loads, default={}, help='fixed conditions or noise sizes, such as {"factor": 0, "push": 0}')
+    ap.add_argument("--over", type=json.loads, default={}, help='fixed conditions or noise sizes, such as {"factor": 0, "push": 0}; "camera_low": 0.01 brings back the first runs')
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     ap.add_argument("--out")
     a = ap.parse_args()
