@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T15:12:37Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T15:26:26Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -107,6 +107,7 @@ Practice runs: 4. Best five, on practice trials only:
 | kitchen | practice | A sweep must touch down behind the middle of an object, or the object squeezes out sideways | things against a wall, where no hand fits behind; for an open pot, go inside and drag by the wall |
 | kitchen | practice | A cabinet door let go early swings shut, and past a tipping point it opens by itself | measured on two kitchens' doors only |
 | kitchen | practice | Before testing perception, compare the body's camera and fingertip positions with the simulator's in the same posture. | never costs more than a minute |
+| kitchen | practice | Looking again from 60% of the way raises the kitchen champion's score. | not shown either way; the stroke starts 8.5 cm behind the object, so aim errors of 15 mm rarely matter |
 | kitchen | practice | A late look only helps a reach if the eye also sees the robot's own fingertip. | with body errors a fifth of the usual size, where the hand-blind late look did as well as the seeing one (47 against 49 of 60) |
 | kitchen | practice | With perfect sight and a perfectly known body, the champion's arm servo still misses a 15 mm touch at least one time in six. | slower reaches, where the servo has time to settle |
 | kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
