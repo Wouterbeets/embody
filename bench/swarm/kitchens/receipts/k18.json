@@ -5,7 +5,7 @@
  "seed": 777,
  "body": "/home/user/embody/bench/kitchen60/runs/2-unknown-k54/body",
  "body_sha": "3724213addd4b468",
- "reason": "cap",
+ "reason": "left_the_world",
  "tasks": [
   "OpenDrawer",
   "CloseDrawer",
@@ -58,5 +58,7 @@
  "sim_s": 170.0,
  "real_s": 816.4,
  "load_s": 16.8,
- "sim_hz": 104
+ "sim_hz": 104,
+ "note": "Stopped by hand. Starting OpenMicrowave, the robot stepped back through the doorway in the left wall (tick 33050), where the simulator has no floor, and stayed below ground until the visit was stopped.",
+ "invalid_before_leaving": 6
 }

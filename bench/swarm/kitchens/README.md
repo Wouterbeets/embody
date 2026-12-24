@@ -13,7 +13,6 @@ Kitchens 12, 24, 30, 42, 48 and 60 are running or queued. This is one visit per 
 | Kitchen | Visited before | Held | Falls | Invalid ticks | Simulated time | Ended because | Slowest task held | Stopped at |
 |---:|---|---:|---:|---:|---:|---|---|---|
 | 6 | yes, overnight | 8/8 | 0 | 0 | 401 s | all_held | TurnOnSinkFaucet, 186 s |  |
-| 18 | no | 4/8 | 1 | 17663 | 170 s | cap | StartCoffeeMachine, 19 s | OpenMicrowave |
 | 18 | no | 4/8 | 1 | 17663 | 170 s | left_the_world | StartCoffeeMachine, 19 s | OpenMicrowave |
 | 36 | no | 8/8 | 1 | 40 | 834 s | all_held | TurnOnSinkFaucet, 551 s |  |
 | 54 | yes, twice | 8/8 | 0 | 7 | 197 s | all_held | OpenCabinet, 47 s |  |
