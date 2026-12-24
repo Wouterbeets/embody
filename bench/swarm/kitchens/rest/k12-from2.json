@@ -1,0 +1,67 @@
+{
+ "floor": "fixed",
+ "layout": 12,
+ "style": 12,
+ "seed": 877,
+ "body": "/home/user/embody/bench/kitchen60/runs/2-unknown-k54/body",
+ "body_sha": "3724213addd4b468",
+ "reason": "stopped_by_hand",
+ "tasks": [
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 5,
+ "holds": {
+  "CloseDrawer": {
+   "tick": 21693,
+   "ep": 1,
+   "wall": 43.384,
+   "took_s": 43.4
+  },
+  "TurnOnSinkFaucet": {
+   "tick": 33373,
+   "ep": 2,
+   "wall": 66.744,
+   "took_s": 23.4
+  },
+  "StartCoffeeMachine": {
+   "tick": 62432,
+   "ep": 3,
+   "wall": 124.862,
+   "took_s": 58.1
+  },
+  "OpenMicrowave": {
+   "tick": 127885,
+   "ep": 4,
+   "wall": 255.768,
+   "took_s": 130.9
+  },
+  "TurnOnMicrowave": {
+   "tick": 139044,
+   "ep": 5,
+   "wall": 278.086,
+   "took_s": 22.3
+  }
+ },
+ "first_true": [
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": "OpenCabinet",
+ "sim_s": 550.0,
+ "real_s": 3832.2,
+ "load_s": 15.5,
+ "sim_hz": 72,
+ "note": "Unscored run of tasks 2 to 8 in the scenes the full visit would have used. Stopped by hand while stuck at the cabinet; the last task was run on its own afterwards (k12-from8.json)."
+}

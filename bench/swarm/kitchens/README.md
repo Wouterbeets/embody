@@ -10,7 +10,7 @@ Each kitchen gets one visit: 8 tasks in a fixed order, each starting with the ro
 
 **54 of 80 tasks held: 16 of 16 in the two kitchens it had been in before, 38 of 64 in the eight new ones.** Four kitchens were cleared completely, two of them new (36 and 48). There were 4 falls in all.
 
-This is one visit per kitchen, and visits vary: a second visit to Kitchen 54 was still at 6 tasks after 300 seconds, where the one below had finished.
+This is one visit per kitchen, and visits vary: a second visit to Kitchen 54 was still at 6 tasks after 300 seconds, where the one below had finished. A third cleared all 8 in 284 seconds, with a fall ([receipt](rest/k54-repeat.json)). The second one ran under the hypothesis harness, see [hh-adapter](hh-adapter/).
 
 | Kitchen | Visited before | Held | Falls | Invalid ticks | Simulated time | Ended because | Slowest task held | Stopped at |
 |---:|---|---:|---:|---:|---:|---|---|---|
@@ -25,11 +25,23 @@ This is one visit per kitchen, and visits vary: a second visit to Kitchen 54 was
 | 54 | yes, twice | 8/8 | 0 | 7 | 197 s | all_held | OpenCabinet, 47 s |  |
 | 60 | no | 6/8 | 0 | 11 | 900 s | cap | TurnOnSinkFaucet, 45 s | OpenCabinet |
 
-**Kitchens 12 and 42** score 0 because the first drawer never opened, which says nothing about their other seven tasks. In Kitchen 42 the body was at the right drawer, aiming within about 5 cm of a small round knob, and missed 58 times. In Kitchen 12 the body spent the whole visit pulling the drawer next to the right one. See [k12-drawer](k12-drawer/).
+**Kitchens 12 and 42** score 0 because the first drawer never opened, which says nothing about their other seven tasks. In Kitchen 42 the body was at the right drawer, aiming within about 5 cm of a small round knob, and missed 58 times; with another style's bar handles it opened a drawer there in 13 seconds ([k42-knob](k42-knob/)). In Kitchen 12 the body spent the whole visit pulling the drawer next to the right one. See [k12-drawer](k12-drawer/).
 
 **Kitchen 18** ended early for an odd reason. For the two microwave tasks the robot starts on the floor in front of a doorway. It stumbled back through the doorway while getting up, and the simulator has no floor on the other side, so it could not return. Nearly all its invalid ticks come from after that. The same happened in both unscored retries in [rest](rest/), one for each microwave task. Started directly at the last two tasks, it held both.
 
 **Kitchens 24, 30 and 60** stopped at the cabinet. See [k24-k30-cabinet](k24-k30-cabinet/) and [k48-k60](k48-k60/).
+
+### Tasks the visits never reached
+
+Run separately afterwards in the same scenes, and not part of the score. The body starts fresh in these, without what it saw earlier in the visit.
+
+| Kitchen | Tasks tried | Held | Not held |
+|---:|---:|---:|---|
+| 12 | 7 | 6 | OpenCabinet, stopped by hand after 272 s on it |
+| 18 | 4 | 2 | both microwave tasks, lost through the doorway |
+| 42 | 6 | 5 | OpenCabinet; CloseDrawer was not tried |
+
+So the cabinet is the most common obstacle: it stopped the body in five of the ten kitchens, 12 and 42 included.
 
 Print the table again with `python3 table.py`.
 
