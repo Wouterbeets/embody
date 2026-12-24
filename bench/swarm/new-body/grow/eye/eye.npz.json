@@ -1,0 +1,233 @@
+{
+ "loss": "heat (focal) + position + log distance (both Laplace with learned spread) + 1x normal + 1x long axis; position and distance weighed double after 98,772 pictures",
+ "minutes": 128,
+ "images": 309924,
+ "start": "first version (69,504 pictures)",
+ "kitchens": 397,
+ "bench": {
+  "lidar/one": {
+   "OpenDrawer": {
+    "views": 90,
+    "found": 1.0,
+    "within_2cm": 0.9555555555555556,
+    "median_mm": 8.551862934662202
+   },
+   "CloseDrawer": {
+    "views": 75,
+    "found": 1.0,
+    "within_2cm": 0.8933333333333333,
+    "median_mm": 8.334810011340261
+   },
+   "TurnOnSinkFaucet": {
+    "views": 90,
+    "found": 0.8777777777777778,
+    "within_2cm": 0.5,
+    "median_mm": 16.347130356205845
+   },
+   "StartCoffeeMachine": {
+    "views": 90,
+    "found": 0.8666666666666667,
+    "within_2cm": 0.5555555555555556,
+    "median_mm": 10.389609662672436
+   },
+   "OpenMicrowave": {
+    "views": 90,
+    "found": 1.0,
+    "within_2cm": 0.5666666666666667,
+    "median_mm": 18.64565504239753
+   },
+   "TurnOnMicrowave": {
+    "views": 90,
+    "found": 0.9,
+    "within_2cm": 0.6,
+    "median_mm": 10.851183854406662
+   },
+   "OpenCabinet": {
+    "views": 90,
+    "found": 0.9444444444444444,
+    "within_2cm": 0.6888888888888889,
+    "median_mm": 13.261149372293426
+   },
+   "PickPlaceCounterToSink": {
+    "views": 90,
+    "found": 0.8111111111111111,
+    "within_2cm": 0.43333333333333335,
+    "median_mm": 18.125838440495414
+   },
+   "Sink": {
+    "views": 164,
+    "found": 0.8414634146341463,
+    "within_2cm": 0.43902439024390244,
+    "median_mm": 19.058807312055727
+   }
+  },
+  "blind/one": {
+   "OpenDrawer": {
+    "views": 90,
+    "found": 0.7222222222222222,
+    "within_2cm": 0.17777777777777778,
+    "median_mm": 55.349899543840564
+   },
+   "CloseDrawer": {
+    "views": 75,
+    "found": 0.5066666666666667,
+    "within_2cm": 0.09333333333333334,
+    "median_mm": 55.889160848810924
+   },
+   "TurnOnSinkFaucet": {
+    "views": 90,
+    "found": 0.8444444444444444,
+    "within_2cm": 0.16666666666666666,
+    "median_mm": 48.60014816884968
+   },
+   "StartCoffeeMachine": {
+    "views": 90,
+    "found": 0.5222222222222223,
+    "within_2cm": 0.1,
+    "median_mm": 42.404486993799196
+   },
+   "OpenMicrowave": {
+    "views": 90,
+    "found": 0.6,
+    "within_2cm": 0.06666666666666667,
+    "median_mm": 52.70498389811219
+   },
+   "TurnOnMicrowave": {
+    "views": 90,
+    "found": 0.5444444444444444,
+    "within_2cm": 0.07777777777777778,
+    "median_mm": 61.55624630422802
+   },
+   "OpenCabinet": {
+    "views": 90,
+    "found": 0.6,
+    "within_2cm": 0.06666666666666667,
+    "median_mm": 50.95105045659112
+   },
+   "PickPlaceCounterToSink": {
+    "views": 90,
+    "found": 0.37777777777777777,
+    "within_2cm": 0.12222222222222222,
+    "median_mm": 37.318172471889724
+   },
+   "Sink": {
+    "views": 164,
+    "found": 0.6402439024390244,
+    "within_2cm": 0.11585365853658537,
+    "median_mm": 41.576080050782835
+   }
+  },
+  "lidar/look": {
+   "OpenDrawer": {
+    "views": 30,
+    "found": 1.0,
+    "within_2cm": 1.0,
+    "median_mm": 8.441089105491681
+   },
+   "CloseDrawer": {
+    "views": 26,
+    "found": 1.0,
+    "within_2cm": 0.9615384615384616,
+    "median_mm": 7.200368965527272
+   },
+   "TurnOnSinkFaucet": {
+    "views": 30,
+    "found": 0.9666666666666667,
+    "within_2cm": 0.6,
+    "median_mm": 12.781459749502604
+   },
+   "StartCoffeeMachine": {
+    "views": 30,
+    "found": 0.8333333333333334,
+    "within_2cm": 0.7333333333333333,
+    "median_mm": 8.43357750694015
+   },
+   "OpenMicrowave": {
+    "views": 30,
+    "found": 1.0,
+    "within_2cm": 0.8,
+    "median_mm": 15.526590391457983
+   },
+   "TurnOnMicrowave": {
+    "views": 30,
+    "found": 0.9,
+    "within_2cm": 0.6,
+    "median_mm": 8.578594653342405
+   },
+   "OpenCabinet": {
+    "views": 30,
+    "found": 0.9666666666666667,
+    "within_2cm": 0.8,
+    "median_mm": 12.993670728692079
+   },
+   "PickPlaceCounterToSink": {
+    "views": 30,
+    "found": 0.8333333333333334,
+    "within_2cm": 0.6,
+    "median_mm": 11.57541844475853
+   },
+   "Sink": {
+    "views": 55,
+    "found": 0.8727272727272727,
+    "within_2cm": 0.4727272727272727,
+    "median_mm": 17.874843293967345
+   }
+  },
+  "blind/look": {
+   "OpenDrawer": {
+    "views": 30,
+    "found": 1.0,
+    "within_2cm": 0.8333333333333334,
+    "median_mm": 8.054002670522706
+   },
+   "CloseDrawer": {
+    "views": 26,
+    "found": 1.0,
+    "within_2cm": 0.7307692307692307,
+    "median_mm": 10.878713620221587
+   },
+   "TurnOnSinkFaucet": {
+    "views": 30,
+    "found": 0.9,
+    "within_2cm": 0.5333333333333333,
+    "median_mm": 17.49248602796401
+   },
+   "StartCoffeeMachine": {
+    "views": 30,
+    "found": 0.7,
+    "within_2cm": 0.3,
+    "median_mm": 25.80503376334892
+   },
+   "OpenMicrowave": {
+    "views": 30,
+    "found": 0.7333333333333333,
+    "within_2cm": 0.1,
+    "median_mm": 43.32756914111137
+   },
+   "TurnOnMicrowave": {
+    "views": 30,
+    "found": 0.8,
+    "within_2cm": 0.3333333333333333,
+    "median_mm": 36.4905691676315
+   },
+   "OpenCabinet": {
+    "views": 30,
+    "found": 0.9,
+    "within_2cm": 0.26666666666666666,
+    "median_mm": 31.01088994269728
+   },
+   "PickPlaceCounterToSink": {
+    "views": 30,
+    "found": 0.8,
+    "within_2cm": 0.23333333333333334,
+    "median_mm": 50.738516685421914
+   },
+   "Sink": {
+    "views": 55,
+    "found": 0.6909090909090909,
+    "within_2cm": 0.18181818181818182,
+    "median_mm": 30.41159779716033
+   }
+  }
+ }
+}

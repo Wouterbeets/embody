@@ -12,6 +12,36 @@ Times are UTC on 24 Dec 2026. Opus 5.6, 4 CPU cores. Runtime is numpy only: `eye
 | 16:32 | 367 kitchens rendered (37,900 training pictures); the long training starts |
 | 16:39 | Live in body version 3: a tick costs 0.016 ms (99 % under 0.2 ms) |
 | 17:00 | **eye.py replaced** (same weights): facing directions right after a turn, more honest doubts. `bridge.py` and `test_turn.py` added |
+| 18:06 | Long training cut off by the usage limit 22 minutes before its end; the checkpoint of 18:05 survived |
+| 20:30 | **Second version published** (`eye.npz` and `eye.py`), scored in all ten test kitchens |
+
+## Second version, all ten test kitchens
+
+310,000 more pictures from 397 kitchens (128 minutes). Same views and same measure as the first version below. The bar (90 % found and within 2 cm) is met by the handle of the drawer to open, in one picture, and by both drawer handles after a look from three places. A look is three places 25 cm apart.
+
+| Task target | Views | Found | Within 2 cm (first version) | Median error | Within 2 cm after a look from 3 places | No lidar: found | No lidar: within 2 cm | No lidar, 3 places |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Open drawer: handle | 90 | 100 % | **96 %** (87 %) | 9 mm | 100 % | 72 % | 18 % | 83 % |
+| Close drawer: handle | 75 | 100 % | **89 %** (80 %) | 8 mm | 96 % | 51 % | 9 % | 73 % |
+| Wall cabinet: handle | 90 | 94 % | **69 %** (53 %) | 13 mm | 80 % | 60 % | 7 % | 27 % |
+| Microwave start button | 90 | 90 % | **60 %** (40 %) | 11 mm | 60 % | 54 % | 8 % | 33 % |
+| Microwave handle | 90 | 100 % | **57 %** (26 %) | 19 mm | 80 % | 60 % | 7 % | 10 % |
+| Coffee button | 90 | 87 % | **56 %** (36 %) | 10 mm | 73 % | 52 % | 10 % | 30 % |
+| Faucet lever | 90 | 88 % | **50 %** (31 %) | 16 mm | 60 % | 84 % | 17 % | 53 % |
+| Counter to sink: the sink | 164 | 84 % | **44 %** (3 %) | 19 mm | 47 % | 64 % | 12 % | 18 % |
+| Counter to sink: object | 90 | 81 % | **43 %** (37 %) | 18 mm | 60 % | 38 % | 12 % | 23 % |
+
+Without lidar the bar is met nowhere; drawer handles come closest, after three places.
+
+What made the difference:
+
+* **Sink:** nothing marks its middle, so the network was 58 mm off on the check kitchens. `eye.py` now puts a rectangle through the corners it finds. With the same weights that gave 17 mm.
+* **More training, not more kitchens:** halfway, errors were the same in kitchens trained on and kitchens kept aside, so rendering stopped and all cores trained, with position and distance weighed double.
+* Depth is the larger part of what is left: 10 to 20 mm along the ray against 5 to 10 mm sideways.
+
+Tried without gain (check kitchens): averaging the answers of neighbouring cells (36 % within 2 cm instead of 38 %); keeping lidar hits 3 times longer (52 % instead of 49 %, and stale once things move). A second pass on the mirrored picture gave 40 % instead of 37 % for twice the time; not used.
+
+One head picture takes 58 ms on its own core here (the brief allows 50), a lidar frame 1.6 ms.
 
 ## First version, all ten test kitchens (5, 11, 17 to 59, neither layout nor style trained on)
 
@@ -29,7 +59,6 @@ Times are UTC on 24 Dec 2026. Opus 5.6, 4 CPU cores. Runtime is numpy only: `eye
 | Microwave handle | 90 | 88 % | 26 % | 26 mm | 33 % | 40 % | 1 % | 7 % |
 | Microwave start button | 90 | 88 % | 40 % | 22 mm | 43 % | 48 % | 8 % | 13 % |
 
-**Good enough to build on now:** drawer handles; roughly the wall cabinet handles. **Not yet:** everything else is 2 to 2.5 cm off, and the sink 5.6 cm.
 This replaces the table of two kitchens published at 15:40, which was too kind to the lever and too harsh to the microwave.
 
 ## Seen live
@@ -41,6 +70,6 @@ This replaces the table of two kitchens published at 15:40, which was too kind t
 
 ## Next
 
-Longer training (until about 18:20), the same table again, then the wrist pictures. The interface stays as it is.
+An hour more of training is running (until about 21:45 UTC), then the same table again, then the wrist pictures. The interface stays as it is.
 
-The weights (`eye.npz`, 10 MB) are added to this repository once a version goes into the body.
+The weights in use are `body/eye.npz`.

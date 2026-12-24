@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 6 gets up, opens and closes a drawer with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 7 gets up, opens and closes a drawer and turns on the faucet with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -135,6 +135,21 @@ The getup is a new version that also spares the joints. Fresh starts, clean rise
 | Peak joint speed over rated, median by kind of start | 1.02 to 1.13 | 0.82 to 0.93 |
 
 In the eight real kitchens used for every getup version it rose without sinking back in 8 of 8, 5 s each, no invalid ticks. Bench 49/49. Extra senses did not help getting up: 97 of 100 with lidar and touch, 96 without.
+
+## Version 7: faucet, a better eye, and lidar that arrives
+
+**A correction first.** Until 24 December, 20:45 UTC, `kitchen/visit_senses.py` gave the body the lidar file's path outside its jail. The body could not open it, so every scoring-runner result above that says "lidar on" was in fact made **without lidar**: the eye guessed its distances from the picture. The previous body's scores are not affected; it uses the head camera only. The runner is fixed.
+
+Version 7 has the eye's second weights, working lidar and the first faucet skill. Scoring runner, own eye, seed 777, 70 s for three tasks in a row:
+
+| Kitchen | Open drawer | Close drawer | Faucet | All three by | Falls |
+|---|---|---|---|---:|---:|
+| 40 | held | held | held | 36.2 s | 0 |
+| 49 | held | held | held | 35.5 s | 0 |
+| 51 | held | held | held | 41.5 s | 0 |
+| 38 | missed | blocked | blocked | | 0 |
+
+None of these was used to tune the faucet. Kitchens 45 and 52 still miss open drawer (32 s each). Bench 49/49.
 
 ## Three walkers
 

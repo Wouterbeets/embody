@@ -19,6 +19,7 @@ a sink's the middle of the opening at rim height, with sink_corner at the corner
 
 Depth is measured, not guessed: a second of lidar hits (or the wrist camera's own depth) goes into the network beside the colours, and the network
 says where the part lies relative to them. Without either it falls back to guessing from the picture, and says so in `doubt`.
+A sink's middle is worked out from the corners seen around it, since nothing in the picture marks it.
 """
 import math
 import mmap
@@ -410,8 +411,9 @@ class Eye:
         with self.lock:
             if era != self.era:
                 return
-            self.seen[name] = seen
             self._gather(seen, name, tick, Rw, pw, Rp, pp, kind, ref, n, p)
+            basins(seen, Rp, pp)
+            self.seen[name] = seen
 
     def _lidar(self, tick, need, P):
         out = []
@@ -494,8 +496,53 @@ class Eye:
             m, C = t.place()
             out.append(Thing(kind=t.kind, pos=Rp.T @ (m - pp), room=m, doubt=max(FLOOR, math.sqrt(np.linalg.eigvalsh(C)[-1])), normal=Rp.T @ unit(t.normal), long=Rp.T @ t.long,
                              half=t.half, votes=t.votes, score=t.score, last=t.last, views=len(t.views), cam=cam, cov=C, front=unit(t.normal)))
+        basins(out, Rp, pp)
         out.sort(key=lambda o: -o.votes)
         self.things, self.tick_seen = out, tick
+
+
+def basins(things, Rp, pp):
+    """Nothing marks the middle of a sink, but its corners are sharp: each sink is moved to where the rectangle through the corners found has its middle."""
+    corners = [t for t in things if t.kind == "sink_corner"]
+    for t in things:
+        if t.kind == "sink" and corners:
+            long = Rp @ t.long
+            x, C = basin(t.room, t.cov, long, t.half, corners)
+            t.room, t.cov, t.pos, t.half = x[:3], C[:3, :3], Rp.T @ (x[:3] - pp), float(x[5])
+            t.long = Rp.T @ (x[4] * np.array([math.cos(x[3]), math.sin(x[3]), 0.0]))
+            t.doubt = max(FLOOR, math.sqrt(np.linalg.eigvalsh(t.cov)[-1]))
+
+
+def basin(room, cov, long, half, corners):
+    """-> (middle, heading, half length, half depth) of a level rectangle, and its covariance. Starts from the network's own answer, held loosely."""
+    x = np.array([*room, math.atan2(long[1], long[0]), max(math.hypot(long[0], long[1]), 0.08), max(half, 0.08)])
+    x0, W = x.copy(), np.zeros((6, 6))
+    W[:3, :3] = np.linalg.inv(1.5 * cov)
+    W[3, 3], W[4, 4], W[5, 5] = 1 / 0.15 ** 2, 1 / 0.06 ** 2, 1 / 0.06 ** 2          # rad and metres it is trusted to
+    P = np.linalg.inv(W)
+    know = [np.linalg.inv(c.cov + 2.5e-5 * np.eye(3)) for c in corners]
+    for _ in range(6):
+        e1, e2 = np.array([math.cos(x[3]), math.sin(x[3]), 0.0]), np.array([-math.sin(x[3]), math.cos(x[3]), 0.0])
+        pairs = []
+        for i, j in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+            J = np.column_stack([np.eye(3), i * x[4] * e2 - j * x[5] * e1, i * e1, j * e2])
+            m, S = x[:3] + i * x[4] * e1 + j * x[5] * e2, J @ P @ J.T + 1e-4 * np.eye(3)
+            for k, c in enumerate(corners):
+                e = c.room - m
+                d = float(e @ np.linalg.solve(S + c.cov, e))
+                if d < 16:
+                    pairs.append((d, k, (i, j), J, e))
+        A, g, used = W.copy(), W @ (x0 - x), set()
+        for d, k, at, J, e in sorted(pairs, key=lambda o: o[0]):
+            if k not in used and at not in used:
+                used |= {k, at}
+                A += J.T @ know[k] @ J
+                g += J.T @ know[k] @ e
+        step = np.linalg.solve(A, g)
+        x = x + step
+        if np.abs(step).max() < 1e-4:
+            break
+    return x, np.linalg.inv(A)
 
 
 def unit(v):

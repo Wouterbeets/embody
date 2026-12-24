@@ -66,6 +66,8 @@ def sense(s):
         if rig is not None: rig.close()
         rig, rig_model = SenseRig(m, d, senses=tuple(a.senses.split(",")), seed=a.seed, out_dir=str(OUT / "view/senses"), ray_groups=[0, 1, 1, 0, 0, 0], scene_option=w._vopt), m
     s["senses"] = rig.step(s["tick"])
+    for note in s["senses"].values():               # the body sees the frames at /live, not at their place out here
+        if isinstance(note, dict) and "path" in note: note["path"] = "/live/senses/" + os.path.basename(note["path"])
 VENV, PY_HOME = sys.prefix, sys.base_prefix
 box = ["bwrap", "--unshare-all", "--die-with-parent", "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
     "--symlink", "usr/lib64", "/lib64", "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev", "--clearenv", "--setenv", "HOME", "/tmp",

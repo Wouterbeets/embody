@@ -201,6 +201,8 @@ class Arms:
         self.give = 0.2
         self.rest, self.rest_waist = dict(REST), np.zeros(3)     # posture the null space drifts to; a skill may set its own
         self.press = {}                          # side -> (force in N, world vector) the hand should put on things, on top of its moves
+        self.waist_goal = np.zeros(3)            # where the waist goes while no hand is in task control
+        self.keep = False                        # hold on to the rest posture even where the hand cannot reach
         self.load = {}                           # side -> kg carried at the pinch point
         self.lean, self.bow = np.zeros(2), 0.0   # wanted CoM offset from the sole centre (m, feet frame), pelvis pitch
         self.lean_now, self.bow_now, self.h_now = np.zeros(2), 0.0, 0.0
@@ -314,7 +316,7 @@ class Arms:
         if miss @ miss > 0.003 ** 2 and self.line[side] is None and not self.firm[side]:
             self.rw[side] = max(self.rw[side] * (1 - 5 * dt), 0.004)
         rw = self.rw[side]
-        rest_gain, damp = (0.02, 4e-4) if rw > 0.9 * self.rot_weight else (0.002, 1e-4)      # stretched: every bit of reach goes to the hand
+        rest_gain, damp = (0.02, 4e-4) if self.keep or rw > 0.9 * self.rot_weight else (0.002, 1e-4)      # stretched: every bit of reach goes to the hand
         e = np.concatenate((np.clip(miss, -0.05, 0.05), np.clip(rw * rot_log(R @ s.R[k].T), -0.1, 0.1)))
         J = self.tree.jac(s, J_ids, tip)
         J[3:] *= rw
@@ -392,7 +394,7 @@ class Arms:
         for i, side in enumerate(work):
             q1 = self._reach(q1, side, dt, waist=i == 0)
         if not work:
-            q1[WAIST] -= np.clip(q1[WAIST], -0.8 * dt, 0.8 * dt)
+            q1[WAIST] += np.clip(self.waist_goal - q1[WAIST], -2.5 * dt, 2.5 * dt) if self.waist_goal.any() else np.clip(-q1[WAIST], -0.8 * dt, 0.8 * dt)
         for side, g in list(self.joint_goal.items()):
             ids = ARM[side]
             q1[ids] += np.clip(g - q1[ids], -self.joint_rate * dt, self.joint_rate * dt)

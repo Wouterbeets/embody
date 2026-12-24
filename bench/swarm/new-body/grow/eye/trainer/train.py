@@ -176,7 +176,7 @@ def loss_of(heat, reg, ref, lab):
     long = long * torch.where(long[:, :1] + long[:, 1:2] < 0, -1.0, 1.0)
     turned = (long[:, 0] + long[:, 1]).abs() > 0.3 * long.norm(dim=1)      # near the sign's edge there is no right answer
     la = F.smooth_l1_loss(r[:, 8:11], long * 5, reduction="none", beta=0.05).sum(1) * turned + F.smooth_l1_loss(r[:, 11], L[:, 11] * 5, reduction="none", beta=0.05)
-    parts = torch.stack([lh, (wt * lx).sum() * 0.5, (wt * lz).sum() * 0.5, (wt * ln).sum(), (wt * la).sum()])
+    parts = torch.stack([lh, (wt * lx).sum(), (wt * lz).sum(), (wt * ln).sum(), (wt * la).sum()])
     return parts.sum(), parts.detach()
 
 
@@ -240,7 +240,7 @@ def brief(res):
 def feed(data, bs, q, stop, seed):
     r = np.random.default_rng(seed)
     while not stop.is_set():
-        kind = "head" if r.random() < 0.72 else "wrist"
+        kind = "head" if r.random() < 0.8 else "wrist"
         q.put(data.batch(kind, r.integers(len(data.sets[kind]), size=bs if kind == "head" else bs + bs // 2)))
 
 

@@ -1,65 +1,55 @@
-"""The grown eye (retina.py, eye.npz) behind the questions this body asks of an eye: find, facing, forget, scene.
-
-It reads the head camera and the lidar itself. What is added here: loose things stand on the worktop and sinks lie in it, which steadies both.
-"""
+"""The grown eye (retina.py, eye.npz) behind the questions this body asks: observe, find, facing, table, forget, scene."""
 import math
 
 import numpy as np
 
-import retina
+from retina import Eye as Retina
 
-KIND = {"drawer": "drawer_handle", "door": "door_handle", "appliance": "appliance_handle", "coffee": "coffee_button", "faucet": "lever"}
+KIND = dict(drawer="drawer_handle", door="door_handle", appliance="appliance_handle", mw_handle="mw_handle", mw_start="mw_start", mw_stop="mw_stop",
+            coffee="coffee_button", faucet="lever", spout="spout", sink="sink", object="object")
+CLASSES = tuple(KIND)
 
 
 class Sight:
     net = None
 
     def __init__(self, threaded=True, wrists=0.0):
-        self.eye = retina.Eye(threaded=threaded, wrists=wrists)
-        self.scene()
+        self.sight, self.table, self.told = Retina(threaded=threaded, wrists=wrists), None, 0
 
     def scene(self):
-        self.eye.scene()
-        self.table, self.faces, self.done = None, {}, -1
+        self.sight.scene()
+        self.table = None
 
     def forget(self, *classes):
-        self.eye.forget(*(KIND.get(c, c) for c in classes))
+        self.sight.forget(*(KIND[c] for c in classes))
 
     def observe(self, ctx):
-        self.eye.tick(ctx.state)
-        t = self.eye.tick_seen
-        if t != self.done:
-            self.done, then = t, self.eye.past[t & 255]
-            if then and then[0] == t:
-                R = retina.quat_mat(np.asarray(then[2], float))
-                for f in list(self.eye.seen.get("head", ())):
-                    self.faces[f.kind] = self.faces.get(f.kind, 0.0) + f.score * np.append(R @ f.normal, 1.0)
+        self.sight.tick(ctx.state)
+        t = self.sight.tick_seen
+        if t - self.told >= 100:
+            self.told = t
+            ctx.tell("eye.raw", tick_seen=t, cloud=[len(self.sight.cloud), sum(len(c[1]) for c in self.sight.cloud)], fault=repr(getattr(self.sight, "fault", "")), senses=sorted(ctx.state.get("senses") or {}), seen=[(f.kind, np.round(f.room, 3).tolist(), round(f.score, 2)) for f in self.sight.seen.get("head", ()) if f.kind in ("lever", "spout", "coffee_button")],
+                     kept=[(f.kind, np.round(f.room, 3).tolist(), round(f.doubt, 3), round(f.votes, 1)) for f in self.sight.things if f.kind in ("lever", "spout", "coffee_button")])
 
-    def facing(self, cls, votes=2.5):
-        """Heading (rad, world) in which this kind faces its user, or None while the sightings are few or disagree."""
-        n = self.faces.get(KIND.get(cls, cls))
-        if n is None or n[3] < votes or math.hypot(n[0], n[1]) < 0.7 * n[3]:
-            return None
-        return math.atan2(n[1], n[0])
+    def _height(self, name):
+        """Loose things stand on the worktop, sinks lie in it: (height, how sure)."""
+        return None if self.table is None else {"object": (self.table + 0.05, 0.035), "sink": (self.table, 0.01)}.get(name)
 
     def find(self, cls, votes=1.5):
-        """-> [(point, doubt in metres on the floor plan, votes, last seen)], best first. A sink is one, however many marks it got."""
-        up, tight = (0.05, 0.035) if cls == "object" else (0.0, 0.01)
-        out, table = [], self.table if cls in ("object", "sink") else None
-        with self.eye.lock:
-            for t in self.eye.tracks:
-                if t.kind != KIND.get(cls, cls) or t.votes < votes:
-                    continue
-                L, b = t.L + 1e-3 * np.eye(3), t.b
-                if table is not None:
-                    if cls == "object" and np.linalg.solve(L, b)[2] < table - 0.03:
-                        continue                                      # the bottom of the basin, or what already lies in it
-                    L, b = L + np.diag((0, 0, tight ** -2)), b + np.array((0, 0, (table + up) * tight ** -2))
-                C = np.linalg.inv(L)
-                out.append((C @ b, math.sqrt(np.linalg.eigvalsh(C[:2, :2])[-1]) + 0.01, t.votes, t.last))
-        out.sort(key=lambda f: -f[2])
-        if cls == "sink" and len(out) > 1:
-            one = [f for f in out if np.linalg.norm(f[0][:2] - out[0][0][:2]) < 0.45]
-            n = sum(f[2] for f in one)
-            out = [(sum(f[2] * f[0] for f in one) / n, min(f[1] for f in one), n, max(f[3] for f in one))] + [f for f in out if not any(f is o for o in one)]
+        """-> [(point in the room, doubt in metres on the floor plan, votes, last seen)], best first."""
+        out, up = [], self._height(cls)
+        for t in self.sight.things:
+            if t.kind == KIND[cls] and t.votes >= votes:
+                p, C = t.room, t.cov
+                if up:                                                     # the height is known: slide along the ray until it fits
+                    g = C[:, 2] / (C[2, 2] + up[1] ** 2)
+                    p, C = p + g * (up[0] - p[2]), C - np.outer(g, C[2])
+                out.append((p, math.sqrt(np.linalg.eigvalsh(C[:2, :2])[-1]) + 0.005, t.votes, t.last))
         return out
+
+    def facing(self, cls, votes=2.5):
+        """Heading (rad, world) in which the best thing of this class faces its user, or None while the sightings are few or disagree."""
+        t = next((t for t in self.sight.things if t.kind == KIND[cls] and t.votes >= votes), None)
+        if t is None or t.front is None or math.hypot(*t.front[:2]) < 0.7:
+            return None
+        return math.atan2(t.front[1], t.front[0])
