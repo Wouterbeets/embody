@@ -57,7 +57,7 @@ Adroit (Sparse-v2, 200 steps), only results reached without human demonstrations
 |---|---:|---:|---|---|
 | door | [100 (100)](adroit/door/REPORT.md) | reaches 90 | DAPG paper, reinforcement learning from scratch, from state | |
 | hammer | [99.3 (100)](adroit/hammer/REPORT.md) | 99.0 | State-to-Visual DAgger, from images | reaches 90 from state (DAPG paper); image RL 76.2 |
-| pen | 100.0 / 99.3, also with shifted starts | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 83.7; image RL 10.5 |
+| pen | [99.3 (100)](adroit/pen/REPORT.md), and as good from shifted starts | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 83.7; image RL 10.5 |
 | relocate | [99.3 (100)](adroit/relocate/REPORT.md) | reaches 90 | DAPG paper, from scratch, from state | State-to-Visual DAgger 48.8; image RL 0 |
 
 Sources: [DAPG](https://arxiv.org/abs/1709.10087) Table I gives the training time to 90 % success, not a final score.
