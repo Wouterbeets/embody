@@ -35,7 +35,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | bimanual_unlock_ipad | [100 (100)](bimanual_unlock_ipad/REPORT.md) | 100 | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
 | bimanual_hanoi | [100 (100)](bimanual_hanoi/REPORT.md) | - | 24.7 | DP-T | 24.7 | 12.7 | 6.0 | 23.3 | 0.7 |
 | bimanual_assembly | [100 (100)](bimanual_assembly/REPORT.md) | - | 4.7 | DP-T | 4.7 | 3.3 | 0.0 | 2.7 | 0.7 |
-| bimanual_microwave_cook | [100 (100)](bimanual_microwave_cook/REPORT.md) | - | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
+| bimanual_microwave_cook | [100 (100)](bimanual_microwave_cook/REPORT.md) | [100](bimanual_microwave_cook/PIXELS.md) | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
 | bimanual_photograph | [100 (100)](bimanual_photograph/REPORT.md) | - | 56.7 | DP-T | 56.7 | 24.0 | 7.3 | 54.7 | 40.7 |
 
 The same three tasks with a Unitree G1 and its own Dex3-1 hand, standing on a 16 cm step: hammer_nail 100, click_mouse 100, pick_bucket 99.3
