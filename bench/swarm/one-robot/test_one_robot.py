@@ -11,6 +11,7 @@ sys.path[:0] = [str(HERE), str(HERE / "body"), str(HERE.parents[1] / "kitchen60/
 sys.dont_write_bytecode = True
 import swing  # noqa: E402
 from bus import NavBus  # noqa: E402
+from robot_core import Frame  # noqa: E402
 from director import HOLD, Director  # noqa: E402
 
 THROW = json.loads((HERE / "body/throw.json").read_text())
@@ -36,7 +37,8 @@ class Swing(unittest.TestCase):
 
 class Story(unittest.TestCase):
     def body(self, **lessons):
-        task = types.SimpleNamespace(born=None, leaving=None, toppling=False, phase="ACT", acting=None)
+        task = types.SimpleNamespace(born=None, leaving=None, toppling=False, phase="ACT", acting=None, frame=Frame.facing(2., 3., .8, 0., 1.),
+                                     servo=types.SimpleNamespace(meas=(0., -.3, 0.)))
         ctx = types.SimpleNamespace(task=task, bus=NavBus())
         d = Director(ctx); d.on = lessons
         self.tick = 0
@@ -96,9 +98,8 @@ class Story(unittest.TestCase):
 
     def test_remembers_the_drawer_it_opened(self):
         d, task = self.body(go=True, remember=True)
-        from robot_core import Frame
         self.plan(d, "OpenDrawer", "CloseDrawer")
-        d._mode("do"); task.acting, task.frame, task.servo = "pull", Frame.facing(2., 3., .8, 0., 1.), types.SimpleNamespace(meas=(0., -.3, 0.))
+        d._mode("do"); task.acting = "pull"
         self.run_ticks(d, HOLD, ["OpenDrawer"])
         self.assertEqual(d.step["do"], "CloseDrawer")
         d._mode("do"); self.run_ticks(d, 1)

@@ -128,7 +128,7 @@ class Director:
             self.ctx.task.born = {"ep": ep, "task": name, "spawn": list(s["at"])}      # as if laid down here: what the skill knows about its place
             if name == "CloseDrawer" and self.pulled and self.lesson("remember"):
                 (dx, dy), f = self.pulled
-                self.ctx.task.born.update(fixed=[f.x + dx, f.y + dy, f.z, f.yaw], tried=0)
+                self.ctx.task.born.update(fixed=[f.x + dx, f.y + dy, f.z, f.yaw], tried=2)     # 2: good for one push, which moves it, then look
 
     def _backed(self, state):
         """How far behind the place of the last job are we? Far enough to turn round, or arrived there."""
