@@ -47,6 +47,11 @@ score exists for them, so each needs a written rule, a simple baseline and a lim
 | Tennis ball at targets 3 to 8 m away | **52 of 60** within 25 cm, mean miss 16 cm; the aim is corrected after each miss | |
 | Javelin (300 g), overhand | mean **13.7 m**, best 14.3 m, 10 of 10 legal | no legal throw |
 | Javelin, underarm | mean 11.2 m with illegal throws as zero, best 16.6 m, 7 of 10 legal | |
+| Table tennis, 100 serves | **85** returned, 98 touched, 67 land within 30 cm of the target, no falls (note 2) | |
+| Batting, 100 pitches | **98** hit fair, mean **66.1 m** over all pitches, best 86.0 m, no falls (note 2) | |
+
+Note 2: the racket and the bat are fixed to the hand. The impact on the bat pushes the wrist to 1.37 times its published top speed for
+a moment, so read the batting distances as simulator results.
 
 The javelin was scored on seeds 1010 to 1019, because a withdrawn earlier version had used the first ten.
 
