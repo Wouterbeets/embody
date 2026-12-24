@@ -6,19 +6,54 @@ poles is one line. Children append what their terrain adds to the observation an
 import mujoco
 import numpy as np
 
-from h1 import DT, FLIP, MIRROR, N, SCALE, Event, Q0, tolerance
+from h1 import ASSETS, DT, FLIP, MIRROR, N, SCALE, Event, Q0, tolerance
 
 wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
+
+
+def carry_hands(m):
+    """The fingered H1 is the plain one plus 0.8 kg per hand, so a lump on each forearm trains one policy for both."""
+    h = mujoco.MjModel.from_xml_path(str(ASSETS / "h1hand_pos_walk.xml"))
+    d = mujoco.MjData(h)
+    mujoco.mj_kinematics(h, d); mujoco.mj_comPos(h, d)
+    for side in ("left", "right"):
+        i, e = m.body(f"{side}_elbow_link").id, h.body(f"{side}_elbow_link").id
+        R = d.xmat[e].reshape(3, 3)
+        hand = [b for b in range(e + 1, h.nbody) if h.body(b).name.startswith(side[0] + "h_")]
+        mass = h.body_mass[hand].sum()
+        spot = R.T @ ((h.body_mass[hand, None] * d.xipos[hand]).sum(0) / mass - d.xpos[e])
+        total = m.body_mass[i] + mass
+        com = (m.body_mass[i] * m.body_ipos[i] + mass * spot) / total
+        gap = np.linalg.norm(spot - m.body_ipos[i])
+        m.body_inertia[i] += m.body_mass[i] * mass / total * gap ** 2 * np.array([1, 1, 1])     # generous about the long axis
+        m.body_ipos[i], m.body_mass[i] = com, total
+    mujoco.mj_setConst(m, mujoco.MjData(m))
 
 
 class Walker(Event):
     MODEL, EXTRA = "h1_pos_walk", 1
     BASE, SPAN = Q0, SCALE
     CADENCE, RATE = 1.4, 0.5
+    LOADED = True                                          # training only: half of the workers carry the weight of the hands
+    SOLID = False                                          # training only: keep every collision, also leg against leg
+    NUDGE = 0.0                                            # training only: size of random shoves, m/s and rad/s
+
+    def __init__(self, count=1, seed=0, model=None, datas=None, train=True):
+        if model is None:
+            model = mujoco.MjModel.from_xml_path(str(ASSETS / f"{self.MODEL}.xml"))
+            if train and self.LOADED and seed % 2:
+                carry_hands(model)
+        super().__init__(count, seed, model, datas, train)
 
     def setup(self):
         self.th, self.org = np.zeros(self.k), np.zeros((self.k, 2))     # the line to follow
         self.v = np.ones(self.k)                                        # speed along it
+
+    def speed_up(self):
+        if self.SOLID:
+            self.m.opt.timestep, self.substeps = 0.004, 5
+        else:
+            super().speed_up()
 
     # ---- the line -----------------------------------------------------------------------------------------
     def along(self, vec):
@@ -35,6 +70,12 @@ class Walker(Event):
 
     def extra_obs(self):
         return self.v[:, None]
+
+    def step(self, act):
+        if self.NUDGE and self.train:
+            for i in np.flatnonzero(self.rng.random(self.k) < 1 / 100):
+                self.d[i].qvel[:6] += self.rng.normal(0, self.NUDGE, 6) * [1, 1, 0.3, 1, 1, 1]
+        super().step(act)
 
     def ctrl(self, act):
         a = np.clip(act[:, :N], -4, 4)
