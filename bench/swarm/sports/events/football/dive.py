@@ -60,21 +60,23 @@ class Diver:
         self.start = d.qpos[self.map[0]].copy(), d.qvel[self.map[1]].copy()
 
     def play(self, x, right, t0=0.0, until=1.3):
-        """From the loaded state, t0 seconds after the shot. Returns value of each dive: saved, and how near it came."""
+        """From the loaded state, t0 seconds after the shot. Returns for each dive: saved, how near a
+        limb's middle came to the ball, and how far in front of the line the ball was stopped."""
         for d in self.d:
             d.qpos[:], d.qvel[:], d.qacc_warmstart[:] = *self.start, 0
-        gap, saved, prev = np.full(self.k, 9.0), np.ones(self.k, bool), None
+        gap, saved, deep = np.full(self.k, 9.0), np.ones(self.k, bool), np.full(self.k, -9.0)
         for n in range(int((until - t0) / 0.02)):
             q = np.clip(turned(poses(x, t0 + n * 0.02 + 0.02), right), self.r.lo, self.r.hi)
             self.p.advance(q)
             self.p.read()
             b = self.p.ball
+            deep = np.maximum(deep, b[:, 0])
             if b[:, 0].max() > SPOT - 2.5:
                 part = np.array([d.xpos[self.parts] for d in self.d])
                 gap = np.minimum(gap, np.linalg.norm(part - b[:, None], axis=2).min(1))
             saved &= ~((b[:, 0] > SPOT + BALL_R) & (np.abs(b[:, 1]) < GOAL_W / 2) & (b[:, 2] < GOAL_H))
-        # a save by a hair in one model is a goal in the other: ask for the ball to meet the middle of a limb
-        return saved, gap
+        # a save by a hair in one model is a goal in the other: search() asks for the middle of a limb, well in front of the line
+        return saved, gap, SPOT - deep
 
     def search(self, x0, right, t0, until, rounds, width=1.0):
         """Cross-entropy search from the dives x0 (n, N). Returns (value, dive, saved)."""
@@ -86,8 +88,8 @@ class Diver:
             else:
                 x[0], x[1] = best[1], mean
             x = np.clip(x, -2.6, 2.6)
-            saved, gap = self.play(x, right, t0, until)
-            y = 1.0 * saved - 2.0 * np.maximum(gap - 0.05, 0) - 0.004 * (x ** 2).sum(1)
+            saved, gap, room = self.play(x, right, t0, until)
+            y = 1.0 * saved + 1.0 * np.clip(room / 0.4, 0, 1) - 2.0 * np.maximum(gap - 0.05, 0) - 0.004 * (x ** 2).sum(1)
             order = np.argsort(-y)
             if y[order[0]] > best[0]:
                 best = float(y[order[0]]), x[order[0]].copy(), bool(saved[order[0]])
