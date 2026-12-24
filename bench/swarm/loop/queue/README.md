@@ -1,6 +1,6 @@
 # Queue
 
-One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15 and Q18 need the kitchen files.
+One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15, Q18 and Q20 need the kitchen files.
 
 | Brief | Question | Track |
 |---|---|---|
@@ -23,6 +23,7 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q17](Q17-harder-floor.md) | Do the G1's gains survive noise, surprise commands and exact stops? | g1-floor-v2 |
 | [Q18](Q18-open-the-cabinet.md) | Can the kitchen champion open every wall cabinet? | kitchens |
 | [Q19](Q19-late-motors.md) | Can the walker live with motors and senses that lag? | robo12, a new version |
+| [Q20](Q20-change-your-mind.md) | Can the robot notice that a move keeps failing, and try another? | kitchens |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without (needs Q03); a longer lineage on the winning
 recipe (Q03); better hands for the two weakest kitchen tasks (Q13).

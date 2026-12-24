@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T16:14:41Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T16:42:33Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -57,7 +57,11 @@ Practice runs: 4. Best five, on practice trials only:
 
 bench/robo's 12-motor walker following its route for 40 s, one unannounced fault per family. The score is time upright times progress along the route at 2 m/s, so standing still earns nothing. Progress made while the loaded feet slide faster than 0.8 m/s (mean of half a second) doesn't count: version 2 paid full marks for skating.
 
-**Champion:** reign 0, `ac3e413a8a66fcec`, reign 1 of robo12-v2: steers through corners, reads renamed telemetry, removes a false tilt
+**Champion:** reign 1, `c8f87b54f2d58f4d`, Q12: gait and steering numbers evolved on whole trials, with limits on sliding and effort
+
+| Exam | Candidate | Champion score | Candidate score | Gain | Verdict |
+|---|---|---:|---:|---|---|
+| 001 | Q12: gait and steering numbers evolved on whole trials, with limits on sliding and effort | 0.639 | 0.952 | +0.313 (p 0.0001, bar 0.0500) | replay +0.326; **promoted** |
 
 Practice runs: 2. Best five, on practice trials only:
 
@@ -96,6 +100,7 @@ Practice runs: 2. Best five, on practice trials only:
 | all | inherited | Take numbers from receipts, not from summaries | when the receipt itself is written by the body being judged |
 | all | inherited | A fresh body grown from prose notes can beat the patched one it came from | never compared with patching under equal budgets, so it may be the second attempt that helped: that is Q03 |
 | all | practice | If the wire keeps the last value of a channel, a skill that stops sending it leaves it on | worlds that reset missing fields to zero; test which kind yours is by sending a value once and reading it 200 ticks later |
+| all | practice | Compile the same source file into the search loop and into the body, and practice gains survive the move to the real kit | for parts the loop leaves out; here the reader of new telemetry formats, whose family scored lowest in the kit |
 | all | refuted | A late look with 0.3 s camera delay is worse than none. | a shorter reach, where frames from 60% of the way can no longer arrive before the touch |
 | all | inherited | Compare with the strongest simple rival, not with the weakest champion | when no rival exists yet: then say the gain is against a weak baseline |
 | all | practice | The first explanation of a rare failure is usually wrong, and only a test that could refute it settles the matter | failures that repeat on demand; there one trace is often enough |
@@ -143,11 +148,15 @@ Practice runs: 2. Best five, on practice trials only:
 | lowrack | practice | The G1 can reach a low rack with locked knees and a 90-degree bend, without tipping over | needs the ankle balance reflex; a plain PD stand falls within a second even upright |
 | lowrack | practice | Turning leg advice into a start, limits and rewards gets a key-pose search out of the locked-knee bend | the advice need not come from a teacher; a model given only the task did as well (36) |
 | robo12 | practice | Fast gaits can be found from nothing in 8 minutes on one core | under payload (0.45 against 0.71) and with a weak knee (0.38 against 0.67), because no fault was in the search |
+| robo12 | practice | One 2 ms Runge-Kutta step per tick is good enough to search with, and an Euler step is not | always rescore finalists in the exact physics; falls under payload were rarer in the cheap one |
 | robo12 | practice | Eight trials per family can show a family loss of 0.1 that isn't there | in families where nobody falls, such as payload for the plain walker: there 8 trials agree to three digits |
 | robo12 | practice | With a weak knee, whether the walker survives standing up depends on which leg carries the first step | under a payload or a tilt bias the first leg makes no difference |
+| robo12 | practice | The reference gait can reach 2 m/s without a new form, if its gait and steering numbers are evolved together on whole trials | with 5 ms of motor lag it scores 0.48 (the old gait 0.26), and with 10 ms 0.05 |
 | robo12 | practice | Under robo12-v3 the score alone still pays for tapping and sliding, and only the guards on sliding and effort stop it | guards compare with the reigning champion, so ten promotions could add ten times the limit |
 | robo12 | practice | A sudden false tilt can be removed by comparing the tilt sensor with the integrated gyro | when the bias creeps in slowly, begins while the robot is down, or the gyro is biased too |
 | robo12 | confirmed | Repaired senses and tighter, slower turns add up: merged they gain as much as both did alone, and a little more | senses matter in two families only, new_firmware and imu_bias; in the other four the whole gain is turning |
+| robo12 | practice | At 2 m/s the walker's worst trials are endless circles around a waypoint, not falls | no cure was tried in this round |
+| robo12 | practice | A search that only climbs the score drifts into sliding feet, and a price on sliding brings the same speed without it | the two runs also differ in length and trial count, so not all of the difference is the price |
 | robo12 | practice | Renamed, nested, reordered and rescaled telemetry can be read by a rule that never looks at a name | when a field is missing (12 of 12 fell), angles come as a quaternion (6 of 12), or units change under the same names |
 | robo12 | practice | Telling the steered walker it is 0.3 m/s faster removes most falls and also raises the score | not tested on the other three families |
 | robo12 | practice | Removing a sudden false tilt with the gyro is worth more than first measured | as in gyro-finds-tilt-bias: slow bias, bias that begins while down, a biased gyro; none of these was tested |
