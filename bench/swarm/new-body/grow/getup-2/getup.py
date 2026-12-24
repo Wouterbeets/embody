@@ -2,6 +2,9 @@
 
     g = GetUp(); command = g.tick(state); g.done(state)
 
+Weights with 111 inputs also use state["around"]: closeness of the nearest obstacle (0 clear at 1.5 m, 1 touching) in 12 level
+directions around the pelvis, counted left from where the robot will face once up. Without it they work blind.
+
 The same network also stands, so it may keep the body after it is up. Weights and their history: getup.npz, getup.json.
 """
 import math
@@ -10,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 EVERY = 10            # wire ticks per decision
+RAYS = 12             # directions in the optional obstacle ring
 WEDGED = 1250         # ticks low before trying the mirror image
 ROLL_YAW = (1, 2, 5)  # leg joints that change sign when left and right swap
 
@@ -61,7 +65,9 @@ class GetUp:
         if self.mirrored:
             g, v, omega = g * [1, -1, 1], v * [1, -1, 1], omega * [-1, 1, -1]
             q, dq, touch = q[SWAP] * SIGN, dq[SWAP] * SIGN, touch[::-1]
-        x = np.concatenate([g, omega * .25, v * .5, [b["pelvis_pos"][2]], touch, q - self.nominal, dq * .05, self.last])
+        around = np.array(s.get("around") or [0.0] * RAYS)
+        if self.mirrored: around = around[-np.arange(RAYS) % RAYS]
+        x = np.concatenate([g, omega * .25, v * .5, [b["pelvis_pos"][2]], touch, q - self.nominal, dq * .05, self.last, around[:len(self.mean) - 99]])
         x = np.clip((x - self.mean) * self.inv, -8, 8)
         for i, (w, c) in enumerate(self.layers):
             x = w @ x + c

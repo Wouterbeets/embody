@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 2 gets up, walks to the counter and sweeps a loose thing into the sink. Version 1 (getup and walk only) is in this folder's history.
+- `body/`: the new body so far. Version 3 gets up, walks to the counter and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -41,3 +41,20 @@ Median 14.8 and 15.7 s. The miss is a banana that rolled away, the known weak sp
 **Two things here are given, not earned.** The object detector is a stand-in that reads the true scene and adds noise, and the pelvis position is the simulator's own. In real RoboCasa kitchens version 2 has no detector yet, so it holds no task there. One 20 s look (kitchen 21): up after one fall, then standing with nothing to do, its pelvis sinking slowly from 0.73 to 0.69 m. That sinking is unexplained.
 
 To rerun: `python grow/nav-tasks/bench/bench_tasks.py --body body --seeds 80-89 --seconds 60 --sensors ../sensors --jobs 3`, with `G1_XML` pointing at menagerie's `g1_with_hands.xml`.
+
+## Version 3: getting up with a cabinet at the feet
+
+Only the getup network changed, retrained with a cabinet front at the soles. The bench now has 49 trials with the `front` kind.
+
+| | Version 1 | Version 3 |
+|---|---:|---:|
+| Bench: cabinet at the feet | 6/12 | 12/12 |
+| Bench: the other 37 trials | 37/37 | 37/37 |
+| Median time to get up | 1.66 s | 1.58 s |
+| Eight real RoboCasa kitchens, 9 s, getup only: standing at the end | 8/8 | 8/8 |
+| Same kitchens: sank back at least once | 4/8 | 1/8 |
+| Same kitchens: invalid ticks | 18 | 0 |
+
+The kitchen comparison also includes version 2's new servo and planted stance, so not all of it is the getup. In kitchen 27 it still rose, slid 25 cm backwards and sat down once. The grower's own fresh trials are less flattering than the bench: about 1 in 7 open-floor rises and 1 in 4 wedged ones sink back once.
+
+Counter to sink with version 3, plain-kitchen seeds 90-99, first run: 9/10, no falls, median 17.2 s. The miss is a carton. Over the three sets of fresh seeds that is 28 of 30, with the stand-in detector and the simulator's pelvis position.

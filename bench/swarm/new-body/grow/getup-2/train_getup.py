@@ -9,7 +9,7 @@ from g1_world import KP0, Q_INIT, QMAX, QMIN, TAU
 
 CFG = dict(n=1024, horizon=24, episode=150, gamma=.985, lam=.95, epochs=4, minibatch=4096, lr=5e-4, kl=.012, ent=.003, std=.7,
            assist=250.0, assist_step=.96, p_fallen=.15, p_stand=.15, p_box=.4,
-           w_head=1.0, w_height=1.0, w_feet=.5, w_stand=2.0, w_calm=1.0, w_pose=.5, w_rate=.004, w_tau=.02, w_dq=.02, w_limit=1.0, w_fast=.2, self_contact=1, kick=.4)
+           w_head=1.0, w_height=1.0, w_feet=.5, w_stand=2.0, w_calm=1.0, w_pose=.5, w_rate=.004, w_tau=.02, w_dq=.02, w_limit=1.0, w_fast=.2, self_contact=1, kick=.4, lidar=0, gap=.32, blind=.3, p_front=0., w_sink=5.)
 NOMINAL = Q_INIT[:29].copy()
 SCALE = np.minimum(.5 * TAU[:29] / KP0[:29], .8); SCALE[[20, 21, 27, 28]] = .15
 LO, HI = QMIN[:29] + .03, QMAX[:29] - .03
@@ -29,6 +29,22 @@ def observe(qpos, qvel, touch, last):
                            qpos[:, 7:] - NOMINAL, qvel[:, 6:] * .05, last], 1).astype(np.float32)
 
 
+RAYS = 12
+
+
+def rays(quat, xy, boxes, far=1.5):
+    """Lidar stand-in: closeness (0 clear, 1 touching) of box faces in 12 level directions around the pelvis, first one where the robot will face once up."""
+    w, x, y, z = quat.T
+    fx = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)], 1); fz = np.stack([2 * (x * z + w * y), 2 * (y * z - w * x)], 1)
+    h = fx[:, :2] - fx[:, 2:] * fz; a = np.arctan2(h[:, 1], h[:, 0])[:, None] + np.arange(RAYS) * 2 * np.pi / RAYS
+    d = np.stack([np.cos(a), np.sin(a)], -1); d = np.where(np.abs(d) < 1e-6, 1e-6, d); best = np.full(a.shape, far)
+    for k in range(boxes.shape[1]):   # boxes: n x k x (x, y, half x, half y)
+        c, s = boxes[:, k, None, :2] - xy[:, None], boxes[:, k, None, 2:]
+        t1, t2 = (c - s) / d, (c + s) / d; near, out = np.minimum(t1, t2).max(-1), np.maximum(t1, t2).min(-1)
+        best = np.where((out > 0) & (near < out), np.minimum(best, np.maximum(near, 0)), best)
+    return 1 - best / far
+
+
 class Env:
     def __init__(self, c, seed):
         self.c, self.rng = c, np.random.default_rng(seed); n = c["n"]
@@ -44,14 +60,21 @@ class Env:
         self.b = Batch(n, 4, [models[i % 16] for i in range(n)])
         z = np.load("starts.npz"); self.pool = {k: z[k] for k in z}
         self.last = np.zeros((n, 29)); self.t = np.zeros(n, int); self.kind = np.zeros(n, int); self.box = np.zeros(n, bool); self.help = np.zeros(n)
+        f = np.load("starts_front.npz"); self.front_s, self.front_b = f["s"], f["b"]; self.front = np.zeros(n, bool); self.rose = np.zeros(n, bool); self.sunk = np.zeros(n, int)
         self.assist = c["assist"]; self.calm = np.zeros(n, int); self.first = np.full(n, 999)
+        self.seen = np.zeros((n, RAYS)); self.nolidar = np.zeros(n, bool); self.k = 0
         self.stats = []; self.reset(np.arange(n)); self.t[:] = self.rng.integers(0, c["episode"], n)
 
     def reset(self, ids):
         c, r, n = self.c, self.rng, len(ids)
         if not n: return
         u = r.random(n); kind = np.where(u < c["p_stand"], 2, np.where(u < c["p_stand"] + c["p_fallen"], 1, 0))
+        self.rose[ids] = False; self.sunk[ids] = 0; self.front[ids] = (kind == 0) & (r.random(n) < c["p_front"])
         for i, k in zip(ids, kind):
+            if self.front[i]:
+                j = r.integers(len(self.front_s)); s = self.front_s[j]; self.box[i] = True
+                self.b.set_state(i, s[:36], s[36:]); self.b.qpos[i, 2] += .01
+                self.b.boxes[i, 6:] = [50, 0, 0, *self.front_b[j], .45]; continue
             if k == 2:
                 s = np.zeros(71); bend = r.uniform(0, 1) ** 2 * 1.2; q = NOMINAL.copy()
                 q[[0, 6]] -= bend; q[[3, 9]] += 1.7 * bend; q[[4, 10]] -= .5 * bend; q = np.clip(q + r.normal(0, .08, 29), LO, HI)
@@ -67,7 +90,7 @@ class Env:
             if box:
                 a = r.normal(0, .12)
                 m = r.integers(5)
-                if m in (0, 1, 3, 4): pos[0] = [r.uniform(-.4, .9), r.choice([-1, 1]) * (.3 + r.uniform(.32, .62)), .45]
+                if m in (0, 1, 3, 4): pos[0] = [r.uniform(-.4, .9), r.choice([-1, 1]) * (.3 + r.uniform(c["gap"], .62)), .45]
                 if m == 2 or m == 3: pos[1] = [r.choice([-.3 - r.uniform(.68, .9), .3 + r.uniform(.98, 1.25)]), 0, .45]
             else: a = r.uniform(-np.pi, np.pi)
             if k != 0 and box: a = r.uniform(-np.pi, np.pi)
@@ -76,7 +99,12 @@ class Env:
             vx, vy = s[36:38].copy(); s[36:38] = [math.cos(a) * vx - math.sin(a) * vy, math.sin(a) * vx + math.cos(a) * vy]
             self.b.set_state(i, s[:36], s[36:]); self.b.boxes[i, 6:] = pos.reshape(-1)
         self.b.sensor[ids] = 0; self.last[ids] = 0; self.t[ids] = 0; self.kind[ids] = kind; self.calm[ids] = 0; self.first[ids] = 999
+        self.nolidar[ids] = r.random(n) < c["blind"]; self.seen[ids] = self.scan(ids)
         self.help[ids] = np.where(r.random(n) < .25, 0, r.uniform(.5, 1, n)) * self.assist * (kind != 2)
+
+    def scan(self, ids):
+        b = self.b; bx = np.concatenate([b.boxes[ids, 6:].reshape(-1, 2, 3)[:, :, :2], np.tile([[1.2, .3], [.3, 1.2]], (len(ids), 1, 1))], 2)
+        return rays(b.qpos[ids, 3:7], b.qpos[ids, :2], bx) * ~self.nolidar[ids, None]
 
     def obs(self):
         b = self.b; o = observe(b.qpos, b.qvel, b.sensor[:, 6:8], self.last)
@@ -85,6 +113,7 @@ class Env:
         feet = np.concatenate([b.sensor[:, 0:3] - b.qpos[:, :3], b.sensor[:, 3:6] - b.qpos[:, :3]], 1) * (b.sensor[:, 2:3] != 0)
         p = np.concatenate([np.clip(rel, -3, 3).reshape(-1, 4) , np.sin(yaw)[:, None], np.cos(yaw)[:, None], self.help[:, None] / 250, self.t[:, None] / self.c["episode"],
                             feet[:, [0, 1, 3, 4]]], 1)
+        if self.c["lidar"]: s = self.seen.astype(np.float32); return np.concatenate([o, s], 1), np.concatenate([o, p, s], 1).astype(np.float32)
         return o, np.concatenate([o, p], 1).astype(np.float32)
 
     def step(self, a):
@@ -108,14 +137,17 @@ class Env:
              - c["w_rate"] * ((a - self.last) ** 2).sum(1) - c["w_tau"] * (tau ** 2).sum(1)
              - c["w_dq"] * np.maximum(np.abs(v[:, 6:]) - .8 * RATED, 0).sum(1) - c["w_limit"] * np.minimum(over, 2) * .2
              - c["w_fast"] * np.maximum(np.abs(v[:, 2]) - 2.5, 0) - 2 * np.maximum(z - .82, 0)) * .1
+        sink = self.rose & (z < .46); self.rose = (self.rose | (z > .5)) & ~sink; self.sunk += sink   # up once, then down again: a scored fall in the kitchen
+        r -= c["w_sink"] * sink
         r[bad] = -1
-        self.last = a.copy()
+        self.last = a.copy(); self.k += 1
+        if self.c["lidar"] and self.k % 5 == 0: self.seen = self.scan(np.arange(c["n"]))   # 10 frames a second
         done = bad | (self.t >= c["episode"])
         return r.astype(np.float32), bad, done
 
     def finish(self, done):
         ids = np.flatnonzero(done)
-        for i in ids: self.stats.append((self.kind[i], self.box[i], self.help[i] < 1, self.calm[i] >= 25, self.first[i] - 0 if self.calm[i] >= 25 else np.nan))
+        for i in ids: self.stats.append((self.kind[i], self.box[i], self.help[i] < 1, self.calm[i] >= 25, self.first[i] if self.calm[i] >= 25 else np.nan, self.front[i], self.sunk[i] == 0 and self.calm[i] >= 25))
         self.reset(ids)
 
 
@@ -137,22 +169,28 @@ def mlp(i, o, hidden=(256, 256, 128), gain=1.0):
 
 def main():
     A = argparse.ArgumentParser(); A.add_argument("--out", required=True); A.add_argument("--seed", type=int, default=2); A.add_argument("--minutes", type=float, default=60)
-    A.add_argument("--init"); A.add_argument("--set", nargs="*", default=[]); A = A.parse_args()
+    A.add_argument("--msteps", type=float, default=1e9); A.add_argument("--init"); A.add_argument("--set", nargs="*", default=[]); A = A.parse_args()
     c = dict(CFG)
     for s in A.set: k, v = s.split("="); assert k in c, k; c[k] = type(c[k])(float(v))
     os.makedirs(A.out, exist_ok=True); json.dump(c, open(f"{A.out}/config.json", "w"), indent=1)
     torch.manual_seed(A.seed); torch.set_num_threads(4)
-    env = Env(c, A.seed); pi, vf = mlp(OBS, 29, gain=.05), mlp(OBS + PRIV, 1); logstd = nn.Parameter(torch.full((29,), math.log(c["std"])))
-    no, nv = Norm(OBS), Norm(OBS + PRIV); lr, samples, it = c["lr"], 0, 0
+    extra = RAYS if c['lidar'] else 0
+    env = Env(c, A.seed); pi, vf = mlp(OBS + extra, 29, gain=.05), mlp(OBS + PRIV + extra, 1); logstd = nn.Parameter(torch.full((29,), math.log(c["std"])))
+    no, nv = Norm(OBS + extra), Norm(OBS + PRIV + extra); lr, samples, it = c["lr"], 0, 0
     if A.init:
-        k = torch.load(A.init, weights_only=False); pi.load_state_dict(k["pi"]); vf.load_state_dict(k["vf"]); no.__dict__.update(k["no"]); nv.__dict__.update(k["nv"])
+        k = torch.load(A.init, weights_only=False)
+        for net, norm, size in (("pi", "no", OBS + extra), ("vf", "nv", OBS + PRIV + extra)):   # new senses start with no influence
+            w = k[net]["0.weight"]; new = size - w.shape[1]
+            if new: k[net]["0.weight"] = torch.cat([w, torch.zeros(len(w), new)], 1); k[norm]["m"] = np.r_[k[norm]["m"], np.zeros(new)]; k[norm]["v"] = np.r_[k[norm]["v"], np.full(new, .1)]
+        pi.load_state_dict(k["pi"]); vf.load_state_dict(k["vf"]); no.__dict__.update(k["no"]); nv.__dict__.update(k["nv"])
         logstd.data[:] = k["logstd"]; samples = k["samples"]; lr = 2e-4
         env.assist = c["assist"] if any(s.startswith("assist=") for s in A.set) else k["assist"]
         if any(s.startswith("std=") for s in A.set): logstd.data[:] = math.log(c["std"])
         env.reset(np.arange(c["n"])); env.t[:] = env.rng.integers(0, c["episode"], c["n"])
     params = [*pi.parameters(), *vf.parameters(), logstd]; opt = torch.optim.Adam(params, lr=lr)
     T, n, t0 = c["horizon"], c["n"], time.time(); log = open(f"{A.out}/log.txt", "a", buffering=1); lastsave = 0
-    while time.time() - t0 < A.minutes * 60:
+    begin = samples
+    while time.time() - t0 < A.minutes * 60 and samples - begin < A.msteps * 1e6:
         O, P, U, L, R, V, D = [], [], [], [], [], [], []
         ts = time.time(); std = logstd.exp().detach()
         with torch.no_grad():
@@ -194,10 +232,11 @@ def main():
             sup, fal, free = s[:, 0] == 0, s[:, 0] == 1, s[:, 2] == 1; bx = s[:, 1] == 1
             up = f(sup, 3)
             if up > .6: env.assist *= c["assist_step"]; env.assist = env.assist if env.assist > 5 else 0.
-            log.write(f"{time.strftime('%H:%M:%S')} it {it} M {samples/1e6:.2f} rew {np.mean(R):.3f} supine {up:.2f} free {f(sup&free&~bx,3):.2f} box {f(sup&free&bx,3):.2f} fallen {f(fal,3):.2f} stand {f(s[:,0]==2,3):.2f} "
+            log.write(f"{time.strftime('%H:%M:%S')} it {it} M {samples/1e6:.2f} rew {np.mean(R):.3f} supine {up:.2f} free {f(sup&free&~bx,3):.2f} box {f(sup&free&bx,3):.2f} front {f(free&(s[:,5]==1),3):.2f} clean {f(free&(s[:,5]==1),6):.2f} allclean {f(sup&free,6):.2f} fallen {f(fal,3):.2f} stand {f(s[:,0]==2,3):.2f} "
                       f"t_up {np.nanmedian(s[sup&free,4])*.02 if (sup&free).any() else 0:.2f} assist {env.assist:.0f} std {float(logstd.exp().mean()):.2f} kl {kl:.3f} lr {lr:.1e} s/it {ts1-ts:.1f}+{time.time()-ts1:.1f}\n")
             env.stats = env.stats[-2000:]
-        if time.time() - lastsave > 120:
+        last_one = samples - begin >= A.msteps * 1e6 or time.time() - t0 >= A.minutes * 60
+        if last_one or time.time() - lastsave > 120:
             lastsave = time.time(); k = dict(pi=pi.state_dict(), vf=vf.state_dict(), no=no.__dict__, nv=nv.__dict__, logstd=logstd.detach().clone(), samples=samples, assist=env.assist, cfg=c, minutes=(time.time() - t0) / 60)
             torch.save(k, f"{A.out}/last.tmp"); os.replace(f"{A.out}/last.tmp", f"{A.out}/last.pt")
             if it % 5 == 0 or True: torch.save(k, f"{A.out}/ck_{int((time.time()-t0)//600):03d}.pt")
