@@ -1,54 +1,60 @@
-"""Adroit pen: remember a string of finger postures for the wanted direction, play it, and bet that the pen gets there.
+"""Adroit pen: watch the pen on every beat and let a practised reflex correct the fingers; bet that the pen arrives and that it stays.
 
-The postures were found by practice.py on a grid of directions, without drawing any benchmark seed. The pen starts in the
-same place every time, so a good memory is most of the task. The body also remembers what the pen did during each move,
-and picks the one that spends longest in the wanted direction. What is left for the bets is noticing that a move went wrong
-and closing the hand the way a neighbouring move ends.
+The reflex is a small network that train.py taught by trial and error, with shifted starts, noisy motors and late pictures.
+The first body played remembered postures back and only looked at the goal. This one looks at the pen.
 """
+import sys
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-P = dict(edge=.95, margin=.012, enough=100, tries=3)
+sys.path.insert(0, str(HERE))
+from reflex import BEAT, SMOOTH, features, forward  # noqa: E402
+
+P = dict(past=.6, patience=60)
 
 
 class Body:
     def reset(self, obs, world):
-        z = np.load(HERE / 'moves.npz')
-        self.keys, self.ticks = z['keys'].astype(float), z['ticks']
-        want = obs['raw'][36:39]
-        dot = z['path'].astype(float) @ (want / np.linalg.norm(want))                  # what each move did, against this goal
-        hold = np.clip((dot - P['edge']) / P['margin'], 0, 1).sum(1)
-        self.order = np.argsort(-np.minimum(hold, P['enough']) - .5 * dot.max(1))
-        self.now, self.tries, self.settle, self.t = self.order[0], 0, None, 0
-        line = [(z['rest'].astype(float), 0)] + [(k, n) for k, n in zip(self.keys[self.now], self.ticks[self.now]) if n]
-        self.script = [a + (b - a) * i / n for (a, _), (b, n) in zip(line, line[1:]) for i in range(1, n + 1)]
+        z = np.load(HERE / 'reflex.npz')
+        self.net = [z[f'w{i}'] for i in range(len(z.files) - 3)]
+        self.mean, self.std = z['mean'], z['std']
+        self.last, self.t, self.late, self.tries = z['rest'].astype(float), 0, False, 0
+        r = obs['raw']
+        self.first = r[24:27].copy()
+        self.q, self.pen = [r[None, :24].copy()] * 5, [self.see(r)] * 5
+
+    def see(self, r):
+        return np.r_[r[24:27], r[33:36] / np.linalg.norm(r[33:36])][None]
 
     def sense(self, obs):
-        r, self.t = obs['raw'], obs['t']
-        dot = float(r[33:36] @ r[36:39] / np.linalg.norm(r[33:36]) / np.linalg.norm(r[36:39]))
-        return {'subject': 'pen', 'right': bool(dot > .955 and np.linalg.norm(r[39:42]) < .072),
-                'played': self.t >= len(self.script), 'fell': bool(r[26] < .14)}
+        r, t = obs['raw'], obs['t']
+        if t == 1:                                              # a picture that does not change in a hundredth of a second is a camera's
+            self.late = bool((r[24:27] == self.first).all())
+        self.t = t
+        self.goal = r[36:39] / np.linalg.norm(r[36:39])
+        pen = self.see(r)
+        if t and t % BEAT == 0:
+            self.q, self.pen = [r[None, :24].copy(), *self.q[:4]], [pen, *self.pen[:4]]
+        return {'subject': 'pen', 'right': bool(pen[0, 3:] @ self.goal > .955 and np.linalg.norm(r[39:42]) < .072), 'fell': bool(r[26] < .14)}
 
     def propose(self, s):
         dropped = {'fell': True}
         if s['fell']:
-            return None                                                # nothing in the hand, nothing to bet on
+            return None                                         # nothing in the hand, nothing to bet on
         if s['right']:
-            return {'stays': {'act': 'play', 'expect': {'right': False}, 'within': 500, 'until': dropped}}
-        if not s['played']:
-            return {'turn it': {'act': 'play', 'expect': {'right': True}, 'until': dropped,
-                                'within': len(self.script) - self.t + 8}}
-        if self.tries < P['tries']:
-            self.tries += 1
-            return {f'close {self.tries}': {'act': self.tries, 'expect': {'right': True}, 'within': 15, 'until': dropped}}
-        return None
+            return {'stays': {'act': 0., 'expect': {'right': False}, 'within': 500, 'until': dropped}}
+        self.tries += 1
+        aim = 0. if self.tries % 2 else P['past']               # a miss: aim past the goal by a part of what is still wrong
+        return {f'turn it {self.tries}': {'act': aim, 'expect': {'right': True}, 'within': P['patience'], 'until': dropped}}
 
     def move(self, obs, bet):
-        if self.t < len(self.script):
-            return self.script[self.t]
-        if bet and isinstance(bet['act'], int):
-            other = self.order[bet['act']]
-            self.settle = self.keys[other][max(0, int((self.ticks[other] > 0).sum()) - 1)]
-        return self.script[-1] if self.settle is None else self.settle
+        if self.t % BEAT == 0:
+            aim = self.goal + (bet['act'] if bet else 0.) * (self.goal - self.pen[0][0, 3:])
+            aim = aim / np.linalg.norm(aim)
+            age = self.t - 7 * max(0, self.t // 7 - 1) if self.late else 0
+            x = features(self.q[::2], self.pen[::2], self.last[None], aim[None], np.array([age]))
+            ask = forward(self.net, np.clip((x - self.mean) / self.std, -6, 6))[0]
+            self.last = self.last + SMOOTH * (np.clip(ask, -1, 1) - self.last)
+        return self.last
