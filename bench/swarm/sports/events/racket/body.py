@@ -22,10 +22,8 @@ HOME = np.array([-.45, 0.0])
 #           ready pose of waist yaw + arm                             face  pelvis is this far left of the ball
 STROKES = {"forehand": (np.array([0, -.32, -.29, -.67, .54, -.03, -.46, -.98]), 1, .52),
            "backhand": (np.array([0, -.57, -.45, .76, .41, .83, -.56, 1.08]), -1, -.08)}
+BAND = {"forehand": (-.65, -.38), "backhand": (.02, .33)}      # ball's side of the pelvis, in metres, that the arm reaches without the waist
 KP_ARM, KD_ARM = np.array([120, 90, 90, 90, 90, 60, 40, 40.]), np.array([5, 3, 3, 3, 3, 1.5, 1.2, 1.2])
-
-
-
 
 
 def habits(ball, v_out, y):
@@ -62,7 +60,8 @@ class Base:
 
 class Player:
     x_hit = -.20
-    reach, freeze, clear = 1.0, .03, .15
+    pace, freeze, clear = .20, .03, .15        # the pelvis leans sideways at about 0.2 m/s
+    settle = 34                                # sightings before a stroke is final; until then the body leans by its best guess
     mode = "plan"                              # or the baselines "block" and "blind"
 
     def __init__(self, rig, base=str(HERE / "base.npz"), habit=str(HERE / "habit.json"), **over):
@@ -89,7 +88,7 @@ class Player:
 
     def new_ball(self, target):
         self.tr.reset()
-        self.target, self.stroke, self.plan, self.hit_at = target, None, None, None
+        self.target, self.stroke, self.plan, self.hit_at, self.final = target, None, None, None, False
 
     def ref(self, t):
         """Reference arm state (position, speed, acceleration) at time t."""
@@ -116,8 +115,9 @@ class Player:
         return ts[i] + f * (ts[1] - ts[0]), o[i] * (1 - f) + o[i + 1] * f
 
     def wants(self, s, meet):
-        """How much each stroke wants this ball: less the further the pelvis would have to go."""
-        return {k: float(np.exp(-abs(meet[1][1] + v[2] - s["pos"][1]) / .3)) for k, v in STROKES.items()}
+        """How much each stroke wants this ball: less the further the pelvis would have to go to bring it into the arm's band."""
+        rel = meet[1][1] - s["pos"][1]
+        return {k: float(np.exp(-max(lo - rel, rel - hi, 0) / .15)) for k, (lo, hi) in BAND.items()}
 
     @staticmethod
     def arbiter(wants):
@@ -133,7 +133,7 @@ class Player:
         mujoco.mju_mulQuat(q, s["quat"], turn)
         pos = s["pos"] + s["vel"] * h
         if left > .15:
-            pos[1] += (self.goal_y - pos[1]) * np.clip(self.reach * (left - .15), 0, .9)     # the share of the way it still makes
+            pos[1] += np.clip(self.goal_y - pos[1], -self.pace * (left - .1), self.pace * (left - .1))
             q = s["quat"]
         return pos, q
 
@@ -163,6 +163,8 @@ class Player:
         self.arm.body(pos, quat, qb)
         blade = pl["ball"][:3] - pl["n"] * (self.flight.r + .007 - .003)
         q, e, a = self.arm.ik(blade, face * pl["n"], pl["q"], rest, 12)
+        if e + .2 * a > .02 and left > .15:    # stuck in an awkward pose: try again from the ready pose
+            q, e, a = min((q, e, a), self.arm.ik(blade, face * pl["n"], rest, rest, 25), key=lambda k: k[1] + .2 * k[2])
         dq = self.arm.rates(q, pl["speed"] * pl["n"] - np.r_[s["vel"][:2] * (left < .15), 0])
         pl.update(q=q, dq=dq, miss_mm=e * 1e3, tilt=a)
         self.path = [(s["t"], pl["t"], quintic(*self.ref(s["t"]), q, dq, 0 * q, left), left),
@@ -176,8 +178,11 @@ class Player:
         if fresh and waiting and len(self.tr.T) >= 8 and len(self.tr.T) % 3 == 0 and not (self.plan and self.plan["t"] - t < .04):
             meet = self.look(s)
             if meet is not None and meet[0] > t + .03:
-                if self.stroke is None:
-                    self.stroke = self.arbiter(self.wants(s, meet))
+                if not self.final:
+                    self.final, wants = len(self.tr.T) >= self.settle or meet[0] - t < .45, self.wants(s, meet)
+                    stroke = self.arbiter(wants) if self.final else max(wants, key=wants.get)
+                    if stroke != self.stroke:
+                        self.stroke, self.plan = stroke, None
                 self.think(s, meet)
         if waiting and self.plan and self.k % 5 == 0 and self.plan["t"] - t > self.freeze:
             self.swing(s)
