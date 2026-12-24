@@ -49,12 +49,13 @@ class Button(unittest.TestCase):
             bx, bz, at = side / 100 + dice.gauss(0, 0.003), dice.gauss(0, 0.004), (0.0, 0.0)
             f = Feeler(lambda deep: (0.0, 0.0, 0.007))
             for n in range(1, 40):
+                at = [v + dice.gauss(0, 0.002) for v in at]             # a finger lands within some mm of its aim
                 if abs(at[0] - bx) < 0.0165 and abs(at[1] - bz) < 0.011:
                     break
                 f.touched(*at, 1.0)
                 at = f.next()
             spent.append(n)
-        self.assertLess(sum(spent) / len(spent), 7)
+        self.assertLess(sum(spent) / len(spent), 8)
         self.assertLess(max(spent), 28)
 
 

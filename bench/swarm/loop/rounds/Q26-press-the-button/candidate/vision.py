@@ -484,6 +484,7 @@ class Eye:
     VOTED = {"faucet", "coffee"}                                # small parts with a look-alike a few cm beside them: see Tap
     TWINS = {"door": (0.04, 0.16), "coffee": (0.04, 0.10)}      # classes whose parts come side by side and look alike: how far apart (m)
     VIEWS, BARE, ON_IT = 8, 5, 10.0     # latest views of a closed handle's place that count, how many in a row without it mean its door is open, px a sighting may be off
+    RIM = 20               # px from the edge of the picture within which a microwave's button counts for little (K16: 7 pictures in a row named the stop button start)
     PLACED = 0.06          # m of doubt below which a handle's place tells which half of a pair it is
     GATE = 9.0             # squared Mahalanobis distance (2 across + 1 along)
 
@@ -573,7 +574,8 @@ class Eye:
             obs.append((CLASSES[c], score, tuple(C[i] + r * ray[i] for i in range(3)), ray, r, (n[0], n[1]), u, v))
         for o in obs:
             if o[0].startswith("mw_") and o[1] > 0.25:
-                self.sights.append((o[0], C, o[3], o[4], o[1]))
+                rim = min(o[6], W - o[6], o[7], H - o[7]) < self.RIM        # half out of the picture, start and stop look alike
+                self.sights.append((o[0], C, o[3], o[4], o[1] * (0.15 if rim else 1.0)))
                 for p in self.panels.values():
                     p.add(*self.sights[-1])
             if o[0] in self.VOTED:

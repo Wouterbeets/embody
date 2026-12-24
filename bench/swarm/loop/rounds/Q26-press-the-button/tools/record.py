@@ -47,11 +47,13 @@ def notebook(world):
             size = {k: [round(float(x), 4) for x in m.geom_size[g]] for k, g in shot["geoms"].items() if g >= 0}
             fh.write(json.dumps({"tick": s["tick"], "size": size, "yaw": round(float(getattr(fx, "rot", 0.0)), 3), "xml": str(getattr(fx, "folder", ""))[-60:]}) + "\n")
         hits = set()
-        for g, h in d.contact.geom[:d.ncon].tolist():
+        for c, (g, h) in enumerate(d.contact.geom[:d.ncon].tolist()):
             if g in shot["hand"] or h in shot["hand"]:
                 o = h if g in shot["hand"] else g
                 if o not in shot["hand"]:
                     hits.add(m.geom(o).name or m.body(m.geom_bodyid[o]).name)
+                    if o == shot["geoms"]["start_button"] or fx.naming_prefix in m.geom(o).name + m.body(m.geom_bodyid[o]).name:
+                        shot["met"] = [round(float(x), 4) for x in d.contact.pos[c]]         # where on the oven the finger was
         shot.setdefault("hits", set()).update(hits)
         if s["tick"] % 50 == 0:
             out = {"tick": s["tick"], "l": s["body"]["l_hand"], "r": s["body"]["r_hand"], "ok": s["task"]["success"], "on": bool(fx.get_state()["turned_on"])}
@@ -59,6 +61,8 @@ def notebook(world):
                 if g >= 0:
                     out[k] = [round(float(x), 3) for x in d.geom_xpos[g]]
             out["hits"] = sorted(shot.pop("hits"))
+            if "met" in shot:
+                out["met"] = shot.pop("met")
             fh.write(json.dumps(out) + "\n")
             fh.flush()
         return s

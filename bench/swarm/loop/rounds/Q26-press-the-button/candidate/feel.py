@@ -14,13 +14,14 @@ CELL = 0.004                    # grid of places the button's middle may be
 WIDE, HIGH = 0.075, 0.03        # how far from the eye's place it may be, across and up
 SIGMA_UP = 0.007                # the eye's own error in height, one sigma
 DOUBT = 0.15                    # share of belief spread evenly to both sides at the eye's height: its errors are sideways, and it may have picked another button
-PAD = (0.004, 0.004)            # a fingertip covers this much beyond the button's edge, across and up
+PAD = (0.002, 0.002)            # a fingertip covers this much beyond the button's edge, across and up
 MISSED = 0.05                   # chance that a touch on the button did not start it (touch places are only good to some mm)
 PROUD = 0.02                    # a touch this much before the deepest one met a handle, not the front
 
 
 class Feeler:
-    def __init__(self, eye_place, half=(0.0145, 0.009)):
+    # half: the button, half its width and height; 10 to 19 by 6 to 10 mm in fifteen kitchens, and assuming a large one leaves gaps between touches
+    def __init__(self, eye_place, half=(0.011, 0.006)):
         self.eye_place, self.half, self.touches, self.deep = eye_place, half, [], None
 
     def touched(self, across, up, deep):

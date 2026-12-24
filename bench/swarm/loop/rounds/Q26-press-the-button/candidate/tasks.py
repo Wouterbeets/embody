@@ -394,6 +394,7 @@ class TaskRung:
         f, log = self.servo.frame, self.servo.log
         hit = next((e for e in reversed(log) if e[0] in ("touch", "missed")), None)
         if self.held or self.feels <= 0 or hit is None or hit[0] == "missed":
+            self.events.append({"name": "task.feel", "payload": {"at": hit and hit[2:], "started": bool(self.held), "left": self.feels}})
             return []
         self.feels -= 1
         self.astray = self.astray + 1 if math.dist(hit[2][::2], self.aim) > ASTRAY else 0

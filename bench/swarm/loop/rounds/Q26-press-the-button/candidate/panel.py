@@ -29,11 +29,25 @@ def median(pairs):
             return v
 
 
+def crowd(marks, wide=TOL):
+    """Where most of the marks (across, up, weight, distance) agree: the densest spot, not the middle, for the net now and then calls the stop button
+    `start`, and the middle of two buttons is neither."""
+    def pull(a, u):
+        return [(w * max(0.0, 1.0 - ((x - a) ** 2 + (z - u) ** 2) / (2 * wide * t) ** 2), x, z) for x, z, w, t in marks]
+    a, u = max(((x, z) for x, z, _, _ in marks), key=lambda p: sum(k for k, _, _ in pull(*p)))
+    for _ in range(3):
+        near = pull(a, u)
+        s = sum(k for k, _, _ in near)
+        a, u = sum(k * x for k, x, _ in near) / s, sum(k * z for k, _, z in near) / s
+    return a, u
+
+
 class Panel:
     def __init__(self, ux, uy):
         self.ux, self.uy = ux, uy
         self.rays, self.at = {}, None                   # class -> [(C, ray, range, score, cell)]
         self.job, self.deep, self.sharp = None, None, 0.0       # deep: best depth so far; sharp: its sigma (m)
+        self.known = {}                                 # answers since the last new ray or depth
 
     def add(self, cls, C, ray, r, score):
         if ray[0] * self.ux + ray[1] * self.uy < 0.25:
@@ -42,6 +56,7 @@ class Panel:
         self.at = self.at or p
         if math.dist(p, self.at) > REACH:
             return
+        self.known.clear()
         L = self.rays.setdefault(cls, [])
         L.append((tuple(C), tuple(ray), r, score, tuple(round(c / CELL) for c in C)))
         if len(L) > KEEP:                               # the most crowded place gives up its oldest ray
@@ -90,6 +105,7 @@ class Panel:
         w = [(math.exp(low - c), d) for c, d in costs]
         s = sum(k for k, _ in w)
         self.deep = sum(k * d for k, d in w) / s
+        self.known.clear()
         self.sharp = math.hypot(0.008, math.sqrt(sum(k * (d - self.deep) ** 2 for k, d in w) / s))
 
     def think(self):
@@ -100,10 +116,15 @@ class Panel:
             self.job = None
 
     def place(self, cls, deep=None):
+        if (cls, deep) not in self.known:
+            self.known[cls, deep] = self._place(cls, deep)
+        return self.known[cls, deep]
+
+    def _place(self, cls, deep):
         d, sharp = (deep, 0.004) if deep is not None else (self.deep, self.sharp)
         m = self._meet(cls, d) if d is not None else ()
         if len(m) < FEW:
             return None
-        a, u = median([(o[0], o[2]) for o in m]), median([(o[1], o[2]) for o in m])
+        a, u = crowd(m)
         slant = median([(abs((a - (C[0] * self.uy - C[1] * self.ux)) / max(0.2, d - self._depth(C))), 1.0) for C, *_ in self.rays[cls]])
         return a * self.uy + d * self.ux, -a * self.ux + d * self.uy, u, math.hypot(0.006, sharp * slant)
