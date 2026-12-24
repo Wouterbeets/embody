@@ -206,14 +206,14 @@ class Slider(Climber):
 
 
 class ClimbTraining:
-    VALLEY, FASTEST = 0.0, 9.0
+    VALLEY, FASTEST, START = 0.0, 9.0, 0.3                 # START: share of episodes from the real start line
     HORIZON, SPREAD, RISE = 1000, 24.0, 0.0                # RISE: share of the run spent raising the steps
 
     def reset_state(self, i):
         d, r = self.d[i], self.rng
         self.th[i], self.v[i] = 0, self.SPEED
         self.org[i] = 0
-        if r.random() < 0.7:
+        if r.random() > self.START:
             x = r.uniform(-0.5, self.SPREAD)
             if self.VALLEY and r.random() < 0.6:           # come down into the foot of the next flight, where most falls are
                 x = self.VALLEY + 6 * r.integers(0, 4) - r.uniform(0, 3)
