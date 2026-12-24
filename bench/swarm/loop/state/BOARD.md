@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T20:37:53Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-24T20:43:52Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -138,6 +138,11 @@ Practice runs: 2. Best five, on practice trials only:
 | g1-floor | refuted | Q05's reflexes make the first champion fall less but don't raise its score | slippery trials with many falls before 7 s, where it still helps the fall count |
 | g1-floor | practice | 60 practice trials are too few to choose between two good bodies, because one icy trial in ten or twenty decides | when bodies differ in every trial, as with the waist damper, 60 are plenty (standard error 0.003) |
 | g1-floor | practice | A waist torque of 40 Nm per rad/s of turn-rate error, added while the walking network is in charge, improves command following in every family | during the handover from getting up, where it winds up the waist (8 falls in one practice trial); measured with a noise-free gyro only |
+| g1-floor | practice | 100 trials are too few to compare falls, because they come in clumps on a few icy seeds | scores are fine on 100 trials, since they are paired and nearly every trial moves |
+| g1-floor | practice | Hand over to the walking network 0.3 s after the body first stands, even if it is not calm yet | at 0.7 s nearly all of the gain is gone (16 falls to 14 in 500) |
+| g1-floor | refuted | Foot slip does not tell ice from good floor while getting up, so it cannot switch the early handover on | while walking the same signal works (q05-patter-on-ice) |
+| g1-floor | practice | After its last layer is tuned, rescaling the inputs of the walking network gains about as much again as a third of the first tuning | it was still climbing at the end, so the limit is not known |
+| g1-floor | practice | Tuning 62 numbers of the get-up network on 4 CPU cores removes about three quarters of the falls while getting up | a second search from there, with a fall priced at 3 s instead of 1 s, gained nothing in 40 generations |
 | g1-floor | refuted | Q06's tuned walking network does not make the kitchen body reach its stance sooner or hold more tasks | effects under about 2.7 s or 6 tasks in 24 could not be seen; the network is harmless, not harmful |
 | g1-floor | practice | A faster gait clock on sliding feet adds about 0.02 on slippery floors, not clearly more than luck | the first figure, +0.032 on 16 trials, was against a weaker version of the same reflex, so the two gains are not the same thing |
 | g1-floor | refuted | Slowing the commands down when loaded feet slide does not halve the falls, and it costs score | the brake was rebuilt from the card's text in Q05's sweep tool; the first version's code was not kept, so another gate may do better |
