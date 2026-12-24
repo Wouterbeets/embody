@@ -116,6 +116,11 @@ class World:
         if getattr(self, '_shot', None) is None:
             m.vis.global_.offwidth = m.vis.global_.offheight = max(size, m.vis.global_.offwidth)
             self._shot = mujoco.Renderer(m, size, size)
+        if hasattr(self.env, 'update_screen_texture') and getattr(self, '_screen_at', None) != (id(self.eyes), self.t):
+            self._screen_at = id(self.eyes), self.t         # the photograph task's camera shows what it sees on its own screen
+            self.env.renderer, mode, self.env.render_mode = self._shot, self.env.render_mode, 'rgb_array'
+            self.env.update_screen_texture()
+            self.env.renderer, self.env.render_mode = None, mode
         self._shot.update_scene(d, camera=camera)
         return self._shot.render()
 

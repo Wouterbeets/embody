@@ -99,7 +99,7 @@ class Scene:
     def __init__(self, world, marks=8):
         self.w, (m, d) = world, world.sim()
         have = [m.camera(i).name for i in range(m.ncam)]
-        self.cams = [c for c in (('front', 'left', 'right') if 'front' in have else ('back',)) if c in have] \
+        self.cams = [c for c in (('front', 'left', 'right') if 'front' in have and not getattr(world, 'two', False) else ('back',)) if c in have] \
             + [c for c in have if c.startswith('handcam')]
         self.parts, self.round, self.fixed, shapes, loose = {}, {}, {}, {}, set()     # fixed: body -> (the part it is glued to, where on it)
         for b in world.things:                          # bodies glued together are one part
