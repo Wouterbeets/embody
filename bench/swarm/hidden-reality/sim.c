@@ -25,7 +25,7 @@ typedef struct {
 // What a world is made of. The learner's simulator has the first block only; the second stays at zero there.
 typedef struct {
     double strength[NB], delay, payload, pay_x, pay_y, grip, stick, damping;
-    double lag, heat, soft, backlash, droop, slope_x, slope_y, encoder[NB];
+    double lag, heat, soft, backlash, droop, slope_x, slope_y, late_senses, encoder[NB];
 } World;
 
 typedef struct {
@@ -196,10 +196,11 @@ void trial(mjModel *m, mjData *d, const Robot *rb, const World *w, const Net *ne
             low = fmin(low, d->geom_xpos[3 * i + 2] - m->geom_size[3 * i]);
     d->qpos[2] -= low - .001;
     mj_forward(m, d);
-    int t = 0;
+    Obs past[16];                                               // late senses: the body hears of itself some ticks ago
+    int t = 0, behind = (int)clampd(rint(w->late_senses), 0, 15);
     for (; t < e->ticks; t++) {
-        Obs o;
-        sense(m, d, rb, w, e->noise, &rng, &o);
+        sense(m, d, rb, w, e->noise, &rng, &past[t % 16]);
+        Obs o = past[(t > behind ? t - behind : 0) % 16];
         int seg = t >= e->quiet ? (t - e->quiet) / e->seg : -1;
         const double *goal = seg >= 0 && seg < e->ngoals ? e->goals[seg] : still;
         double *q = targets + NB * t, now[NB];

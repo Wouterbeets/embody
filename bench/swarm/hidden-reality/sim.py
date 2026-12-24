@@ -45,7 +45,7 @@ class CNet(C.Structure):
 class World(C.Structure):
     """Defaults are the simulator as it came. The learner may only ever set KNOBS."""
     KNOBS = ("strength", "delay", "payload", "pay_x", "pay_y", "grip", "stick", "damping")
-    QUIRKS = ("lag", "heat", "soft", "backlash", "droop", "slope_x", "slope_y", "encoder")
+    QUIRKS = ("lag", "heat", "soft", "backlash", "droop", "slope_x", "slope_y", "late_senses", "encoder")
     _fields_ = [("strength", Dbl * NB)] + [(k, Dbl) for k in KNOBS[1:] + QUIRKS[:-1]] + [("encoder", Dbl * NB)]
 
     def __init__(self, **kw):

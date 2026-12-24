@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-QUIRKS = ("lag", "heat", "soft", "backlash", "droop", "slope", "encoder")
-# Development only ever saw the first four. `encoder` and `slope` and `droop` first appear in the final test.
+QUIRKS = ("lag", "heat", "soft", "backlash", "droop", "slope", "encoder", "late_senses")
+# Development only ever sees the first four. The others first appear in the final test.
 DEV_QUIRKS = QUIRKS[:4]
 
 
@@ -38,7 +38,7 @@ def draw(kind, seed):
         elif q == "encoder":
             w["encoder"] = (r.uniform(.02, .05, 29) * r.choice((-1, 1), 29)).tolist()
         else:
-            w[q] = r.uniform(*dict(lag=(.005, .012), heat=(.5, 2), soft=(.02, .05), backlash=(.01, .03), droop=(1.5, 4))[q])
+            w[q] = r.uniform(*dict(lag=(.005, .012), heat=(.5, 2), soft=(.02, .05), backlash=(.01, .03), droop=(1.5, 4), late_senses=(2, 6))[q])
     return dict(w, quirks=quirks)
 
 
@@ -65,7 +65,7 @@ def _recv(f):
 class Reality:
     def __init__(self, kind, seed, budget):
         self.p = subprocess.Popen([sys.executable, __file__, kind, str(seed), str(budget)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        self.used = 0
+        self.used, self.falls = 0, []            # falls: which tries ended on the floor
 
     def tries(self, nets):
         """Spend one real try per body. Returns [(log, fell)]."""
@@ -73,6 +73,7 @@ class Reality:
         out = _recv(self.p.stdout)
         if out == "spent":
             raise RuntimeError("no real tries left")
+        self.falls += [self.used + i + 1 for i, (_, fell) in enumerate(out) if fell]
         self.used += len(nets)
         return out
 
