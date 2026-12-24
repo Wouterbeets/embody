@@ -109,7 +109,7 @@ def attempt(job):
         import imageio
         imageio.mimwrite(video, frames, fps=25, macro_block_size=1, quality=7)
     kept = sum(r["kept"] for r in rows)
-    return {"seed": seed, "height": height, **res, "stayed_up": not fell, "top_speed": round(top, 2), "peak_joint_speed": round(float(peak), 2),
+    return {"seed": seed, "height": height, **res, **(sk.plan or {}), "stayed_up": not fell, "top_speed": round(top, 2), "peak_joint_speed": round(float(peak), 2),
             "bets_kept": kept, "bets_missed": len(rows) - kept, "clock": round(clock, 2), "wall_s": round(time.time() - t0, 1), "wakes": wakes}
 
 

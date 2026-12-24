@@ -24,6 +24,7 @@ class Jump(Lane):
         self.air, self.landed, self.since = np.zeros(k, bool), np.zeros(k, bool), np.zeros(k, int)
         self.mark, self.takeoff = np.full(k, np.nan), np.full(k, np.nan)      # rearmost mark beyond the line; last contact before it
         self.last_foot = np.zeros((k, 2), bool)                              # which feet made that last contact
+        self.aim = np.zeros(k)                                               # metres the skill is told the line is further on
         self.push, self.seen = np.zeros(k), np.zeros((k, 2))                  # when each foot last touched before the landing
         self.reach, self.h, self.over = np.zeros(k), np.zeros(k), np.zeros(k, bool)
         self.com, self.com_v = np.zeros((k, 3)), np.zeros((k, 3))
@@ -59,7 +60,7 @@ class Jump(Lane):
         self.since += self.landed
 
     def extra_obs(self):
-        x = self.qpos[:, 0]
+        x = self.qpos[:, 0] - self.aim
         return np.stack([np.clip(x, -8, 4) / 4, np.clip(x, -1, 1), self.air, self.landed, np.minimum(self.since, 50) / 25, 4 * self.h], 1)
 
     def range(self):
@@ -90,7 +91,7 @@ class Bank:
 
 class RunLong(Jump, Bank):
     HORIZON = 180
-    MIN_SPEED = 0.0
+    MIN_SPEED, RUNUP = 4.0, (1.2, 5.0)
 
     def setup(self):
         super().setup()
@@ -117,9 +118,13 @@ class RunLong(Jump, Bank):
         jump = d - self.was
         done = self.landed & (self.since >= self.AFTER)
         w = self.qvel[:, 3:6]
-        r = 0.05 * self.qvel[:, 0] * ~self.landed + 2.0 * gain + 8 * jump + 0.1 * (self.landed & ~flat) - 0.003 * ((self.last - self.prev) ** 2).mean(1) \
+        vz = np.maximum(self.com_v[:, 2], 0)
+        push = np.where(self.landed | (self.com[:, 0] < -1.5), 0, np.clip(self.com_v[:, 0], 0, 6) * vz)
+        launch, self.push = np.maximum(push - np.maximum(self.push, 1), 0), np.maximum(self.push, push)
+        board = 4 * (self.since == 1) * np.clip(1 + np.nan_to_num(self.takeoff, nan=-1), 0, 1)       # leaving close to the line
+        r = 0.02 * self.qvel[:, 0] * ~self.landed + 0.5 * launch + 3.0 * gain + 10 * jump + board + 0.1 * (self.landed & ~flat) - 0.003 * ((self.last - self.prev) ** 2).mean(1) \
             - 0.1 * np.abs(self.qpos[:, 1]) - 0.004 * (w[:, 0] ** 2 + w[:, 2] ** 2) - 3 * down
-        return r, down | done, {"official": np.where(down | done, d, 0), "up": (~flat).astype(float), "board": np.nan_to_num(self.takeoff)}
+        return r, down | done, {"official": np.where(down | done, d, 0), "up": (~flat).astype(float), "board": np.nan_to_num(self.takeoff), "reach": self.reach.copy(), "push": self.push.copy()}
 
 
 class StandLong(Jump):
