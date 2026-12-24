@@ -17,3 +17,10 @@ Question: do wrist cameras help the kitchen champion aim its hand, and does that
     a3d0e6031d1366e9251be00deb7a69d88f58604535c18c1c66236f6074a76fb5  motor.patch
     774e1e1b05679805defb48d9391c67c3bac174688609b052b39db4e54e677a46  play.py
     cfaab683ad2b720ccb11eb11cb07dfd311faa5dc38833c7ffcb9a2c1d4d9b190  tally.py
+
+## Added after the first run, before the second
+
+A fault was then reported in `plain_kitchen.py`: the head camera sits 10 mm lower than the body believes, in every trial above. It is real (measured:
+10.0 mm at the neutral pose, wrists 0.0 mm) and could flatter the cameras by handicapping the blind body. So A is run again on the same 40 seeds with
+`--level`, which puts the head camera exactly where the body computes it; the module is unchanged. **That second run is the result to quote**,
+judged by the same rules; the first stays on record.
