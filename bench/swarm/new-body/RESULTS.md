@@ -70,7 +70,7 @@ Once, yes: an agent that had never seen the code found and mended a saved coffee
 
 ## Next steps, in order
 
-1. **Cabinet** (blocks 16, 28, 31, 49, and probably 38). In 49 the hand makes its full sweep with almost no force on it, so the door is probably not behind the hand. `grow/fixtures-2/body/cabinet.py` is newer than the one in `body/` and pushes the door on to its stop. It has not been judged beyond a few bench runs.
+1. **Cabinet** (blocks 16, 28, 31, 49, and probably 38). In 49 the hand makes its full sweep with almost no force on it, so the door is probably not behind the hand. `grow/fixtures-2/body/cabinet.py` is newer than the one in `body/` and pushes the door on to its stop. In the scoring runner, cabinet alone, that newest file held 40 (21 s) and 46 (66 s) and missed 13, no falls. It was not run in the other kitchens, so it may have made something worse; it is therefore not in `body/`.
 2. **Microwave door** (19, 25, 34, 44). After an empty grip it goes deeper and pushes the door shut, and in 25 the left hand shuts it on its way round. In 19 an elbow meets a counter and the robot falls. `grow/fixtures-4/next/` is an unfinished attempt and worse in kitchen 10.
 3. **Slow searches and presses:** coffee in 10 and 11 (75 to 117 s), faucet with a short lever in 8, 14, 28 and 40, button in 44 and 50.
 4. Freeze the body, then run the ten held-out kitchens **once**, by the rules in README, "The final comparison": all senses on for the main score, then the head camera only. A visit takes 30 to 100 minutes, two at a time on 16 GB.
