@@ -38,6 +38,10 @@ HOME = Path(os.environ.get('FM_EYES', Path(__file__).resolve().parent.parent))  
 DATA = Path(os.environ.get('FM_HOME', Path.home() / 'fm')) / 'pictures'
 ARM_GAP, HIDDEN, STILL = .08, .1, .01    # rand-full: metres behind the arm, weight of a mark hidden there, metres a thing may move between looks
 NEAR, TABLE_RANGE = .15, .06                 # metres: table marks closer to the lens, or read further from the usual height, are not used
+# rand-full, only for tasks named here (their eyes were frozen with it): keep an eye on a thing that a hand carries off.
+FOLLOW = {'bimanual_assembly'}
+SURE, FIRM, FEW = .5, .2, 3                  # belief a mark needs to count at all; weight that makes it a good one; good ones needed to go on following
+SLACK = 1.5                                  # cells: what not knowing exactly where the moved camera stands adds to every mark in its picture
 THINGS = 1.                                 # rand-full: weight of a thing's mark, next to the robot's own, in placing the moved camera
 LOST = 4.                                   # the same, above which we do not trust where we think the moved camera stands
 SHAKY = .5                                  # weighted squared error per mark above which a pose is tried again from other turns
@@ -150,6 +154,7 @@ class Scene:
             more = 6 if k in self.round else len(self.parts[k][1])
             self.slices[k], n = slice(n, n + more), n + more
         self.slices['table'], self.n = slice(n, n + 9), n + 9
+        self.follow = getattr(world, 'full', False) and getattr(world, 'task', '') in FOLLOW
         self.moved, self.found = None, None             # rand-full: the camera that moves, and where we think it stands
         if getattr(world, 'full', False):
             self.moved = m.camera(world.env.front_camera_id).name
@@ -351,37 +356,44 @@ class Fitter:
 
     def __init__(self, scene, usual):
         self.scene, self.usual = scene, usual           # usual: {part: (pos, quat)} averaged over practice resets
-        self.last = {}
+        self.last, self.wrists = {}, {}                 # last pose of every part and of every wrist camera
 
     def __call__(self, seen):
         """seen = [(cam, where, spread, sure)] for one instant -> ({name: (pos, quat)}, {name: bool}, table height)"""
         scene, poses, good = self.scene, {}, {}
+        least, firmly = (SURE, FIRM) if scene.follow else (.3, .5)
+        wrists = {c: scene.camera(c) for c in scene.cams if c.startswith('handcam')} if scene.follow else {}
         for root, (names, joints) in scene.trees.items():
+            if root in self.last and wrists:                # it may have gone along with a hand since the last look
+                self.last[root] = self.along(root, names, seen, wrists)
             s, views = np.concatenate([np.arange(scene.n)[scene.slices[k]] for k in names]), []
             for cam, where, wide, sure in seen:
-                w = np.where(sure[s] > .3, sure[s], 0) / np.hypot(wide[s], .25)
-                if scene.moved and root in self.last:   # where the arm is in the way, the eye guesses: lean on the last look instead
+                vague = scene.follow and scene.found is not None and cam[0] is scene.found[0]
+                w = np.where(sure[s] > least, sure[s], 0) / np.hypot(wide[s], SLACK if vague else .25)
+                own_hand = any(np.array_equal(cam[0], x[0]) for x in wrists.values())   # its fingers are always in the way, and it learned to see past them
+                if scene.moved and root in self.last and not own_hand:   # where the arm is in the way, the eye guesses: lean on the last look instead
                     at = scene.limbs(root, *self.last[root])
                     w = np.where(scene.behind(np.concatenate([scene.spots(k, *at[k], cam[0]) for k in names]), cam[0]) > ARM_GAP, HIDDEN, 1) * w
                 if w.max() > 0:
                     views.append((cam, where[s], w))
-            strong, a = np.array([sum(v[2][k] > .5 for v in views) for k in range(len(s))]), 0
+            few = FEW if scene.follow and root in self.last else 6
+            strong, a = np.array([sum(v[2][k] > firmly for v in views) for k in range(len(s))]), 0
             for k in names:
                 n = scene.slices[k].stop - scene.slices[k].start
-                good[k], a = bool(strong[a:a + n].sum() >= min(6, 2 * n)), a + n
+                good[k], a = bool(strong[a:a + n].sum() >= min(few, 2 * n)), a + n
             guess = self.last.get(root)
             first = guess is None
             if first:
                 usual = {k: self.usual[k] for k in names}
                 guess = np.array(self.usual[root][0]), Rotation.from_quat(self.usual[root][1], scalar_first=True), \
                     np.array([bend(scene.w.sim()[0], j, usual) for j in joints])
-            if strong.sum() >= min(6, 2 * len(s)):
+            if strong.sum() >= min(few, 2 * len(s)):
                 firm = np.concatenate([np.arange(scene.slices[k].stop - scene.slices[k].start) < len(scene.parts[k][1]) for k in names])
                 both = np.flatnonzero((strong >= 2) & firm)
                 at = scene.limbs(root, np.zeros(3), Rotation.identity(), guess[2])
                 own = np.concatenate([scene.spots(k, *at[k], np.zeros(3) + 9) for k in names])
                 if len(both) >= 4 and len(s) > 4:       # start from marks two cameras agree on
-                    far = np.array([crossing([(c, w[k], q[k] ** 2) for c, w, q in views if q[k] > .5]) for k in both])
+                    far = np.array([crossing([(c, w[k], q[k] ** 2) for c, w, q in views if q[k] > firmly]) for k in both])
                     mid, centre = far.mean(0), own[both].mean(0)
                     rot = Rotation.align_vectors(far - mid, own[both] - centre)[0]
                     if np.linalg.norm(rot.apply(own[both] - centre) + mid - far, axis=1).mean() < .03:
@@ -389,7 +401,7 @@ class Fitter:
                 near = (STILL, STILL * 10, 1.) if scene.moved and not first else (.1, 1., 1.)
                 best, cost = settle(scene, root, views, guess, near)
                 if cost > SHAKY and len(s) > 4:             # a poor fit: one camera can mistake front for back, so try other turns
-                    for turn in (60, 120, 180, 240, 300):
+                    for turn in (0,) * scene.follow + (60, 120, 180, 240, 300):
                         turn = Rotation.from_euler('z', turn, degrees=True)
                         mid = guess[0] + guess[1].apply(own.mean(0))
                         other = settle(scene, root, views, (mid + turn.apply(guess[0] - mid), turn * guess[1], guess[2]), (.3, 3., 3.))
@@ -418,7 +430,26 @@ class Fitter:
         if den > 0:
             old = self.last.get('table', (z0, 0.0))
             self.last['table'] = ((old[0] * old[1] + (z0 + num / den) * den) / (old[1] + den), old[1] + den)
+        self.wrists = wrists
         return out, sight, float(self.last.get('table', (z0, 0))[0])
+
+    def along(self, root, names, seen, wrists):
+        """The last pose, or the last pose carried along by a hand, whichever fits this look best."""
+        scene, (pos, rot, bends) = self.scene, self.last[root]
+        s, options = np.concatenate([np.arange(scene.n)[scene.slices[k]] for k in names]), [(pos, rot, bends)]
+        for c, (p1, a1, _) in wrists.items():
+            if c in self.wrists:
+                p0, a0, _ = self.wrists[c]
+                turn = Rotation.from_matrix(a1 @ a0.T)
+                options.append((p1 + turn.apply(pos - p0), turn * rot, bends))
+
+        def misfit(option):
+            at, total = scene.limbs(root, *option), 0.
+            for cam, where, _, sure in seen:
+                off = project(np.concatenate([scene.spots(k, *at[k], cam[0]) for k in names]), cam)[0] - where[s]
+                total += (np.where(sure[s] > .3, sure[s], 0) * np.minimum(np.linalg.norm(off, axis=1), 10)).sum()     # one bad mark has a limited say
+            return total
+        return min(options, key=misfit)
 
 
 class Finder:
