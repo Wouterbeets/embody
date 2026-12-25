@@ -110,7 +110,7 @@ click_mouse 100 (100), hammer_nail 100 (100), pick_bucket 99.3 (100). This pairi
 - Shadow Hand's pen: 8% of 1,000 goals fail even when the goal itself is handed in as the result, so the ceiling is about 92%.
 - **Touch pays where the hand learned to turn things, and not where the plan was written.** Our written plans hold or push an object they can see, and touch added nothing measurable
   to any of them with perfect joint readings. With joints that wander, it rescued one body of five ([rough-joints](rough-joints/REPORT.md)). The Shadow Hand's practised turning reflexes do gain:
-  about 2 points on BlockRotateXYZ (95% interval 0.5 to 3.4, two practice runs each) and 64.7 against 49.3 on Block (one practice run each, second runs under way). Practice is also faster with touch.
+  about 2 points on BlockRotateXYZ (95% interval 0.5 to 3.4, two practice runs each) 21 points on Block (66.1 against 45.3 over 1,000 seeds) and 4 on Egg (one practice run each, second runs under way). Practice is also faster with touch.
 - Several success rules are looser than their names. Say how each win happened.
 
 ## Run it
