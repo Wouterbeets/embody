@@ -134,7 +134,7 @@ static void episode(mjModel *m, mjData *d, const Ids *id, const Trial *t, const 
     if (t->z) { if (touched < 1e8 && down < 0) origin = touched; s.z = r5(s.z - origin); }        /* heights are told from where a foot last touched the floor */
     s.goal[0] = t->route[wp][0]; s.goal[1] = t->route[wp][1];
     old[k % 64] = s; lying[k % 64] = down >= 0;
-    long then = k > t->age[k] ? k - t->age[k] : 0; s = old[then % 64];
+    long then = k > t->age[k] ? k - t->age[k] : 0; s = old[then % 64]; s.age = k - then;
     if (lying[then % 64]) { memset(u, 0, sizeof u); think_rest(&b); } else {
       struct timespec t0, t1; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t0); think_act(&b, &s, u); clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t1);
       R->slowest = fmax(R->slowest, (t1.tv_sec - t0.tv_sec) * 1e3 + (t1.tv_nsec - t0.tv_nsec) * 1e-6);

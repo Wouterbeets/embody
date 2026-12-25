@@ -16,16 +16,18 @@ static const double TAUGRID[TAUS] = {.01, 1.5, 3, 4.5, 6, 7.5, 9, 12, 16};     /
 static const double ANKLE_GEAR[4] = {110, 80, 110, 80};                        /* Nm at full command: pitch, roll of each foot */
 static const double ANKLE_STOP[2] = {.74, .40};      /* rad: beyond these the ankle may lean on its stop, a force the body doesn't know */
 static const int ANKLE[4] = {4, 5, 10, 11};
-typedef struct { double m[TAUS][HEARD][4], xx[AGES][TAUS], xy[AGES][TAUS], yy[AGES][TAUS], qd[NV], h[4], age, tau; int c[2]; long n, t; } Hear;
+typedef struct { double m[TAUS][HEARD][4], xx[AGES][TAUS], xy[AGES][TAUS], yy[AGES][TAUS], qd[NV], h[4], age, tau; int c[2]; long n, t, sight; } Hear;
 
-static void hear_init(Hear *e, double age, double tau) { memset(e, 0, sizeof *e); e->age = age; e->tau = tau; e->c[0] = e->c[1] = 1; }
+static void hear_init(Hear *e, double age, double tau) { memset(e, 0, sizeof *e); e->age = age; e->tau = tau; e->c[0] = e->c[1] = 1; e->sight = -9; }
 
-static void hear(Hear *e, const double *q, const int *touch) {
-  for (int j = 0; j < 4 && e->t > AGES + 1; j++) {
+/* known: the age in ticks if the message told it, else -1. Then only the motors are left to guess, and only two sights in a row count. */
+static void hear(Hear *e, const double *q, const int *touch, int known) {
+  long sight = known < 0 ? e->t : e->t - known; int next = sight == e->sight + 1; e->sight = sight;
+  for (int j = 0; j < 4 && next && known < HEARD - 2 && e->t > (known < 0 ? AGES : known) + 1; j++) {
     int leg = j / 2, row = 6 + ANKLE[j]; if (touch[leg] || e->c[leg] || fabs(q[ANKLE[j]]) > ANKLE_STOP[j % 2]) continue;
     double y = e->h[j]; for (int d = 0; d < NV; d++) y += M[row][d] * (qd18[d] - e->qd[d]) / .002;          /* Nm that must have been there */
-    for (int a = 0; a < AGES; a++) for (int k = 0; k < TAUS; k++) {
-      double x = ANKLE_GEAR[j] * e->m[k][(e->t - a - 1) % HEARD][j];                                       /* Nm by this guess */
+    for (int a = 0; a < (known < 0 ? AGES : 1); a++) for (int k = 0; k < TAUS; k++) {
+      double x = ANKLE_GEAR[j] * e->m[k][(e->t - (known < 0 ? a : known) - 1) % HEARD][j];                                       /* Nm by this guess */
       e->xx[a][k] += x * x; e->xy[a][k] += x * y; e->yy[a][k] += y * y;
     }
     e->n++;
@@ -34,7 +36,7 @@ static void hear(Hear *e, const double *q, const int *touch) {
   e->c[0] = touch[0]; e->c[1] = touch[1];
   if (e->n < 200 || e->n % 16 > 1) return;
   double best = 1e300;
-  for (int a = 0; a < AGES; a++) for (int k = 0; k < TAUS; k++) {
+  for (int a = 0; a < (known < 0 ? AGES : 1); a++) for (int k = 0; k < TAUS; k++) {
     double r = e->yy[a][k] - e->xy[a][k] * e->xy[a][k] / (e->xx[a][k] + 1e-9);
     if (e->xy[a][k] > 0 && r < best) { best = r; e->age = a; e->tau = TAUGRID[k]; }
   }

@@ -20,7 +20,7 @@ static void foresee(double *S_, const int *touch, const Said *said, const double
   for (int i = 0; i < NV; i++) for (int j = 0; j <= i; j++) { double s = A[i][j]; for (int k = 0; k < j; k++) s -= L[i][k] * L[j][k]; if (i == j) { if (s <= 1e-12) return; L[i][i] = sqrt(s); } else L[i][j] = s / L[j][j]; }
   for (int i = 0; i < NV; i++) { for (int k = 0; k < i; k++) { double l = L[i][k]; for (int c = 0; c < 13; c++) K[i][c] -= l * K[k][c]; } double l = 1 / L[i][i]; for (int c = 0; c < 13; c++) K[i][c] *= l; }
   for (int i = NV - 1; i >= 0; i--) { for (int k = i + 1; k < NV; k++) { double l = L[k][i]; for (int c = 0; c < 13; c++) K[i][c] -= l * K[k][c]; } double l = 1 / L[i][i]; for (int c = 0; c < 13; c++) K[i][c] *= l; }
-  double m[12], qd[NV], total = age + ahead * tau / 2, share = tau > 0 ? 1 - exp(-2 / tau) : 1; memcpy(qd, qd18, sizeof qd); if (total > 16) total = 16;
+  double m[12], qd[NV], total = age + ahead * tau / 2, share = tau > 0 ? 1 - exp(-2 / tau) : 1; memcpy(qd, qd18, sizeof qd); if (total > RING - 2) total = RING - 2; if (age > RING - 2) age = RING - 2;
   int back = (int)ceil(age); double lead = back - age;                     /* a part of a tick counts in part */
   memcpy(m, said->m[(said->t + RING - 1) % RING], sizeof m);
   for (double done = 0; done < total - 1e-9;) {

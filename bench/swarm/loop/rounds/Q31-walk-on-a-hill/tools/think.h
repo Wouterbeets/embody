@@ -26,7 +26,7 @@ typedef double complex cplx;
   X(EM_FROM, .10, .012) X(EM_OVER, .06, .008) X(SLOW_V, .15, .03) X(SLOW_TURN, .7, .08) X(KNEE_AT, .08, .012) X(TOUCH, .93, .015) \
   X(SLIP_AT, .25, .04) X(SLIP_UP, 0, 3) X(SLIP_DOWN, .02, .01) X(ICE_MU, .2, .03) X(ICE_V, .55, .06) X(ICE_T, 1, .04) X(ICE_WID, 1, .08) \
   X(AGE, 0, .3) X(TAU, 0, .8) X(AHEAD, 1, .12) X(FORCE, 0, .1) X(MEASURE, 0, 0) X(CATCH, 0, .3) \
-  X(ANCHOR, 0, .02) X(FEEL_SOLE, 0, .01) X(FEEL_STEP, 0, .08) X(UP, 0, .1) X(TILT, 0, .1) X(NORMAL, 0, .1) X(PLANE, 0, .1) X(SLOW_UP, 0, .15) X(SLOW_DOWN, 0, .15) X(SLOW_SIDE, 0, .15) X(SEEK, .32, .04) X(STUB, 0, .01) X(FLY, 0, .008) X(FLY_FROM, 1.2, .15) X(BOUNCE, 1, .1)
+  X(ANCHOR, 0, .02) X(FEEL_SOLE, 0, .01) X(FEEL_STEP, 0, .08) X(UP, 0, .1) X(TILT, 0, .1) X(NORMAL, 0, .1) X(PLANE, 0, .1) X(SLOW_UP, 0, .15) X(SLOW_DOWN, 0, .15) X(SLOW_SIDE, 0, .15) X(SEEK, .32, .04) X(STUB, 0, .01) X(FLY, 0, .008) X(FLY_FROM, 1.2, .15) X(BOUNCE, 1, .1) X(STAMP, 0, 0) X(CARE, 1, .03)
 enum {
 #define X(n, v, s) n,
   NUMBERS(X)
@@ -48,13 +48,13 @@ static const char *const THINK_NAME[NP] = {
 #undef X
 };
 
-typedef struct { double x, y, z, vx, vy, vz, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2]; } State;
+typedef struct { double x, y, z, vx, vy, vz, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2], age; } State;          /* age: ticks since this was seen, counted from the number that every message carries; -1 if there is none */
 enum { INIT, STAND, WALK };
 typedef struct { double from[3], yaw, ph, T; } Swing;          /* a foot in the air: where and how it left the ground, how far along it is (0 to 1), and how long it takes */
 typedef struct {
   double p[NP];
   /* kept through falls */
-  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice, chase, gx, gy, hill[2], high, stub, rode, spot[2][4]; int jc;          /* rode: height by adding up the climbing speed. spot: last and present footprint: x, y, height, samples */
+  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice, chase, gx, gy, hill[2], care, high, stub, rode, spot[2][4]; int jc;          /* rode: height by adding up the climbing speed. spot: last and present footprint: x, y, height, samples */
   /* forgotten after a fall */
   double hist[25][2], ir, ip; int nh, mode, st, steps, tgset;
   double ts, zo, em, slow, low, zup, ph, vd, r, fe[3], z0, psi, Tn, gap, vh[14][2]; Swing air[2]; int flying;          /* flying: the standing foot has left the ground too */
@@ -71,9 +71,10 @@ static void think_reset(Think *b) {
   b->em = b->slow = b->low = b->zup = b->ph = b->vd = b->r = 0; b->fe[0] = b->fe[1] = b->fe[2] = 0; b->nv = 0; b->flying = 0;
 }
 static void think_init(Think *b, const double *p) {
-  memset(b, 0, sizeof *b); memcpy(b->p, p, sizeof b->p); b->bx = .04; b->flying = 0; b->kg[0] = b->kg[1] = b->kn[0] = b->kn[1] = 1; b->mt = 31; wbc_forget(); think_reset(b); hear_init(&b->ear, p[AGE], p[TAU]);
+  memset(b, 0, sizeof *b); memcpy(b->p, p, sizeof b->p); b->bx = .04; b->care = 1; b->kg[0] = b->kg[1] = b->kn[0] = b->kn[1] = 1; b->mt = 31; wbc_forget(); think_reset(b); hear_init(&b->ear, p[AGE], p[TAU]);
 }
-static void think_rest(Think *b) { think_reset(b); memset(b->u, 0, sizeof b->u); memset(b->said.m, 0, sizeof b->said.m); memset(b->said.last, 0, sizeof b->said.last); b->said.t++; spoke(&b->ear, NULL); }
+/* lying down. Every fall makes it walk a little slower from then on: whatever the trouble is, it is still there */
+static void think_rest(Think *b) { if (b->mode == WALK) b->care = fmax(.5, b->care * b->p[CARE]); think_reset(b); memset(b->u, 0, sizeof b->u); memset(b->said.m, 0, sizeof b->said.m); memset(b->said.last, 0, sizeof b->said.last); b->said.t++; spoke(&b->ear, NULL); }
 
 /* a tilt that jumps while the gyro stays calm is the sensor's fault, not the body's */
 static void think_tilt(Think *b, State *s) {
@@ -112,7 +113,7 @@ static void think_steer(Think *b, double e, double far) {
   /* a waypoint that takes longer than CATCH seconds is being circled: walk no faster than the arc to it allows */
   if (P_[CATCH] > 0 && b->chase > P_[CATCH]) { double bend = 2 * (fabs(e) < M_PI / 2 ? fabs(sin(e)) : 1) / fmax(far, .3) + 1e-6; v = fmin(v, fmax(.5, .8 * fmin(P_[TURN_MAX] / bend, sqrt(P_[TURN_LAT] / bend)))); }
   double rise = b->hill[0] * cos(b->psi) + b->hill[1] * sin(b->psi), side = fabs(b->hill[1] * cos(b->psi) - b->hill[0] * sin(b->psi));
-  v *= fmax(.3, 1 - P_[SLOW_UP] * fmax(0, rise) * 10 - P_[SLOW_DOWN] * fmax(0, -rise) * 10 - P_[SLOW_SIDE] * side * 10);
+  v *= b->care * fmax(.3, 1 - P_[SLOW_UP] * fmax(0, rise) * 10 - P_[SLOW_DOWN] * fmax(0, -rise) * 10 - P_[SLOW_SIDE] * side * 10);
   double rm = fmin(P_[TURN_MAX], P_[TURN_LAT] / fmax(v, .5)), k = clip(b->steps / 6., 0, 1);
   double rd = clip(P_[TURN_K] * e, -rm, rm) * k * (1 - P_[SLOW_TURN] * b->slow);
   b->r += clip(rd - b->r, -P_[TURN_ACC] * DT, P_[TURN_ACC] * DT);
@@ -205,8 +206,9 @@ static void think_choose(Think *b, const State *seen, double *u) {
   wbc_update(S_, trunk, O_);
   think_feel(b, S_, s_->c, O_ + 10);
   think_slip(b, s_->c, O_ + 10);
-  hear(&b->ear, s_->q, s_->c);
-  if (P_[MEASURE] == 1) { b->p[AGE] = b->ear.age; b->p[TAU] = b->ear.tau; }          /* 1: predict over the measured delay, not over a guess */
+  int known = P_[MEASURE] == 1 && P_[STAMP] > 0 ? s_->age : -1;
+  hear(&b->ear, s_->q, s_->c, known);
+  if (P_[MEASURE] == 1) { b->p[AGE] = known >= 0 ? known : b->ear.age; b->p[TAU] = b->ear.tau; }          /* 1: predict over the measured delay, not over a guess */
   double T_ = P_[T0] * (1 + (P_[ICE_T] - 1) * b->ice), WID_ = P_[WID] * (1 + (P_[ICE_WID] - 1) * b->ice);
   if (P_[AGE] > 0 || P_[TAU] > 0) {
     double gain[12]; for (int j = 0; j < 12; j++) gain[j] = 1;
