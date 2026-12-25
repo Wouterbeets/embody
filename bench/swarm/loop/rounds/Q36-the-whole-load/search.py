@@ -25,7 +25,7 @@ import practice                                                     # noqa: E402
 POP, TRIALS = 16, 3
 
 
-def search(motion, start, seed, generations, note=lambda *_: None):
+def search(motion, start, seed, generations, note=lambda *_: None, doubt=0., sense=False):
     knobs, (what, kind) = moves.KNOBS[motion], motion.split("_")
     names = [k[0] for k in knobs]
     lo, hi, unit = np.array([k[1:] for k in knobs], float).T
@@ -39,7 +39,7 @@ def search(motion, start, seed, generations, note=lambda *_: None):
             xs[i] = np.clip(far, (lo / unit), (hi / unit))
         for x in xs:
             v = np.clip(np.asarray(x) * unit, lo, hi)
-            rs = [practice.play(motion, dict(zip(names, v)), int(s)) for s in trials]
+            rs = [practice.play(motion, dict(zip(names, v)), int(s), doubt, sense) for s in trials]
             fits.append(-float(np.mean([r["score"] for r in rs])) + .01 * float(np.mean(np.square((x * unit - v) / unit))))
             log.append([round(-fits[-1], 3), int(sum(r["success"] for r in rs))])
         es.tell(xs, fits)
@@ -55,7 +55,7 @@ def one(job):
 
 
 def search_one(job):
-    share, rnd, name, generations = job
+    share, rnd, name, generations, doubt, sense = job
     claim, out = share / "claims" / f"{rnd}-{name}", share / "runs" / f"{rnd}-{name}.json"
     if out.exists():
         return
@@ -70,10 +70,12 @@ def search_one(job):
     def note(g, a, b, mean):
         print(f"{time.time() - t0:6.0f} s {name} gen {g}: mean score {a:.2f}, {b} of {POP * TRIALS}", flush=True)
         (share / "now" / f"{rnd}-{name}.json").write_text(json.dumps({"generation": g, "score": round(float(a), 3), "success": b, "mean": mean}))
-    best, log = search(motion, start, int(seed), generations, note)
+    if isinstance(start, list):                                     # several places to begin from: each search gets its own
+        start = start[int(seed) % len(start)]
+    best, log = search(motion, start, int(seed), generations, note, doubt, sense)
     kind = motion.split("_")[1]
     seeds = [s for s in practice.PRACTICE[:120] if practice.pick(kind, s) is not None][:60]
-    rs = [practice.play(motion, best, s) for s in seeds]
+    rs = [practice.play(motion, best, s, doubt, sense) for s in seeds]
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"best": best, "success": int(sum(r["success"] for r in rs)), "of": len(rs), "score": float(np.mean([r["score"] for r in rs])), "log": log}))
     claim.rmdir()
@@ -86,7 +88,9 @@ if __name__ == "__main__":
     a.add_argument("--round", required=True)
     a.add_argument("--procs", type=int, default=4)
     a.add_argument("--generations", type=int, default=30)
+    a.add_argument("--doubt", type=float, default=0.)
+    a.add_argument("--senses", action="store_true")
     a.add_argument("jobs", nargs="+")
     o = a.parse_args()
     with Pool(o.procs) as pool:
-        pool.map(one, [(o.share, o.round, j, o.generations) for j in o.jobs], 1)
+        pool.map(one, [(o.share, o.round, j, o.generations, o.doubt, o.senses) for j in o.jobs], 1)
