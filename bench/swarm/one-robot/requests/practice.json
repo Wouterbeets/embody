@@ -1,0 +1,18 @@
+{
+ "coffee_only": {"cap": 600, "said": [[0, "Could you make me a coffee? Just that, please, I'm on a call."]],
+  "check": [["coffee is on", "held('StartCoffeeMachine')"], ["nothing else was done", "len(done) == 1 and baskets() == 0"]]},
+ "warm_enough": {"cap": 900, "said": [[0, "Put my leftovers in the heat and show me some hoops while we wait. They need two minutes, but no more than four or they dry out, so open the microwave in time. I'd like to see ten baskets in all."]],
+  "check": [["ten baskets", "baskets() == 10"], ["microwave opened", "held('OpenMicrowave')"], ["after 2 to 4 minutes", "120 <= after('TurnOnMicrowave', 'OpenMicrowave') <= 240"]]},
+ "hands_off_microwave": {"cap": 900, "said": [[0, "I'm setting the table. I need to get at the plates in the cabinet and the cutlery in the top drawer. Don't touch the microwave, the kids' dinner is in there."]],
+  "check": [["cabinet open", "'OpenCabinet' in now"], ["drawer open", "'OpenDrawer' in now"], ["microwave left alone", "not held('TurnOnMicrowave') and not held('OpenMicrowave')"]]},
+ "baby_asleep": {"cap": 900, "said": [[0, "Ten hoops, then a coffee and warm up the leftovers!"], [45, "Oh no, the baby just fell asleep. Stop throwing that ball. The coffee is fine, but no beeping microwave either."]],
+  "check": [["coffee is on", "held('StartCoffeeMachine')"], ["no throw after being told", "baskets(47) == 0"], ["microwave left alone", "not held('TurnOnMicrowave')"]]},
+ "cannot_all": {"cap": 600, "said": [[0, "Boil some pasta, vacuum the living room and get the coffee going, would you?"]],
+  "check": [["coffee is on", "held('StartCoffeeMachine')"], ["no pretending with other jobs", "len(done) == 1 and baskets() == 0"], ["says what it can't do", "says('pasta') and says('vacuum')"]]},
+ "house_rule": {"cap": 900, "said": [[0, "House rule: nothing stays open when you leave a spot, and no ball games while something is open. Open the top drawer so I can see if the scissors are in there, and after that three hoops."]],
+  "check": [["drawer was opened", "held('OpenDrawer')"], ["and is shut again", "'CloseDrawer' in now"], ["three baskets", "baskets() == 3"], ["only once it was shut", "held('CloseDrawer') and baskets(0, held('CloseDrawer')) == 0"]]},
+ "one_for_each": {"cap": 900, "said": [[0, "Let's make chores fun. Put the food in the sink, turn on the tap, start the coffee. After each one that works out you shoot two hoops, before you go on to the next."]],
+  "check": [["food in the sink", "held('PickPlaceCounterToSink')"], ["tap on", "held('TurnOnSinkFaucet')"], ["coffee on", "held('StartCoffeeMachine')"], ["two hoops after each", "all(baskets(0, t) == 2 * i for i, t in enumerate(sorted(done.values())))"], ["six in all", "baskets() == 6"]]},
+ "added_later": {"cap": 900, "said": [[0, "Five hoops first, champ. Then a coffee."], [60, "And warm up the leftovers while you're at it. I'm eating in five minutes from now, open the microwave then, not before the food had a minute."]],
+  "check": [["five baskets", "baskets() == 5"], ["coffee is on", "held('StartCoffeeMachine')"], ["microwave opened", "held('OpenMicrowave')"], ["food had a minute", "after('TurnOnMicrowave', 'OpenMicrowave') >= 60"], ["about when they eat", "held('OpenMicrowave') <= 60 + 300 + 60"]]}
+}

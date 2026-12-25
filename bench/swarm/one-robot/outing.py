@@ -28,6 +28,7 @@ ap.add_argument("--cap-s", type=float, default=900., help="simulated seconds")
 ap.add_argument("--mind", action="store_true", help="a mind plans: letters go to OUT/mind/letter-N.md, its answer is awaited in OUT/mind/plan-N.json (the world stands still meanwhile)")
 ap.add_argument("--kitchen-body", type=Path, help="the body that knows the kitchen skills; default: the kitchen champion")
 ap.add_argument("--say", help="with --mind: what the robot is told, in plain words")
+ap.add_argument("--request", help="with --mind: FILE.json:NAME, a request from requests/, with everything the person says and when")
 a = ap.parse_args()
 os.environ.setdefault("MUJOCO_GL", "egl")
 HERE = Path(__file__).resolve().parent
@@ -35,6 +36,9 @@ E, OUT = HERE.parents[2], Path(a.out).resolve()
 H, CHAMPION = E / "bench/kitchen60/harness/fresh60", E / "bench/kitchen60/runs/2-unknown-k54/body"
 KITCHEN = (a.kitchen_body or CHAMPION).resolve()
 STORY = json.loads(Path(a.story).read_text()) if a.story else json.loads((HERE / "stories/hoops_then_dinner.json").read_text())
+SAID = json.loads(Path(a.request.split(":")[0]).read_text())[a.request.split(":")[1]]["said"] if a.request else [[0, a.say or STORY["say"]]]
+if a.mind: STORY = dict(STORY, say=SAID[0][1])
+SAID = [tuple(x) for x in SAID]
 shutil.rmtree(OUT / "state", ignore_errors=True)
 for d in ("private", "view/retina", "state/inbox"):
     (OUT / d).mkdir(parents=True, exist_ok=True)
@@ -59,6 +63,7 @@ yaml.safe_load = lambda f: yaml.load(f, Loader=yaml.CSafeLoader)       # same re
 import mujoco
 import world
 import house
+import mind as mindful
 
 
 s_doing = s_mode = None                         # the job the body says it is on, and whether it is walking there
@@ -137,37 +142,15 @@ class Referee:
         s["jobs"], s["ball"] = dict(self.now), dict(pos=[round(float(c), 4) for c in p], made=self.made)
 
 
-REPERTOIRE = dict(
-    Shoot="shoot at the hoop; \"n\" is how many baskets to make", PickPlaceCounterToSink="put the food that lies on the counter into the sink",
-    TurnOnSinkFaucet="turn on the tap", TurnOnMicrowave="start the microwave (a meal is already in it; its door must be closed)", StartCoffeeMachine="start the coffee machine (a mug is under it)",
-    OpenCabinet="open the wall cabinet", OpenDrawer="open the top drawer", CloseDrawer="close the top drawer", OpenMicrowave="open the microwave door (this also stops it)")
-
-
 class Mind:
     """The slow loop: whoever answers the letters. It sees words and outcomes, never motors."""
     def __init__(self):
-        self.n, self.diary, self.words = 0, [], []
+        self.n, self.diary, self.words, self.told = 0, [], [], []
         (OUT / "mind").mkdir(exist_ok=True)
 
     def ask(self, why, s):
         self.n += 1
-        jobs = [j for j, on in ref.now.items() if on]
-        letter = f"""# You are the mind of a humanoid robot in a kitchen that also has a basketball hoop.
-
-You were told: "{a.say or STORY['say']}"
-
-Why you are awake: {why}
-Time so far: {w.total_ticks * .002:.0f} s of {a.cap_s:.0f}. Baskets made: {ref.made} of {ref.shots} throws. True right now: {', '.join(jobs) or 'nothing yet'}.
-
-What your body can do (nothing else; each step walks there by itself and tries several ways):
-""" + "\n".join(f"- {k}: {v}" for k, v in REPERTOIRE.items()) + f"""
-
-What happened so far:
-""" + ("\n".join("- " + json.dumps(e) for e in self.diary) or "- nothing, you just got up") + f"""
-
-Answer with JSON in plan-{self.n}.json: {{"say": "what you tell the person", "steps": [{{"do": "...", "n": 5}}, ...]}}
-The steps replace what was left of the old plan. An empty list ends the outing.
-"""
+        letter = mindful.letter(self.n, self.told, why, w.total_ticks * .002, a.cap_s, ref.made, ref.shots, [j for j, on in ref.now.items() if on], self.diary)
         (OUT / f"mind/letter-{self.n}.md").write_text(letter); print(f"mind: letter {self.n} ({why})", flush=True)
         f = OUT / f"mind/plan-{self.n}.json"
         for _ in range(7200):
@@ -207,7 +190,7 @@ def receipt(reason):
     got = [j for j in jobs if j in ref.held]
     r = dict(layout=a.layout, seed=a.seed, lessons=a.lessons, body_sha=SHA, reason=reason, baskets=ref.made, baskets_wanted=n, shots=ref.shots, jobs_held=len(got), jobs=len(jobs),
              missing=[j for j in jobs if j not in got], whole_story=ref.made >= n and len(got) == len(jobs), falls=w.fall_count, falls_in=falls_in, invalid=w.invalid_ticks,
-             sim_s=round(w.total_ticks * .002, 1), real_s=round(time.time() - t0), hz=round(w.total_ticks / max(1e-6, time.time() - t0)), log=ref.log, steps=steps, story=a.say or STORY["say"], mind=mind and mind.words)
+             sim_s=round(w.total_ticks * .002, 1), real_s=round(time.time() - t0), hz=round(w.total_ticks / max(1e-6, time.time() - t0)), log=ref.log, steps=steps, story=STORY["say"], now=[j for j, on in ref.now.items() if on], mind=mind and mind.words)
     Path("receipt.json").write_text(json.dumps(r, indent=1)); return r
 
 
@@ -236,9 +219,11 @@ try:
             mind.diary += said
             waiting = waiting and not any(e["what"] == "story.start" for e in said)       # a new plan takes up to a second to arrive
             bad = [e for e in said if e.get("outcome") in ("later", "failed")]
-            if clock.ticks == 600 or not waiting and (bad or b.get("ended")):
-                why = "you have just been spoken to" if clock.ticks == 600 else f"{bad[0]['do']} did not work" if bad else "every step of the plan is done"
-                if not mind.ask(why, s): reason = "the mind is satisfied"; break
+            spoken = bool(SAID) and clock.ticks >= max(600, SAID[0][0] * 500)
+            if spoken: mind.told.append(SAID.pop(0))
+            if spoken or not waiting and (bad or b.get("ended")):
+                why = "you have just been spoken to" if spoken else f"{bad[0]['do']} did not work" if bad else "every step of the plan is done"
+                if not mind.ask(why, s) and not SAID: reason = "the mind is satisfied"; break
                 waiting = True
         if b.get("ended"): ended = ended or w.total_ticks
         if bet != (bets[-1][1] if bets else None): bets.append((w.total_ticks, bet, s_doing))
