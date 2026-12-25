@@ -43,7 +43,7 @@ The finger angles come from solving that geometry offline from the hand's own li
 ## What remains
 
 - **It cannot work with the disc hidden by its own hand.** With `covered`, the disc seems to stay on its post while the hand rises, so the body decides
-  it has dropped it and lets go. This matters for playing from images. The fix is to trust the grip while the disc is out of sight.
+  it has dropped it and lets go. `body_pixels.py` fixes this by trusting the grip while the disc is out of sight (practice seeds only). The real cameras did not need it: [PIXELS.md](PIXELS.md).
 - A disc that lands flat on the board ends the episode, so there is no recovery from a real drop.
 - The second ways of doing each stage (harder pinch, circling down onto the post) were almost never called on.
 
