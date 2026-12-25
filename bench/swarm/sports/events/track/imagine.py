@@ -43,7 +43,7 @@ class Imagination:
             mujoco.mj_forward(e.ms[i], d)
             e.read(i)
         e.command()
-        hit, jumping = np.zeros(self.n, bool), np.zeros(self.n, bool)
+        hit, jumping, room = np.zeros(self.n, bool), np.zeros(self.n, bool), np.full(self.n, 0.3)
         for _ in range(steps):
             jumping |= e.qpos[:, 0] > ideas[:, 1]
             e.aim[:] = ideas[:, 2]
@@ -55,6 +55,9 @@ class Imagination:
                 act = np.where(jumping[:, None], act, a)
             e.step(act)
             hit |= e.info[:, 5] > 0
+            if self.event == "high":                                  # how far the lowest joint passes above the bar
+                p = np.stack([d.xpos[1:e.bodies] for d in e.d])
+                room = np.minimum(room, np.where(np.abs(p[:, :, 0]) < 0.08, p[:, :, 2] - self.height, 0.3).min(1))
             if (e.since >= 45).all():
                 break
         one = e.last_foot.sum(1) == 1
@@ -62,7 +65,8 @@ class Imagination:
         if self.event == "running":
             return np.where(one, e.distance() * (1 - 0.5 * edge), 0), e.takeoff.copy()
         clear = e.landed & one & ~hit
-        return clear + 0.2 * (clear & ~e.fallen()), e.takeoff.copy()
+        # clear first, then with room to spare, then on its feet; a near miss is worth more to the search than a bad one
+        return clear * (1 + 0.2 * ~e.fallen()) + 0.3 * e.landed * one * np.clip(1 + 5 * (room - 0.1), 0, 1), e.takeoff.copy()
 
     def best(self, real, ideas):
         """Mean over the three bodies; one row of ideas per third of the copies."""

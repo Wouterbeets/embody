@@ -26,10 +26,11 @@ it is upright again, perhaps after going down on a knee. Every seed counts, fail
 
 ## How it works
 
-Five small networks, each a fast skill (50 decisions a second), and slow code that decides which one acts:
+Six small networks, each a fast skill (50 decisions a second), and slow code that decides which one acts:
 
 | Skill | Network | Trained as |
 |---|---|---|
+| dash | `dash.npz` | the run skill, paid three times as much for speed (100 m only) |
 | run | `sprint.npz` | the earlier running policy, retrained for the lane, real motor limits and self-contact (`sprint.py`) |
 | leap | `running.npz` | takes off from recorded running states (`bank.py`, `field.py:RunLong`) |
 | over | `high.npz` | the leap, retrained over a bar that rises with each robot's own success (`field.py:High`) |
@@ -72,3 +73,7 @@ not yet something a real robot could do live.
    three clean passes were called misses. The bar now has flat ends, as in athletics, and `test_judge.py` checks that it lies still. After an
    hour the training bar stood at 0.94 m. Ladder from 0.60 m, seeds 0 to 3: 1.00, 1.00, 0.95 and 0.95 m. Most landings from that height end
    on a knee or on the ground.
+6. **100 m, faster.** The first runner stuck at 5.3 m/s however long it trained. Three times the pay for speed, half the pay for smoothness and
+   twice the exploration noise: 6.1 m/s in training with noise, but 0 of 12 under the judge, all falling at the start. Not the body this time: the new pay
+   setting shared its name with the speed command, so training had run with a command of 1.5 m/s and the judge gave 8.5. With the same
+   command: 12 of 12, mean **16.78 s**, best 16.34 s, top speed 7.4 m/s. Braking from that speed is harder: 8 of 12 stand at the end.

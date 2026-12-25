@@ -36,6 +36,8 @@ class World(Jump):
 
     def command(self):
         super().command()
+        if self.mode == "dash":                        # trained with this command; it learned to run as fast as it can regardless
+            self.cmd[:, 0] = np.minimum(self.cmd[:, 0], 1.5)
         if self.mode in ("spring", "stand"):
             self.cmd[:] = 0
         if self.mode == "catch":                       # brake down a ramp, then stand
@@ -45,7 +47,7 @@ class World(Jump):
 
 
 class Skills:
-    NETS = {"run": "sprint.npz", "spring": "standing.npz", "leap": "running.npz", "over": "high.npz", "catch": "pace.npz"}
+    NETS = {"dash": "dash.npz", "run": "sprint.npz", "spring": "standing.npz", "leap": "running.npz", "over": "high.npz", "catch": "pace.npz"}
     ABSORB = 15                     # decisions the jump skill keeps after touching down
 
     def __init__(self, ev, event):
@@ -86,7 +88,7 @@ class Skills:
             return {skill: {"act": skill, "within": 90, "want": 1, "expect": {"landed": True, "up": True, "as_planned": True}}}
         if self.event == "sprint":
             slow = s["speed"] < 4
-            return {"start" if slow else "sprint": {"act": "run", "within": 170 if slow else 100, "want": 1, "expect": {"mark": s["mark"] + 1, "up": True}}}
+            return {"start" if slow else "sprint": {"act": "dash", "within": 170 if slow else 100, "want": 1, "expect": {"mark": s["mark"] + 1, "up": True}}}
         if s["thinking_spot"]:
             if not self.plan:
                 self.imagine()
