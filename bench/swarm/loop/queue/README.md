@@ -40,3 +40,4 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q34](Q34-many-kitchens.md) | Does practising on hundreds of different doors carry over where twelve scenes didn't? | kitchen |
 | [Q35](Q35-check-every-patch.md) | Can one command tell in a minute what a patch broke? | the loop itself |
 | [Q36](Q36-the-whole-load.md) | Can it empty a full dishwasher when its idea of where things are is 2 cm off? | dishwasher |
+| [Q37](Q37-is-the-kitchen-exam-sound.md) | Does the kitchen exam measure what it says, and can a fumbling body pass? | kitchen |
