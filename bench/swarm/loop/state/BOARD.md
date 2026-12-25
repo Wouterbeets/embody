@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T04:01:43Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T06:27:29Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -203,7 +203,9 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | kitchen | practice | A mind that gets the picture without the list of failed attempts keeps prescribing the motion that has already failed, but in these scenes it opens as many drawers as a mind with the list. | scenes where the picture alone shows the mistake |
 | kitchen | practice | On repeated drawer pulls, a rule written beforehand from watched failures opens more stuck scenes than a mind asked during the task. | failures the rule has no entry for, such as standing at the wrong cupboard; the mind recognised that from the picture in both trials. The rule was tuned on these same scenes and the mind was not, so the gap will shrink in new ones |
 | kitchen | practice | With the eye's estimate moved 3 cm to the side on purpose, a finger that remembers where it touched in vain finds the button in the same attempt | very small buttons (10 mm high) more than 1 cm from the estimate need about ten touches, more than one attempt has |
+| kitchen | practice | Beside a fridge, the cure found for the microwave's button (stand further left, bring the arm up folded) also opens its door | it does not stop the falls; one play with it fell nine times |
 | kitchen | practice | A sweep must touch down behind the middle of an object, or the object squeezes out sideways | things against a wall, where no hand fits behind; for an open pot, go inside and drag by the wall |
+| kitchen | practice | When a hand meets something more than 4 cm before a microwave's front should be there, that is a fingertip on the handle, not the front; believing it spoils the next aim | a front the eye really has 4 cm wrong would be probed twice |
 | kitchen | practice | The microwave's start button is hit when the eye is within 1 cm sideways, and missed at 2 cm or more | high microwaves: at 1.51 m the reach tips the robot within 3 seconds, whatever the eye says |
 | kitchen | practice | A cabinet door let go early swings shut, and past a tipping point it opens by itself | measured on two kitchens' doors only |
 | kitchen | practice | Before testing perception, compare the body's camera and fingertip positions with the simulator's in the same posture. | never costs more than a minute |
@@ -216,8 +218,10 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | kitchen | practice | A task can be done before the robot moves, so a scene that starts solved must be void | tasks that become true a moment later by themselves; the check only looks at the first tenth of a second |
 | kitchen | practice | In kitchen 13 the "ghost button" 64 cm to the side was the body's own first guess; the real button was seen and refused for being 1.5 cm too low | not seen to break; a second oven in the room would test it |
 | kitchen | practice | Above about 1.4 m the finger ends 2 cm low unless the knees straighten and the weight moves forward before the reach | not tried above 1.54 m |
+| kitchen | practice | Three repairs of one body, made apart, join in minutes when each keeps to its own skills and its own state; what costs time is checking and the last repair still moving | two repairs of the same skill do not add up; two threads both wrote a grip over the drawer's edge, and one had to be chosen |
 | kitchen | practice | Looking again from 60% of the way raises the kitchen champion's score. | not shown either way; the stroke starts 8.5 cm behind the object, so aim errors of 15 mm rarely matter |
 | kitchen | refuted | When the hook slips off a round drawer knob without a neck, a pinch grip opens the drawer. | bar handles and knobs with a neck |
+| kitchen | practice | Repairs that win nearly every scene they were built on can add no held task in fresh kitchens; there they show up as time | one play per pair; a gain of a few tasks in 48 would not be seen |
 | kitchen | practice | The same kitchen trial played twice ends the same way 19 times out of 20, but the seconds can differ by a factor of five | a body with any change in it: one early difference gives another run, so two bodies differ by more luck than two copies do |
 | kitchen | practice | A late look only helps a reach if the eye also sees the robot's own fingertip. | with body errors a fifth of the usual size, where the hand-blind late look did as well as the seeing one (47 against 49 of 60) |
 | kitchen | practice | Giving each attempt an outcome the body can feel solves more stuck scenes than any way of choosing the next approach adds on top. | scenes where the first motion never moves anything: there the sense alone repeats the same failure up to 13 times in 150 s |
@@ -240,6 +244,8 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | method | practice | A false sentence is worse than silence | 43 against 0 successes gives p = 0.077, so this is a lead and not a call |
 | method | practice | A push of the same size without meaning does not replace the sentence | no difference on the rack, where the sentence itself did not help |
 | method | refuted | Two more corrections make a taught robot better | the tip that hurt was ours; other corrections may help |
+| robo12 | practice | An offset in one joint encoder is repaired completely in minutes when the body already removes another sensor's offset in a file of its own. | the offset is below the detector's jump size, or grows slowly |
+| robo12 | practice | A walker that carries a model of its masses and torques is easier to repair than an evolved rhythm of the same score. | the rhythm's repairer finds the right trick (bald foot: 0.93, better than any planner) |
 | robo12 | practice | Fast gaits can be found from nothing in 8 minutes on one core | under payload (0.45 against 0.71) and with a weak knee (0.38 against 0.67), because no fault was in the search |
 | robo12 | practice | Measuring the delay gains the planning walker nothing inside the range it was built for, and a lot outside it | a body whose gait was tuned against a fixed guess can fall apart at no delay (0.58 to 0.16), so there the measurement may matter inside the range too |
 | robo12 | practice | One 2 ms Runge-Kutta step per tick is good enough to search with, and an Euler step is not | always rescore finalists in the exact physics; falls under payload were rarer in the cheap one |
@@ -248,6 +254,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | A builder who has met only one of the two new telemetry layouts ships a body that fails on the other | a body that matches unknown fields by name and by closeness to the last known state read both |
 | robo12 | practice | Eight trials per family can show a family loss of 0.1 that isn't there | in families where nobody falls, such as payload for the plain walker: there 8 trials agree to three digits |
 | robo12 | practice | With a weak knee, whether the walker survives standing up depends on which leg carries the first step | under a payload or a tilt bias the first leg makes no difference |
+| robo12 | refuted | The fourth repair in a row on one body costs more than the first. | with other authors in between, or after many more patches |
 | robo12 | practice | Letting every gait number depend on the measured delay is no better than one set of gait numbers | the search had twice as many numbers and the same number of trials, so it may only be unfinished |
 | robo12 | practice | The reference gait can reach 2 m/s without a new form, if its gait and steering numbers are evolved together on whole trials | with 5 ms of motor lag it scores 0.48 (the old gait 0.26), and with 10 ms 0.05 |
 | robo12 | practice | Under robo12-v3 the score alone still pays for tapping and sliding, and only the guards on sliding and effort stop it | guards compare with the reigning champion, so ten promotions could add ten times the limit |
@@ -257,6 +264,8 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | A predictor needs the measured delay to be safe where the delay is smaller than it guesses | beyond 16 ms in total nothing walks: at 10 + 10 ms every body scored under 0.1 |
 | robo12 | confirmed | Repaired senses and tighter, slower turns add up: merged they gain as much as both did alone, and a little more | senses matter in two families only, new_firmware and imu_bias; in the other four the whole gain is turning |
 | robo12 | practice | A model-based walker built from the interface alone reaches 1.6 m/s with few falls in 60 trials | payload: 6 falls in 12 trials, most after 25 s |
+| robo12 | practice | A new fault detector must be tested on every fault that already has one, because they answer to each other's symptoms. | the detectors use separate evidence, as a joint encoder and a gyro do |
+| robo12 | refuted | One trial of an earlier case is enough to see that a patch did not break it. | the harm shows in every trial |
 | robo12 | practice | At 2 m/s the walker's worst trials are endless circles around a waypoint, not falls | no cure was tried in this round |
 | robo12 | practice | A phase-driven gait with short quick steps walks at 1.6 to 1.9 m/s without any model of the robot | launching or turning hard in the first 1.5 s after standing up |
 | robo12 | practice | With slow motors and late senses a walker that plans with a model of its mass beats a rhythm with tuned gains, before and after tuning | the rhythm was ahead on version 3, without delays (0.962 against 0.940), and the planner needs its mass matrix and a solver (under 1 ms a tick) |
@@ -281,6 +290,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | Giving the walker's motors a lag of 5 ms hurts the champion more than the skaters | at 20 ms, where nothing found so far stays up |
 | robo12 | practice | Making the steered walker believe it is 0.3 m/s faster than it is slows it down and removes most falls at the same score | correcting in proportion to speed above 1.3 m/s, at gain 1.0, makes it fall all the time (76 falls), because it fights the gait's own rhythm |
 | robo12 | practice | Walking 0.2 to 0.3 m/s slower lets the steered walker turn at 0.8 rad/s without extra falls, and that ends the circling | at full speed or with no more than 0.1 m/s of slowing, falls rise again (0.67 per trial against 0.12, 24 trials without sensor faults); at 1.2 rad/s payload falls return |
+| robo12 | refuted | Cutting a 287-line walker into ten small files with contracts makes it easier for a fresh agent to repair. | untested on bodies too long to read in one go |
 | robo12 | practice | Clean walking at 1.6 m/s scores 0.87 and at 1.9 m/s 0.93, but one fall costs the fast body 0.20 and the careful one 0.06 | a body that recovers its pace and its route quickly after a fall loses less |
 | robo12 | practice | Sixty trials are enough if none is wasted on crashes, repeats or lucky seeds | never seen to fail |
 | robo12 | refuted | The stance foot and leg angles are too poor a level to find a pitch bias in this gait | roll is usable (sd 0.01), and standing still was not tried |

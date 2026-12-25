@@ -1,6 +1,6 @@
 # Queue
 
-One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15, Q18, Q20, Q26 and Q29 need the kitchen files.
+One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15, Q18, Q20, Q26, Q29 and Q34 need the kitchen files.
 
 | Brief | Question | Track |
 |---|---|---|
@@ -37,3 +37,5 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q31](Q31-walk-on-a-hill.md) | Can the planner feel the slope under its feet and use it? | robo12-v5 |
 | [Q32](Q32-third-attack.md) | What is still broken in the loop after six promotions? | the loop itself |
 | [Q33](Q33-notes-on-another-robot.md) | Do notes from one robot help on another, and can they replace a stronger mind? | a changed robo12 |
+| [Q34](Q34-many-kitchens.md) | Does practising on hundreds of different doors carry over where twelve scenes didn't? | kitchen |
+| [Q35](Q35-check-every-patch.md) | Can one command tell in a minute what a patch broke? | the loop itself |
