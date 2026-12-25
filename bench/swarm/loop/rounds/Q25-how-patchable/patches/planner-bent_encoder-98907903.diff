@@ -1,0 +1,115 @@
+--- a/controller.py
++++ b/controller.py
+@@ -2,6 +2,7 @@
+ from math import asin, sin, cos, atan2, exp, sqrt, pi, hypot, radians, tan
+ from meaning import Meaning
+ from tilt import Tilt
++from joints import Joints
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ D2R = pi/180
+ NAMES = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll"]
+@@ -48,7 +49,7 @@
+         self.lib = build()
+         self.S = (ctypes.c_double*36)(); self.P = (ctypes.c_double*7)(); self.O = (ctypes.c_double*46)()
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+-        self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
++        self.meaning = Meaning(); self.tilt = Tilt(); self.joints = Joints(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+@@ -67,10 +68,15 @@
+                 self.falls += 1
+             self.was_down = True
+             self.reset()
+-            self.tilt.restart()
++            self.tilt.restart(); self.joints.restart()
+             return [0.0]*12
+         self.was_down = False
+         m = self.tilt.fix(m)
++        if self.meaning.known:
++            m = self.joints.fix(m)
++        else:                                   # a new format is still being worked out: its slips are no encoder jumps
++            self.joints.restart(False)
++            m = dict(m, q=[a-b for a, b in zip(m["q"], self.joints.bias)])
+         pos, vel, rpy, w = ([m[k] for k in n.split()] for n in ("x y z", "vx vy vz", "roll pitch yaw", "wx wy wz"))
+         q, dq, con, goal = m["q"], m["dq"], m["contact"], m["goal"]
+         S = self.S
+@@ -214,7 +220,7 @@
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], [round(v, 3) for v in (self.joints.peak, *self.joints.bias)]]
+         return cmd
+ 
+     dbg = ()
+--- a/joints.py
++++ b/joints.py
+@@ -0,0 +1,67 @@
++"""Remove a false zero from joint angles, using the joint speeds.
++
++Each angle is also carried forward by its own speed. A reading that suddenly walks away from that did not come from a moving
++joint: its encoder changed its zero. The difference is the bias; it is kept through falls. While a jump is being measured
++the carried angle is used. After a fall the robot is stood up in a known pose, which catches a jump that was missed.
++"""
++DT = .002
++WINDOW = 6          # ticks averaged before a jump is believed
++MEASURE = 15        # ticks averaged to size it
++JUMP = .06          # rad
++FOLLOW = .03        # share of the remaining difference the carried angle takes over per tick
++POSE = [0., 0., -.12, .24, -.12, 0.] * 2
++POSE_TICKS = 8
++POSE_OFF = .08
++
++
++class Joints:
++    def __init__(self):
++        self.bias = [0.] * 12
++        self.peak = 0.                          # largest windowed difference seen, for the log
++        self.restart(False)
++
++    def restart(self, posed=True):
++        self.true = self.speed = None
++        self.off = [0.] * 12                    # windowed difference
++        self.sizing = [None] * 12
++        self.pose = [] if posed else None
++
++    def fix(self, s):
++        q, dq, bias = s["q"], s["dq"], self.bias
++        if self.pose is not None:
++            self.pose.append(q)
++            if len(self.pose) == POSE_TICKS:
++                for j in range(12):
++                    d = sum(p[j] for p in self.pose) / POSE_TICKS - POSE[j]
++                    if abs(d - bias[j]) > POSE_OFF:
++                        bias[j] = d if abs(d) > POSE_OFF / 2 else 0.
++                        self.true[j] = q[j] - bias[j]; self.sizing[j] = None; self.off[j] = 0.
++                self.pose = None
++        if self.true is None:
++            self.true = [a - b for a, b in zip(q, bias)]
++            self.speed = dq
++            return dict(s, q=list(self.true))
++        out = [0.] * 12
++        for j in range(12):
++            t = self.true[j] + DT * .5 * (dq[j] + self.speed[j])
++            d = q[j] - bias[j] - t
++            if self.sizing[j] is not None:
++                z = self.sizing[j]; z.append(d)
++                if len(z) == MEASURE:
++                    bias[j] += sum(z) / MEASURE
++                    self.sizing[j] = None; self.off[j] = 0.
++                out[j] = t
++            else:
++                self.off[j] += (d - self.off[j]) / WINDOW
++                self.peak = max(self.peak, abs(self.off[j]))
++                if abs(self.off[j]) > JUMP:
++                    self.sizing[j] = []
++                    out[j] = t
++                elif abs(d) > JUMP:             # one odd reading, or the first of a jump: don't follow it
++                    out[j] = t
++                else:
++                    t += FOLLOW * d
++                    out[j] = q[j] - bias[j]
++            self.true[j] = t
++        self.speed = dq
++        return dict(s, q=out)

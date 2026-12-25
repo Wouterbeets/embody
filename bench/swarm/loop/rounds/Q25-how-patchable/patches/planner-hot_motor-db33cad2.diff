@@ -1,0 +1,152 @@
+--- a/controller.py
++++ b/controller.py
+@@ -50,7 +50,7 @@
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+         self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+-        self.log = []; self.note = []; self.was_down = False
++        self.hw = 0.0; self.hg = [1.0, 1.0]; self.hs = [[9670.0, 10000.0], [9670.0, 10000.0]]; self.T = (ctypes.c_double*12)(); self.log = []; self.note = []; self.was_down = False
+         self.reset()
+ 
+     def reset(self):
+@@ -66,7 +66,7 @@
+             if not self.was_down:
+                 self.falls += 1
+             self.was_down = True
+-            self.reset()
++            self.reset(); self.sent = None
+             self.tilt.restart()
+             return [0.0]*12
+         self.was_down = False
+@@ -78,6 +78,8 @@
+         P = self.P; P[0:7] = self.TRUNK; P[0] = self.mt
+         self.lib.wbc_update(S, P, self.O)
+         O = list(self.O)
++        self.upright = abs(rpy[0]) < 0.35 and abs(rpy[1]) < 0.45 and pos[2] > 0.70
++        self.observe(con)
+         com = O[0:3]; cv = O[3:6]; H = O[6:9]; M = O[9]
+         ft = [O[10:28], O[28:46]]
+         yaw = rpy[2]
+@@ -186,7 +188,10 @@
+         cy, sy = cos(yaw), sin(yaw); cr, sr = cos(rpy[0]), sin(rpy[0]); cp, sp_ = cos(rpy[1]), sin(rpy[1])
+         a1 = w[1]*sr+w[2]*cr; wyy = w[1]*cr-w[2]*sr
+         wxx = cp*w[0]+sp_*a1; wzz = -sp_*w[0]+cp*a1
+-        ar = -160*rpy[0]-24*wxx; ap = 160*(self.LEAN-rpy[1])-24*wyy
++        ar = -160*rpy[0]-24*wxx; ap = 160*(self.LEAN-0.07*self.hw-rpy[1])-24*wyy
++        self.hw += (clip((0.80-min(self.hg))/0.25, 0, 1)-self.hw)*DT/0.5
++        if self.hw > 0.02:      # the weak hip lets the trunk pitch forward; pulling it back hard on the good leg speeds the robot up
++            c = 60-35*self.hw; ap = clip(ap, -c, c)
+         F[2] = cy*ar-sy*ap; F[3] = sy*ar+cy*ap; F[4] = 100*wrap(self.psi-yaw)+18*(self.r-wzz)
+         do = com[2]-pos[2]
+         if self.zo is None:
+@@ -198,6 +203,7 @@
+             ar_ = dk*dk/(2*max(qk-0.05, 0.03)) if dk < 0 else 0.0
+             F[31+2*l] = ar_ if ar_ > 50 else (400*(0.08-qk)-40*dk if qk < 0.08 else -1e4)
+         F[6] = p.real; F[7] = p.imag; F[8] = 0.6
++        F[34] = 1/self.hg[0]; F[35] = 1/self.hg[1]
+         F[16] = self.kg[0]; F[17] = self.kg[1]
+         F[18:23] = [20-8*self.em, 100, 1.0+1.5*self.em, 30, 0.2]
+         F[23] = F[24] = 0; F[32] = 5.0 if self.ph < 0.55 else 15.0; F[25] = 300; F[26] = 20; F[30] = 3
+@@ -207,23 +213,66 @@
+         if it < 0:
+             return None
+         self.adapt(cv[2], X, q, M)
+-        cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1), -1, 1) for j in range(12)]
++        cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1/self.hg[j//6] if j % 6 == 2 else 1), -1, 1) for j in range(12)]
++        self.sent = [cmd[j]*LIM[j] for j in range(12)]
+         if self.tick % 10 == 0:
+             d = err/complex(cos(ps), sin(ps))
+             j = max(range(12), key=lambda k: abs(cmd[k])); f = ft[self.st]; pr = (p-complex(f[0], f[1]))/complex(cos(ps), sin(ps))
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae, *self.hg, self.vd)], list(self.dbg)]
+         return cmd
+ 
+     dbg = ()
++    sent = None
++
++    HIPV = ((0.33, 1.02), (0.45, 1.27), (0.60, 1.57), (0.72, 1.90), (0.82, 2.2))
++
++    def hipspeed(self, g):
++        """Speed that a hip pitch motor with the share g of its torque can carry."""
++        c = self.HIPV
++        if g <= c[0][0]:
++            return c[0][1]
++        for (a, u), (b, v) in zip(c, c[1:]):
++            if g <= b:
++                return u+(v-u)*(g-a)/(b-a)
++        return 9.0
++
++    def observe(self, con):
++        T = self.T
++        self.lib.wbc_id(ctypes.c_double(DT), self.st if self.mode == "walk" else -1, int(self.sent is not None), T)
++        if self.sent is None or self.mode != "walk":
++            self.ft = [0.0]*12; self.fc = [0.0]*12; self.age = 0
++            return
++        a = 0.1
++        if self.ts < DT*1.5 or con[1-self.st]:
++            self.age = 0
++        self.age += 1
++        for j in range(12):
++            self.ft[j] += a*(T[j]-self.ft[j]); self.fc[j] += a*(self.sent[j]-self.fc[j])
++        if self.age > 25 and self.upright:
++            for i in (0, 1):
++                x, y = self.fc[2+6*i], self.ft[2+6*i]
++                if abs(x) > 30:
++                    n = self.hs[i]; k = DT/0.8*min(1.0, abs(x)/100)
++                    n[0] += k*(x*y-n[0]); n[1] += k*(x*x-n[1])
++                    g = n[0]/n[1]/0.967
++                    g = 1.0 if g > 0.965 else clip(g, 0.2, 1.0)
++                    self.hg[i] += clip(g-self.hg[i], -0.12*DT, 0.12*DT)
++                    if g == 1.0 and self.hg[i] > 0.965:
++                        self.hg[i] = 1.0
++        if self.tick % 10 == 0:
++            self.dl = (self.dl+[[self.st, self.age]+[round(v, 1) for v in self.ft+self.fc]])[-5:]
++            self.dbg = self.dl
++    dl = []
+ 
+     def steer(self, e, dist):
+         rm = 0.7
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+         self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+         v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
++        v = min(v, self.hipspeed(min(self.hg)))
+         rm = min(rm, 1.1/max(v, 0.5))
+         k = clip(self.steps/6, 0, 1)
+         rd = clip(2.5*e, -rm, rm)*k*(1-0.7*self.slow)
+@@ -236,7 +285,7 @@
+         h = self.vh; h.append((vz, (sum(self.Mz[k]*X[12+k] for k in range(18))+self.hz)))
+         if len(h) > 14:
+             h.pop(0)
+-        if self.ts < 0.05 or len(h) < 14:
++        if self.ts < 0.05 or len(h) < 14 or min(self.hg) < 0.9:     # a faded hip upsets this measure
+             return
+         i = self.st; tau = -X[3+6*i]
+         if tau < 35 or q[3+6*i] < 0.4:
+--- a/wbc.c
++++ b/wbc.c
+@@ -97,7 +97,7 @@
+    memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,rf[13+i]-AL[f][i],rf[22]);}}
+  /* inequality rows B x <= bb */
+  int m=0;memset(B,0,sizeof B);
+- for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];
++ for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];if(j==2)L/=rf[34];if(j==8)L/=rf[35];
+   for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*0.05;bb[m]=(L-sg*h[6+j])*0.05;m++;}}
+  for(int l=0;l<2;l++){int d=9+6*l;B[m][d]=-1;bb[m]=-(rf[31+2*l]);m++;}
+  int mt=m;
+@@ -123,3 +123,13 @@
+  for(int k=0;k<nf;k++)for(int c=0;c<4;c++){double z=x[18+12*k+3*c+2]*FS;out[30+foot[k]]+=z;px+=z*cz[k][c][0];py+=z*cz[k][c][1];fz+=z;}
+  out[32]=it;out[33]=px/fz;out[34]=py/fz;return it;}
+ void wbc_M(double*o){memcpy(o,M,sizeof M);memcpy(o+324,h,sizeof h);}
++/* torques the joints really gave during the last tick: inverse dynamics with the wrench under one stance foot eliminated.
++ Call wbc_id after wbc_update; it uses M,h and geometry kept from the tick before. dt, stance foot (or -1) -> tau12 */
++static double Mp[NV][NV],hp[NV],qp[NV],Op[13][3],Ap[13][3];static int have=0;
++void wbc_id(double dt,int st,int ok,double*tau){
++ double g[NV];for(int i=0;i<12;i++)tau[i]=0;
++ if(have&&ok){for(int i=0;i<NV;i++){g[i]=hp[i];for(int j=0;j<NV;j++)g[i]+=Mp[i][j]*(qd18[j]-qp[j])/dt;}
++  for(int k=1;k<13;k++){tau[k-1]=g[5+k];if(st>=0&&(k>6)==st){double r[3],c[3];for(int i=0;i<3;i++)r[i]=Op[k][i]-Op[0][i];cr(r,g,c);
++   for(int i=0;i<3;i++)tau[k-1]-=Ap[k][i]*(g[3+i]-c[i]);}}}
++ for(int k=0;k<12;k++)if(!(fabs(tau[k])<1e4))tau[k]=0;
++ memcpy(Mp,M,sizeof M);memcpy(hp,h,sizeof h);memcpy(qp,qd18,sizeof qp);memcpy(Op,O,sizeof Op);memcpy(Ap,AX,sizeof Ap);have=1;}

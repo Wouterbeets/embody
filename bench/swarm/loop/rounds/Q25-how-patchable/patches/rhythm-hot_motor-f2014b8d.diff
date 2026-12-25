@@ -1,0 +1,176 @@
+--- a/controller.py
++++ b/controller.py
+@@ -1,11 +1,13 @@
+ """The champion's walker with a faster gait, found by evolution on whole trials.
+ 
+ Its senses are repaired first: meaning.py reads any names and units, tilt.py removes a false tilt.
++Its muscles last: hipgain.py measures how weak each hip pitch motor has become and asks more of it.
+ Steering and gait live in walk.h, which the search ran unchanged inside a compiled copy of the world; gait.h holds the numbers it found.
+ """
+ import subprocess
+ from pathlib import Path
+ 
++from hipgain import HipGain
+ from meaning import Meaning
+ from tilt import Tilt
+ 
+@@ -22,12 +24,14 @@
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+         self.meaning, self.tilt = Meaning(), Tilt()
++        self.hips = HipGain()
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
++            self.hips.restart()
+             if self.walking and self.ticks < QUICK:
+                 self.first ^= 1
+             self.walking = False
+@@ -38,10 +42,16 @@
+             self.note += f", new format, unread {self.meaning.unread}"
+         if any(self.tilt.bias):
+             self.note += ", tilt off by {:.3f} {:.3f}".format(*self.tilt.bias)
++        left, right = self.hips.left()
++        if not self.walking and min(left, right) < 1:
++            self.first = int(left < right)      # the strong leg carries the first step, the weak one swings
+         start = "" if self.walking else f"s{self.first} "
+         self.ticks = self.ticks + 1 if self.walking else 1
+         self.walking = True
+-        numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"])
++        numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"]) + [left, right]
+         self.proc.stdin.write(start + " ".join(repr(float(v)) for v in numbers) + "\n")
+         self.proc.stdin.flush()
+-        return [float(v) for v in self.proc.stdout.readline().split()]
++        self.hips.see(s)
++        u = self.hips.boost([float(v) for v in self.proc.stdout.readline().split()])
++        self.note += " hips {:.2f} {:.2f}".format(*self.hips.gain)
++        return u
+--- a/hipgain.py
++++ b/hipgain.py
+@@ -0,0 +1,77 @@
++"""How much of its commanded torque each hip pitch motor still gives, measured while that leg swings.
++
++In the air, a leg's movement tells the torque at its hip (inverse dynamics, linear in WEIGHTS, fitted on healthy logs). The slope of
++that torque over the commanded torque, over the last few swings, is the motor's strength: 1 when healthy.
++"""
++import math
++
++DT, N = .002, 3                     # accelerations are differences over 2 N ticks
++from hipweights import WEIGHTS
++KEEP = .9985                        # per swing tick: memory of about 1.3 s of swing
++SURE = 250.                         # swing ticks of evidence needed
++SETTLE = 750                        # ticks after a start that say little: the walk is not steady yet
++FADE = .06 * DT                     # fastest believable change of strength per tick, so that a stumble is not taken for a weak motor
++LOW, DEAD = .25, .85                # weakest strength believed; above DEAD the motor counts as healthy
++
++
++def features(old, mid, new, o):
++    """old, mid, new: (pitch, wy, q, dq) N ticks apart; o: 0 left, 6 right."""
++    h = 1 / (2 * N * DT)
++    pitch, wy, q, dq = mid
++    a0 = (new[1] - old[1]) * h
++    b = [(new[3][o + j] - old[3][o + j]) * h for j in (2, 3, 4)]
++    a1 = a0 + b[0]; a2 = a1 + b[1]; a3 = a2 + b[2]
++    th = pitch + q[o + 2]; sh = th + q[o + 3]; ft = sh + q[o + 4]
++    d1 = wy + dq[o + 2]; d2 = d1 + dq[o + 3]
++    ck, sk = math.cos(q[o + 3]), math.sin(q[o + 3])
++    return [a1, a2, a3, ck * a1, ck * a2, sk * d1 * d1, sk * d2 * d2, b[0], math.sin(th), math.sin(sh), math.cos(th), math.cos(sh),
++            math.sin(ft), dq[o + 2], 1.]
++
++
++class HipGain:
++    def __init__(self):
++        self.gain = [1., 1.]
++        self.sums = [[0.] * 5, [0.] * 5]    # n, y, p, yy, yp
++        self.restart()
++
++    def restart(self):
++        self.ticks = 0
++        self.past, self.sent = [], []       # states, and commands [left, right] sent after each of them
++
++    def see(self, s):
++        self.past.append(((s["pitch"], s["wy"], s["q"], s["dq"]), s["contact"]))
++        if len(self.past) <= 2 * N:
++            return
++        self.past = self.past[-2 * N - 1:]
++        self.sent = self.sent[-2 * N:]
++        self.ticks += 1
++        if self.ticks < SETTLE:
++            return
++        old, mid, new = self.past[0], self.past[N], self.past[-1]
++        for k in (0, 1):
++            if old[1][k] or mid[1][k] or new[1][k]:
++                continue
++            p = sum(a * b for a, b in zip(WEIGHTS, features(old[0], mid[0], new[0], 6 * k)))
++            y = sum(u[k] for u in self.sent) / len(self.sent)
++            if not abs(p) < 2.:
++                continue
++            S = self.sums[k] = [KEEP * a + b for a, b in zip(self.sums[k], (1., y, p, y * y, y * p))]
++            n, my, mp, yy, yp = S
++            var = yy - my * my / n
++            if n > SURE and var > .01 * n:
++                now = min(1., max(LOW, (yp - my * mp / n) / var))
++                self.gain[k] += max(-FADE, min(FADE, now - self.gain[k]))
++
++    def left(self):
++        """Strength of the left and right hip, 1 where it is healthy. Only one of them fails."""
++        a, b = self.gain
++        return [a if a < DEAD and a <= b else 1., b if b < DEAD and b < a else 1.]
++
++    def boost(self, u):
++        """The commands that make the weakened hips give what was asked for, as far as they can."""
++        u = list(u)
++        for k, g in enumerate(self.left()):
++            if g < 1:
++                u[6 * k + 2] = max(-1., min(1., u[6 * k + 2] / g))
++        self.sent.append((u[2], u[8]))
++        return u
+--- a/hipweights.py
++++ b/hipweights.py
+@@ -0,0 +1,2 @@
++# Fitted on healthy swings; order as in hipgain.features.
++WEIGHTS = [0.00399836, 0.00266866, 0.000128391, -0.00380695, -0.00235281, 0.000241472, -0.00280884, 0.00142924, -0.0213406, -0.630265, 1.84056, -0.548259, -0.158, 0.0346166, -0.89844]
+--- a/walk.c
++++ b/walk.c
+@@ -7,11 +7,11 @@
+ int main(void) {
+   static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p);
+   while (fgets(line, sizeof line, stdin)) {
+-    char *p = line; double v[39], u[12]; int fresh = *p == 's', first = 0; State s;
++    char *p = line; double v[41], u[12]; int fresh = *p == 's', first = 0; State s;
+     if (fresh) first = strtol(p + 1, &p, 10);
+-    for (int i = 0; i < 39; i++) v[i] = strtod(p, &p);
++    for (int i = 0; i < 41; i++) v[i] = strtod(p, &p);
+     s.x = v[0]; s.y = v[1]; s.z = v[2]; s.vx = v[3]; s.vy = v[4]; s.roll = v[5]; s.pitch = v[6]; s.yaw = v[7]; s.wx = v[8]; s.wy = v[9]; s.wz = v[10];
+-    memcpy(s.q, v + 11, 96); memcpy(s.dq, v + 23, 96); s.goal[0] = v[35]; s.goal[1] = v[36]; s.c[0] = v[37]; s.c[1] = v[38];
++    memcpy(s.q, v + 11, 96); memcpy(s.dq, v + 23, 96); s.goal[0] = v[35]; s.goal[1] = v[36]; s.c[0] = v[37]; s.c[1] = v[38]; b.hip[0] = v[39]; b.hip[1] = v[40];
+     if (fresh) { b.first = first; walk_start(&b, &s); }
+     walk_act(&b, &s, u);
+     for (int i = 0; i < 12; i++) printf(i ? " %.4f" : "%.4f", u[i]);
+--- a/walk.h
++++ b/walk.h
+@@ -9,10 +9,13 @@
+        TAB, SLOPE = TAB + 6 * KN, NP = SLOPE + NG };                 /* torque tables; change of each gait number at full turn */
+ 
+ #define DT .002
++#define WEAK_FROM .65          /* hip strength below which the walk slows down */
++#define WEAK_EASE 1.5
+ typedef struct { double x, y, z, vx, vy, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2]; } State;
+ typedef struct {
+   double p[NP], w[NG], heading, lx, ly, ax, ay, ease, turn, vf, lf, xtd, ytd;
+   long ticks, tp; int sw, first, walking;
++  double hip[2];                /* strength left in the hip pitch motors, 1 when healthy */
+ } Walk;
+ 
+ static const double WALK_P0[NP] = {132.701,0.0672,0.1073,0.8685,0.1854,1.1288,0.3357,0.4478,0.0841,0,-0.0265,5.5919,0.6602,4.2889,1.3884,
+@@ -36,6 +39,7 @@
+   double off = wrap(atan2(s->goal[1] - s->y, s->goal[0] - s->x) - b->heading);
+   double step = b->ticks > P[SETTLE] ? lim(off, P[TURN] * DT) : 0;
+   double ease = P[EASE] + fmin(P[EASE_TURN], fmax(0, fabs(off) - P[OFF0]));
++  ease = fmax(ease, P[EASE] + WEAK_EASE * fmax(0, WEAK_FROM - fmin(b->hip[0], b->hip[1])));
+   b->ease += fmax(-P[SPEEDUP] * DT, fmin(P[BRAKE] * DT, ease - b->ease));
+   b->heading += step;
+   double c = cos(b->heading), d = sin(b->heading), dx = s->x - b->lx, dy = s->y - b->ly;

@@ -17,6 +17,7 @@ there, and stop as soon as you think more time won't help.
 
 Rules:
 - Don't open files outside {DIR}, apart from standard tools and Python itself. Other folders on this machine are off limits, even if you come across them.
+- Put scratch files and backups in {DIR}/scratch, never in /tmp: it is shared, and files with the same name overwrite each other.
 - Real trials come only from practice.py. Don't build, install or run a physics simulator of your own. Analysing logs and doing maths is fine.
 - The controller may use only the state it is given.
 - Use /root/v/bin/python when you need numpy. Don't start other agents, don't send messages to anyone, don't use the web, don't commit anything.

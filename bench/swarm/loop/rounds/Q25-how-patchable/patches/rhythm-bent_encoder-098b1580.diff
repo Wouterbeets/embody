@@ -1,0 +1,96 @@
+--- a/controller.py
++++ b/controller.py
+@@ -1,11 +1,13 @@
+ """The champion's walker with a faster gait, found by evolution on whole trials.
+ 
+-Its senses are repaired first: meaning.py reads any names and units, tilt.py removes a false tilt.
++Its senses are repaired first: meaning.py reads any names and units, tilt.py removes a false tilt,
++joints.py a false joint angle.
+ Steering and gait live in walk.h, which the search ran unchanged inside a compiled copy of the world; gait.h holds the numbers it found.
+ """
+ import subprocess
+ from pathlib import Path
+ 
++from joints import Joints
+ from meaning import Meaning
+ from tilt import Tilt
+ 
+@@ -21,10 +23,12 @@
+             subprocess.run(["cc", "-O2", "-ffp-contract=off", "-o", str(exe), str(HERE / "walk.c"), "-lm"], check=True)
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+-        self.meaning, self.tilt = Meaning(), Tilt()
++        self.meaning, self.tilt, self.joints = Meaning(), Tilt(), Joints()
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
++        if "q" in s and "dq" in s:
++            s = self.joints.fix(s, self.meaning.known)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
+@@ -38,6 +42,8 @@
+             self.note += f", new format, unread {self.meaning.unread}"
+         if any(self.tilt.bias):
+             self.note += ", tilt off by {:.3f} {:.3f}".format(*self.tilt.bias)
++        for i in self.joints.bias.nonzero()[0]:
++            self.note += f", joint {i} off by {self.joints.bias[i]:.3f}"
+         start = "" if self.walking else f"s{self.first} "
+         self.ticks = self.ticks + 1 if self.walking else 1
+         self.walking = True
+--- a/joints.py
++++ b/joints.py
+@@ -0,0 +1,53 @@
++"""Remove a false zero from a joint's angle, using the joint's own speed.
++
++The speeds are integrated into a second opinion about the angles. When one angle steps away from it, the joint didn't move:
++its encoder changed its zero. The step is the bias, and it is kept through falls. Seen in trials: a hip roll that reads .14 too high.
++"""
++import numpy as np
++
++DT = .002
++JUMP = .05          # rad; a step this large that the speed doesn't explain is a new zero
++SURE = 4            # ticks in a row it must last
++MEASURE = 25        # ticks over which its size is then averaged
++FOLLOW = .02        # share of the remaining difference the second opinion takes over per tick
++
++
++class Joints:
++    def __init__(self):
++        self.bias = np.zeros(12)
++        self.true = None                        # angles by their speeds
++        self.dq, self.count = None, np.zeros(12, int)
++        self.left, self.joint, self.total = 0, 0, 0.
++
++    def fix(self, s, trust=True):
++        """The same state with honest joint angles. Without trust (an unknown format) only the known bias is removed."""
++        q, dq = np.array(s["q"], float), np.array(s["dq"], float)
++        if not trust:
++            self.true, self.left, self.count = None, 0, self.count * 0
++        elif self.true is None:
++            self.true = q - self.bias
++        else:
++            self.true = self.true + DT * .5 * (dq + self.dq)
++            off = q - self.bias - self.true
++            far = np.abs(off) > JUMP
++            self.count = np.where(far, self.count + 1, 0)
++            if far.sum() > 1:                   # somebody moved the whole robot
++                self.true, self.left, self.count = q - self.bias, 0, self.count * 0
++            elif self.left:
++                self.total += off[self.joint]
++                self.left -= 1
++                if not self.left:
++                    self.bias[self.joint] += self.total / MEASURE
++            elif self.count.max() >= SURE:
++                self.joint = int(self.count.argmax())
++                self.bias[self.joint] += off[self.joint]
++                self.left, self.total, self.count = MEASURE, 0., self.count * 0
++            else:
++                self.true = self.true + FOLLOW * np.where(far, 0., off)
++        self.dq = dq
++        if not self.bias.any() and not self.count.any():
++            return s
++        clean = q - self.bias
++        if self.true is not None:               # a step not yet believed: carry on with the second opinion
++            clean = np.where(self.count > 0, self.true, clean)
++        return dict(s, q=[float(v) for v in clean])

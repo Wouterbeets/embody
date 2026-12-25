@@ -1,0 +1,110 @@
+--- a/controller.py
++++ b/controller.py
+@@ -2,6 +2,7 @@
+ from math import asin, sin, cos, atan2, exp, sqrt, pi, hypot, radians, tan
+ from meaning import Meaning
+ from tilt import Tilt
++from joints import Joints
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ D2R = pi/180
+ NAMES = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll"]
+@@ -48,7 +49,7 @@
+         self.lib = build()
+         self.S = (ctypes.c_double*36)(); self.P = (ctypes.c_double*7)(); self.O = (ctypes.c_double*46)()
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+-        self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
++        self.meaning = Meaning(); self.tilt = Tilt(); self.joints = Joints(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+@@ -68,9 +69,12 @@
+             self.was_down = True
+             self.reset()
+             self.tilt.restart()
++            self.joints.down()
+             return [0.0]*12
+         self.was_down = False
+         m = self.tilt.fix(m)
++        if self.meaning.known:
++            m = self.joints.fix(m)
+         pos, vel, rpy, w = ([m[k] for k in n.split()] for n in ("x y z", "vx vy vz", "roll pitch yaw", "wx wy wz"))
+         q, dq, con, goal = m["q"], m["dq"], m["contact"], m["goal"]
+         S = self.S
+@@ -214,7 +218,7 @@
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], [round(self.joints.worst, 3), self.joints.found[-6:]]]
+         return cmd
+ 
+     dbg = ()
+--- a/joints.py
++++ b/joints.py
+@@ -0,0 +1,66 @@
++"""Remove a false zero from a joint angle sensor, using the joint speeds.
++
++Same idea as tilt.py: the speeds are integrated into a second opinion on every angle. When a reported angle walks away from
++it within a few ticks, the joint did not move: its sensor changed its zero. The offset is kept through falls. A robot that
++was just stood up is in a known pose, which gives a second look at the offsets.
++"""
++DT = .002
++WINDOW = 12         # ticks averaged before a jump is believed (24 ms)
++JUMP = .05          # rad
++FOLLOW = .01        # share of the remaining difference the second opinion takes over per tick
++POSE = [0., 0., -.12, .24, -.12, 0.] * 2
++NEAR = .06          # rad; at stand-up, differences from the known pose below this say nothing
++
++
++class Joints:
++    def __init__(self):
++        self.bias = [0.] * 12
++        self.worst = 0.                         # largest averaged difference seen, for the log
++        self.found = []
++        self.stood = None
++        self.restart()
++
++    def restart(self):
++        self.true, self.speed, self.sum, self.recent, self.fresh = None, None, [0.] * 12, [], False
++
++    def down(self):
++        self.restart()
++        self.stood = []
++
++    def fix(self, s):
++        q, dq = s["q"], s["dq"]
++        if self.stood is not None:              # just stood up: is a joint away from where it was put?
++            off = [q[j] - self.bias[j] - POSE[j] for j in range(12)]
++            if not self.stood and max(map(abs, off)) < .35 and sum(abs(o) > NEAR for o in off) <= 2:
++                for j in range(12):
++                    if abs(off[j]) > NEAR:
++                        self.bias[j] += off[j]
++                        self.found.append(["pose", j, round(self.bias[j], 3)])
++            self.stood = None
++        if self.true is None:
++            self.true = [q[j] - self.bias[j] for j in range(12)]
++        else:
++            self.true = [a + DT * .5 * (v + u) for a, v, u in zip(self.true, dq, self.speed)]
++        self.speed = dq
++        off = [q[j] - self.bias[j] - self.true[j] for j in range(12)]
++        self.recent.append(off)
++        if len(self.recent) > WINDOW:
++            self.recent.pop(0)
++        n = len(self.recent)
++        if n == WINDOW:
++            mean = [sum(c) / n for c in zip(*self.recent)]
++            self.worst = max(self.worst, max(map(abs, mean)))
++            if self.fresh or max(map(abs, mean)) > JUMP:
++                new = self.recent if self.fresh else self.recent[-WINDOW // 3:]
++                m = [sum(c) / len(new) for c in zip(*new)]
++                for j in range(12):
++                    if (self.fresh and j in self.hit) or (not self.fresh and abs(m[j]) > JUMP * .8):
++                        self.bias[j] += m[j]
++                        self.found.append([s["t"] if "t" in s else 0, j, round(self.bias[j], 3)])
++                if not self.fresh:
++                    self.hit = [j for j in range(12) if abs(m[j]) > JUMP * .8]
++                self.recent, self.fresh = [], not self.fresh
++        if not self.fresh:
++            off = [q[j] - self.bias[j] - self.true[j] for j in range(12)]
++            self.true = [a + FOLLOW * o if abs(o) < JUMP + .02 else a for a, o in zip(self.true, off)]
++        return dict(s, q=[q[j] - self.bias[j] for j in range(12)])

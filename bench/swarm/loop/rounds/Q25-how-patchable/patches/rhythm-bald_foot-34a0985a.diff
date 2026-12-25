@@ -1,0 +1,222 @@
+--- a/controller.py
++++ b/controller.py
+@@ -1,6 +1,7 @@
+ """The champion's walker with a faster gait, found by evolution on whole trials.
+ 
+ Its senses are repaired first: meaning.py reads any names and units, tilt.py removes a false tilt.
++slip.py notices a slippery floor, and then an older, slower gait takes over.
+ Steering and gait live in walk.h, which the search ran unchanged inside a compiled copy of the world; gait.h holds the numbers it found.
+ """
+ import subprocess
+@@ -8,10 +9,13 @@
+ 
+ from meaning import Meaning
+ from tilt import Tilt
++from slip import Slip
+ 
+ HERE = Path(__file__).resolve().parent
+ KEYS = ("x", "y", "z", "vx", "vy", "roll", "pitch", "yaw", "wx", "wy", "wz")
+ QUICK = 1500        # a fall within this many ticks of standing up blames the leg that carried the first step
++
++BLEND = 200         # ticks to change over to the slippery-floor gait
+ 
+ 
+ class Controller:
+@@ -21,27 +25,39 @@
+             subprocess.run(["cc", "-O2", "-ffp-contract=off", "-o", str(exe), str(HERE / "walk.c"), "-lm"], check=True)
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+-        self.meaning, self.tilt = Meaning(), Tilt()
++        self.meaning, self.tilt, self.slip = Meaning(), Tilt(), Slip()
++        self.ice = 0.                           # share of the slippery-floor gait in use
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
++            self.slip.restart()
++            self.ice = float(self.slip.icy)
+             if self.walking and self.ticks < QUICK:
+                 self.first ^= 1
+             self.walking = False
+             return [0.] * 12
+         s = self.tilt.fix(s)
++        if self.meaning.known and not any(self.tilt.bias):     # with odd senses, a foot only seems to slip
++            self.slip.watch(s)
++        self.tilt.frozen = self.slip.icy        # hard slips disturb the gyro's opinion; they are not a new false tilt
+         self.note = "walk"
+         if not self.meaning.known:
+             self.note += f", new format, unread {self.meaning.unread}"
+         if any(self.tilt.bias):
+             self.note += ", tilt off by {:.3f} {:.3f}".format(*self.tilt.bias)
++        self.note += self.slip.note()
++        if self.ticks % 50 == 0:
++            self.slip.peak = [0., 0.]
++        new = min(1., self.ice + 1 / BLEND) if self.slip.icy else max(0., self.ice - 1 / BLEND)
++        share = f"w{new:.4f} " if new != self.ice or not self.walking else ""
++        self.ice = new
+         start = "" if self.walking else f"s{self.first} "
+         self.ticks = self.ticks + 1 if self.walking else 1
+         self.walking = True
+         numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"])
+-        self.proc.stdin.write(start + " ".join(repr(float(v)) for v in numbers) + "\n")
++        self.proc.stdin.write(share + start + " ".join(repr(float(v)) for v in numbers) + "\n")
+         self.proc.stdin.flush()
+         return [float(v) for v in self.proc.stdout.readline().split()]
+--- a/gait.h
++++ b/gait.h
+@@ -14,3 +14,9 @@
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0};
++
++/* The older, slower gait. It keeps its feet on a slippery floor, where the fast one loses them. Turning is gentler still, and the feet
++   also brake a sideways drift. */
++static const double GAIT_ICE[NP] = {132.701,0.0672,0.1073,0.8685,0.1854,1.1288,0.3357,0.4478,0.0841,0.04,-0.0265,5.5919,0.6602,4.2889,1.3884,
++  0.361,9.1785,0.3448,15.4926,0.2,3.8163,0.05,150,2,0.572,0,0.5519,0.3725,0.2,0.8008,3.9708,1,0.0551,0,0.126,-0.0802,15.8279,0.864,
++  0,0,0,0,0,0,0,0,0,0, .5,.2,.4,.5,400,.5,.1};
+--- a/slip.py
++++ b/slip.py
+@@ -0,0 +1,92 @@
++"""Notice a slippery floor: the sole of the foot that carries the robot should stand still, by the leg angles and the body's speed."""
++import math
++
++DT = .002
++LANDED = 5          # ticks after touchdown that don't count: the foot is still landing
++EARLY = 20          # up to here a foot on a sound floor hardly moves; later it rolls off its toe
++LATE = 60           # ticks after touchdown from which it is leaving
++SMOOTH = .15
++# Smoothed speeds that a foot on a sound floor did not reach, also with a payload: sideways (m/s) and turning (rad/s).
++# Seen on a sound floor: .36 and 2.5 early, .43 and 5.1 late. On the slippery one, in the first bad step: .66 and 3.7, 1.25 and 7.3.
++LIMIT = {"early": (.55, 3.3), "late": (.8, 7.)}
++STEP = 75           # ticks after which another slip belongs to another step
++TRIAL = 1500        # one slip, as after a shove, buys only this many ticks of the careful gait
++AGAIN = 3500        # a second slip within this many ticks, or a fall, settles it
++START = 1000        # ticks after standing up in which the feet may shuffle
++
++
++def sole(s, side, e=0.):
++    """Sideways position (walker's frame) of the lower edge of a sole, e seconds from now, and which edge it is."""
++    o, d = 6 * side, s["dq"]
++    q = [s["q"][o + i] + e * d[o + i] for i in range(6)]
++    sr, cr, tp = math.sin(s["roll"]), math.cos(s["roll"]), math.tan(s["pitch"])
++    turn = sr * s["wy"] + cr * s["wz"]
++    roll, pitch, yaw = s["roll"] + e * (s["wx"] + tp * turn), s["pitch"] + e * (cr * s["wy"] - sr * s["wz"]), e * turn / math.cos(s["pitch"])
++
++    def rx(p, a):
++        c, n = math.cos(a), math.sin(a)
++        return p[0], c * p[1] - n * p[2], n * p[1] + c * p[2]
++
++    def ry(p, a):
++        c, n = math.cos(a), math.sin(a)
++        return c * p[0] + n * p[2], p[1], c * p[2] - n * p[0]
++
++    def rz(p, a):
++        c, n = math.cos(a), math.sin(a)
++        return c * p[0] - n * p[1], n * p[0] + c * p[1], p[2]
++
++    out = []
++    for x in (.15, -.08):
++        p = ry(rx((x, 0., -.06), q[5]), q[4])
++        p = ry((p[0], p[1], p[2] - .4), q[3])
++        p = rz(rx(ry((p[0], p[1], p[2] - .4), q[2]), q[1]), q[0])
++        out.append(rz(ry(rx((p[0], p[1] + (.105 if side == 0 else -.105), p[2]), roll), pitch), yaw))
++    return out
++
++
++class Slip:
++    def __init__(self):
++        self.icy, self.sure = False, False
++        self.seen, self.age = False, 0                            # ticks since the first of the recent slips
++        self.peak = [0., 0.]                    # largest share of a limit seen: sideways, turning (for the log)
++        self.restart()
++
++    def restart(self):
++        self.sure = self.icy = self.icy or self.sure
++        self.ticks, self.since, self.speed = 0, [0, 0], [[0., 0.], [0., 0.]]
++
++    def watch(self, s):
++        self.ticks += 1
++        self.age += 1
++        if not self.sure and self.age > TRIAL:
++            self.icy = False
++        vy = s["vy"] * math.cos(s["yaw"]) - s["vx"] * math.sin(s["yaw"])
++        for k in (0, 1):
++            n = self.since[k]
++            if not s["contact"][k]:             # contact flickers at landing and at toe-off; that is not a new step
++                n = max(0, n - 5) if n < 14 else n + 1
++                self.since[k] = 0 if n > LATE + 20 else n
++                continue
++            n = self.since[k] = n + 1
++            if not LANDED < n <= LATE:
++                continue
++            if n == LANDED + 1:
++                self.speed[k] = [0., 0.]
++            now, then = sole(s, k), sole(s, k, 1e-3)
++            edge = 0 if now[0][2] < now[1][2] else 1
++            side = vy + (then[edge][1] - now[edge][1]) / 1e-3
++            turn = ((then[0][1] - then[1][1]) - (now[0][1] - now[1][1])) / 1e-3 / .23
++            self.speed[k] = [a + SMOOTH * (b - a) for a, b in zip(self.speed[k], (side, turn))]
++            if self.ticks < START:
++                continue
++            share = [abs(v) / most for v, most in zip(self.speed[k], LIMIT["early" if n < EARLY else "late"])]
++            self.peak = [max(a, b) for a, b in zip(self.peak, share)]
++            if max(share) > 1:
++                if self.seen and STEP < self.age < AGAIN:
++                    self.sure = True
++                elif not self.seen or self.age >= AGAIN:
++                    self.seen, self.age = True, 0
++                self.icy = True
++
++    def note(self):
++        return ", slip {:.2f} {:.2f}{}".format(*self.peak, " icy for sure" if self.sure else " icy" if self.icy else "")
+--- a/tilt.py
++++ b/tilt.py
+@@ -22,6 +22,7 @@
+         self.bias = [0., 0.]
+         self.true = None                        # roll and pitch by the gyro
+         self.gyro, self.recent = None, []
++        self.frozen = False                     # no new bias while this is set
+         self.fresh = False                      # a jump was just found, and its size is still being measured
+ 
+     def restart(self):
+@@ -40,13 +41,13 @@
+         off = [seen[i] - self.bias[i] - self.true[i] for i in (0, 1)]
+         self.recent = (self.recent + [off])[-WINDOW:]
+         mean = [sum(o[i] for o in self.recent) / len(self.recent) for i in (0, 1)]
+-        if len(self.recent) == WINDOW and (self.fresh or max(map(abs, mean)) > JUMP):
++        if not self.frozen and len(self.recent) == WINDOW and (self.fresh or max(map(abs, mean)) > JUMP):
+             # The window may begin before the jump: use its newest readings now, and a full window of later ones next.
+             new = self.recent if self.fresh else self.recent[-WINDOW // 3:]
+             self.bias = [self.bias[i] + sum(o[i] for o in new) / len(new) for i in (0, 1)]
+             self.recent, self.fresh = [], not self.fresh
+-        elif self.fresh:
++        elif self.fresh and not self.frozen:
+             pass
+-        elif max(map(abs, off)) < JUMP + .02:     # a sudden large difference is evidence, not drift to follow
++        elif self.frozen or max(map(abs, off)) < JUMP + .02:     # a sudden large difference is evidence, not drift to follow
+             self.true = [self.true[i] + FOLLOW * off[i] for i in (0, 1)]
+         return dict(s, roll=self.true[0], pitch=self.true[1])
+--- a/walk.c
++++ b/walk.c
+@@ -1,4 +1,4 @@
+-/* The walking body as a program: one line of numbers in, twelve motor commands out. A line that starts with "s" starts a new walk. */
++/* The walking body as a program: one line of numbers in, twelve motor commands out. "s" starts a new walk, "w" sets the share of the slippery-floor gait. */
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include "walk.h"
+@@ -7,7 +7,12 @@
+ int main(void) {
+   static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p);
+   while (fgets(line, sizeof line, stdin)) {
+-    char *p = line; double v[39], u[12]; int fresh = *p == 's', first = 0; State s;
++    char *p = line; double v[39], u[12]; int fresh, first = 0; State s;
++    if (*p == 'w') {                    /* "w0.4 ": this much of the gait for a slippery floor */
++      double w = strtod(p + 1, &p); p++;
++      for (int i = 0; i < NP; i++) b.p[i] = GAIT[i] + w * (GAIT_ICE[i] - GAIT[i]);
++    }
++    fresh = *p == 's';
+     if (fresh) first = strtol(p + 1, &p, 10);
+     for (int i = 0; i < 39; i++) v[i] = strtod(p, &p);
+     s.x = v[0]; s.y = v[1]; s.z = v[2]; s.vx = v[3]; s.vy = v[4]; s.roll = v[5]; s.pitch = v[6]; s.yaw = v[7]; s.wx = v[8]; s.wy = v[9]; s.wz = v[10];

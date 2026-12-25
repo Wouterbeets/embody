@@ -1,0 +1,97 @@
+--- a/README.md
++++ b/README.md
+@@ -6,7 +6,7 @@
+ 
+ | Part | Decides | Numbers you may want |
+ |---|---|---|
+-| `senses/meaning.py`, `senses/tilt.py` | what the raw message means; removes a false tilt | |
++| `senses/meaning.py`, `senses/zeros.py`, `senses/tilt.py` | what the raw message means; removes a false zero of a joint angle, and a false tilt | |
+ | `physics/robot.py` (+ `wbc.c`) | where the masses and feet are; torques for the wanted motion | masses, motor limits, friction it counts on, weights |
+ | `reflexes/weak_knee.py` | how strong each knee really is, and the load on the back | |
+ | `reflexes/route.py` | speed and turn rate | top speed, turn rate |
+--- a/controller.py
++++ b/controller.py
+@@ -17,11 +17,12 @@
+ from tilt import Tilt  # noqa: E402
+ from trunk import Trunk  # noqa: E402
+ from weak_knee import WeakKnee  # noqa: E402
++from zeros import Zeros  # noqa: E402
+ 
+ 
+ class Controller:
+     def __init__(self):
+-        self.meaning, self.tilt, self.robot = Meaning(), Tilt(), Robot()
++        self.meaning, self.zeros, self.tilt, self.robot = Meaning(), Zeros(), Tilt(), Robot()
+         self.weak_knee, self.route, self.capture, self.stand, self.stride = WeakKnee(), Route(), Capture(), Stand(), Stride()
+         self.swing, self.stumble, self.trunk = Swing(), Stumble(), Trunk()
+         self.reflexes = [self.weak_knee, self.route, self.capture, self.stand, self.stride, self.swing, self.stumble, self.trunk]
+@@ -33,6 +34,7 @@
+         self.n.mode = "init"
+         for r in self.reflexes:
+             r.reset(self.n)
++        self.zeros.restart()
+         self.tilt.restart()
+         self.ledger.drop()
+ 
+@@ -43,7 +45,7 @@
+             self.fallen()
+             self.note = "down"
+             return [0.] * 12
+-        s = self.tilt.fix(s)
++        s = self.tilt.fix(self.zeros.fix(s, self.meaning.known))
+         n.pos, n.vel, n.rpy, n.gyro = ([s[k] for k in names.split()] for names in ("x y z", "vx vy vz", "roll pitch yaw", "wx wy wz"))
+         n.q, n.dq, n.contact, n.goal = s["q"], s["dq"], s["contact"], s["goal"]
+         self.robot.look(n)
+@@ -80,5 +82,5 @@
+             self.note = {"mode": n.mode, "stance": n.stance, "steps": n.steps, "speed": round(n.speed, 2), "turn": round(n.turn, 2),
+                          "off_plan": round(abs(n.off_plan), 3), "knee": [round(k, 2) for k in n.knee], "trunk_mass": round(n.trunk_mass, 1),
+                          "tilt_bias": [round(b, 3) for b in self.tilt.bias], "strongest": max(range(12), key=lambda j: abs(command[j])),
+-                         "command": round(max(map(abs, command)), 2), **self.ledger.note()}
++                         "joint_bias": [round(b, 3) for b in self.zeros.bias], "command": round(max(map(abs, command)), 2), **self.ledger.note()}
+         return command
+--- a/senses/zeros.py
++++ b/senses/zeros.py
+@@ -0,0 +1,43 @@
++"""Remove a false zero from a joint angle, using only that joint's own speed.
++
++Every joint angle is also followed by adding up its speed. When a reading walks away from that within a tick and stays away,
++the joint did not move: its angle sensor changed its zero. The difference is the bias of that joint, and it is kept through falls.
++"""
++DT = .002
++JUMP = .06          # rad: a reading this far from the followed angle is not used. Healthy sensors stay below .02
++SURE = 5            # refused readings in a row before a jump is believed
++MEASURE = 25        # ticks over which its size is averaged
++FOLLOW = .05        # share of a small difference taken over per tick
++
++
++class Zeros:
++    def __init__(self):
++        self.bias = [0.] * 12
++        self.restart()
++
++    def restart(self):
++        """After a fall, or while the message is in a new format, start following afresh. The biases stay."""
++        self.true, self.speed, self.off = None, None, [[] for _ in range(12)]
++
++    def fix(self, s, trust=True):
++        """The same state with honest joint angles. trust=False: only take off the known biases."""
++        q, dq = [a - b for a, b in zip(s["q"], self.bias)], s["dq"]
++        if not trust or self.true is None:
++            self.restart()
++            if trust:
++                self.true, self.speed = list(q), list(dq)
++            return dict(s, q=q)
++        for j in range(12):
++            self.true[j] += DT * (dq[j] + self.speed[j]) / 2
++            off, seen = q[j] - self.true[j], self.off[j]
++            if abs(off) < JUMP and len(seen) < SURE:        # healthy, or a single bad reading that is over
++                self.true[j] += FOLLOW * off
++                seen.clear()
++                continue
++            seen.append(off)
++            if len(seen) >= MEASURE:
++                self.bias[j] += sum(seen) / len(seen)
++                seen.clear()
++            q[j] = self.true[j]                             # until its size is known, go by the speed
++        self.speed = list(dq)
++        return dict(s, q=q)

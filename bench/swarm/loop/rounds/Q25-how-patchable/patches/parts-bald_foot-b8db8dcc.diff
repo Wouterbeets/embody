@@ -1,0 +1,316 @@
+--- a/README.md
++++ b/README.md
+@@ -9,6 +9,7 @@
+ | `senses/meaning.py`, `senses/tilt.py` | what the raw message means; removes a false tilt | |
+ | `physics/robot.py` (+ `wbc.c`) | where the masses and feet are; torques for the wanted motion | masses, motor limits, friction it counts on, weights |
+ | `reflexes/weak_knee.py` | how strong each knee really is, and the load on the back | |
++| `reflexes/grip.py` | how much friction each foot really has | safety share |
+ | `reflexes/route.py` | speed and turn rate | top speed, turn rate |
+ | `reflexes/capture.py` | the point where the robot is falling to | |
+ | `reflexes/stand.py` | standing up and the first shift of weight | |
+--- a/contract.py
++++ b/contract.py
+@@ -10,6 +10,7 @@
+              phase (0 to 1 through the swing), step_time (s), foothold, foot_yaw, clearance (m, sideways bow of the swing foot)
+              lifted_at (where the swinging foot left the ground), foot_ahead (m that feet land ahead of the plan, learned), foot_error (ahead, left, above its path)
+   strength   knee (share of its torque each knee gives), knee_gain (command correction), weak (0 to 1: walking for a weak knee), trunk_mass (kg)
++  grip       grip (2, friction each foot may be asked for), slippery (2, 0 to 1), slip (m/s, of the standing foot), step_base (s, undisturbed step)
+   posture    height (wanted), raise_by, lower_by (m), stumble, slow (0 to 1), toe heel half_width (m, usable sole)
+              carries (which feet press, as planned this tick), swings (the side in the air, -1 for none)
+   wanted     trunk_acc (3), height_acc, swing_acc (6), knee_floor (2, least knee acceleration)
+@@ -75,7 +76,7 @@
+ 
+ 
+ def shared():
+-    return SimpleNamespace(mode="init", weak=0., clearance=0., foot_ahead=.04, knee=[1., 1.], knee_gain=[1., 1.], trunk_mass=31., at_limit=[0.] * 12)
++    return SimpleNamespace(mode="init", weak=0., clearance=0., foot_ahead=.04, knee=[1., 1.], knee_gain=[1., 1.], trunk_mass=31., grip=[.6, .6], slippery=[0., 0.], step_base=.28, at_limit=[0.] * 12)
+ 
+ 
+ def clip(x, a, b):
+--- a/controller.py
++++ b/controller.py
+@@ -7,6 +7,7 @@
+ 
+ from capture import Capture  # noqa: E402
+ from contract import DT, Ledger, shared  # noqa: E402
++from grip import Grip  # noqa: E402
+ from meaning import Meaning  # noqa: E402
+ from robot import Robot  # noqa: E402
+ from route import Route  # noqa: E402
+@@ -23,8 +24,8 @@
+     def __init__(self):
+         self.meaning, self.tilt, self.robot = Meaning(), Tilt(), Robot()
+         self.weak_knee, self.route, self.capture, self.stand, self.stride = WeakKnee(), Route(), Capture(), Stand(), Stride()
+-        self.swing, self.stumble, self.trunk = Swing(), Stumble(), Trunk()
+-        self.reflexes = [self.weak_knee, self.route, self.capture, self.stand, self.stride, self.swing, self.stumble, self.trunk]
++        self.swing, self.stumble, self.trunk, self.grip = Swing(), Stumble(), Trunk(), Grip()
++        self.reflexes = [self.grip, self.weak_knee, self.route, self.capture, self.stand, self.stride, self.swing, self.stumble, self.trunk]
+         self.ledger, self.n, self.note, self.ticks = Ledger([self.robot, *self.reflexes]), shared(), None, 0
+         self.fallen()
+ 
+@@ -60,18 +61,21 @@
+             self.stand.run(n)
+             if self.stand.done(n):
+                 n.mode = "walk"
++                self.grip.lift(n)
+                 self.swing.lift(n)
+         if n.mode == "walk":
+             self.stride.run(n)
+             self.swing.run(n)
+             if self.swing.landed(n):
+                 n.stance, n.steps = 1 - n.stance, n.steps + 1
++                self.grip.lift(n)
+                 self.swing.lift(n)
+         self.stumble.run(n)
+         self.trunk.run(n)
+         if not self.robot.torques(n):
+             return None                         # no answer this tick: the last command stays
+         self.weak_knee.learn(n)
++        self.grip.learn(n)
+         command = self.robot.command(n)
+ 
+         self.ledger.tick(n)
+@@ -79,6 +83,6 @@
+         if self.ticks % 10 == 0:
+             self.note = {"mode": n.mode, "stance": n.stance, "steps": n.steps, "speed": round(n.speed, 2), "turn": round(n.turn, 2),
+                          "off_plan": round(abs(n.off_plan), 3), "knee": [round(k, 2) for k in n.knee], "trunk_mass": round(n.trunk_mass, 1),
+-                         "tilt_bias": [round(b, 3) for b in self.tilt.bias], "strongest": max(range(12), key=lambda j: abs(command[j])),
++                         "grip": [round(g, 3) for g in n.grip], "mu": [[round(m, 3), c] for m, c in zip(self.grip.mu, self.grip.count)], "slip": round(n.slip, 2), "tilt_bias": [round(b, 3) for b in self.tilt.bias], "strongest": max(range(12), key=lambda j: abs(command[j])),
+                          "command": round(max(map(abs, command)), 2), **self.ledger.note()}
+         return command
+--- a/physics/robot.py
++++ b/physics/robot.py
+@@ -2,7 +2,7 @@
+ 
+ look      reads   pos vel rpy gyro q dq trunk_mass
+           writes  com com_vel momentum mass foot fall_rate
+-torques   reads   carries swings cop toe heel half_width trunk_acc height_acc swing_acc knee_floor knee_gain stumble phase
++torques   reads   carries swings cop toe heel half_width trunk_acc height_acc swing_acc knee_floor knee_gain stumble phase grip slippery stance
+           writes  torque load accel vertical at_limit; returns False when there is no answer
+ command   reads   torque knee_gain      returns the 12 motor commands
+ A least-squares solver (wbc.c) weighs the wishes below against each other, inside the motors' limits, the friction cone and the sole.
+@@ -22,6 +22,7 @@
+ UPRIGHT, UPRIGHT_STUMBLING = 20., -8.                   # trunk angle, and its change at full stumble
+ HEIGHT = 100.
+ SWING, SWING_STUMBLING = 1., 1.5                        # swing foot along the ground
++UPRIGHT_SLIPPERY, SWING_SLIPPERY = -12., 3.               # with little friction the next foothold matters more than the trunk
+ SWING_UP_EARLY, SWING_UP_LATE = 5., 15.                 # its height, before and after 55% of the swing
+ PRESSURE = 30.                                          # pressure point where asked
+ SWING_TILT = .2
+@@ -71,12 +72,14 @@
+         a[2:5] = n.trunk_acc
+         a[5] = n.height_acc
+         a[6:8] = n.cop.real, n.cop.imag
+-        a[8] = FRICTION
++        a[8] = min(FRICTION, *(g for g, c in zip(n.grip, n.carries) if c))
+         a[9] = n.swings
+         if n.swings >= 0:
+             a[10:16] = n.swing_acc
+         a[16:18] = n.knee_gain
+-        a[18:23] = UPRIGHT + UPRIGHT_STUMBLING * n.stumble, HEIGHT, SWING + SWING_STUMBLING * n.stumble, PRESSURE, SWING_TILT
++        slip = n.slippery[n.stance] if n.swings >= 0 else 0.
++        upright = UPRIGHT + min(UPRIGHT_STUMBLING * n.stumble, UPRIGHT_SLIPPERY * slip)
++        a[18:23] = upright, HEIGHT, SWING + max(SWING_STUMBLING * n.stumble, SWING_SLIPPERY * slip), PRESSURE, SWING_TILT
+         a[23:25] = 0, 0
+         a[25:27] = STANCE_STILL, STANCE_DAMPING
+         a[27:30] = n.toe, n.heel, n.half_width
+--- a/physics/wbc.c
++++ b/physics/wbc.c
+@@ -101,15 +101,16 @@
+   for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*0.05;bb[m]=(L-sg*h[6+j])*0.05;m++;}}
+  for(int l=0;l<2;l++){int d=9+6*l;B[m][d]=-1;bb[m]=-(rf[31+2*l]);m++;}
+  int mt=m;
+- static double S[MX][MX],gs[MX];double x[MX]={0},xn[MX];static unsigned char act[100];static double F[40][MX];int nfr=0;memset(F,0,sizeof F);
+- static unsigned char wa[100];static int wkey=-1;int key=n*10+foot[0];
+- for(int k=0;k<nf;k++)for(int c=0;c<4;c++){int o=18+12*k+3*c;F[nfr++][o+2]=-1;for(int s=0;s<4;s++){F[nfr][o+(s>>1)]=(s&1)?-1:1;F[nfr][o+2]=-rf[8];nfr++;}}
+- memcpy(S,P,sizeof P);memcpy(gs,g_,sizeof gs);if(key!=wkey)memset(wa,0,sizeof wa);wkey=key;memcpy(act,wa,sizeof act);int it;double fbest=1e300;
++ static double S[MX][MX],gs[MX];double x[MX]={0},xn[MX];static unsigned char act[140];static double F[72][MX];int nfr=0;memset(F,0,sizeof F);
++ static unsigned char wa[140];static int wkey=-1;int key=n*10+foot[0];
++ for(int k=0;k<nf;k++)for(int c=0;c<4;c++){int o=18+12*k+3*c;F[nfr++][o+2]=-1;for(int s=0;s<4;s++){F[nfr][o+(s>>1)]=(s&1)?-1:1;F[nfr][o+2]=-rf[8];nfr++;}
++  if(rf[8]<0.599)for(int s=0;s<4;s++){F[nfr][o]=(s&1)?-.7071:.7071;F[nfr][o+1]=(s&2)?-.7071:.7071;F[nfr][o+2]=-rf[8];nfr++;}}
++ memcpy(S,P,sizeof P);memcpy(gs,g_,sizeof gs);key=key*2+(rf[8]<0.599);if(key!=wkey)memset(wa,0,sizeof wa);wkey=key;memcpy(act,wa,sizeof act);int it;double fbest=1e300;
+  for(it=0;it<16;it++){memcpy(P,S,sizeof P);memcpy(g_,gs,sizeof gs);
+   for(int i=0;i<mt;i++)if(act[i])addrow(B[i],bb[i],i<24?300:3);
+   for(int i=0;i<nfr;i++)if(act[60+i])addrow(F[i],0,1e3);
+   memcpy(xn,g_,sizeof xn);if(!chol(P,xn))return -1;
+-  double al=1,xt[MX],f=0;unsigned char na[100];
++  double al=1,xt[MX],f=0;unsigned char na[140];
+   for(int ls=0;ls<6;ls++){f=0;for(int i=0;i<n;i++)xt[i]=x[i]+al*(xn[i]-x[i]);
+    for(int i=0;i<n;i++){double r=0.5*S[i][i]*xt[i]-gs[i];for(int j=0;j<i;j++)r+=S[i][j]*xt[j];f+=r*xt[i];}
+    for(int i=0;i<mt;i++){double s=-bb[i];for(int j=0;j<n;j++)s+=B[i][j]*xt[j];na[i]=s>0;if(s>0)f+=0.5*(i<24?300:3)*s*s;}
+--- a/reflexes/grip.py
++++ b/reflexes/grip.py
+@@ -0,0 +1,61 @@
++"""GRIP: learn from every slip how much sideways force each foot can really hold, and ask no more of it.
++
++reads   speed mode since_step stance contact foot com_vel
++writes  step_base (s, time of an undisturbed step) grip (2, friction the solver may count on) slippery (2, 0 to 1) slip (m/s, of the standing foot)
++starts  the standing foot moves faster than SLIDES; while it does, acceleration of the body / (gravity + lift) is the friction
++ends    never: what was learned is kept, also through falls. A slip with more friction raises it again
++"""
++from math import hypot
++
++from contract import DT, Promise, clip
++from stride import STEP_TIME
++
++FULL = .6                   # what the solver counts on with a healthy sole
++SLIDES = .45                # m/s: slower movement is the sole rolling
++WINDOW = 14                 # ticks over which speed is compared
++AFTER = .06                 # s after touchdown: a healthy sole may scrape before that
++MEMORY = 60                 # sliding ticks the average remembers
++SURE = 25                   # sliding ticks before anything is believed
++SAFE = .90                  # share of the measured friction that is used
++SLIPPERY, FULLY = .36, .32  # measured friction at which the walk starts to change, and has changed
++LEAST = .10
++TOO_FAST, CALM = 2.15, 2.0   # m/s: a fast walk can't do with little friction, so it slides on until it has slowed down
++STEP_SHORT = .24            # s, step time on a slippery sole
++
++
++class Grip:
++    PROMISES = [Promise("grip: the standing foot holds (m/s)", lambda n: n.slip < .4, lambda n: n.slip, when=lambda n: n.mode == "walk" and .1 < n.since_step < .2)]
++
++    def __init__(self):
++        self.mu, self.count = [FULL, FULL], [0, 0]
++        self.recent, self.sliding = [], 0
++
++    def reset(self, n):
++        self.recent, self.sliding, n.slip = [], 0, 0.
++        n.step_base = STEP_TIME
++        n.grip, n.slippery = n.grip, n.slippery
++
++    def lift(self, n):
++        n.step_base = STEP_TIME + (STEP_SHORT - STEP_TIME) * max(n.slippery)
++
++    def learn(self, n):
++        k = n.stance
++        n.slip = hypot(*n.foot[k][3:5])
++        calm = clip((TOO_FAST - n.speed) / (TOO_FAST - CALM), 0, 1)
++        n.grip = [FULL + (clip(SAFE * m, LEAST, FULL) - FULL) * s * calm for m, s in zip(self.mu, n.slippery)]
++        if n.mode != "walk" or n.since_step < AFTER - WINDOW * DT:
++            self.recent, self.sliding = [], 0
++            return
++        self.recent = (self.recent + [tuple(n.com_vel)])[-WINDOW:]
++        self.sliding = self.sliding + 1 if n.slip > SLIDES and n.contact[k] and not n.contact[1 - k] else 0
++        if self.sliding < 4 or len(self.recent) < WINDOW:
++            return
++        r, T = self.recent, (WINDOW - 4) * DT
++        ax, ay, az = ((sum(v[i] for v in r[-4:]) - sum(v[i] for v in r[:4])) / 4 / T for i in range(3))
++        if az < -5.:
++            return                                          # hardly any load: tells nothing
++        seen = clip(hypot(ax, ay) / (az + 9.81), LEAST, 1.)
++        self.count[k] = min(self.count[k] + 1, MEMORY)
++        self.mu[k] += (seen - self.mu[k]) / self.count[k]
++        if self.count[k] >= SURE:
++            n.slippery[k] = clip((SLIPPERY - self.mu[k]) / (SLIPPERY - FULLY), 0, 1)
+--- a/reflexes/route.py
++++ b/reflexes/route.py
+@@ -1,6 +1,6 @@
+ """ROUTE: turn the next waypoint into a wanted speed and turn rate.
+ 
+-reads   goal pos heading steps weak slow
++reads   goal pos heading steps weak slow slippery
+ writes  speed turn
+ starts  with the first step; full turning only after 6 steps
+ ends    with a fall
+@@ -11,10 +11,13 @@
+ 
+ TOP_SPEED = 2.2             # m/s straight ahead
+ TOP_SPEED_WEAK = 1.95       # m/s with a weak knee
++TOP_SPEED_SLIPPERY = 1.95   # m/s with a slippery sole
+ TURN_GAIN = 2.5             # rad/s per rad off course
+ TURN_MAX = .7               # rad/s
++SIDE_ACC_SLIPPERY = .7
+ SIDE_ACC = 1.1              # m/s2: speed times turn rate stays below it
+ SPEED_CHANGE = .8           # m/s2
++SPEED_CHANGE_SLIPPERY = .5
+ TURN_CHANGE = 2.            # rad/s2
+ WARM_UP = 6                 # steps
+ 
+@@ -37,8 +40,9 @@
+ 
+     def run(self, n):
+         off = off_course(n)
+-        speed = (TOP_SPEED + (TOP_SPEED_WEAK - TOP_SPEED) * n.weak) * clip(1.15 - .6 * abs(off), .45, 1.) * (1 - .15 * n.slow)
+-        most = min(TURN_MAX, SIDE_ACC / max(speed, .5))
++        speed = (TOP_SPEED + (TOP_SPEED_WEAK - TOP_SPEED) * n.weak + (TOP_SPEED_SLIPPERY - TOP_SPEED) * max(n.slippery) * (1 - n.weak)) * clip(1.15 - .6 * abs(off), .45, 1.) * (1 - .15 * n.slow)
++        most = min(TURN_MAX, (SIDE_ACC + (SIDE_ACC_SLIPPERY - SIDE_ACC) * max(n.slippery)) / max(speed, .5))
+         turn = clip(TURN_GAIN * off, -most, most) * clip(n.steps / WARM_UP, 0, 1) * (1 - .7 * n.slow)
+         n.turn += clip(turn - n.turn, -TURN_CHANGE * DT, TURN_CHANGE * DT)
+-        n.speed += clip(speed - n.speed, -SPEED_CHANGE * DT, SPEED_CHANGE * DT)
++        change = (SPEED_CHANGE + (SPEED_CHANGE_SLIPPERY - SPEED_CHANGE) * max(n.slippery)) * DT
++        n.speed += clip(speed - n.speed, -change, change)
+--- a/reflexes/stride.py
++++ b/reflexes/stride.py
+@@ -1,6 +1,6 @@
+ """STRIDE: the plan of a step. Press under the standing foot to stay on plan, and put the next foot where it catches the fall.
+ 
+-reads   pos vel foot heading turn speed stance since_step steps capture fall_rate knee weak raise_by foot_ahead phase lifted_at
++reads   step_base pos vel foot heading turn speed stance since_step steps capture fall_rate knee weak raise_by foot_ahead phase lifted_at
+ writes  off_plan cop height lower_by phase step_time foothold foot_yaw clearance foot_ahead toe heel half_width carries swings
+ starts  with every lift of a foot
+ ends    when that foot has landed (swing.landed)
+@@ -54,16 +54,16 @@
+         n.toe, n.heel, n.half_width = SOLE
+         n.carries, n.swings = (1 - stance, stance), other
+         foot_dir = rect(1, atan2(foot[9], foot[6]))
+-        angle = n.heading + n.turn * (STEP_TIME / 2 - n.since_step)             # direction of this step
+-        forward, turned = rect(1, angle), rect(1, n.turn * STEP_TIME)
++        angle = n.heading + n.turn * (n.step_base / 2 - n.since_step)             # direction of this step
++        forward, turned = rect(1, angle), rect(1, n.turn * n.step_base)
+         ahead = [AHEAD + (AHEAD_WEAK * n.weak if n.knee[k] < WEAK else 0.) for k in (0, 1)]
+ 
+         # where the plan has the capture point now
+-        grow, sway = exp(w * STEP_TIME), WIDTH / (exp(w * STEP_TIME) + 1)
+-        travel = n.speed * STEP_TIME / (grow - turned)
++        grow, sway = exp(w * n.step_base), WIDTH / (exp(w * n.step_base) + 1)
++        travel = n.speed * n.step_base / (grow - turned)
+         ankle = sole + foot_dir * ahead[stance]
+         start = forward * (travel - 1j * side * sway)
+-        t = min(n.since_step, STEP_TIME)
++        t = min(n.since_step, n.step_base)
+         n.phase = min(n.phase + DT / n.step_time, 1.)
+         plan = ankle + start * exp(w * t)
+         n.off_plan = n.capture - plan
+@@ -78,7 +78,7 @@
+                 end = p + (end - p) * exp(w * h)
+ 
+         # the next foot goes where the following step starts right
+-        n.foot_yaw = angle + n.turn * STEP_TIME
++        n.foot_yaw = angle + n.turn * n.step_base
+         toes = rect(1, n.foot_yaw)
+         goal = end - forward * turned * (travel + 1j * side * sway) - toes * (ahead[other] + n.foot_ahead)
+         if n.since_step <= .05 < n.since_step + DT and n.steps > 1:             # once a step: learn how far ahead the foot really lands
+@@ -92,7 +92,7 @@
+         came_from = -side * ((complex(*n.lifted_at) - sole) / forward).imag
+         n.clearance = clip(.165 - .5 * (apart + came_from), 0, .12)
+         slower_weak = .13 * n.weak if n.knee[stance] < WEAK else 0
+-        n.step_time = clip(STEP_TIME * (1 - .8 * max(0., step.real - .66) - .6 * max(0., apart - .32)), .8 * STEP_TIME, STEP_TIME) * (1 - slower_weak)
++        n.step_time = clip(n.step_base * (1 - .8 * max(0., step.real - .66) - .6 * max(0., apart - .32)), .8 * n.step_base, n.step_base) * (1 - slower_weak)
+         n.lower_by += (clip(.6 * (step.real - .60), 0, .06) - n.lower_by) * DT / .04
+         hip = ((complex(n.pos[0] + n.vel[0] * left, n.pos[1] + n.vel[1] * left) - sole) / forward).real
+         hip_height = min(n.pos[2], n.height) - .135
+--- a/reflexes/swing.py
++++ b/reflexes/swing.py
+@@ -1,6 +1,6 @@
+ """SWING: carry the free foot from where it left the ground to the foothold, and say when it has landed.
+ 
+-reads   foot stance heading turn foothold foot_yaw clearance phase step_time since_step contact
++reads   step_base foot stance heading turn foothold foot_yaw clearance phase step_time since_step contact
+ writes  swing_acc (m/s2, rad/s2) foot_error; lift(): since_step phase step_time foothold lifted_at
+ starts  lift(): the other foot has landed, or standing up is done
+ ends    landed(): contact late in the swing, or 0.15 s overdue
+@@ -35,7 +35,7 @@
+ 
+     def lift(self, n):
+         foot = n.foot[1 - n.stance]
+-        n.since_step, n.phase, n.step_time, n.foothold, n.lifted_at = 0., 0., STEP_TIME, None, foot[:2]
++        n.since_step, n.phase, n.step_time, n.foothold, n.lifted_at = 0., 0., n.step_base, None, foot[:2]
+         self.from_height, self.from_yaw = foot[2], atan2(foot[9], foot[6])
+ 
+     def run(self, n):
+@@ -66,4 +66,4 @@
+ 
+     def landed(self, n):
+         near = n.phase > .93 or n.phase > .6 and hypot(*n.foot_error[:2]) < .22
+-        return n.contact[1 - n.stance] and near or n.since_step > STEP_TIME + OVERDUE
++        return n.contact[1 - n.stance] and near or n.since_step > n.step_base + OVERDUE

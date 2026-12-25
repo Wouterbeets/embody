@@ -1,0 +1,192 @@
+--- a/controller.py
++++ b/controller.py
+@@ -2,6 +2,7 @@
+ from math import asin, sin, cos, atan2, exp, sqrt, pi, hypot, radians, tan
+ from meaning import Meaning
+ from tilt import Tilt
++from torque import Torque
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ D2R = pi/180
+ NAMES = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll"]
+@@ -43,6 +44,10 @@
+     TRUNK = [31.0, 0.0, 0.20, 1.1, 1.0, 0.35, 0.06]
+     LEAN = 0.0
+     VWEAK = 1.95
++    DVSAG = 0.23    # m/s slower when every motor's ceiling has sunk
++    ZSAG = 0.02     # m taller then
++    TSAG = 0.05     # s longer steps then: swinging and stopping the legs costs less torque
++    sag = 0.0
+ 
+     def __init__(self):
+         self.lib = build()
+@@ -51,6 +56,7 @@
+         self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.log = []; self.note = []; self.was_down = False
++        self.torque = Torque(self.lib); self.real = []
+         self.reset()
+ 
+     def reset(self):
+@@ -67,7 +73,7 @@
+                 self.falls += 1
+             self.was_down = True
+             self.reset()
+-            self.tilt.restart()
++            self.tilt.restart(); self.torque.restart()
+             return [0.0]*12
+         self.was_down = False
+         m = self.tilt.fix(m)
+@@ -77,6 +83,11 @@
+         S[0:3] = pos; S[3:6] = vel; S[6:9] = rpy; S[9:12] = w; S[12:24] = q; S[24:36] = dq
+         P = self.P; P[0:7] = self.TRUNK; P[0] = self.mt
+         self.lib.wbc_update(S, P, self.O)
++        self.lean = getattr(self, 'lean', 0.0); self.lean += (rpy[1]-self.lean)*DT/0.3
++        self.torque.doubt = -0.018 if self.lean > 0.065 else -0.03      # a trunk that sinks forward supports the suspicion
++        got = self.torque.read(self.st if self.mode == "walk" and con[self.st] and not con[1-self.st] and self.ts > 0.02 else None)
++        if got and self.tick % 5 == 0:
++            self.real.append([got[0], *[[int(round(v*k)) for v in x] for x, k in zip(got[1:], (1, 1, 10))]]); self.real = self.real[-10:]
+         O = list(self.O)
+         com = O[0:3]; cv = O[3:6]; H = O[6:9]; M = O[9]
+         ft = [O[10:28], O[28:46]]
+@@ -201,6 +212,7 @@
+         F[16] = self.kg[0]; F[17] = self.kg[1]
+         F[18:23] = [20-8*self.em, 100, 1.0+1.5*self.em, 30, 0.2]
+         F[23] = F[24] = 0; F[32] = 5.0 if self.ph < 0.55 else 15.0; F[25] = 300; F[26] = 20; F[30] = 3
++        self.lib.wbc_cap(ctypes.c_double(1.0 if self.torque.cap > 0.91 else self.torque.cap+0.02))
+         it = self.lib.wbc_solve(F, self.X)
+         X = self.X
+         self.lib.wbc_M(self.MH); self.Mz = [v/M for v in self.MH[36:54]]; self.hz = self.MH[326]/M-9.81
+@@ -208,22 +220,25 @@
+             return None
+         self.adapt(cv[2], X, q, M)
+         cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1), -1, 1) for j in range(12)]
++        self.torque.sent([c*l for c, l in zip(cmd, LIM)])
+         if self.tick % 10 == 0:
+             d = err/complex(cos(ps), sin(ps))
+             j = max(range(12), key=lambda k: abs(cmd[k])); f = ft[self.st]; pr = (p-complex(f[0], f[1]))/complex(cos(ps), sin(ps))
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.torque.cap)], self.real]
++            self.real = []
+         return cmd
+ 
+     dbg = ()
+ 
+     def steer(self, e, dist):
+         rm = 0.7
++        self.sag = clip((0.91-self.torque.cap)/0.3, 0, 1)
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+-        self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+-        v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
++        self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = max(0.03*weak, self.ZSAG*self.sag)
++        v = (self.VMAX+(self.VWEAK-self.VMAX)*weak-self.DVSAG*self.sag)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
+         rm = min(rm, 1.1/max(v, 0.5))
+         k = clip(self.steps/6, 0, 1)
+         rd = clip(2.5*e, -rm, rm)*k*(1-0.7*self.slow)
+@@ -239,6 +254,10 @@
+         if self.ts < 0.05 or len(h) < 14:
+             return
+         i = self.st; tau = -X[3+6*i]
++        if self.sag > 0.1:      # the shortfall is every motor's, no news about this knee or the load
++            if max(self.kg) < 1.3 and self.mt < 36:
++                self.kn = [k+(1-k)*DT for k in self.kn]; self.kg = [1/k for k in self.kn]; self.mt += (31-self.mt)*DT
++            return
+         if tau < 35 or q[3+6*i] < 0.4:
+             return
+         m0 = (h[0][0]+h[1][0]+h[2][0])/3; m1 = (h[-1][0]+h[-2][0]+h[-3][0])/3
+@@ -260,6 +279,7 @@
+ 
+     def lift(self, ft):
+         f = ft[1-self.st]
++        self.T0 = Controller.T0+self.TSAG*self.sag
+         self.ts = 0.0
+         self.sp = [f[0], f[1]]; self.sz0 = f[2]; self.tg = None; self.ph = 0.0; self.Tn = self.T0; self.yf0 = atan2(f[9], f[6]); self.vh = []
+ 
+--- a/torque.py
++++ b/torque.py
+@@ -0,0 +1,55 @@
++"""Torque each motor really gave: inverse dynamics from measured accelerations, valid while exactly one foot carries."""
++import ctypes
++import numpy as np
++
++HALF = 5        # ticks on each side for the acceleration
++
++
++class Torque:
++    doubt = -0.03   # a shortfall below this is believed
++    cap = 1.0       # ceiling on every command: the share of the nominal torque the motors still reach
++
++    def __init__(self, lib):
++        self.lib, self.buf, self.miss = lib, [], []
++        self.geo, self.mh = (ctypes.c_double*90)(), (ctypes.c_double*342)()
++
++    def restart(self):
++        self.buf = []
++
++    def read(self, foot):
++        """foot: the only foot that carries, or None. Call after wbc_update. Returns (foot, real, sent, speed) HALF ticks ago, or None."""
++        self.lib.wbc_geo(self.geo); self.lib.wbc_M(self.mh)
++        self.buf.append([foot, np.array(self.geo), np.array(self.mh), None])
++        n = 2*HALF+1
++        if len(self.buf) < n:
++            return None
++        b = self.buf = self.buf[-n:]
++        if foot is None or any(x[0] != foot or x[3] is None for x in b[:-1]):
++            return None
++        qd = np.array([x[1][72:] for x in b]); w = np.arange(-HALF, HALF+1.)
++        acc = w@qd/(0.002*(w@w))
++        _, g, mh, _ = b[HALF]
++        r = mh[:324].reshape(18, 18)@acc+mh[324:]
++        tau = r[6:].copy(); F, N = r[:3], r[3:6]
++        for k in range(6*foot, 6*foot+6):
++            tau[k] -= g[3*k:3*k+3]@(N-np.cross(g[36+3*k:39+3*k], F))
++        k = 1-abs(w[:-1]+.5)/(HALF+.5)
++        sent = k@np.array([x[3] for x in b[:-1]])/k.sum()
++        # The swing hip pitch tells the ceiling: large torque each step, and neither load nor shoves disturb the estimate.
++        j = 8-6*foot; raw = np.array([x[3][j] for x in b[:-1]])/180.0
++        if np.abs(raw).min() > 0.5 and abs(raw.sum()) > 0.5*len(raw):
++            s = np.sign(raw[0]); got = s*tau[j]/180.0*1.025
++            want = k@np.clip(np.abs(raw), 0, self.cap)/k.sum()
++            e = got-want
++            if abs(e) < 0.4 and np.abs(raw).mean() > self.cap-0.12:
++                self.miss.append(e)
++            if len(self.miss) >= 50:                # about two steps: less came out than was asked, so the ceiling is lower
++                e = float(np.median(self.miss)); self.miss = self.miss[25:]
++                if e < self.doubt:
++                    self.cap = max(0.45, self.cap+max(e+0.01, -0.12)); self.miss = []
++            if np.abs(raw).min() > self.cap-0.03 and abs(e) < 0.4:    # at the ceiling: follow slowly
++                self.cap = float(np.clip(self.cap+0.01*(e+0.01), 0.45, 1.0))
++        return foot, tau, sent, g[78:90]
++
++    def sent(self, tau):
++        self.buf[-1][3] = tau
+--- a/wbc.c
++++ b/wbc.c
+@@ -60,7 +60,9 @@
+  for(int l=0;l<2;l++){int f=6+6*l;double*o=out+10+18*l,off[3]={0,0,-0.06},r[3],ac[3];mv(R[f],off,r);for(int i=0;i<3;i++)o[i]=O[f][i]+r[i];ptva(f,o,o+3,ac);
+   for(int i=0;i<9;i++)o[6+i]=R[f][i];for(int i=0;i<3;i++)o[15+i]=W[f][i];}
+ }
+-static double P[MX][MX],g_[MX];static int n;
++static double P[MX][MX],g_[MX];static int n;static double cap=1;
++/* share of the nominal torque the motors can still give */
++void wbc_cap(double c){cap=c;}
+ static void addrow(const double*a,double b,double w){int id[MX],c=0;for(int i=0;i<n;i++)if(a[i]!=0)id[c++]=i;
+  for(int i=0;i<c;i++){double x=w*a[id[i]];g_[id[i]]+=x*b;for(int j=0;j<=i;j++)P[id[i]][id[j]]+=x*a[id[j]];}}
+ static int chol(double A[MX][MX],double*b){static double L[MX][MX];
+@@ -97,7 +99,7 @@
+    memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,rf[13+i]-AL[f][i],rf[22]);}}
+  /* inequality rows B x <= bb */
+  int m=0;memset(B,0,sizeof B);
+- for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];
++ for(int j=0;j<12;j++){double L=lim[j]*0.99*cap;if(j==3)L/=rf[16];if(j==9)L/=rf[17];
+   for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*0.05;bb[m]=(L-sg*h[6+j])*0.05;m++;}}
+  for(int l=0;l<2;l++){int d=9+6*l;B[m][d]=-1;bb[m]=-(rf[31+2*l]);m++;}
+  int mt=m;
+@@ -123,3 +125,5 @@
+  for(int k=0;k<nf;k++)for(int c=0;c<4;c++){double z=x[18+12*k+3*c+2]*FS;out[30+foot[k]]+=z;px+=z*cz[k][c][0];py+=z*cz[k][c][1];fz+=z;}
+  out[32]=it;out[33]=px/fz;out[34]=py/fz;return it;}
+ void wbc_M(double*o){memcpy(o,M,sizeof M);memcpy(o+324,h,sizeof h);}
++/* joint axes, joint origins, generalised speeds: for the inverse dynamics in Python */
++void wbc_geo(double*o){for(int k=1;k<13;k++)for(int i=0;i<3;i++){o[3*k-3+i]=AX[k][i];o[33+3*k+i]=O[k][i]-O[0][i];}memcpy(o+72,qd18,sizeof qd18);}

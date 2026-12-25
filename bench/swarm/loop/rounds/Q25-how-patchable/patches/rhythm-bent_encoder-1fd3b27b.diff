@@ -1,0 +1,95 @@
+--- a/controller.py
++++ b/controller.py
+@@ -1,6 +1,6 @@
+ """The champion's walker with a faster gait, found by evolution on whole trials.
+ 
+-Its senses are repaired first: meaning.py reads any names and units, tilt.py removes a false tilt.
++Its senses are repaired first: meaning.py reads any names and units, tilt.py removes a false tilt, joints.py a false zero of a joint.
+ Steering and gait live in walk.h, which the search ran unchanged inside a compiled copy of the world; gait.h holds the numbers it found.
+ """
+ import subprocess
+@@ -8,6 +8,7 @@
+ 
+ from meaning import Meaning
+ from tilt import Tilt
++from joints import Joints
+ 
+ HERE = Path(__file__).resolve().parent
+ KEYS = ("x", "y", "z", "vx", "vy", "roll", "pitch", "yaw", "wx", "wy", "wz")
+@@ -22,18 +23,27 @@
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+         self.meaning, self.tilt = Meaning(), Tilt()
++        self.joints = Joints()
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
++            self.joints.restart()
+             if self.walking and self.ticks < QUICK:
+                 self.first ^= 1
+             self.walking = False
+             return [0.] * 12
+         s = self.tilt.fix(s)
+         self.note = "walk"
++        if self.meaning.known:
++            s = self.joints.fix(s)
++        else:
++            self.joints.restart()
++            s = dict(s, q=[v - float(b) for v, b in zip(s["q"], self.joints.bias)])
++        if self.joints.when is not None:
++            self.note += f", zero moved at {self.joints.when} by " + " ".join(f"{b:.3f}" for b in self.joints.bias)
+         if not self.meaning.known:
+             self.note += f", new format, unread {self.meaning.unread}"
+         if any(self.tilt.bias):
+--- a/joints.py
++++ b/joints.py
+@@ -0,0 +1,46 @@
++"""Remove a false zero from joint angles, using only the joint speeds.
++
++An angle must move by its speed. When a reading jumps within a tick or two while its speed says it stood still, the encoder changed its zero.
++The size of the jump is the bias; it is kept through falls.
++"""
++import numpy as np
++
++DT = .002
++NEAR = 6            # ticks averaged on each side of a jump
++JUMP = .04          # rad over two ticks; a healthy joint stays below about .02
++
++
++class Joints:
++    def __init__(self):
++        self.bias = np.zeros(12)
++        self.when = None                        # tick of the last jump, for the log
++        self.ticks = 0
++        self.restart()
++
++    def restart(self):
++        """After a fall somebody stands the robot up. The bias stays."""
++        self.path, self.dq, self.gap = np.zeros(12), None, []
++        self.wait = np.zeros(12, int)           # ticks until a found jump is measured again
++
++    def fix(self, s):
++        self.ticks += 1
++        q, dq = np.array(s["q"], float), np.array(s["dq"], float)
++        if self.dq is not None:
++            self.path = self.path + DT / 2 * (dq + self.dq)
++        self.dq = dq
++        self.gap = (self.gap + [q - self.path])[-2 * NEAR:]     # constant while the encoder is honest
++        gap = self.gap
++        if len(gap) > 4:
++            old = np.mean(gap[-2 - NEAR:-2], 0)
++            off = gap[-1] - old
++            sudden = (np.abs(off) > JUMP) & (np.abs(gap[-1] - gap[-3]) > JUMP) & (self.wait == 0)
++            if sudden.any():                    # use the newest reading at once, a mean of later ones soon
++                self.bias = self.bias + np.where(sudden, off, 0.)
++                self.before = np.where(sudden, old - (self.bias - off), getattr(self, "before", old))
++                self.wait = np.where(sudden, NEAR + 1, self.wait)
++                self.when = self.ticks
++            due = self.wait == 1
++            if due.any():
++                self.bias = np.where(due, np.mean(gap[-NEAR:], 0) - self.before, self.bias)
++            self.wait = np.maximum(0, self.wait - 1)
++        return dict(s, q=[float(v) for v in q - self.bias])

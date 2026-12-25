@@ -1,0 +1,129 @@
+--- a/controller.py
++++ b/controller.py
+@@ -52,6 +52,7 @@
+     TRUNK = [31.0, 0.0, 0.20, 1.1, 1.0, 0.35, 0.06]
+     LEAN = 0.0
+     VWEAK = 1.95
++    ONEHIP = ((0.58, 0.83), (0.36, 0.62)); TLONG = 0.08
+     HIPV = 0.15
+     MULOW = 0.27; VSLIP = 1.9; TSLIP = 0.24
+ 
+@@ -62,7 +63,7 @@
+         self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.mu = [0.6, 0.6]; self.slip = [0.0, 0.0]; self.calm = 0; self.sl = []; self.sv = 0.0; self.ratio = 0.0; self.dl = []
+-        self.cap = [180.0, 180.0]; self.capf = [180.0, 180.0]; self.lib.wbc_lim.argtypes = [ctypes.c_int, ctypes.c_double]; self.ext = (ctypes.c_double*12)(); self.pushes = []; self.qd = (ctypes.c_double*18)(); self.need = (ctypes.c_double*12)(); self.mw = []; self.sxy = [0.0]*12; self.sxx = [0.0]*12; self.gain = [1.0]*12
++        self.sc = [1.0, 1.0]; self.fx = [0.3, 0.3]; self.fy = [0.3, 0.3]; self.capi = [180.0, 180.0]; self.cap = [180.0, 180.0]; self.capf = [180.0, 180.0]; self.lib.wbc_lim.argtypes = [ctypes.c_int, ctypes.c_double]; self.ext = (ctypes.c_double*12)(); self.pushes = []; self.qd = (ctypes.c_double*18)(); self.need = (ctypes.c_double*12)(); self.mw = []; self.sxy = [0.0]*12; self.sxx = [0.0]*12; self.gain = [1.0]*12
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+ 
+@@ -221,7 +222,7 @@
+         if it < 0:
+             return None
+         self.adapt(cv[2], X, q, M)
+-        cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1), -1, 1) for j in range(12)]
++        cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1/self.sc[0] if j == 2 else 1/self.sc[1] if j == 8 else 1), -1, 1) for j in range(12)]
+         self.motors(cmd, con)
+         if self.tick % 10 == 0:
+             d = err/complex(cos(ps), sin(ps))
+@@ -229,7 +230,7 @@
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, *self.capf, self.bx, self.ae)], self.dl, [round(v, 2) for v in self.gain], self.pushes]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, *self.capi, *self.sc, self.bx, self.ae)], self.dl, [round(v, 2) for v in self.gain], self.pushes]
+         return cmd
+ 
+     dbg = ()
+@@ -239,6 +240,8 @@
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+         self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+         v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
++        c = min(self.sc); (x1, y1), (x2, y2) = self.ONEHIP
++        v *= 1-clip((0.9-c)/(0.9-x1), 0, 1)*(1-y1)-clip((x1-c)/(x1-x2), 0, 1.2)*(y1-y2)
+         v *= 1-self.HIPV*clip((160-min(self.cap))/50, 0, 1.6)
+         if min(self.mu) < 0.5:
+             v *= self.VSLIP/self.VMAX
+@@ -263,7 +266,7 @@
+         self.ratio = hypot(a[0], a[1])/max(a[2]+9.81*(n-3)*DT, 0.03)
+         vx, vy, wz = (sum(k[j] for k in self.sl)/n for j in (3, 4, 5))
+         self.sv = hypot(vx, vy)+0.05*abs(wz)
+-        if self.sv > 0.65 and self.em < 0.5 and self.weak < 0.3 and min(self.kn) > 0.75 and self.capf[0] > 162 and (self.slow < 0.6 or min(self.mu) < 0.5):
++        if self.sv > 0.65 and self.em < 0.5 and self.weak < 0.3 and min(self.kn) > 0.75 and self.capf[0] > 162 and min(self.sc) > 0.93 and (self.slow < 0.6 or min(self.mu) < 0.5):
+             self.slip[i] += DT; self.calm = 0
+             if self.slip[i] > 0.02 and self.mu[i] > 0.5:
+                 self.mu[i] = self.MULOW
+@@ -272,15 +275,34 @@
+ 
+     def hipcap(self, i, asked, got):
+         """Largest torque a hip pitch motor still gives. Learnt when it is asked for about that much."""
+-        c = self.capf[0]
+-        if self.em > 0.5 or abs(asked) < 0.93*min(c, 180.0):
++        c = self.capi[i]; asked *= self.sc[i]
++        if self.em > 0.5 or abs(asked) < 0.93*min(c, 180.0*self.sc[i]):
+             return
+         d = clip(abs(got)*1.04*(1 if got*asked > 0 else -1)-c, -40, 25)
+-        c = clip(c+0.2*d+(0.4 if d > -8 else 0.0), 70, 183)
+-        self.capf = [c, c]                                      # both hips lose it together
++        self.capi[i] = clip(c+0.25*d+(0.4 if d > -8 else 0.0), 70, 183)
++        # both hips lose it together; a loss on one side is another trouble
++        a, b = self.capi
++        c = (a+b)/2 if max(a, b) < 165 and min(self.sc) > 0.95 else max(a, b)
++        self.capf = [c, c]
+         for k in (0, 1):
+-            self.cap[k] = c if c < 160 else 180.0
+-            self.lib.wbc_lim(2+6*k, self.cap[k])
++            self.cap[k] = c if c < 160 and min(self.sc) > 0.95 else 180.0
++        self.limits()
++
++    def limits(self):
++        for k in (0, 1):
++            self.lib.wbc_lim(2+6*k, min(self.cap[k], 180*self.sc[k]))
++
++    def hipscale(self, i, asked, got, top):
++        """Share of the asked torque that a hip pitch motor gives, seen in the free leg at moderate torque."""
++        if abs(got) > 95 or top*self.sc[i] > 130 or max(self.capi) < 160 and self.sc[i] > 0.9:
++            return                              # near a worn motor's limit the share says nothing
++        x, y = asked/180, got/180
++        self.fx[i] = self.fx[i]*0.89+x*x; self.fy[i] = self.fy[i]*0.89+x*y
++        if self.fx[i] > 0.1:
++            r = clip(self.fy[i]/self.fx[i]+0.02, 0.2, 1.0)
++            r = r if r < 0.9 or self.sc[i] < 0.9 and r < 0.96 else 1.0
++            self.sc[i] += clip(r-self.sc[i], -0.02, 0.02)
++            self.limits()
+ 
+     def motors(self, cmd, con):
+         """Strength of each motor: the torque that moved the leg in the air, against the torque that was asked for."""
+@@ -297,6 +319,7 @@
+             return
+         acc = (ctypes.c_double*18)(*[(b-a)/(n*DT) for a, b in zip(w[0][0], w[n][0])])
+         self.lib.wbc_need(acc, self.need)
++        j = 6*sw+2; self.hipscale(sw, sum(k[1][j] for k in w[:n])/n, self.need[j], max(abs(k[1][j]) for k in w[:n]))
+         for j in range(6*sw, 6*sw+6):
+             x = sum(k[1][j] for k in w[:n])/n/LIM[j]; y = self.need[j]/LIM[j]
+             self.sxx[j] = self.sxx[j]*0.98+x*x; self.sxy[j] = self.sxy[j]*0.98+x*y
+@@ -321,9 +344,9 @@
+         self.mw = []
+ 
+     def adapt(self, vz, X, q, M):
+-        if self.cap[0] < 170:                   # weak hips also cost lift: don't blame the knees or the load for it
++        if self.cap[0] < 170 or min(self.sc) < 0.9:                   # weak hips also cost lift: don't blame the knees or the load for it
+             self.kn = [k+(1-k)*DT/0.3 for k in self.kn]; self.kg = [1/k for k in self.kn]; self.mt += (31.0-self.mt)*DT/0.3
+-        if self.mode != "walk" or self.cap[0] < 170:
++        if self.mode != "walk" or self.cap[0] < 170 or min(self.sc) < 0.9:
+             self.vh = []; return
+         h = self.vh; h.append((vz, (sum(self.Mz[k]*X[12+k] for k in range(18))+self.hz)))
+         if len(h) > 14:
+@@ -357,10 +380,10 @@
+         if min(self.mu) < 0.5:
+             self.T0 = max(self.T0-0.015, self.TSLIP)
+             self.calm += self.vd > 1.4
+-            if (self.calm > 16 or self.weak > 0.7 or self.cap[0] < 150) and max(self.slip) < 0.3:
++            if (self.calm > 16 or self.weak > 0.7 or self.cap[0] < 150 or min(self.sc) < 0.85) and max(self.slip) < 0.3:
+                 self.mu = [0.6, 0.6]; self.slip = [0.0, 0.0]
+         else:
+-            self.T0 = min(self.T0+0.01, self.TFULL)
++            self.T0 = min(self.T0+0.01, self.TFULL+self.TLONG*clip((0.7-min(self.sc))/0.3, 0, 1))
+             self.slip = [max(0.0, v-0.002) for v in self.slip]
+         self.sp = [f[0], f[1]]; self.sz0 = f[2]; self.tg = None; self.ph = 0.0; self.Tn = self.T0; self.yf0 = atan2(f[9], f[6]); self.vh = []
+ 

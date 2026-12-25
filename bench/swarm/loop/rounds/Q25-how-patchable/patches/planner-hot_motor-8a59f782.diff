@@ -1,0 +1,129 @@
+--- a/controller.py
++++ b/controller.py
+@@ -43,13 +43,15 @@
+     TRUNK = [31.0, 0.0, 0.20, 1.1, 1.0, 0.35, 0.06]
+     LEAN = 0.0
+     VWEAK = 1.95
++    VHIP = 1.25    # speed and extra step time when a hip has 0.35 of its strength
++    THIP = 0.08
+ 
+     def __init__(self):
+         self.lib = build()
+         self.S = (ctypes.c_double*36)(); self.P = (ctypes.c_double*7)(); self.O = (ctypes.c_double*46)()
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+         self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
+-        self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
++        self.kg = [1.0, 1.0]; self.hg = [1.0, 1.0]; self.hip = [[9.8e4, 1e5], [9.8e4, 1e5]]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+ 
+@@ -78,6 +80,7 @@
+         P = self.P; P[0:7] = self.TRUNK; P[0] = self.mt
+         self.lib.wbc_update(S, P, self.O)
+         O = list(self.O)
++        self.identify(dq, q, con)
+         com = O[0:3]; cv = O[3:6]; H = O[6:9]; M = O[9]
+         ft = [O[10:28], O[28:46]]
+         yaw = rpy[2]
+@@ -199,6 +202,7 @@
+             F[31+2*l] = ar_ if ar_ > 50 else (400*(0.08-qk)-40*dk if qk < 0.08 else -1e4)
+         F[6] = p.real; F[7] = p.imag; F[8] = 0.6
+         F[16] = self.kg[0]; F[17] = self.kg[1]
++        F[34] = self.hg[0]; F[35] = self.hg[1]
+         F[18:23] = [20-8*self.em, 100, 1.0+1.5*self.em, 30, 0.2]
+         F[23] = F[24] = 0; F[32] = 5.0 if self.ph < 0.55 else 15.0; F[25] = 300; F[26] = 20; F[30] = 3
+         it = self.lib.wbc_solve(F, self.X)
+@@ -207,23 +211,54 @@
+         if it < 0:
+             return None
+         self.adapt(cv[2], X, q, M)
+-        cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1), -1, 1) for j in range(12)]
++        cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1/self.hg[0] if j == 2 else 1/self.hg[1] if j == 8 else 1), -1, 1) for j in range(12)]
++        self.sent = [c*v for c, v in zip(cmd, LIM)]  # what a healthy motor would give
+         if self.tick % 10 == 0:
+             d = err/complex(cos(ps), sin(ps))
+             j = max(range(12), key=lambda k: abs(cmd[k])); f = ft[self.st]; pr = (p-complex(f[0], f[1]))/complex(cos(ps), sin(ps))
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [0, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae, *self.hg)], self.idn[-5:]]
+         return cmd
+ 
+-    dbg = ()
++    WIN = 10
++    sent = None
++    idn = ()
++
++    def identify(self, dq, q, con):
++        """Compare what each motor was told with the torque that explains the motion, over windows of 20 ms in single support."""
++        qd = (ctypes.c_double*18)(); self.lib.wbc_qd(qd); qd = list(qd)
++        l = self.st if self.mode == "walk" else -1
++        ok = l >= 0 and con[l] and not con[1-l] and self.sent
++        if not ok:
++            self.win = None; return
++        if self.win is None or self.win[0] != l:
++            self.win = [l, 0, qd, [0.0]*12]; return
++        w = self.win; w[1] += 1
++        w[3] = [a+b for a, b in zip(w[3], self.sent)]
++        if w[1] == self.WIN:
++            a = (ctypes.c_double*18)(*[(x-y)/(self.WIN*DT) for x, y in zip(qd, w[2])]); t = (ctypes.c_double*12)()
++            self.lib.wbc_tau(a, l, t)
++            self.idn = [*self.idn, [self.tick, l, [round(v) for v in t], [round(v/self.WIN) for v in w[3]], [round(v, 1) for v in dq], [round(v, 1) for v in q]]][-5:]
++            self.win = [l, 0, qd, [0.0]*12]
++            # The swing leg's torques don't depend on the floor or the trunk's mass: learn its hip's strength there.
++            k = 1-l; u = w[3][2+6*k]/self.WIN
++            if abs(u) > 25:
++                a = self.hip[k]
++                if abs(t[2+6*k]-a[0]/a[1]*u) < 60:
++                    a[0] = a[0]*0.93+t[2+6*k]*u; a[1] = a[1]*0.93+u*u
++                g = a[0]/a[1]/0.98
++                self.hg[k] = 1.0 if g > 0.94 else max(g, 0.2)
++    win = None
+ 
+     def steer(self, e, dist):
+         rm = 0.7
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+         self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+-        v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
++        h = clip((0.95-min(self.hg))/0.6, 0, 1)       # a weak hip can't swing or hold the trunk at full speed
++        self.T0 = Controller.T0+self.THIP*h
++        v = min(self.VMAX+(self.VWEAK-self.VMAX)*weak, self.VMAX+(self.VHIP-self.VMAX)*h*(0.6+0.4*h))*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
+         rm = min(rm, 1.1/max(v, 0.5))
+         k = clip(self.steps/6, 0, 1)
+         rd = clip(2.5*e, -rm, rm)*k*(1-0.7*self.slow)
+@@ -231,7 +266,7 @@
+         self.vd += clip(v-self.vd, -0.8*DT, 0.8*DT)
+ 
+     def adapt(self, vz, X, q, M):
+-        if self.mode != "walk":
++        if self.mode != "walk" or min(self.hg) < 0.9:       # a failing hip looks like a failing knee here
+             self.vh = []; return
+         h = self.vh; h.append((vz, (sum(self.Mz[k]*X[12+k] for k in range(18))+self.hz)))
+         if len(h) > 14:
+--- a/wbc.c
++++ b/wbc.c
+@@ -97,7 +97,7 @@
+    memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,rf[13+i]-AL[f][i],rf[22]);}}
+  /* inequality rows B x <= bb */
+  int m=0;memset(B,0,sizeof B);
+- for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];
++ for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];if(j==2)L*=rf[34];if(j==8)L*=rf[35];
+   for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*0.05;bb[m]=(L-sg*h[6+j])*0.05;m++;}}
+  for(int l=0;l<2;l++){int d=9+6*l;B[m][d]=-1;bb[m]=-(rf[31+2*l]);m++;}
+  int mt=m;
+@@ -123,3 +123,14 @@
+  for(int k=0;k<nf;k++)for(int c=0;c<4;c++){double z=x[18+12*k+3*c+2]*FS;out[30+foot[k]]+=z;px+=z*cz[k][c][0];py+=z*cz[k][c][1];fz+=z;}
+  out[32]=it;out[33]=px/fz;out[34]=py/fz;return it;}
+ void wbc_M(double*o){memcpy(o,M,sizeof M);memcpy(o+324,h,sizeof h);}
++/* joint torques that explain the motion: qdd (18) measured, stance foot l; the floor wrench comes from the six base rows */
++void wbc_tau(const double*qdd,int l,double*tau){
++ int f=6+6*l;double lo[3]={0,0,-0.06},r[3],p[3],J[3][NV],Jw[3][NV],b[18],A[6][7];mv(R[f],lo,r);for(int i=0;i<3;i++)p[i]=O[f][i]+r[i];jac(f,p,J,Jw);
++ for(int d=0;d<18;d++){b[d]=h[d];for(int e=0;e<18;e++)b[d]+=M[d][e]*qdd[e];}
++ for(int d=0;d<6;d++){for(int i=0;i<3;i++){A[d][i]=J[i][d];A[d][3+i]=Jw[i][d];}A[d][6]=b[d];}
++ for(int c=0;c<6;c++){int m=c;for(int i=c+1;i<6;i++)if(fabs(A[i][c])>fabs(A[m][c]))m=i;
++  for(int j=0;j<7;j++){double t=A[c][j];A[c][j]=A[m][j];A[m][j]=t;}
++  for(int i=0;i<6;i++)if(i!=c){double k=A[i][c]/A[c][c];for(int j=c;j<7;j++)A[i][j]-=k*A[c][j];}}
++ double w[6];for(int i=0;i<6;i++)w[i]=A[i][6]/A[i][i];
++ for(int j=0;j<12;j++){double t=b[6+j];for(int i=0;i<3;i++)t-=J[i][6+j]*w[i]+Jw[i][6+j]*w[3+i];tau[j]=t;}}
++void wbc_qd(double*o){memcpy(o,qd18,sizeof qd18);}

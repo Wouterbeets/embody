@@ -1,0 +1,92 @@
+--- a/controller.py
++++ b/controller.py
+@@ -52,7 +52,7 @@
+         self.S = (ctypes.c_double*36)(); self.P = (ctypes.c_double*7)(); self.O = (ctypes.c_double*46)()
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+         self.meaning = Meaning(); self.tilt = Tilt(); self.joints = Joints(); self.tick = 0; self.bx = 0.04; self.tg = None
+-        self.kg = [1.0, 1.0]; self.gs = [1.0]*12; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
++        self.caps = [1.0, 1.0]; self.kg = [1.0, 1.0]; self.gs = [1.0]*12; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+ 
+@@ -222,13 +222,30 @@
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [[] if self.diag else self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], [round(v, 2) for v in self.gs] if self.diag else list(self.dbg), self.wins if self.diag else 0]
++            self.note = [[] if self.diag else self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], [round(v, 2) for v in self.gs] if self.diag else list(self.dbg), self.wins if self.diag else 0, [round(v, 3) for v in self.caps]]
+             self.wins = [] if self.tick % 50 == 0 else self.wins
+         return cmd
+ 
+     dbg = ()
+     diag = True
+     sent = None; win = None
++
++    cap = 1.0
++
++    def limit(self, got, sent):
++        """The largest share of full torque that the motors still reach. One motor may be weak by itself, so both hips must agree."""
++        for i, j in ((0, 2), (1, 8)):
++            u = abs(sent[j])/LIM[j]; c = self.caps[i]
++            if u < c-0.06:
++                continue
++            g = got[j]*(1 if sent[j] > 0 else -1)/LIM[j]/0.96
++            if u > c+0.03 or g < c-0.03:            # a larger command shows the limit itself
++                c += clip(0.25*(g-c), -0.03, 0.02)
++            else:
++                c += 0.002
++            self.caps[i] = clip(c, 0.35, 1.0)
++        c = max(self.caps)
++        self.cap = c if c < 0.925 else 1.0
+ 
+     def measure(self, q, dq, con):
+         if self.win is None:
+@@ -242,13 +259,15 @@
+         a = [u+v for u, v in zip(a, x)]; n += 1
+         if n == 10:
+             for j in ((0, 1, 2, 5) if self.st else (6, 7, 8, 11)):      # the swing leg: no load, so no doubt about the weight
+-                y, x = a[j]/n, a[18+j]/n
++                y, x = a[j]/n, clip(a[18+j]/n, -self.cap*LIM[j], self.cap*LIM[j])
+                 y = clip(y, self.gm[j]*x-0.15*LIM[j], self.gm[j]*x+0.15*LIM[j])
+                 e = self.ev[j]; r = (0.12*LIM[j])**2
+                 e[0] = 0.9*e[0]+x*y; e[1] = 0.9*e[1]+x*x
+                 self.gm[j] = clip((e[0]+r*self.gm[j])/(e[1]+r), max(0.2, self.gm[j]-0.006), min(1.05, self.gm[j]+0.03))
+-                self.gs[j] = self.gm[j]/0.97 if self.gm[j] < 0.93 else 1.0
+-            self.lib.wbc_strength((ctypes.c_double*12)(*self.gs))
++                ref = clip(self.gm[(j+6) % 12], 0.8, 0.97) if self.cap < 0.97 else 0.97
++                self.gs[j] = self.gm[j]/ref if self.gm[j] < 0.96*ref else 1.0
++            self.limit([v/n for v in a[:12]], [v/n for v in a[18:30]])
++            self.lib.wbc_strength((ctypes.c_double*12)(*[g*self.cap for g in self.gs]))
+             self.wins = (self.wins+[[self.st]+[int(round(v/n*5)) for v in a]])[-5:]
+             n = 0; a = [0.]*42
+         self.win = [n, a]
+@@ -256,10 +275,11 @@
+     def steer(self, e, dist):
+         rm = 0.7
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+-        self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
++        self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*max(weak, clip((0.93-self.cap)/0.3, 0, 1))
+         v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
+         hip = min(self.gs[2], self.gs[8])
+-        v *= clip(1-0.3*(0.97-hip)-0.55*max(0.0, 0.7-hip), 0.3, 1)
++        go = hip*(1-0.75*(1-self.cap)); hip *= self.cap
++        v *= clip(1-0.3*(0.97-go)-0.55*max(0.0, 0.7-go), 0.3, 1)
+         self.T0 = Controller.T0*(1+self.HIPT*(1-hip))
+         rm = min(rm, 1.1/max(v, 0.5))
+         k = clip(self.steps/6, 0, 1)
+@@ -285,11 +305,13 @@
+         s = clip(self.kn[i]+0.03*clip(g, -0.7, 0.7)*self.kn[i], 0.36, 1.1)
+         self.kn[i] = s
+         k = max(self.kn)
+-        if k < 0.98 and min(self.kn) > 0.6*k:
++        if self.cap < 0.97:
++            pass
++        elif k < 0.98 and min(self.kn) > 0.6*k:
+             self.mt = min(self.mt+0.02*(0.98-k)*M, 50.0)
+         elif k > 1.03 and self.mt > 31:
+             self.mt = max(self.mt-0.02*(k-1.03)*M, 31.0)
+-        self.kg[i] = 1/s
++        self.kg[i] = 1/s if self.cap > 0.97 else min(1.0, max(self.kn))/s
+ 
+     def cop(self, xi, xr, p0, uf):
+         d = (p0-uf*0+(xi-xr)*2.0-p0)/uf

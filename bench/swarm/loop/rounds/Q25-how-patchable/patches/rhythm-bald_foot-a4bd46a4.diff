@@ -1,0 +1,176 @@
+--- a/controller.py
++++ b/controller.py
+@@ -8,8 +8,10 @@
+ 
+ from meaning import Meaning
+ from tilt import Tilt
++from slippery import Grip, numbers_for
+ 
+ HERE = Path(__file__).resolve().parent
++START = 5000        # ticks; the first 10 s are clean, so no foot is suspected before
+ KEYS = ("x", "y", "z", "vx", "vy", "roll", "pitch", "yaw", "wx", "wy", "wz")
+ QUICK = 1500        # a fall within this many ticks of standing up blames the leg that carried the first step
+ 
+@@ -22,12 +24,14 @@
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+         self.meaning, self.tilt = Meaning(), Tilt()
++        self.grip, self.told = Grip(), False
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
++            self.grip.restart()
+             if self.walking and self.ticks < QUICK:
+                 self.first ^= 1
+             self.walking = False
+@@ -41,6 +45,11 @@
+         start = "" if self.walking else f"s{self.first} "
+         self.ticks = self.ticks + 1 if self.walking else 1
+         self.walking = True
++        if self.meaning.known and raw["t"] > START and self.grip.see(s, self.ticks) is not None:
++            if not self.told:
++                self.told = True
++                self.proc.stdin.write("p " + " ".join(f"{i} {v}" for i, v in numbers_for(self.grip.foot).items()) + "\n")
++            self.note += f", foot {self.grip.foot} slips"
+         numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"])
+         self.proc.stdin.write(start + " ".join(repr(float(v)) for v in numbers) + "\n")
+         self.proc.stdin.flush()
+--- a/slippery.py
++++ b/slippery.py
+@@ -0,0 +1,44 @@
++"""Notice a foot that has lost its grip, from the contact switches alone.
++
++On a healthy floor each foot stays down for 70 to 85 ticks of a stride. A foot without grip breaks away at push-off, so its contact
++ends after about 50, step after step, while the other foot goes on as before.
++"""
++SHORT, LONG = 25, 57            # ticks; a contact between these is a push-off that was cut off
++ENOUGH = 2                      # so many in a row, of the same foot; one more if the other foot's last was short too
++GAP = 1                         # ticks; the switch flickers when the foot slides
++
++
++class Grip:
++    def __init__(self):
++        self.foot = None                        # the foot that slips, once known: 0 left, 1 right
++        self.down, self.off, self.row = [0, 0], [99, 99], [0, 0]
++
++    def restart(self):
++        self.down, self.off = [0, 0], [99, 99]
++
++    def see(self, s, ticks):
++        for k in (0, 1):
++            if s["contact"][k] > .5:
++                if self.off[k] > GAP:
++                    self.down[k] = 0
++                self.down[k] += 1 + (self.off[k] if self.off[k] <= GAP else 0)
++                self.off[k] = 0
++            else:
++                self.off[k] += 1
++                if self.off[k] == GAP + 1 and ticks > 2500 and self.down[k] >= SHORT:
++                    self.row[k] = self.row[k] + 1 if self.down[k] < LONG else 0
++                    if self.row[k] >= ENOUGH + (self.row[1 - k] > 0) and self.foot is None:
++                        self.foot = k
++        return self.foot
++
++
++SLIPS = 137                     # where walk.h keeps the numbers for a slippery foot (SLIPS there)
++
++
++def numbers_for(foot):
++    """Changes to the gait numbers while this foot slips. Keys are places in walk.h's table."""
++    return {SLIPS: foot + 1,
++            SLIPS + 1: 40, SLIPS + 2: 1,        # from tick 40 of its stance its hip yaw only holds zero, so it isn't spun on its toe
++            SLIPS + 7: 60,                      # after tick 60 the swing starts as soon as the foot has let go
++            SLIPS + 11: 2.4,                    # m; walk past a goal inside this turning circle instead of orbiting it
++            48: .5, 50: .7, 51: .25}            # turn at .5 rad/s, and slow down more and sooner for a bend
+--- a/walk.c
++++ b/walk.c
+@@ -5,8 +5,13 @@
+ #include "gait.h"
+ 
+ int main(void) {
+-  static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p);
++  static char line[4096]; Walk b; memset(&b, 0, sizeof b); memset(b.p, 0, sizeof b.p); memcpy(b.p, GAIT, sizeof GAIT);
+   while (fgets(line, sizeof line, stdin)) {
++    if (*line == 'p') {                       /* "p index value index value ...": other gait numbers from now on, no answer */
++      char *a = line + 1, *e; memset(b.p, 0, sizeof b.p); memcpy(b.p, GAIT, sizeof GAIT);
++      for (;;) { long i = strtol(a, &e, 10); if (e == a) break; double v = strtod(e, &a); if (i >= 0 && i < NALL) b.p[i] = v; }
++      continue;
++    }
+     char *p = line; double v[39], u[12]; int fresh = *p == 's', first = 0; State s;
+     if (fresh) first = strtol(p + 1, &p, 10);
+     for (int i = 0; i < 39; i++) v[i] = strtod(p, &p);
+--- a/walk.h
++++ b/walk.h
+@@ -7,12 +7,16 @@
+ enum { TURN = NG, EASE, EASE_TURN, OFF0, SETTLE, BRAKE, SPEEDUP,     /* steering */
+        LEAN, SWYAW, STYAW, LEAD,                                     /* turning */
+        TAB, SLOPE = TAB + 6 * KN, NP = SLOPE + NG };                 /* torque tables; change of each gait number at full turn */
++/* A foot without grip (all zero while both feet grip). From these ticks of its stance on, its hip yaw and hip roll hold a place
++   instead of pushing the body around, its ankle pushes less, and once it has let go its swing begins early. */
++enum { SLIPS = NP,                      /* 1 left, 2 right */
++       HOLDYAW, YAWGAIN, HOLDROLL, ROLLAT, SOFT, PUSH, EARLY, YAWSOFT, SIDEWAYS, COURSE, CIRCLE, NALL };
+ 
+ #define DT .002
+ typedef struct { double x, y, z, vx, vy, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2]; } State;
+ typedef struct {
+-  double p[NP], w[NG], heading, lx, ly, ax, ay, ease, turn, vf, lf, xtd, ytd;
+-  long ticks, tp; int sw, first, walking;
++  double p[NALL], w[NG], speed, cvx, cvy, heading, lx, ly, ax, ay, ease, turn, vf, lf, xtd, ytd;
++  long ticks, tp; int sw, first, walking, loose, early;
+ } Walk;
+ 
+ static const double WALK_P0[NP] = {132.701,0.0672,0.1073,0.8685,0.1854,1.1288,0.3357,0.4478,0.0841,0,-0.0265,5.5919,0.6602,4.2889,1.3884,
+@@ -26,7 +30,7 @@
+ 
+ static void walk_start(Walk *b, const State *s) {
+   b->heading = s->yaw; b->ticks = b->tp = 0; b->lx = s->x; b->ly = s->y; b->ax = b->ay = 0; b->ease = b->p[EASE]; b->turn = 0;
+-  b->vf = b->lf = b->xtd = b->ytd = 0; b->sw = 1; b->walking = 0;
++  b->loose = b->early = 0; b->speed = 0; b->cvx = s->vx; b->cvy = s->vy; b->vf = b->lf = b->xtd = b->ytd = 0; b->sw = 1; b->walking = 0;
+ }
+ 
+ static void walk_act(Walk *b, const State *s, double *u) {
+@@ -34,7 +38,16 @@
+   b->ticks++;
+   /* steering: turn the walking frame towards the goal, slower while the goal is far off to one side */
+   double off = wrap(atan2(s->goal[1] - s->y, s->goal[0] - s->x) - b->heading);
+-  double step = b->ticks > P[SETTLE] ? lim(off, P[TURN] * DT) : 0;
++  b->speed += .01 * (hypot(s->vx, s->vy) - b->speed);
++  b->cvx += .01 * (s->vx - b->cvx); b->cvy += .01 * (s->vy - b->cvy);
++  double aim = off;
++  if (P[COURSE] > 0 && b->speed > .8) aim += lim(P[COURSE] * wrap(b->heading + off - atan2(b->cvy, b->cvx)), .5);     /* it drifts wide: aim further in */
++  if (P[CIRCLE] > 0 && b->speed > .8) {         /* a goal inside the turning circle can't be reached by turning: walk on until it can */
++    double r = off > 0 ? P[CIRCLE] : -P[CIRCLE], e = atan2(b->cvy, b->cvx);
++    if (hypot(s->goal[0] - s->x + r * sin(e), s->goal[1] - s->y - r * cos(e)) < P[CIRCLE] - .8) aim = 0;
++  }
++  double rate = P[SIDEWAYS] > 0 ? fmin(P[TURN], P[SIDEWAYS] / fmax(.3, b->speed)) : P[TURN];      /* bend no harder than the bad foot can hold */
++  double step = b->ticks > P[SETTLE] ? lim(aim, rate * DT) : 0;
+   double ease = P[EASE] + fmin(P[EASE_TURN], fmax(0, fabs(off) - P[OFF0]));
+   b->ease += fmax(-P[SPEEDUP] * DT, fmin(P[BRAKE] * DT, ease - b->ease));
+   b->heading += step;
+@@ -78,6 +91,23 @@
+     u[to+4] = W[29] * (fv - W[3]) + W[30] * pitch - W[21] * dq[to+4];
+     u[to+5] = W[31] * roll - W[21] * dq[to+5];
+     for (int j = 0; j < 3; j++) { u[to+2+j] += knot(P + TAB + j * KN, ph); u[so+2+j] += knot(P + TAB + (3 + j) * KN, ph); }
++    if (P[SLIPS] == st + 1) {
++      if (P[YAWSOFT] > 0) u[to+0] *= P[YAWSOFT];
++      if (P[HOLDYAW] > 0 && b->tp > P[HOLDYAW]) u[to+0] = -P[YAWGAIN] * (W[16] * q[to+0] + W[17] * dq[to+0]);
++      if (P[HOLDROLL] > 0 && b->tp > P[HOLDROLL]) u[to+1] = W[16] * (-side * P[ROLLAT] - q[to+1]) - W[17] * dq[to+1];
++      if (P[SOFT] > 0 && b->tp > P[SOFT]) u[to+4] *= P[PUSH];
++      b->loose = b->tp > 45 && !s->c[st] ? b->loose + 1 : 0;
++      if (b->tp <= 45) b->early = 0;
++      if (P[EARLY] > 0 && b->tp > P[EARLY] && b->loose >= 3) b->early = 1;
++      if (b->early) {
++        double hq = -(P[1] + W[2] * (fv - W[3])) - pitch;
++        u[to+0] = -W[16] * q[to+0] - W[17] * dq[to+0];
++        u[to+1] = W[16] * (-side * W[8] - roll - q[to+1]) - W[17] * dq[to+1];
++        u[to+2] = .5 * (W[16] * (hq + .25 - q[to+2])) - W[17] * dq[to+2];
++        u[to+3] = W[16] * (W[5] - q[to+3]) - W[17] * dq[to+3];
++        u[to+4] = W[20] * (-(pitch + q[to+2] + q[to+3]) - q[to+4]) - W[21] * dq[to+4];
++      }
++    }
+     if ((b->tp > W[24] * T && s->c[b->sw]) || b->tp > 1.6 * T) { b->xtd = x; b->ytd = y; b->sw = st; b->tp = 0; }
+   }
+   for (int i = 0; i < 12; i++) u[i] = rint(lim(u[i], 1) * 1e4) / 1e4;

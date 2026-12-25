@@ -1,0 +1,129 @@
+--- a/controller.py
++++ b/controller.py
+@@ -1,3 +1,4 @@
++import numpy as np
+ import ctypes, os, subprocess, tempfile
+ from math import asin, sin, cos, atan2, exp, sqrt, pi, hypot, radians, tan
+ from meaning import Meaning
+@@ -50,6 +51,7 @@
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+         self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
++        self.cap = 1.0; self.prv = None; self.ev = []
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+ 
+@@ -201,20 +203,24 @@
+         F[16] = self.kg[0]; F[17] = self.kg[1]
+         F[18:23] = [20-8*self.em, 100, 1.0+1.5*self.em, 30, 0.2]
+         F[23] = F[24] = 0; F[32] = 5.0 if self.ph < 0.55 else 15.0; F[25] = 300; F[26] = 20; F[30] = 3
++        hl = 1.0 if self.cap > 0.8 else clip(self.cap+0.04, 0.3, 1.0)
++        self.lib.wbc_cap(ctypes.c_double(hl))
+         it = self.lib.wbc_solve(F, self.X)
+         X = self.X
+         self.lib.wbc_M(self.MH); self.Mz = [v/M for v in self.MH[36:54]]; self.hz = self.MH[326]/M-9.81
+         if it < 0:
+             return None
+-        self.adapt(cv[2], X, q, M)
++        if self.cap > 0.8:
++            self.adapt(cv[2], X, q, M)
+         cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1), -1, 1) for j in range(12)]
++        self.torque(pos, vel, rpy, w, q, dq, ft, cmd, X)
+         if self.tick % 10 == 0:
+             d = err/complex(cos(ps), sin(ps))
+             j = max(range(12), key=lambda k: abs(cmd[k])); f = ft[self.st]; pr = (p-complex(f[0], f[1]))/complex(cos(ps), sin(ps))
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [[round(v, 3) for v in (self.cap, self.vd, *self.kg, self.mt, self.bx)], self.log[-1], self.ev[-6:]]
+         return cmd
+ 
+     dbg = ()
+@@ -224,11 +230,62 @@
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+         self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+         v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
+-        rm = min(rm, 1.1/max(v, 0.5))
++        v *= self.pace()
++        rm = min(0.55 if self.fading else rm, 1.1/max(v, 0.5))
+         k = clip(self.steps/6, 0, 1)
+         rd = clip(2.5*e, -rm, rm)*k*(1-0.7*self.slow)
+         self.r += clip(rd-self.r, -2*DT, 2*DT)
+         self.vd += clip(v-self.vd, -0.8*DT, 0.8*DT)
++
++    def pace(self):
++        """Share of the usual speed that fading hip motors can carry. The fade is a ramp of about 12 s that ends near 0.58,
++        and the estimate lags behind it, so slow down for the end of the ramp as soon as it is clear that it has begun."""
++        if self.cap < 0.78:
++            self.fading = True
++        elif self.cap > 0.86:
++            self.fading = False
++        return clip(0.82-1.2*(0.56-self.cap), 0.35, 0.82) if self.fading else 1.0
++
++    fading = False
++
++    def torque(self, pos, vel, rpy, w, q, dq, ft, cmd, X):
++        """Estimate the ceiling of the hip pitch torque (share of the healthy one), from the difference between the
++        accelerations that were asked for and those that came, over 12 ticks of single support."""
++        N = 12
++        sid = self.st if self.mode == "walk" else -1
++        ca, sa, cb, sb, cc, sc = cos(rpy[0]), sin(rpy[0]), cos(rpy[1]), sin(rpy[1]), cos(rpy[2]), sin(rpy[2])
++        R = np.array([[cc*cb, cc*sb*sa-sc*ca, cc*sb*ca+sc*sa], [sc*cb, sc*sb*sa+cc*ca, sc*sb*ca-cc*sa], [-sb, cb*sa, cb*ca]])
++        qd = np.concatenate([vel, R@np.array(w), dq])
++        r = self.prv
++        if r is None or r["sid"] != sid or r["n"] >= N:
++            if r is not None and r["sid"] == sid >= 0 and 0.12 < r["ph"] and self.ph < 0.95:
++                res = (r["M"]/N)@((qd-r["qd"])/(DT*N)-r["x"]/N)
++                if abs(res[:3]).max() < 120:
++                    f, mo = res[:3], res[3:6]-np.cross(r["s"]-r["p"], res[:3])
++                    for l in (0, 1):
++                        d = res[8+6*l]
++                        if l == sid:        # less what the change of the floor's push does through this hip
++                            d -= r["ax"]@(np.cross(r["s"]-r["hip"], f)+mo)
++                        self.ceiling(r["c"][2+6*l]/N, d/180)
++            o = np.array(pos)
++            hip = o+R@np.array([0, -0.105 if sid == 1 else 0.105, -0.06])
++            i = 6*max(sid, 0); a, b = q[i], q[i+1]
++            ax = R@np.array([-sin(a)*cos(b), cos(a)*cos(b), sin(b)])
++            self.prv = r = dict(sid=sid, n=0, qd=qd, M=np.zeros((18, 18)), x=np.zeros(18), c=np.zeros(12), ph=self.ph, p=o,
++                                hip=hip, s=np.array(ft[max(sid, 0)][0:3]), ax=ax)
++        r["n"] += 1; r["M"] += np.frombuffer(self.MH, count=324).reshape(18, 18); r["x"] += X[12:30]; r["c"] += cmd
++
++    def ceiling(self, c, d):
++        got = abs(c+d) if (c+d)*c > 0 else 0.0; c = abs(c)
++        if c < max(0.4, min(0.7, self.cap-0.05)):
++            return
++        self.ev.append((round(self.tick*DT, 2), round(c, 2), round(got, 2)))
++        self.ev = self.ev[-6:]
++        got = max(got, self.cap-0.25)
++        if got > self.cap:
++            self.cap += 0.15*(min(got, 1.0)-self.cap)
++        elif c-got > (0.08 if self.cap < 0.8 else 0.12):
++            self.cap += 0.15*(got-self.cap)
+ 
+     def adapt(self, vz, X, q, M):
+         if self.mode != "walk":
+--- a/wbc.c
++++ b/wbc.c
+@@ -16,7 +16,8 @@
+ static void rot(int ax,double t,double*r){double c=cos(t),s=sin(t);memset(r,0,72);
+  if(ax==0){r[0]=1;r[4]=c;r[5]=-s;r[7]=s;r[8]=c;}else if(ax==1){r[4]=1;r[0]=c;r[2]=s;r[6]=-s;r[8]=c;}else{r[8]=1;r[0]=c;r[1]=-s;r[3]=s;r[4]=c;}}
+ /* params: mtrunk, trunk com x,z, Ixx,Iyy,Izz, hipdrop */
+-static double hipdrop=0.06;
++static double hipdrop=0.06,hipcap=1;
++void wbc_cap(double c){hipcap=c;}
+ static int anc(int b,int dof){/*dof 6..17 -> joint body*/int j=dof-5;if(b==0)return 0;if(b<=6)return j<=b;return j>=7&&j<=b;}
+ static void jac(int b,const double*p,double J[3][NV],double Jw[3][NV]){
+  memset(J,0,sizeof(double)*3*NV);memset(Jw,0,sizeof(double)*3*NV);
+@@ -97,8 +98,8 @@
+    memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,rf[13+i]-AL[f][i],rf[22]);}}
+  /* inequality rows B x <= bb */
+  int m=0;memset(B,0,sizeof B);
+- for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];
+-  for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*0.05;bb[m]=(L-sg*h[6+j])*0.05;m++;}}
++ for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];if(j==2||j==8)L*=hipcap;
++  double sc=(j==2||j==8)&&hipcap<1?0.2:0.05;for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*sc;bb[m]=(L-sg*h[6+j])*sc;m++;}}
+  for(int l=0;l<2;l++){int d=9+6*l;B[m][d]=-1;bb[m]=-(rf[31+2*l]);m++;}
+  int mt=m;
+  static double S[MX][MX],gs[MX];double x[MX]={0},xn[MX];static unsigned char act[100];static double F[40][MX];int nfr=0;memset(F,0,sizeof F);

@@ -1,0 +1,177 @@
+--- a/controller.py
++++ b/controller.py
+@@ -7,11 +7,15 @@
+ from pathlib import Path
+ 
+ from meaning import Meaning
++from strength import Strength
+ from tilt import Tilt
+ 
+ HERE = Path(__file__).resolve().parent
+ KEYS = ("x", "y", "z", "vx", "vy", "roll", "pitch", "yaw", "wx", "wy", "wz")
+ QUICK = 1500        # a fall within this many ticks of standing up blames the leg that carried the first step
++
++SLOWER = 1.1        # m/s of speed offset once the motors fade: they end near .6 of their strength, too weak for full speed.
++                    # Taken at once, as waiting for the measured strength brakes too late
+ 
+ 
+ class Controller:
+@@ -21,13 +25,14 @@
+             subprocess.run(["cc", "-O2", "-ffp-contract=off", "-o", str(exe), str(HERE / "walk.c"), "-lm"], check=True)
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+-        self.meaning, self.tilt = Meaning(), Tilt()
++        self.meaning, self.tilt, self.strength = Meaning(), Tilt(), Strength()
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
++            self.strength.restart()
+             if self.walking and self.ticks < QUICK:
+                 self.first ^= 1
+             self.walking = False
+@@ -41,7 +46,16 @@
+         start = "" if self.walking else f"s{self.first} "
+         self.ticks = self.ticks + 1 if self.walking else 1
+         self.walking = True
+-        numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"])
++        numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"]) + [SLOWER if self.strength.fading else 0.]
+         self.proc.stdin.write(start + " ".join(repr(float(v)) for v in numbers) + "\n")
+         self.proc.stdin.flush()
+-        return [float(v) for v in self.proc.stdout.readline().split()]
++        u = [float(v) for v in self.proc.stdout.readline().split()]
++        if self.strength.fading:                # ask more of motors that give less
++            for j, k in enumerate(self.strength.scale):
++                for i in (2 + j, 8 + j):
++                    u[i] = max(-1., min(1., u[i] / float(k)))
++        self.strength.see(s, u)
++        self.note += " strength " + " ".join(f"{v:.2f}" for v in self.strength.each.ravel())
++        if self.strength.fading:
++            self.note += " fading"
++        return u
+--- a/strength.py
++++ b/strength.py
+@@ -0,0 +1,63 @@
++"""How strong the pitch motors still are, measured from the swinging legs.
++
++swing.json is a linear model of a healthy swinging leg, fitted on logs: joint accelerations of hip pitch, knee and ankle pitch from
++the leg's motion plus the commands. The strength of hip, knee and ankle is the factor on the commands that explains what the leg did,
++by least squares with forgetting, each leg on its own. `scale` stays exactly 1 until both hips and both knees are clearly weak, so other troubles
++(one weak knee, a payload, shoves) never touch the gait. Strength is kept through falls.
++"""
++import json
++from pathlib import Path
++
++import numpy as np
++
++M = json.loads((Path(__file__).resolve().parent / "swing.json").read_text())
++SD = np.array(M["sd"])
++WP, G = np.array(M["P"]) / SD, np.array(M["G"]) / SD        # features -> acceleration; command (roll, hip, knee, ankle) x 1,cos,cos^2
++SIGN = np.array([1., -1.])
++SPAN = 4                # ticks over which an acceleration is measured
++KEEP = .985             # memory per measurement: about 65, a second and a half of walking
++PRIOR = 4.
++WEAK = .88              # both hips below this: the motors are fading
++FLOOR = .45
++
++
++class Strength:
++    def __init__(self):
++        self.A = np.array([np.eye(3) * 3000.] * 2)
++        self.b = np.array([np.ones(3) * 3000.] * 2)
++        self.each = np.ones((2, 3))
++        self.fading, self.scale = False, np.ones(3)
++        self.buf = []
++
++    def restart(self):
++        self.buf = []
++
++    def see(self, s, u):
++        """The state and the command that answers it."""
++        self.buf.append((s["q"], s["dq"], u, s["contact"], s["pitch"], s["wx"], s["wy"], s["wz"]))
++        if len(self.buf) <= SPAN + 1:
++            return
++        b, self.buf = self.buf, self.buf[-1:]
++        for leg in (0, 1):
++            if any(r[3][leg] for r in b):
++                continue
++            o = 6 * leg
++            S = np.array([1, 1, 1, 1, 1, 1.]) if leg == 0 else np.array([-1, -1, 1, 1, 1, -1.])
++            q, dq, um = (np.array([r[i][o:o + 6] for r in b]) * S for i in (0, 1, 2))
++            y = (dq[SPAN] - dq[0]) / (SPAN * .002) / 1.
++            d, qq, um = dq[:SPAN + 1].mean(0), q[:SPAN + 1].mean(0), um[:SPAN].mean(0)
++            c, n, p = np.cos(qq[3]), np.sin(qq[3]), b[0][4] + qq[2]
++            f = np.concatenate([d, qq, [d[3] ** 2 * n, d[2] ** 2 * n, d[2] * d[3] * n, np.sin(p), np.sin(p + qq[3]),
++                                        b[0][5], b[0][6], b[0][7], 1, d[2] * c, d[3] * c]])
++            part = (um[1:5, None, None] * G * np.array([1, c, c * c])[None, :, None]).sum(1)      # command x acceleration
++            rest = y[2:5] / SD - f @ WP - part[0]
++            if np.abs(rest - part[1:].sum(0)).max() > 60:       # it hit something
++                continue
++            X = part[1:].T
++            self.A[leg] = KEEP * self.A[leg] + X.T @ X + (1 - KEEP) * PRIOR * np.eye(3)
++            self.b[leg] = KEEP * self.b[leg] + X.T @ rest + (1 - KEEP) * PRIOR * self.each[leg]
++            self.each[leg] = np.clip(np.linalg.solve(self.A[leg], self.b[leg]), .2, 1.3)
++        if self.each[:, 0].max() < WEAK and self.each[:, 1].max() < WEAK + .05:
++            self.fading = True
++        if self.fading:                         # all motors fade alike, and the knees give the steadiest reading
++            self.scale += .02 * (np.clip(self.each[:, 1].mean(), FLOOR, 1.) - self.scale)
+--- a/swing.json
++++ b/swing.json
+@@ -0,0 +1 @@
++{"P": [[2.166891161641416, -1.6136415539136781, 5.7827835706891575], [-0.9573245109456465, 2.446505988392862, -28.104253053240416], [39.1495610715286, 32.64128218069055, -285.57384770299564], [4.233391714919396, -7.427942718018314, -175.8734474055615], [-0.3176447411797184, 1.5500655937403307, 7.50945880712279], [-0.6388443426587882, -1.0199511204306582, 6.022709521700424], [27.159733801806745, -9.940586930277348, -118.38682331667431], [-81.8714601965255, -25.094096090851224, 943.669980323159], [-112.60582537665333, 209.03722820086585, -2015.156427449117], [139.76802365154865, 256.61762132799316, 2075.625350959044], [30.268178825231768, 28.812250251587244, -537.1480007271803], [-37.97448653219385, -10.222381266074493, 854.6708436957808], [0.46353928608019146, -0.7631173200489343, -8.891469070542044], [3.668059514138804, 1.8052523541476546, 2.8220729404507665], [2.2282475841186056, 0.934414509154152, 2.795928405567224], [240.50307162936605, -60.86996558057078, 3013.88972774573], [-128.37946615882805, -212.09499435431007, -1026.9707406972896], [0.7617100217389918, -1.0436953222183547, -86.19541247660759], [44.78581142371796, -14.35039407681623, 93.3418928321073], [-0.6607099119208044, 0.5931921364411323, -7.199910246842592], [10.907864265640239, -51.806820787022254, -632.5167974785729], [-58.67838242211507, -41.56607336121965, 365.87378287415464], [-3.2847241277452426, -2.4850442375566075, 330.29461980024786]], "G": [[[-74.09757966974297, 1.7732796814643734, 565.2608681384006], [129.1677748580645, 58.71949989334037, -2409.597913823285], [-12.513379193345457, -42.71605900416978, 2199.0665249249496]], [[464.28336514024227, 51.42611883786742, 676.7185283536144], [-396.71959402306845, -812.7452320381901, -3182.214036379242], [230.34720209000005, 369.3343234637924, 3008.0927100837325]], [[-172.10170892338394, 735.2525744330421, 875.7030933880519], [-210.22514872644655, -520.581437061078, -4132.024478266907], [19.738757876402047, 903.6393493119413, 2921.5016811074424]], [[-57.35959319440411, 353.47987776761624, 3727.5703281733695], [149.19627407393256, -1141.7280894360626, -6095.211907145028], [-132.02042024331564, 862.375105140357, 2558.615329914646]]], "sd": [15.120867507770178, 10.61640094489169, 152.85416519794603]}--- a/walk.c
++++ b/walk.c
+@@ -7,11 +7,11 @@
+ int main(void) {
+   static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p);
+   while (fgets(line, sizeof line, stdin)) {
+-    char *p = line; double v[39], u[12]; int fresh = *p == 's', first = 0; State s;
++    char *p = line; double v[40], u[12]; int fresh = *p == 's', first = 0; State s;
+     if (fresh) first = strtol(p + 1, &p, 10);
+-    for (int i = 0; i < 39; i++) v[i] = strtod(p, &p);
++    for (int i = 0; i < 40; i++) v[i] = strtod(p, &p);
+     s.x = v[0]; s.y = v[1]; s.z = v[2]; s.vx = v[3]; s.vy = v[4]; s.roll = v[5]; s.pitch = v[6]; s.yaw = v[7]; s.wx = v[8]; s.wy = v[9]; s.wz = v[10];
+-    memcpy(s.q, v + 11, 96); memcpy(s.dq, v + 23, 96); s.goal[0] = v[35]; s.goal[1] = v[36]; s.c[0] = v[37]; s.c[1] = v[38];
++    memcpy(s.q, v + 11, 96); memcpy(s.dq, v + 23, 96); s.goal[0] = v[35]; s.goal[1] = v[36]; s.c[0] = v[37]; s.c[1] = v[38]; b.slow = v[39];
+     if (fresh) { b.first = first; walk_start(&b, &s); }
+     walk_act(&b, &s, u);
+     for (int i = 0; i < 12; i++) printf(i ? " %.4f" : "%.4f", u[i]);
+--- a/walk.h
++++ b/walk.h
+@@ -11,7 +11,7 @@
+ #define DT .002
+ typedef struct { double x, y, z, vx, vy, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2]; } State;
+ typedef struct {
+-  double p[NP], w[NG], heading, lx, ly, ax, ay, ease, turn, vf, lf, xtd, ytd;
++  double p[NP], w[NG], heading, lx, ly, ax, ay, ease, turn, vf, lf, xtd, ytd, slow;
+   long ticks, tp; int sw, first, walking;
+ } Walk;
+ 
+@@ -25,7 +25,7 @@
+ static double knot(const double *t, double ph) { double a = ph * (KN - 1); int i = (int)a; if (i > KN - 2) i = KN - 2; a -= i; return t[i] * (1 - a) + t[i + 1] * a; }
+ 
+ static void walk_start(Walk *b, const State *s) {
+-  b->heading = s->yaw; b->ticks = b->tp = 0; b->lx = s->x; b->ly = s->y; b->ax = b->ay = 0; b->ease = b->p[EASE]; b->turn = 0;
++  b->heading = s->yaw; b->ticks = b->tp = 0; b->lx = s->x; b->ly = s->y; b->ax = b->ay = 0; b->ease = b->p[EASE] + b->slow; b->turn = 0;
+   b->vf = b->lf = b->xtd = b->ytd = 0; b->sw = 1; b->walking = 0;
+ }
+ 
+@@ -35,7 +35,7 @@
+   /* steering: turn the walking frame towards the goal, slower while the goal is far off to one side */
+   double off = wrap(atan2(s->goal[1] - s->y, s->goal[0] - s->x) - b->heading);
+   double step = b->ticks > P[SETTLE] ? lim(off, P[TURN] * DT) : 0;
+-  double ease = P[EASE] + fmin(P[EASE_TURN], fmax(0, fabs(off) - P[OFF0]));
++  double ease = P[EASE] + b->slow + fmin(P[EASE_TURN], fmax(0, fabs(off) - P[OFF0]));
+   b->ease += fmax(-P[SPEEDUP] * DT, fmin(P[BRAKE] * DT, ease - b->ease));
+   b->heading += step;
+   double c = cos(b->heading), d = sin(b->heading), dx = s->x - b->lx, dy = s->y - b->ly;
+@@ -57,7 +57,7 @@
+   if (!b->walking) {
+     static const double qd[12] = {0,0,-0.26,0.54,-0.25,0,0,0,-0.26,0.54,-0.25,0};
+     for (int i = 0; i < 12; i++) u[i] = 8 * (qd[i] - q[i]) - 0.1 * dq[i];
+-    for (int k = 0; k < 2; k++) { int o = 6 * k; u[o+2] += 1.35 * pitch; u[o+1] += 3.2 * roll - 0.1 * wx; u[o+4] += 13.9 * pitch + 0.54 * wy + 5 * vx; u[o+5] += -0.56 * roll + 0.77 * wx - 0.72 * vy; }
++    for (int k = 0; k < 2; k++) { int o = 6 * k; u[o+2] += 1.35 * pitch; u[o+1] += 3.2 * roll - 0.1 * wx; u[o+4] += 13.9 * pitch + 0.54 * wy + 5 * (b->slow > 0 ? vx - b->ease + P[EASE] : vx); u[o+5] += -0.56 * roll + 0.77 * wx - 0.72 * vy; }
+     if (b->ticks >= W[22]) { b->walking = 1; b->tp = 0; b->sw = b->first ? 0 : 1; b->xtd = x; b->ytd = y; }
+   } else {
+     b->tp++;

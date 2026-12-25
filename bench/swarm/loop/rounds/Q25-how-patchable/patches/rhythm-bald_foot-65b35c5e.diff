@@ -1,0 +1,77 @@
+--- a/controller.py
++++ b/controller.py
+@@ -44,4 +44,6 @@
+         numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"])
+         self.proc.stdin.write(start + " ".join(repr(float(v)) for v in numbers) + "\n")
+         self.proc.stdin.flush()
+-        return [float(v) for v in self.proc.stdout.readline().split()]
++        out = [float(v) for v in self.proc.stdout.readline().split()]
++        self.note += f" slip {out[12]:.2f}" + (", slippery floor" if out[13] else "")
++        return out[:12]
+--- a/slip.h
++++ b/slip.h
+@@ -0,0 +1,31 @@
++/* How fast the foot that carries the robot slides over the floor, from the joint speeds. Independent of the gait in walk.h. */
++typedef struct { double m[3][3], o[3]; } Pose;
++static void turn_(Pose *p, int ax, double a) {      /* p.m = p.m * R(ax, a) */
++  int i = (ax + 1) % 3, j = (ax + 2) % 3; double c = cos(a), s = sin(a);
++  for (int r = 0; r < 3; r++) { double u = p->m[r][i], v = p->m[r][j]; p->m[r][i] = c * u + s * v; p->m[r][j] = c * v - s * u; }
++}
++static void move_(Pose *p, double x, double y, double z) { for (int r = 0; r < 3; r++) p->o[r] += p->m[r][0] * x + p->m[r][1] * y + p->m[r][2] * z; }
++/* corners of one sole at e seconds from now, z up, relative to the pelvis now */
++static void sole(const State *s, double vz, int k, double e, double out[4][3]) {
++  const double *q = s->q + 6 * k, *d = s->dq + 6 * k;
++  Pose p = {{{1,0,0},{0,1,0},{0,0,1}}, {e * s->vx, e * s->vy, e * vz}};
++  turn_(&p, 2, s->yaw); turn_(&p, 1, s->pitch); turn_(&p, 0, s->roll);
++  turn_(&p, 2, e * s->wz); turn_(&p, 1, e * s->wy); turn_(&p, 0, e * s->wx);
++  move_(&p, 0, k ? -.105 : .105, 0);
++  turn_(&p, 2, q[0] + e * d[0]); turn_(&p, 0, q[1] + e * d[1]); turn_(&p, 1, q[2] + e * d[2]); move_(&p, 0, 0, -.4);
++  turn_(&p, 1, q[3] + e * d[3]); move_(&p, 0, 0, -.4);
++  turn_(&p, 1, q[4] + e * d[4]); turn_(&p, 0, q[5] + e * d[5]);
++  for (int i = 0; i < 4; i++) { Pose c = p; move_(&c, i & 1 ? .15 : -.08, i & 2 ? .055 : -.055, -.06); memcpy(out[i], c.o, 24); }
++}
++typedef struct { double v[2][2], speed, gone[2][2], last[2], sum; int on[2]; } Slip;
++static void slip_step(Slip *w, const State *s) {
++  double a[4][3], b[4][3];
++  for (int k = 0; k < 2; k++) {
++    w->v[k][0] = w->v[k][1] = 0; if (!s->c[k]) { if (w->on[k] > 25) { w->last[k] = hypot(w->gone[k][0], w->gone[k][1]); w->sum += .25 * (fmin(w->last[k], .5) - w->sum); } w->on[k] = 0; w->gone[k][0] = w->gone[k][1] = 0; continue; }
++    sole(s, 0, k, 0, a); sole(s, 0, k, 1e-4, b);
++    int low = 0; for (int i = 1; i < 4; i++) if (a[i][2] < a[low][2]) low = i;
++    double vx = (b[low][0] - a[low][0]) / 1e-4, vy = (b[low][1] - a[low][1]) / 1e-4;
++    w->on[k]++; w->v[k][0] = vx; w->v[k][1] = vy; w->gone[k][0] += vx * DT; w->gone[k][1] += vy * DT;
++    w->speed += .004 * (hypot(vx, vy) - w->speed);
++  }
++}
+--- a/walk.c
++++ b/walk.c
+@@ -3,9 +3,11 @@
+ #include <stdlib.h>
+ #include "walk.h"
+ #include "gait.h"
++#include "slip.h"
++#define SLIPPERY .42          /* m/s, mean sliding speed of the carrying foot; on a good floor .3 to .4 */
+ 
+ int main(void) {
+-  static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p);
++  static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p); Slip w; memset(&w, 0, sizeof w); long n = 0; int ice = 0;
+   while (fgets(line, sizeof line, stdin)) {
+     char *p = line; double v[39], u[12]; int fresh = *p == 's', first = 0; State s;
+     if (fresh) first = strtol(p + 1, &p, 10);
+@@ -13,8 +15,16 @@
+     s.x = v[0]; s.y = v[1]; s.z = v[2]; s.vx = v[3]; s.vy = v[4]; s.roll = v[5]; s.pitch = v[6]; s.yaw = v[7]; s.wx = v[8]; s.wy = v[9]; s.wz = v[10];
+     memcpy(s.q, v + 11, 96); memcpy(s.dq, v + 23, 96); s.goal[0] = v[35]; s.goal[1] = v[36]; s.c[0] = v[37]; s.c[1] = v[38];
+     if (fresh) { b.first = first; walk_start(&b, &s); }
++    if (fresh) memset(&w, 0, sizeof w);
++    slip_step(&w, &s);
++    /* The first 10 s are clean, and a start from standing slides more than walking does. */
++    if (++n > 5000 && b.ticks > 2000 && w.speed > SLIPPERY && !ice) {
++      ice = 1;                  /* stays on: a floor that got slippery stays slippery */
++      b.p[TURN] = .6;           /* turn more gently */
++      b.p[2] = .1; b.p[9] = .09;        /* a foot that slides brakes less: let speed move the next step further out */
++    }
+     walk_act(&b, &s, u);
+     for (int i = 0; i < 12; i++) printf(i ? " %.4f" : "%.4f", u[i]);
+-    putchar('\n'); fflush(stdout);
++    printf(" %.3f %d\n", w.speed, ice); fflush(stdout);
+   }
+ }

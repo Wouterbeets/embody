@@ -1,0 +1,71 @@
+--- a/controller.py
++++ b/controller.py
+@@ -14,6 +14,38 @@
+ QUICK = 1500        # a fall within this many ticks of standing up blames the leg that carried the first step
+ 
+ 
++class Hips:
++    """Find and remove a shifted zero of a hip roll encoder, per leg.
++
++    Fast: the angle jumps by far more than its speed allows. Slow: the foot that alone carries the robot lies flat, so
++    roll + hip roll + ankle roll must be zero there. The offset is kept through falls."""
++    JUMP = .06          # rad in one tick
++    def __init__(self):
++        self.off, self.used, self.held, self.last = [0., 0.], [0., 0.], [0, 0], None
++
++    def restart(self):
++        self.last, self.held = None, [0, 0]
++
++    def fix(self, s, jumps):
++        q, dq, c = list(s["q"]), s["dq"], s["contact"]
++        now = [(q[o], dq[o]) for o in (1, 7)]
++        for k in (0, 1):
++            o = 6 * k
++            if self.last and jumps:
++                d = now[k][0] - self.last[k][0] - .001 * (now[k][1] + self.last[k][1])
++                if abs(d) > self.JUMP:
++                    self.off[k] += d
++            self.held[k] = self.held[k] + 1 if c[k] and not c[1 - k] else 0
++            pitch = s["pitch"] + q[o + 2] + q[o + 3] + q[o + 4]
++            if self.held[k] > 10 and abs(pitch) < .25 and abs(s["roll"]) < .2:
++                d = s["roll"] + q[o + 1] + q[o + 5] - self.off[k]
++                self.off[k] += .02 * max(-.02, min(.02, d))
++            self.used[k] = self.off[k] if abs(self.off[k]) > (.03 if self.used[k] else .05) else 0.
++            q[o + 1] -= self.used[k]
++        self.last = now
++        return dict(s, q=q)
++
++
+ class Controller:
+     def __init__(self):
+         exe = HERE / "walk.so"                  # an ordinary program; the suffix keeps it out of the body's hash
+@@ -21,18 +53,19 @@
+             subprocess.run(["cc", "-O2", "-ffp-contract=off", "-o", str(exe), str(HERE / "walk.c"), "-lm"], check=True)
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+-        self.meaning, self.tilt = Meaning(), Tilt()
++        self.meaning, self.tilt, self.hips = Meaning(), Tilt(), Hips()
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
++            self.hips.restart()
+             if self.walking and self.ticks < QUICK:
+                 self.first ^= 1
+             self.walking = False
+             return [0.] * 12
+-        s = self.tilt.fix(s)
++        s = self.hips.fix(self.tilt.fix(s), self.meaning.known)
+         self.note = "walk"
+         if not self.meaning.known:
+             self.note += f", new format, unread {self.meaning.unread}"
+@@ -44,4 +77,6 @@
+         numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"])
+         self.proc.stdin.write(start + " ".join(repr(float(v)) for v in numbers) + "\n")
+         self.proc.stdin.flush()
+-        return [float(v) for v in self.proc.stdout.readline().split()]
++        u = [float(v) for v in self.proc.stdout.readline().split()]
++        self.note = [self.note, " ".join("%.2f" % v for v in u), "%.3f %.3f" % tuple(self.hips.off)]
++        return u

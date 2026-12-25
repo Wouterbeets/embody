@@ -1,0 +1,130 @@
+--- a/controller.py
++++ b/controller.py
+@@ -1,12 +1,14 @@
+ """The champion's walker with a faster gait, found by evolution on whole trials.
+ 
+ Its senses are repaired first: meaning.py reads any names and units, tilt.py removes a false tilt.
++fade.py notices motors losing peak torque; walk.c then goes over to the calmer gait in tired.h.
+ Steering and gait live in walk.h, which the search ran unchanged inside a compiled copy of the world; gait.h holds the numbers it found.
+ """
+ import subprocess
+ from pathlib import Path
+ 
+ from meaning import Meaning
++from fade import Fade
+ from tilt import Tilt
+ 
+ HERE = Path(__file__).resolve().parent
+@@ -21,13 +23,15 @@
+             subprocess.run(["cc", "-O2", "-ffp-contract=off", "-o", str(exe), str(HERE / "walk.c"), "-lm"], check=True)
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+-        self.meaning, self.tilt = Meaning(), Tilt()
++        self.meaning, self.tilt, self.fade, self.last = Meaning(), Tilt(), Fade(), None
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
++            self.fade.restart()
++            self.last = None
+             if self.walking and self.ticks < QUICK:
+                 self.first ^= 1
+             self.walking = False
+@@ -38,10 +42,13 @@
+             self.note += f", new format, unread {self.meaning.unread}"
+         if any(self.tilt.bias):
+             self.note += ", tilt off by {:.3f} {:.3f}".format(*self.tilt.bias)
++        self.fade.look(s, self.last)
++        self.note += ", torque left {:.2f} {:.2f}".format(*self.fade.left)
+         start = "" if self.walking else f"s{self.first} "
+         self.ticks = self.ticks + 1 if self.walking else 1
+         self.walking = True
+-        numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"])
++        numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"]) + [self.fade.share()]
+         self.proc.stdin.write(start + " ".join(repr(float(v)) for v in numbers) + "\n")
+         self.proc.stdin.flush()
+-        return [float(v) for v in self.proc.stdout.readline().split()]
++        self.last = [float(v) for v in self.proc.stdout.readline().split()]
++        return self.last
+--- a/fade.py
++++ b/fade.py
+@@ -0,0 +1,46 @@
++"""Notice motors that lose their peak torque, as with a sagging battery: both legs then stop short of what is asked.
++
++Whenever a swinging knee has been told to unbend with full force for a few ticks, its acceleration is compared with what a healthy
++knee gives in that posture (a fit on healthy steps). The shortfall is the share of torque that is left.
++"""
++import math
++
++FIT = (-285.74, -110.09, 44.5, 32.23, 29.97, -46.32, -2333.25, -521.25, 9.27, 2.77, 1597.05)
++GAIN = 785.         # knee acceleration for a full command
++SPAN = 6            # ticks compared
++
++
++class Fade:
++    def __init__(self):
++        self.left = [1., 1.]            # share of peak torque left, as seen at each knee
++        self.seen = [[], []]
++
++    def restart(self):
++        self.seen = [[], []]
++
++    def share(self):
++        """What both knees agree on: one weak knee is a different trouble."""
++        return max(self.left)
++
++    def look(self, s, u):
++        """s: this tick's state; u: the command that led to it."""
++        for k in (0, 1):
++            o = 6 * k
++            q, d, seen = s["q"][o:o + 6], s["dq"][o:o + 6], self.seen[k]
++            if u is None or u[o + 3] > -.98 or s["contact"][k]:
++                del seen[:]
++            if u is None:
++                continue
++            seen.append((q[2], q[3], d[2], d[3], d[4], u[o + 2], u[o + 4]))
++            if len(seen) <= SPAN:
++                continue
++            del seen[:-SPAN - 1]
++            n = SPAN + 1
++            m = [sum(r[i] for r in seen) / n for i in range(5)]
++            c = self.share()
++            uh, ua = (sum(max(-c, min(c, r[i])) for r in seen[1:]) / SPAN for i in (5, 6))
++            x = (uh, ua, m[2], m[3], m[4], math.sin(m[0]), math.sin(m[1]), math.cos(m[1]), m[2] ** 2, m[3] ** 2, 1.)
++            # the fit holds the full command already
++            short = ((d[3] - seen[0][3]) / (SPAN * .002) - sum(a * b for a, b in zip(FIT, x))) / GAIN
++            if -.15 < short < .6:
++                self.left[k] += .06 * (min(1., 1 - short) - self.left[k])
+--- a/tired.h
++++ b/tired.h
+@@ -0,0 +1,4 @@
++/* The gait for motors that have lost part of their torque, in the order of gait.h; it is mixed in as the share left falls from FADE0 to FADE1. */
++#define FADE0 0.92
++#define FADE1 0.62
++static const double TIRED[NP] = {132.701, 0.0672, 0.1073, 0.8685, 0.1854, 1.1288, 0.3357, 0.4478, 0.0841, 0, -0.0265, 5.5919, 0.6602, 4.2889, 1.3884, 0.361, 9.1785, 0.3448, 15.4926, 0.2, 3.8163, 0.05, 150, 2, 0.572, 0, 0.5519, 0.3725, 0.2, 0.8008, 3.9708, 1, 0.0551, 0, 0.126, -0.0802, 15.8279, 0.864, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.8, 0.2, 0.4, 0.5, 400, 0.5, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+--- a/walk.c
++++ b/walk.c
+@@ -3,15 +3,19 @@
+ #include <stdlib.h>
+ #include "walk.h"
+ #include "gait.h"
++#include "tired.h"
+ 
+ int main(void) {
+   static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p);
+   while (fgets(line, sizeof line, stdin)) {
+-    char *p = line; double v[39], u[12]; int fresh = *p == 's', first = 0; State s;
++    char *p = line; double v[40], u[12]; int fresh = *p == 's', first = 0; State s;
+     if (fresh) first = strtol(p + 1, &p, 10);
+-    for (int i = 0; i < 39; i++) v[i] = strtod(p, &p);
++    for (int i = 0; i < 40; i++) v[i] = strtod(p, &p);
+     s.x = v[0]; s.y = v[1]; s.z = v[2]; s.vx = v[3]; s.vy = v[4]; s.roll = v[5]; s.pitch = v[6]; s.yaw = v[7]; s.wx = v[8]; s.wy = v[9]; s.wz = v[10];
+     memcpy(s.q, v + 11, 96); memcpy(s.dq, v + 23, 96); s.goal[0] = v[35]; s.goal[1] = v[36]; s.c[0] = v[37]; s.c[1] = v[38];
++    /* as the motors fade (v[39] is the torque left), go over to the gait for weak motors */
++    double a = (FADE0 - v[39]) / (FADE0 - FADE1); a = a < 0 ? 0 : a > 1 ? 1 : a;
++    for (int i = 0; i < NP; i++) b.p[i] = GAIT[i] + a * (TIRED[i] - GAIT[i]);
+     if (fresh) { b.first = first; walk_start(&b, &s); }
+     walk_act(&b, &s, u);
+     for (int i = 0; i < 12; i++) printf(i ? " %.4f" : "%.4f", u[i]);

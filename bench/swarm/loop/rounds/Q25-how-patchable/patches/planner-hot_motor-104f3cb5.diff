@@ -1,0 +1,174 @@
+--- a/controller.py
++++ b/controller.py
+@@ -2,6 +2,7 @@
+ from math import asin, sin, cos, atan2, exp, sqrt, pi, hypot, radians, tan
+ from meaning import Meaning
+ from tilt import Tilt
++from torque import Torque
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ D2R = pi/180
+ NAMES = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll"]
+@@ -42,13 +43,14 @@
+     CX = 0.03
+     TRUNK = [31.0, 0.0, 0.20, 1.1, 1.0, 0.35, 0.06]
+     LEAN = 0.0
++    HV, HT, HO = 1.2, 0.34, 70.0      # speed, step time and trunk weight when a hip pitch motor has only 36 % left
+     VWEAK = 1.95
+ 
+     def __init__(self):
+         self.lib = build()
+         self.S = (ctypes.c_double*36)(); self.P = (ctypes.c_double*7)(); self.O = (ctypes.c_double*46)()
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+-        self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
++        self.lib.wbc_hip.argtypes = [ctypes.c_double]*2; self.hip = [1.0, 1.0]; self.fade = 0.0; self.hs = [[22500.0, 22500.0] for _ in (0, 1)]; self.torque = Torque(self.lib); self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+@@ -199,7 +201,7 @@
+             F[31+2*l] = ar_ if ar_ > 50 else (400*(0.08-qk)-40*dk if qk < 0.08 else -1e4)
+         F[6] = p.real; F[7] = p.imag; F[8] = 0.6
+         F[16] = self.kg[0]; F[17] = self.kg[1]
+-        F[18:23] = [20-8*self.em, 100, 1.0+1.5*self.em, 30, 0.2]
++        F[18:23] = [20-8*self.em+(self.HO-20)*self.fade, 100, 1.0+1.5*self.em, 30, 0.2]
+         F[23] = F[24] = 0; F[32] = 5.0 if self.ph < 0.55 else 15.0; F[25] = 300; F[26] = 20; F[30] = 3
+         it = self.lib.wbc_solve(F, self.X)
+         X = self.X
+@@ -207,23 +209,41 @@
+         if it < 0:
+             return None
+         self.adapt(cv[2], X, q, M)
+-        cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1), -1, 1) for j in range(12)]
++        cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1/self.hip[0] if j == 2 else 1/self.hip[1] if j == 8 else 1), -1, 1) for j in range(12)]
++        o = self.torque.step(con, self.MH, [cmd[j]*LIM[j] for j in range(12)])
++        if o:
++            self.dbg = [o[0]]+[round(float(o[k][j])) for j in (2, 8) for k in (1, 2)]
++            self.hips(o)
+         if self.tick % 10 == 0:
+             d = err/complex(cos(ps), sin(ps))
+             j = max(range(12), key=lambda k: abs(cmd[k])); f = ft[self.st]; pr = (p-complex(f[0], f[1]))/complex(cos(ps), sin(ps))
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [self.log[-3:], [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae, *self.hip)], self.dbg]
+         return cmd
+ 
+     dbg = ()
++
++    def hips(self, o):
++        """Strength left in the hip pitch motor of the swinging leg: torque given over torque asked, last ~20 windows in the air.
++        The swinging leg feels neither the floor nor a shove or a load on the trunk, so its torque is read cleanly."""
++        l = 1-o[0]; j = 2+6*l; h = self.hs[l]; c, g = float(o[1][j]), float(o[2][j])
++        if abs(g) > 250 or self.mode != "walk":
++            return
++        h[0] = 0.95*h[0]+c*c; h[1] = 0.95*h[1]+c*g
++        k = h[1]/max(h[0], 2000.0) if h[0] > 2000 else self.hip[l]
++        k = clip(k/0.975, 0.12, 1.0)
++        k = clip(k+0.08*clip((k-0.88)/0.06, 0, 1), 0.12, 1.0)      # a healthy motor stays exactly 1
++        self.hip[l] += clip(k-self.hip[l], -0.03, 0.03)
++        self.lib.wbc_hip(*self.hip)
+ 
+     def steer(self, e, dist):
+         rm = 0.7
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+         self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+-        v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
++        self.fade += (clip((0.93-min(self.hip))/0.55, 0, 1.2)-self.fade)*DT/0.4
++        v = (self.VMAX+(self.VWEAK-self.VMAX)*weak+(self.HV-self.VMAX)*self.fade)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
+         rm = min(rm, 1.1/max(v, 0.5))
+         k = clip(self.steps/6, 0, 1)
+         rd = clip(2.5*e, -rm, rm)*k*(1-0.7*self.slow)
+@@ -233,6 +253,10 @@
+     def adapt(self, vz, X, q, M):
+         if self.mode != "walk":
+             self.vh = []; return
++        if self.fade > 0.1:         # a weak hip also spoils the push; don't blame the knee or the load for it
++            for i in (0, 1):
++                self.kn[i] += (1-self.kn[i])*DT/0.3; self.kg[i] = 1/self.kn[i]
++            self.mt += (31.0-self.mt)*DT/0.3; self.vh = []; return
+         h = self.vh; h.append((vz, (sum(self.Mz[k]*X[12+k] for k in range(18))+self.hz)))
+         if len(h) > 14:
+             h.pop(0)
+@@ -260,7 +284,7 @@
+ 
+     def lift(self, ft):
+         f = ft[1-self.st]
+-        self.ts = 0.0
++        self.ts = 0.0; self.T0 = Controller.T0+(self.HT-Controller.T0)*self.fade
+         self.sp = [f[0], f[1]]; self.sz0 = f[2]; self.tg = None; self.ph = 0.0; self.Tn = self.T0; self.yf0 = atan2(f[9], f[6]); self.vh = []
+ 
+     def swing(self, f, tgt, ypsi, T, sg, uy):
+--- a/torque.py
++++ b/torque.py
+@@ -0,0 +1,42 @@
++"""What torque did each motor really give? M a + h = tau + J' f, with one foot on the floor: the six trunk rows give the
++contact wrench f, the joint rows then give the twelve torques. Averaged over windows of WIN ticks."""
++import ctypes
++import numpy as np
++DT = .002
++WIN = 10
++
++
++class Torque:
++    def __init__(self, lib):
++        self.lib = lib
++        self.buf = (ctypes.c_double * 234)()
++        self.view = np.frombuffer(self.buf)
++        self.start()
++        k = np.arange(WIN) - (WIN - 1) / 2
++        self.w = k / (k @ k) / DT
++
++    def start(self):
++        self.qd, self.cmd, self.key, self.sum = [], [], None, None
++
++    def step(self, con, MH, tau):
++        """MH: 342 numbers of wbc_M. tau: commanded torques of this tick. Returns (foot, commanded, given) or None."""
++        key = (int(con[0]), int(con[1]))
++        if key != self.key:
++            self.start(); self.key = key
++        if sum(key) != 1:
++            return None
++        self.lib.wbc_J(self.buf)
++        self.qd.append(self.view[216:].copy()); self.cmd.append(tau)
++        if len(self.qd) == WIN // 2:
++            f = 0 if key[0] else 1
++            self.mid = np.array(MH), self.view[108 * f:108 * f + 108].reshape(6, 18).copy()
++        if len(self.qd) < WIN:
++            return None
++        a = self.w @ np.array(self.qd)
++        MH, J = self.mid
++        rhs = MH[:324].reshape(18, 18) @ a + MH[324:]
++        f = np.linalg.solve(J[:, :6].T, rhs[:6])
++        got = rhs[6:] - J[:, 6:].T @ f
++        out = (0 if key[0] else 1, np.mean(self.cmd, 0), got, f)
++        k = self.key; self.start(); self.key = k
++        return out
+--- a/wbc.c
++++ b/wbc.c
+@@ -68,6 +68,8 @@
+  for(int i=0;i<n;i++){double s=b[i];for(int k=0;k<i;k++)s-=L[i][k]*b[k];b[i]=s/L[i][i];}
+  for(int i=n-1;i>=0;i--){double s=b[i];for(int k=i+1;k<n;k++)s-=L[k][i]*b[k];b[i]=s/L[i][i];}return 1;}
+ #define FS 50.0
++static double hipg[2]={1,1}; /* what is left of the hip pitch motors */
++void wbc_hip(double l,double r){hipg[0]=l;hipg[1]=r;}
+ /* ref: 0 contactL,1 contactR, 2-4 trunk ang acc world, 5 pelvis z acc, 6,7 cop xy, 8 mu, 9 swing foot(-1,0,1),
+  10-12 swing lin acc,13-15 swing ang acc, 16-17 knee tau gain L,R, 18.. weights: 18 wori 19 wz 20 wswing 21 wcop 22 wsworient
+  23 fz scale limit for foot L,24 R (max total N), 25 wfoot stance, 26 stance damping, 27 cop toe x,28 heel,29 half y, 30 yaw weight
+@@ -97,7 +99,7 @@
+    memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,rf[13+i]-AL[f][i],rf[22]);}}
+  /* inequality rows B x <= bb */
+  int m=0;memset(B,0,sizeof B);
+- for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];
++ for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];if(j==2)L*=hipg[0];if(j==8)L*=hipg[1];
+   for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*0.05;bb[m]=(L-sg*h[6+j])*0.05;m++;}}
+  for(int l=0;l<2;l++){int d=9+6*l;B[m][d]=-1;bb[m]=-(rf[31+2*l]);m++;}
+  int mt=m;
+@@ -123,3 +125,8 @@
+  for(int k=0;k<nf;k++)for(int c=0;c<4;c++){double z=x[18+12*k+3*c+2]*FS;out[30+foot[k]]+=z;px+=z*cz[k][c][0];py+=z*cz[k][c][1];fz+=z;}
+  out[32]=it;out[33]=px/fz;out[34]=py/fz;return it;}
+ void wbc_M(double*o){memcpy(o,M,sizeof M);memcpy(o+324,h,sizeof h);}
++/* Jacobians (6x18: linear, angular) of both soles, then the 18 generalised speeds */
++void wbc_J(double*o){double J[3][NV],Jw[3][NV],lo[3]={0,0,-0.06},r[3],p[3];
++ for(int l=0;l<2;l++){int f=6+6*l;mv(R[f],lo,r);for(int i=0;i<3;i++)p[i]=O[f][i]+r[i];jac(f,p,J,Jw);
++  memcpy(o+108*l,J,sizeof J);memcpy(o+108*l+54,Jw,sizeof Jw);}
++ memcpy(o+216,qd18,sizeof qd18);}

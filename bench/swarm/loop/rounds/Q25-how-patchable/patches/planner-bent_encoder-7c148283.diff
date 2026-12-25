@@ -1,0 +1,89 @@
+--- a/controller.py
++++ b/controller.py
+@@ -2,6 +2,7 @@
+ from math import asin, sin, cos, atan2, exp, sqrt, pi, hypot, radians, tan
+ from meaning import Meaning
+ from tilt import Tilt
++from joints import Joints
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ D2R = pi/180
+ NAMES = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll"]
+@@ -48,7 +49,7 @@
+         self.lib = build()
+         self.S = (ctypes.c_double*36)(); self.P = (ctypes.c_double*7)(); self.O = (ctypes.c_double*46)()
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+-        self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
++        self.meaning = Meaning(); self.tilt = Tilt(); self.joints = Joints(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+@@ -67,10 +68,14 @@
+                 self.falls += 1
+             self.was_down = True
+             self.reset()
+-            self.tilt.restart()
++            self.tilt.restart(); self.joints.restart()
+             return [0.0]*12
+         self.was_down = False
+         m = self.tilt.fix(m)
++        if self.meaning.known:                  # a translated message may still be misread for a few ticks
++            m = self.joints.fix(m)
++        else:
++            self.joints.restart()
+         pos, vel, rpy, w = ([m[k] for k in n.split()] for n in ("x y z", "vx vy vz", "roll pitch yaw", "wx wy wz"))
+         q, dq, con, goal = m["q"], m["dq"], m["contact"], m["goal"]
+         S = self.S
+@@ -214,7 +219,7 @@
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], [round(float(v), 3) for v in self.joints.bias], [round(float(v), 4) for v in self.joints.off[-1]]]
+         return cmd
+ 
+     dbg = ()
+--- a/joints.py
++++ b/joints.py
+@@ -0,0 +1,42 @@
++"""Remove a false zero from a joint angle, using only that joint's speed.
++
++Each joint speed is integrated into a second opinion about its angle. When the reported angle walks away from it, the joint
++did not move: its sensor changed its zero. The difference is the bias, and it is kept through falls.
++"""
++import numpy as np
++
++DT = .002
++WINDOW = 12         # ticks averaged before a jump is believed
++JUMP = .03          # rad; smaller differences are left alone
++FOLLOW = .002       # share of the remaining difference the second opinion takes over per tick
++
++
++class Joints:
++    def __init__(self):
++        self.bias = np.zeros(12)
++        self.restart()
++
++    def restart(self):
++        """After a fall the joints are set by hand, which the speeds don't show. The bias stays."""
++        self.true = self.speed = None
++        self.off = np.zeros((WINDOW, 12)); self.n = np.zeros(12, int)   # n: ticks in a row beyond JUMP
++
++    def fix(self, s):
++        q, dq = np.array(s["q"], float), np.array(s["dq"], float)
++        if self.true is None:
++            self.true = q - self.bias
++        else:
++            self.true = self.true + DT * (dq + self.speed) / 2
++        self.speed = dq
++        off = q - self.bias - self.true
++        self.off = np.vstack([self.off[1:], off])
++        far = np.abs(off) > JUMP
++        self.n = np.where(far, self.n + 1, 0)
++        jumped = self.n >= WINDOW
++        if jumped.any():
++            self.bias = np.where(jumped, self.bias + self.off.mean(0), self.bias)
++            off = q - self.bias - self.true
++            self.off[:, jumped] = 0.; self.n[jumped] = 0
++            far = np.abs(off) > JUMP
++        self.true = np.where(far, self.true, self.true + FOLLOW * off)
++        return dict(s, q=np.where(far, self.true, q - self.bias).tolist())

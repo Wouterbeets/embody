@@ -1,0 +1,179 @@
+--- a/controller.py
++++ b/controller.py
+@@ -1,12 +1,14 @@
+ """The champion's walker with a faster gait, found by evolution on whole trials.
+ 
+ Its senses are repaired first: meaning.py reads any names and units, tilt.py removes a false tilt.
++strength.py measures each hip pitch motor in the swing and drives a fading one harder.
+ Steering and gait live in walk.h, which the search ran unchanged inside a compiled copy of the world; gait.h holds the numbers it found.
+ """
+ import subprocess
+ from pathlib import Path
+ 
+ from meaning import Meaning
++from strength import Strength
+ from tilt import Tilt
+ 
+ HERE = Path(__file__).resolve().parent
+@@ -22,12 +24,14 @@
+         self.proc = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+         self.note, self.walking, self.ticks, self.first = None, False, 0, 0
+         self.meaning, self.tilt = Meaning(), Tilt()
++        self.strength = Strength()
+ 
+     def act(self, raw):
+         s = self.meaning.read(raw)
+         if s.get("status") != "ok":
+             self.note = "off"
+             self.tilt.restart()
++            self.strength.restart()
+             if self.walking and self.ticks < QUICK:
+                 self.first ^= 1
+             self.walking = False
+@@ -42,6 +46,9 @@
+         self.ticks = self.ticks + 1 if self.walking else 1
+         self.walking = True
+         numbers = [s[k] for k in KEYS] + list(s["q"]) + list(s["dq"]) + list(s["goal"]) + list(s["contact"])
++        numbers += [self.strength.slower(), self.strength.agility()]
+         self.proc.stdin.write(start + " ".join(repr(float(v)) for v in numbers) + "\n")
+         self.proc.stdin.flush()
+-        return [float(v) for v in self.proc.stdout.readline().split()]
++        u = self.strength.fix(s, [float(v) for v in self.proc.stdout.readline().split()], self.meaning.known)
++        self.note += ", hips x{:.2f} {:.2f} u {:.2f} {:.2f}".format(*self.strength.gain, u[2], u[8])
++        return u
+--- a/strength.py
++++ b/strength.py
+@@ -0,0 +1,94 @@
++"""How strong each hip pitch motor still is, by inverse dynamics of the leg while it swings free.
++
++A free leg is moved by its motors alone, so its motion tells the hip torque. Compared with the command, that gives the motor's strength.
++"""
++import numpy as np
++
++DT = .002
++N = 12                      # commands per window; states N + 1
++EVERY = 5                   # ticks between windows
++_i = np.arange(N + 1)
++SLOPE = (_i - N / 2) / (((_i - N / 2) ** 2).sum() * DT)         # least-squares slope over the window
++WEIGHT = -np.cumsum(SLOPE)[:N] * DT                             # the same slope as a weighted mean of the N steps
++
++
++def features(X, U, k):
++    """Parts of the hip torque of leg k. X: states (vx vy vz pitch wy yaw, q 2-4, dq 2-4 of both legs), U: hip command."""
++    acc, m = SLOPE @ X, WEIGHT @ X[:N]
++    o = 6 + 6 * k
++    a1 = m[3] + m[o]
++    a2 = a1 + m[o + 1]
++    a3 = a2 + m[o + 2]
++    w1 = m[4] + m[o + 3]
++    w2 = w1 + m[o + 4]
++    A1 = acc[4] + acc[o + 3]
++    A2 = A1 + acc[o + 4]
++    A3 = A2 + acc[o + 5]
++    c, s = np.cos(m[5]), np.sin(m[5])
++    hx, hz = c * acc[0] + s * acc[1], acc[2] + 9.81
++    s1, c1, s2, c2, s3, c3 = np.sin(a1), np.cos(a1), np.sin(a2), np.cos(a2), np.sin(a3), np.cos(a3)
++    # direction down the link is (-s, -c); it changes by A * (-c, s) - w^2 * (-s, -c)
++    jx, jz = .4 * (-c1 * A1 + s1 * w1 ** 2), .4 * (s1 * A1 + c1 * w1 ** 2)
++    kx, kz = .4 * (-c2 * A2 + s2 * w2 ** 2), .4 * (s2 * A2 + c2 * w2 ** 2)
++    turn = lambda px, pz, fx, fz: pz * fx - px * fz
++    thigh = turn(-.2 * s1, -.2 * c1, hx + .5 * jx, hz + .5 * jz)
++    shin = turn(-.4 * s1 - .2 * s2, -.4 * c1 - .2 * c2, hx + jx + .5 * kx, hz + jz + .5 * kz)
++    fx, fz = .035 * c3 - .03 * s3, -.035 * s3 - .03 * c3
++    foot = turn(-.4 * s1 - .4 * s2 + fx, -.4 * c1 - .4 * c2 + fz, hx + jx + kx, hz + jz + kz)
++    return [180 * (WEIGHT @ U), thigh, shin, foot, A1, A2, A3, acc[o + 3], m[o + 3]]
++
++
++MASS = np.array([2.533, .436, .016, .136, .242, .042, .416, 5.495])        # weights of the parts, fitted to clean walking
++HEALTHY = .89               # what the fit reads on a sound motor
++KEEP = 2.0                  # s of swing evidence remembered (a leg swings about half the time)
++PRIOR = 40 * 45. ** 2       # belief in a sound motor at the start, in Nm^2
++SLACK = 1.06                # readings this close below 1 are taken for sound
++LEAD = 1.08                 # the reading trails a motor that keeps fading
++WEAKEST = .2
++SETTLE = 1500               # ticks after standing up in which the motion says little about the motors
++TIRED, SLOWER = 1.6, .4     # above this gain walk slower, by so many m/s per unit of gain
++
++
++class Strength:
++    def __init__(self):
++        self.top, self.low = [PRIOR * HEALTHY] * 2, [PRIOR] * 2
++        self.gain = [1., 1.]
++        self.restart()
++
++    def restart(self):
++        """The robot was moved: forget the motion, keep what is known about the motors."""
++        self.X, self.U, self.C, self.ticks = [], [], [], 0
++
++    def slower(self):
++        """m/s to walk slower, so that a very weak hip still has torque to spare for holding the trunk."""
++        return min(.45, SLOWER * max(0., max(self.gain) - TIRED))
++
++    def agility(self):
++        """Share of the usual turning speed that a tired hip can follow."""
++        return max(.4, 1 - .6 * (max(self.gain) - 1))
++
++    def fix(self, s, u, learn=True):
++        """The commands with weak hips driven harder. learn: the readings can be trusted."""
++        self.ticks += 1
++        upright = s["z"] > .82 and max(abs(s["roll"]), abs(s["pitch"])) < .25
++        q, d = s["q"], s["dq"]
++        self.X.append([s["vx"], s["vy"], s["vz"], s["pitch"], s["wy"], s["yaw"], *q[2:5], *d[2:5], *q[8:11], *d[8:11]])
++        self.C.append(s["contact"])
++        if len(self.X) > N + 1:
++            del self.X[0], self.C[0], self.U[0]
++        if len(self.X) == N + 1 and self.ticks > SETTLE and upright and self.ticks % EVERY == 0 and learn:
++            for k in (0, 1):
++                if not any(c[k] for c in self.C):
++                    f = features(np.array(self.X), np.array(self.U)[:, k], k)
++                    y, p = f[0], float(MASS @ f[1:])
++                    if abs(y) < 200 and abs(p) < 200:
++                        old = 1 - EVERY * DT / KEEP
++                        self.top[k] = old * self.top[k] + p * y
++                        self.low[k] = old * self.low[k] + y * y
++                        now = self.top[k] / self.low[k] / HEALTHY
++                        self.gain[k] = 1 / max(WEAKEST, 1 - LEAD * (1 - min(1., now * SLACK)))
++        u = list(u)
++        for k, j in ((0, 2), (1, 8)):
++            u[j] = min(1., max(-1., u[j] * self.gain[k]))
++        self.U.append([u[2], u[8]])
++        return u
+--- a/walk.c
++++ b/walk.c
+@@ -7,11 +7,11 @@
+ int main(void) {
+   static char line[4096]; Walk b; memset(&b, 0, sizeof b); memcpy(b.p, GAIT, sizeof b.p);
+   while (fgets(line, sizeof line, stdin)) {
+-    char *p = line; double v[39], u[12]; int fresh = *p == 's', first = 0; State s;
++    char *p = line; double v[41], u[12]; int fresh = *p == 's', first = 0; State s;
+     if (fresh) first = strtol(p + 1, &p, 10);
+-    for (int i = 0; i < 39; i++) v[i] = strtod(p, &p);
++    for (int i = 0; i < 41; i++) v[i] = strtod(p, &p);
+     s.x = v[0]; s.y = v[1]; s.z = v[2]; s.vx = v[3]; s.vy = v[4]; s.roll = v[5]; s.pitch = v[6]; s.yaw = v[7]; s.wx = v[8]; s.wy = v[9]; s.wz = v[10];
+-    memcpy(s.q, v + 11, 96); memcpy(s.dq, v + 23, 96); s.goal[0] = v[35]; s.goal[1] = v[36]; s.c[0] = v[37]; s.c[1] = v[38];
++    memcpy(s.q, v + 11, 96); memcpy(s.dq, v + 23, 96); s.goal[0] = v[35]; s.goal[1] = v[36]; s.c[0] = v[37]; s.c[1] = v[38]; b.slow = v[39]; b.agility = v[40];
+     if (fresh) { b.first = first; walk_start(&b, &s); }
+     walk_act(&b, &s, u);
+     for (int i = 0; i < 12; i++) printf(i ? " %.4f" : "%.4f", u[i]);
+--- a/walk.h
++++ b/walk.h
+@@ -11,7 +11,7 @@
+ #define DT .002
+ typedef struct { double x, y, z, vx, vy, roll, pitch, yaw, wx, wy, wz, q[12], dq[12], goal[2]; int c[2]; } State;
+ typedef struct {
+-  double p[NP], w[NG], heading, lx, ly, ax, ay, ease, turn, vf, lf, xtd, ytd;
++  double p[NP], w[NG], heading, lx, ly, ax, ay, ease, turn, vf, lf, xtd, ytd, slow, agility;
+   long ticks, tp; int sw, first, walking;
+ } Walk;
+ 
+@@ -34,8 +34,9 @@
+   b->ticks++;
+   /* steering: turn the walking frame towards the goal, slower while the goal is far off to one side */
+   double off = wrap(atan2(s->goal[1] - s->y, s->goal[0] - s->x) - b->heading);
+-  double step = b->ticks > P[SETTLE] ? lim(off, P[TURN] * DT) : 0;
++  double step = b->ticks > P[SETTLE] ? lim(off, P[TURN] * b->agility * DT) : 0;
+   double ease = P[EASE] + fmin(P[EASE_TURN], fmax(0, fabs(off) - P[OFF0]));
++  if (b->ticks > P[SETTLE]) ease = fmax(ease, P[EASE] + b->slow);      /* a tired hip asks for less speed; not on top of a turn */
+   b->ease += fmax(-P[SPEEDUP] * DT, fmin(P[BRAKE] * DT, ease - b->ease));
+   b->heading += step;
+   double c = cos(b->heading), d = sin(b->heading), dx = s->x - b->lx, dy = s->y - b->ly;

@@ -65,3 +65,11 @@ patch could simply be a hard fault. Reported: cost and net per position, and wha
 
 - **Other failing logs, changed before any repairer was started.** On seed 801 `rhythm` walked through the bent encoder and the "failing" log scored 0.96. The logs now come from the first three seeds from 801 on where all three
   bodies score below 0.75: encoder 803, 805, 808; motor 803, 804, 805; battery and foot 801, 802, 803.
+- **Scratch files, changed after wave 1 of 6.** The six repairers of wave 1 put scripts and backups in the machine's shared temporary folder. Names collided: one script imported another repairer's helper and crashed, one backup was
+  overwritten. No body was mixed up. From wave 2 on the prompt says to keep scratch files in the own folder, and the temporary folder is cleared between waves.
+- **Tokens** are the totals reported for each repairer, because this machine keeps no transcripts for audit.py to read.
+- **A slow wave 2.** Scoring ran at low priority beside wave 2 (battery and foot, six repairers) and still slowed their practice trials. All six worked until the 15 minutes were over and were scored as the body stood at that moment; repairers in other
+  waves took 3 to 8 minutes. It hit all three bodies alike. Scoring was stopped and never ran beside a repair again.
+- **One repairer replaced.** The machine restarted in wave 4 and took the practice server with it. The repairer of `rhythm`, bald foot, seed 802 was set aside after 19 practice trials and a fresh one ran with wave 5.
+- **Wave 5 run twice.** A usage limit cut off the first run of wave 5 before anyone had finished. All seven were set aside unscored and seven fresh agents did the wave.
+- **Minutes** are each repairer's own time. The first version of the table counted until the whole wave was back.

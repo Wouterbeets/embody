@@ -56,12 +56,18 @@ def draw(root, out):
         seeds[case] = sorted(r.sample(range(500_000, 1_000_000), PER_FAULT if case in faults.NEW else PER_CASE))
     trials = [json.loads(x) for x in (root / "private" / "trials.jsonl").read_text().splitlines()]
     usage = json.loads((root / "private" / "usage.json").read_text()) if (root / "private" / "usage.json").exists() else {}
+    file = root / "private" / "durations.txt"         # optional: "name milliseconds" per line
+    spent = {k: int(v) / 60000 for k, v in map(str.split, file.read_text().splitlines())} if file.exists() else {}
     for name, e in found.items():
         who, stage = name.rsplit("-", 1)
         before = HERE / "bodies" / e["body"] if stage == "0" else root / "private" / "entries" / f"{who}-{int(stage) - 1}"
         e["lines"], e["files"] = changed(before, e["dir"])
         e["trials"] = sum(t["who"] == who and t["stage"] == int(stage) for t in trials)
         e.update({k: v for k, v in loop.read(root / "private" / f"{who}.end-{stage}").items()})
+        if who in spent:                    # `finish` runs when the whole wave is back, so a repairer's own time is better
+            earlier = sum(loop.read(root / "private" / f"{who}.end-{i}")["minutes"] for i in range(int(stage)))
+            last = f"{who}-{int(stage) + 1}" not in found
+            e["minutes"] = round(min(repair.MINUTES, spent[who] - earlier), 2) if last else e["minutes"]
         if not e["chain"] and who in usage:
             e["tokens"] = usage[who]["output_tokens"]
     for b in sorted({e["body"] for e in found.values()}):
@@ -140,7 +146,7 @@ def table(out):
         print(f"| {b} |", " | ".join(f"{mean(b, c):.3f}" for c in (*WORKING, *faults.NEW)), "|")
     avg = lambda rs, k: sum(r[k] for r in rs) / len(rs) if rs else float("nan")
     single = [r for r in rows.values() if not r["chain"]]
-    print("\n| Body | Fault | Before | After, each repairer | Repair | Harm | Net | Share back | Lines | Files | Trials | Minutes | Tokens out |\n|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    print("\n| Body | Fault | Before | After, each repairer | Repair | Harm | Net | Share back | Lines | Files | Trials | Minutes | Tokens |\n|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for b in bodies:
         for f in (*faults.NEW, None):
             rs = [r for r in single if r["body"] == b and f in (None, r["fault"])]

@@ -1,0 +1,139 @@
+--- a/controller.py
++++ b/controller.py
+@@ -2,6 +2,7 @@
+ from math import asin, sin, cos, atan2, exp, sqrt, pi, hypot, radians, tan
+ from meaning import Meaning
+ from tilt import Tilt
++from joints import Joints
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ D2R = pi/180
+ NAMES = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll"]
+@@ -52,7 +53,7 @@
+     TRUNK = [31.0, 0.0, 0.20, 1.1, 1.0, 0.35, 0.06]
+     LEAN = 0.0
+     VWEAK = 1.95
+-    ONEHIP = ((0.58, 0.83), (0.36, 0.62)); TLONG = 0.08
++    ONEHIP = ((0.58, 0.81), (0.36, 0.62)); TLONG = 0.08
+     HIPV = 0.15
+     MULOW = 0.27; VSLIP = 1.9; TSLIP = 0.24
+ 
+@@ -60,7 +61,7 @@
+         self.lib = build()
+         self.S = (ctypes.c_double*36)(); self.P = (ctypes.c_double*7)(); self.O = (ctypes.c_double*46)()
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+-        self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
++        self.meaning = Meaning(); self.tilt = Tilt(); self.joints = Joints(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.mu = [0.6, 0.6]; self.slip = [0.0, 0.0]; self.calm = 0; self.sl = []; self.sv = 0.0; self.ratio = 0.0; self.dl = []
+         self.sc = [1.0, 1.0]; self.fx = [0.3, 0.3]; self.fy = [0.3, 0.3]; self.capi = [180.0, 180.0]; self.cap = [180.0, 180.0]; self.capf = [180.0, 180.0]; self.lib.wbc_lim.argtypes = [ctypes.c_int, ctypes.c_double]; self.ext = (ctypes.c_double*12)(); self.pushes = []; self.qd = (ctypes.c_double*18)(); self.need = (ctypes.c_double*12)(); self.mw = []; self.sxy = [0.0]*12; self.sxx = [0.0]*12; self.gain = [1.0]*12
+@@ -81,10 +82,10 @@
+                 self.falls += 1
+             self.was_down = True
+             self.reset()
+-            self.tilt.restart()
++            self.tilt.restart(); self.joints.restart()
+             return [0.0]*12
+         self.was_down = False
+-        m = self.tilt.fix(m)
++        m = self.joints.fix(self.tilt.fix(m))
+         pos, vel, rpy, w = ([m[k] for k in n.split()] for n in ("x y z", "vx vy vz", "roll pitch yaw", "wx wy wz"))
+         q, dq, con, goal = m["q"], m["dq"], m["contact"], m["goal"]
+         S = self.S
+@@ -230,7 +231,7 @@
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, *self.capi, *self.sc, self.bx, self.ae)], self.dl, [round(v, 2) for v in self.gain], self.pushes]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, *self.capi, *self.sc, self.bx, self.ae)], self.dl, [round(v, 2) for v in self.gain], self.pushes, [round(v, 3) for v in self.joints.bias]]
+         return cmd
+ 
+     dbg = ()
+@@ -275,17 +276,19 @@
+ 
+     def hipcap(self, i, asked, got):
+         """Largest torque a hip pitch motor still gives. Learnt when it is asked for about that much."""
++        if self.sc[i] < 0.9 and self.em < 0.5 and abs(asked) > 40 and (self.sc[i] < 0.8 or self.capi[1-i]-self.capi[i] > 10):
++            self.share(i, asked/180, got/180)       # once it is known, the standing leg shows it too, and more often
+         c = self.capi[i]; asked *= self.sc[i]
+-        if self.em > 0.5 or abs(asked) < 0.93*min(c, 180.0*self.sc[i]):
++        if self.em > 0.5 or abs(asked) < 0.93*min(c, self.cap[i], 180.0*self.sc[i]):
+             return
+         d = clip(abs(got)*1.04*(1 if got*asked > 0 else -1)-c, -40, 25)
+         self.capi[i] = clip(c+0.25*d+(0.4 if d > -8 else 0.0), 70, 183)
+         # both hips lose it together; a loss on one side is another trouble
+         a, b = self.capi
+-        c = (a+b)/2 if max(a, b) < 165 and min(self.sc) > 0.95 else max(a, b)
++        c = (a+b)/2 if max(a, b) < 165 and min(self.sc) > 0.86 else max(a, b)
+         self.capf = [c, c]
+         for k in (0, 1):
+-            self.cap[k] = c if c < 160 and min(self.sc) > 0.95 else 180.0
++            self.cap[k] = c if c < 160 and min(self.sc) > 0.86 else 180.0
+         self.limits()
+ 
+     def limits(self):
+@@ -294,9 +297,14 @@
+ 
+     def hipscale(self, i, asked, got, top):
+         """Share of the asked torque that a hip pitch motor gives, seen in the free leg at moderate torque."""
+-        if abs(got) > 95 or top*self.sc[i] > 130 or max(self.capi) < 160 and self.sc[i] > 0.9:
++        if max(self.capi) < 160 and self.sc[i] > 0.86:
++            self.sc[i] = min(self.sc[i]+0.02, 1.0)      # both hips have a lower limit, so it isn't one motor's share
++            self.limits(); return
++        if abs(got) > 95 or self.sc[i] > 0.9 and top > 125:
+             return                              # near a worn motor's limit the share says nothing
+-        x, y = asked/180, got/180
++        self.share(i, asked/180, got/180)
++
++    def share(self, i, x, y):
+         self.fx[i] = self.fx[i]*0.89+x*x; self.fy[i] = self.fy[i]*0.89+x*y
+         if self.fx[i] > 0.1:
+             r = clip(self.fy[i]/self.fx[i]+0.02, 0.2, 1.0)
+--- a/joints.py
++++ b/joints.py
+@@ -0,0 +1,46 @@
++"""Remove a false zero from a joint angle, using only the joint's speed.
++
++Each joint's speed is integrated into a second opinion about its angle. When the reported angle leaves it by a step, the
++joint did not turn: its sensor changed its zero. The difference is that joint's bias, and it is kept through falls.
++The same idea as tilt.py, for the twelve joints.
++"""
++DT = .002
++WINDOW = 10         # ticks averaged before a step is believed
++JUMP = .045         # rad; steps smaller than this are not worth removing
++FOLLOW = .004       # share of the remaining difference the second opinion takes over per tick
++
++
++class Joints:
++    def __init__(self):
++        self.bias = [0.]*12
++        self.restart()
++
++    def restart(self):
++        """After a fall somebody moves the legs unseen. The biases stay."""
++        self.true, self.speed = None, None
++        self.sum, self.count = [0.]*12, [0]*12          # differences beyond FAR, in a row
++        self.settle = [0]*12                            # > 0: a step was just found, and its size is still being measured
++
++    def fix(self, s):
++        """The same state with honest joint angles."""
++        q, dq = s["q"], s["dq"]
++        if self.true is None:
++            self.true = [a-b for a, b in zip(q, self.bias)]
++        else:
++            self.true = [a+DT*(u+v)/2 for a, u, v in zip(self.true, self.speed, dq)]
++        self.speed = list(dq)
++        for j in range(12):
++            off = q[j]-self.bias[j]-self.true[j]
++            if self.settle[j]:
++                self.settle[j] -= 1; self.sum[j] += off; self.count[j] += 1
++                if self.settle[j] == 0:
++                    self.bias[j] += self.sum[j]/self.count[j]; self.sum[j], self.count[j] = 0., 0
++            elif abs(off) > JUMP:
++                self.sum[j] += off; self.count[j] += 1      # evidence, not drift to follow
++                if self.count[j] >= WINDOW:
++                    self.bias[j] += self.sum[j]/self.count[j]
++                    self.sum[j], self.count[j], self.settle[j] = 0., 0, 2*WINDOW
++            else:
++                self.sum[j], self.count[j] = 0., 0
++                self.true[j] += FOLLOW*off
++        return dict(s, q=list(self.true))

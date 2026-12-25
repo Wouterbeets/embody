@@ -1,0 +1,119 @@
+--- a/README.md
++++ b/README.md
+@@ -7,6 +7,7 @@
+ | Part | Decides | Numbers you may want |
+ |---|---|---|
+ | `senses/meaning.py`, `senses/tilt.py` | what the raw message means; removes a false tilt | |
++| `senses/joints.py` | removes a false zero from a joint angle (by integrating its speed) | |
+ | `physics/robot.py` (+ `wbc.c`) | where the masses and feet are; torques for the wanted motion | masses, motor limits, friction it counts on, weights |
+ | `reflexes/weak_knee.py` | how strong each knee really is, and the load on the back | |
+ | `reflexes/route.py` | speed and turn rate | top speed, turn rate |
+--- a/controller.py
++++ b/controller.py
+@@ -7,6 +7,7 @@
+ 
+ from capture import Capture  # noqa: E402
+ from contract import DT, Ledger, shared  # noqa: E402
++from joints import Joints  # noqa: E402
+ from meaning import Meaning  # noqa: E402
+ from robot import Robot  # noqa: E402
+ from route import Route  # noqa: E402
+@@ -21,7 +22,7 @@
+ 
+ class Controller:
+     def __init__(self):
+-        self.meaning, self.tilt, self.robot = Meaning(), Tilt(), Robot()
++        self.meaning, self.tilt, self.joints, self.robot = Meaning(), Tilt(), Joints(), Robot()
+         self.weak_knee, self.route, self.capture, self.stand, self.stride = WeakKnee(), Route(), Capture(), Stand(), Stride()
+         self.swing, self.stumble, self.trunk = Swing(), Stumble(), Trunk()
+         self.reflexes = [self.weak_knee, self.route, self.capture, self.stand, self.stride, self.swing, self.stumble, self.trunk]
+@@ -41,9 +42,12 @@
+         s = self.meaning.read(message)
+         if s.get("status") != "ok":
+             self.fallen()
++            self.joints.down()
+             self.note = "down"
+             return [0.] * 12
+         s = self.tilt.fix(s)
++        if self.meaning.known:                      # in a new format Meaning does its own guessing
++            s = self.joints.fix(s)
+         n.pos, n.vel, n.rpy, n.gyro = ([s[k] for k in names.split()] for names in ("x y z", "vx vy vz", "roll pitch yaw", "wx wy wz"))
+         n.q, n.dq, n.contact, n.goal = s["q"], s["dq"], s["contact"], s["goal"]
+         self.robot.look(n)
+@@ -79,6 +83,6 @@
+         if self.ticks % 10 == 0:
+             self.note = {"mode": n.mode, "stance": n.stance, "steps": n.steps, "speed": round(n.speed, 2), "turn": round(n.turn, 2),
+                          "off_plan": round(abs(n.off_plan), 3), "knee": [round(k, 2) for k in n.knee], "trunk_mass": round(n.trunk_mass, 1),
+-                         "tilt_bias": [round(b, 3) for b in self.tilt.bias], "strongest": max(range(12), key=lambda j: abs(command[j])),
++                         "tilt_bias": [round(b, 3) for b in self.tilt.bias], "zeros": [round(b, 3) for b in self.joints.bias], "jumps": self.joints.jumps, "strongest": max(range(12), key=lambda j: abs(command[j])),
+                          "command": round(max(map(abs, command)), 2), **self.ledger.note()}
+         return command
+--- a/senses/joints.py
++++ b/senses/joints.py
+@@ -0,0 +1,66 @@
++"""Remove a false zero from a joint angle, using that joint's own speed.
++
++Every joint speed is integrated into a second opinion about its angle. When the reported angle jumps away from it while the speed
++says the joint did not move, the joint's sensor changed its zero. The difference is the bias. It is kept through falls.
++A zero that changed while the robot lay limp is seen when it is stood up again, because that pose is known.
++"""
++from contract import DT
++
++JUMP = .05          # rad: more than speed and noise can explain
++SURE = 6            # ticks in a row on the same side before it is believed; until then the second opinion is used
++MEASURE = 40        # ticks more to measure its size
++FOLLOW = .05        # share of the remaining difference the second opinion takes over per tick
++STOOD_UP = [0., 0., -.12, .24, -.12, 0.] * 2
++ODD = .08           # rad off the pose a robot is stood up in
++
++
++class Joints:
++    def __init__(self):
++        self.bias = [0.] * 12
++        self.jumps = 0
++        self.fell = False
++        self.restart()
++
++    def restart(self):
++        self.true = self.speed = None
++        self.run, self.left = [[] for _ in range(12)], [0] * 12
++
++    def down(self):
++        self.restart()
++        self.fell = True
++
++    def fix(self, s):
++        """The same state with honest joint angles."""
++        q, dq = [a - b for a, b in zip(s["q"], self.bias)], s["dq"]
++        if self.true is None:
++            if self.fell:
++                for j, (a, b) in enumerate(zip(q, STOOD_UP)):
++                    if abs(a - b) > ODD:
++                        self.bias[j] += a - b
++                        q[j], self.left[j] = b, 0
++            self.true, self.speed, self.fell = list(q), dq, False
++            return dict(s, q=q)
++        for j in range(12):
++            guess = self.true[j] + DT * (dq[j] + self.speed[j]) / 2
++            off = q[j] - guess
++            run = self.run[j]
++            if abs(off) > JUMP and (not run or run[-1] * off > 0):
++                run.append(off)
++                if len(run) >= SURE:                    # the zero has moved
++                    step = sum(run) / len(run)
++                    self.bias[j] += step
++                    q[j] -= step
++                    self.jumps, self.left[j], self.run[j] = self.jumps + 1, MEASURE, []
++                else:
++                    q[j] = guess
++                self.true[j] = guess
++                continue
++            self.run[j] = []
++            if self.left[j]:                            # still measuring: correct the zero, not the opinion
++                self.left[j] -= 1
++                self.bias[j] += .05 * off
++                self.true[j] = guess
++            else:
++                self.true[j] = guess + FOLLOW * off
++        self.speed = dq
++        return dict(s, q=q)

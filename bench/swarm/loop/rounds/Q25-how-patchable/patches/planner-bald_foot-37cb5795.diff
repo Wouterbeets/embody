@@ -1,0 +1,95 @@
+--- a/controller.py
++++ b/controller.py
+@@ -43,6 +43,10 @@
+     TRUNK = [31.0, 0.0, 0.20, 1.1, 1.0, 0.35, 0.06]
+     LEAN = 0.0
+     VWEAK = 1.95
++    MU = 0.6            # grip the solver counts on
++    MUSLIP = 0.38         # the same for a sole that was seen to slip
++    SPIN = 40        # weight against a yaw moment through such a sole
++    VSLIP = 2.1          # top speed with such a sole
+ 
+     def __init__(self):
+         self.lib = build()
+@@ -50,6 +54,7 @@
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+         self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
++        self.mu = [self.MU, self.MU]; self.hits = [0.0, 0.0]; self.f0 = None; self.seen = False; self.nslip = [0, 0]; self.icy = 0.0
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+ 
+@@ -173,6 +178,7 @@
+             rmax = hipx+sqrt(max(0.785**2-zh*zh, 0.04))
+             d = complex(clip(d.real, -0.6, clip(rmax, 0.45, 0.80)), -sg*lat)
+             tgt = complex(s[0], s[1])+d*u
++            self.grip(s, con[st])
+             self.swing(ft[sw], tgt, ypsi, self.Tn, sg, uy)
+             F[st] = 1; F[sw] = 0; F[9] = sw; F[27:30] = [0.14, -0.07, 0.048]
+             self.tgt = tgt
+@@ -197,7 +203,8 @@
+             qk, dk = q[3+6*l], dq[3+6*l]
+             ar_ = dk*dk/(2*max(qk-0.05, 0.03)) if dk < 0 else 0.0
+             F[31+2*l] = ar_ if ar_ > 50 else (400*(0.08-qk)-40*dk if qk < 0.08 else -1e4)
+-        F[6] = p.real; F[7] = p.imag; F[8] = 0.6
++        F[6] = p.real; F[7] = p.imag; F[8] = self.mu[self.st] if self.mode == "walk" else min(self.mu)
++        F[34] = self.SPIN if F[8] < self.MU else 0.0
+         F[16] = self.kg[0]; F[17] = self.kg[1]
+         F[18:23] = [20-8*self.em, 100, 1.0+1.5*self.em, 30, 0.2]
+         F[23] = F[24] = 0; F[32] = 5.0 if self.ph < 0.55 else 15.0; F[25] = 300; F[26] = 20; F[30] = 3
+@@ -214,16 +221,31 @@
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], [*self.mu, *self.nslip]]
+         return cmd
+ 
+     dbg = ()
++
++    def grip(self, f, down):
++        """Watch the foot that carries the robot. One that turns or shifts in place has lost its grip: a sole that does so is
++        slippery, and the solver then plans less friction for it (F[8])."""
++        if self.ts < 0.05 or self.ph > 0.85 or not down:
++            return
++        now = (atan2(f[9], f[6]), f[0], f[1])
++        if self.f0 is None:
++            self.f0 = now; self.seen = False
++        elif not self.seen and (abs(wrap(now[0]-self.f0[0])) > 0.33 or hypot(now[1]-self.f0[1], now[2]-self.f0[2]) > 0.08):
++            i = self.st
++            self.seen = True; self.nslip[i] += 1; self.hits[i] += 1.0
++            if self.hits[i] > 0.5:
++                self.mu[i] = self.MUSLIP
+ 
+     def steer(self, e, dist):
+         rm = 0.7
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+         self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+-        v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
++        self.icy += (float(min(self.mu) < self.MU)-self.icy)*DT/0.3
++        v = min(self.VMAX+(self.VWEAK-self.VMAX)*weak, self.VMAX+(self.VSLIP-self.VMAX)*self.icy)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
+         rm = min(rm, 1.1/max(v, 0.5))
+         k = clip(self.steps/6, 0, 1)
+         rd = clip(2.5*e, -rm, rm)*k*(1-0.7*self.slow)
+@@ -260,7 +282,9 @@
+ 
+     def lift(self, ft):
+         f = ft[1-self.st]
+-        self.ts = 0.0
++        self.ts = 0.0; self.f0 = None; self.hits[self.st] *= 0.9
++        if self.hits[self.st] < 0.3:
++            self.mu[self.st] = self.MU      # a dozen clean steps: a shove turned it, not the floor
+         self.sp = [f[0], f[1]]; self.sz0 = f[2]; self.tg = None; self.ph = 0.0; self.Tn = self.T0; self.yf0 = atan2(f[9], f[6]); self.vh = []
+ 
+     def swing(self, f, tgt, ypsi, T, sg, uy):
+--- a/wbc.c
++++ b/wbc.c
+@@ -92,6 +92,8 @@
+  for(int i=0;i<3;i++){memset(a,0,sizeof a);a[3+i]=1;addrow(a,rf[2+i],i==2?rf[30]:rf[18]);}
+  memset(a,0,sizeof a);for(int i=0;i<18;i++)a[i]=M[2][i]/mtot;addrow(a,rf[5]-h[2]/mtot+9.81,rf[19]);
+  if(nf)for(int i=0;i<2;i++){for(int j=0;j<n;j++)mom[i][j]*=0.1;addrow(mom[i],0,rf[21]);}
++ /* 34: weight against a yaw moment about the cop */
++ if(nf&&rf[34]>0){memset(a,0,sizeof a);for(int k=0;k<nf;k++)for(int c=0;c<4;c++){int o=18+12*k+3*c;a[o+1]=0.1*FS*(cz[k][c][0]-rf[6]);a[o]=-0.1*FS*(cz[k][c][1]-rf[7]);}addrow(a,0,rf[34]);}
+  int sw=(int)rf[9];if(sw>=0){int f=6+6*sw;double lo[3]={0,0,-0.06},r[3],p[3];mv(R[f],lo,r);for(int i=0;i<3;i++)p[i]=O[f][i]+r[i];jac(f,p,J,Jw);ptva(f,p,v,ac);
+   for(int i=0;i<3;i++){memset(a,0,sizeof a);memcpy(a,J[i],sizeof(double)*18);addrow(a,rf[10+i]-ac[i],i==2?rf[32]:rf[20]);
+    memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,rf[13+i]-AL[f][i],rf[22]);}}

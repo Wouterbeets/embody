@@ -1,0 +1,165 @@
+--- a/README.md
++++ b/README.md
+@@ -7,8 +7,11 @@
+ | Part | Decides | Numbers you may want |
+ |---|---|---|
+ | `senses/meaning.py`, `senses/tilt.py` | what the raw message means; removes a false tilt | |
++| `senses/joints.py` | removes a false zero from a joint angle | |
+ | `physics/robot.py` (+ `wbc.c`) | where the masses and feet are; torques for the wanted motion | masses, motor limits, friction it counts on, weights |
+ | `reflexes/weak_knee.py` | how strong each knee really is, and the load on the back | |
++| `reflexes/grip.py` | friction of a foot that slides | |
++| `reflexes/motors.py` | share of its torque each motor gives, and the ceiling of all when they tire | thresholds |
+ | `reflexes/route.py` | speed and turn rate | top speed, turn rate |
+ | `reflexes/capture.py` | the point where the robot is falling to | |
+ | `reflexes/stand.py` | standing up and the first shift of weight | |
+--- a/controller.py
++++ b/controller.py
+@@ -9,6 +9,7 @@
+ from capture import Capture  # noqa: E402
+ from contract import DT, Ledger, shared  # noqa: E402
+ from grip import Grip  # noqa: E402
++from joints import Joints  # noqa: E402
+ from meaning import Meaning  # noqa: E402
+ from robot import Robot  # noqa: E402
+ from motors import Motors  # noqa: E402
+@@ -24,7 +25,7 @@
+ 
+ class Controller:
+     def __init__(self):
+-        self.meaning, self.tilt, self.robot = Meaning(), Tilt(), Robot()
++        self.meaning, self.joints, self.tilt, self.robot = Meaning(), Joints(), Tilt(), Robot()
+         self.weak_knee, self.route, self.capture, self.stand, self.stride = WeakKnee(), Route(), Capture(), Stand(), Stride()
+         self.swing, self.stumble, self.trunk = Swing(), Stumble(), Trunk()
+         self.grip, self.motors = Grip(), Motors()
+@@ -42,7 +43,7 @@
+ 
+     def act(self, message):
+         n = self.n
+-        s = self.meaning.read(message)
++        s = self.joints.fix(self.meaning.read(message))
+         if s.get("status") != "ok":
+             self.fallen()
+             self.note = "down"
+@@ -92,6 +93,6 @@
+         if self.ticks % 10 == 0:
+             self.note = {"mode": n.mode, "stance": n.stance, "steps": n.steps, "speed": round(n.speed, 2), "turn": round(n.turn, 2),
+                          "off_plan": round(abs(n.off_plan), 3), "knee": [round(k, 2) for k in n.knee], "trunk_mass": round(n.trunk_mass, 1),
+-                         "tilt_bias": [round(b, 3) for b in self.tilt.bias], "grip": [round(g, 2) for g in n.grip], "strongest": max(range(12), key=lambda j: abs(command[j])),
++                         "tilt_bias": [round(b, 3) for b in self.tilt.bias], "grip": [round(g, 2) for g in n.grip], "zeros": [round(b, 3) for b in self.joints.bias], "zeros_found": self.joints.found, "strongest": max(range(12), key=lambda j: abs(command[j])),
+                          "command": round(max(map(abs, command)), 2), **self.ledger.note(), "trace": self.trace, "strength": [round(v, 2) for v in n.strength], "cap": round(n.cap, 3), "gives": [round(g, 2) for g in n.gives], "lean": round(self.motors.lean, 3), "mean": round(self.motors.mean, 3), "raw": getattr(self.motors, "raw", None)}
+         return command
+--- a/reflexes/motors.py
++++ b/reflexes/motors.py
+@@ -28,7 +28,7 @@
+ WEAK_HIP = .40              # share of a hip pitch motor at which the walk is changed fully
+ LEAST = .2
+ STEADY = .3                 # tiredness is not looked for while `slow` is above this, after a stumble
+-ODD = 25.                   # Nm: a reading so far from the usual is not used, unless they all are
++ODD = 25.                   # Nm: a reading so far from the usual is not used: motors change slowly
+ PRIOR = 25.                 # Nm: with less torque than this the motor is believed to be healthy
+ 
+ 
+@@ -75,7 +75,7 @@
+             q = np.array(n.q[j])
+             off = np.abs(got - np.array(n.strength[j]) * asked).max()
+             self.odd = self.odd + 1 if off > ODD else 0                 # the leg touched something, most likely
+-            free = (self.odd == 0 or self.odd > 5) & (q > STOPS[0] + .05) & (q < STOPS[1] - .05)          # a joint on its stop tells nothing
++            free = (self.odd == 0) & (q > STOPS[0] + .05) & (q < STOPS[1] - .05)          # a joint on its stop tells nothing
+             self.xy[j] = np.where(free, FORGET * self.xy[j] + (1 - FORGET) * PRIOR ** 2 + got * asked, self.xy[j])
+             self.xx[j] = np.where(free, FORGET * self.xx[j] + (1 - FORGET) * PRIOR ** 2 + asked * asked, self.xx[j])
+             n.strength = [float(v) for v in self.xy / self.xx]
+--- a/reflexes/route.py
++++ b/reflexes/route.py
+@@ -5,7 +5,7 @@
+ starts  with the first step; full turning only after 6 steps
+ ends    with a fall
+ """
+-from math import atan2, pi
++from math import atan2, pi, sin
+ 
+ from contract import DT, Promise, clip
+ 
+@@ -23,6 +23,8 @@
+ SIDE_ACC_SLIPPERY = .7      # the same with a slippery foot
+ SPEED_CHANGE = .8           # m/s2
+ TURN_CHANGE = 2.            # rad/s2
++ORBIT, SLOWEST = .7, .3     # rad off course, m/s
++CAUTION = 1.6, 2.           # m/s for so many seconds after a foot was found slippery
+ WARM_UP = 6                 # steps
+ 
+ 
+@@ -32,6 +34,8 @@
+ 
+ 
+ class Route:
++    slid = 0.                                   # s since a foot was found slippery
++
+     PROMISES = [
+         Promise("route: moves at 70% of the wanted speed (m/s)", lambda n: abs(complex(*n.com_vel[:2])) > .7 * n.speed,
+                 lambda n: abs(complex(*n.com_vel[:2])), when=lambda n: n.mode == "walk" and n.steps > 8, within=.3),
+@@ -51,7 +55,13 @@
+             top *= 1 - clip(LEAN_SLOWS * (n.lean - LEAN), 0, .4)
+         elif n.tired > 0:
+             top *= 1 - clip(LEAN_SLOWS_TIRED * (n.lean - LEAN_TIRED), 0, .3)
++        self.slid = self.slid + DT if slip > 0 else 0.
++        if 0 < self.slid < CAUTION[1]:
++            top = min(top, CAUTION[0])
+         speed = top * clip(1.15 - .6 * abs(off), .45, 1.) * (1 - .15 * n.slow)
++        away = abs(complex(n.goal[0] - n.pos[0], n.goal[1] - n.pos[1]))
++        if abs(off) > ORBIT:                    # a waypoint inside the turning circle would be circled for ever
++            speed = min(speed, max(SLOWEST, TURN_MAX * away / (2 * sin(min(abs(off), pi / 2)))))
+         most = min(TURN_MAX, (SIDE_ACC + (SIDE_ACC_SLIPPERY - SIDE_ACC) * slip) / max(speed, .5))
+         turn = clip(TURN_GAIN * off, -most, most) * clip(n.steps / WARM_UP, 0, 1) * (1 - .7 * n.slow)
+         n.turn += clip(turn - n.turn, -TURN_CHANGE * DT, TURN_CHANGE * DT)
+--- a/senses/joints.py
++++ b/senses/joints.py
+@@ -0,0 +1,49 @@
++"""Remove a false zero from the joint angles, using only the joint speeds.
++
++The speeds are integrated into a second opinion about each angle. When a reported angle leaves it within a few ticks, the joint did
++not turn: its sensor changed its zero. The difference is the bias. It is kept through falls, and measured again whenever the robot
++has been stood up, because then its joints are where they always are at the start.
++"""
++DT = .002
++WINDOW = 5          # ticks averaged before a jump is believed
++JUMP = .045         # rad; angles are good to 0.004, and a heel strike moves the second opinion by less than 0.02
++FOLLOW = .05        # share of the remaining difference the second opinion takes over per tick
++UPRIGHT = [0., 0., -.12, .24, -.12, 0.] * 2         # angles of a robot that was just stood up
++SETTLED = .06       # rad: closer to those than this is no evidence for a bias
++
++
++class Joints:
++    def __init__(self):
++        self.bias = [0.] * 12
++        self.true = self.speed = None           # angles by the joint speeds; speeds a tick ago
++        self.recent, self.down = [[] for _ in range(12)], False
++        self.found = 0                          # how many jumps were seen
++
++    def fix(self, s):
++        """The same state with honest joint angles."""
++        q, dq = s["q"], s["dq"]
++        if s.get("status") != "ok":
++            self.down, self.true = True, None
++            return dict(s, q=[a - b for a, b in zip(q, self.bias)])
++        if self.down:
++            self.down = False
++            if s["z"] > .85 and max(abs(v) for v in dq) < .5:
++                for j, (a, u) in enumerate(zip(q, UPRIGHT)):
++                    if abs(a - self.bias[j] - u) > SETTLED:
++                        self.bias[j] = a - u
++        if self.true is None:
++            self.true, self.speed = [a - b for a, b in zip(q, self.bias)], dq
++            self.recent = [[] for _ in range(12)]
++            return dict(s, q=list(self.true))
++        for j in range(12):
++            self.true[j] += DT * (dq[j] + self.speed[j]) / 2
++            off = q[j] - self.bias[j] - self.true[j]
++            recent = self.recent[j] = (self.recent[j] + [off])[-WINDOW:]
++            mean = sum(recent) / len(recent)
++            if len(recent) == WINDOW and min(map(abs, recent)) > JUMP and abs(mean) > JUMP:
++                self.bias[j] += mean
++                self.recent[j], self.found = [], self.found + 1
++            elif abs(off) < JUMP:               # a sudden large difference is evidence, not drift to follow
++                self.true[j] += FOLLOW * off
++        self.speed = dq
++        return dict(s, q=[t if abs(a - b - t) > JUMP else a - b for a, b, t in zip(q, self.bias, self.true)])

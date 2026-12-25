@@ -1,0 +1,185 @@
+--- a/controller.py
++++ b/controller.py
+@@ -34,6 +34,15 @@
+     return a if x < a else b if x > b else x
+ 
+ 
++def solve3(A, b):
++    """x with sum x[k]*A[k] = b."""
++    det = lambda a, b, c: a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0])
++    d = det(*A)
++    if abs(d) < 1e-6:
++        return None
++    return det(b, A[1], A[2])/d, det(A[0], b, A[2])/d, det(A[0], A[1], b)/d
++
++
+ class Controller:
+     VMAX = 2.2
+     T0 = TFULL = 0.28
+@@ -43,6 +52,7 @@
+     TRUNK = [31.0, 0.0, 0.20, 1.1, 1.0, 0.35, 0.06]
+     LEAN = 0.0
+     VWEAK = 1.95
++    HIPV = 0.15
+     MULOW = 0.27; VSLIP = 1.9; TSLIP = 0.24
+ 
+     def __init__(self):
+@@ -52,6 +62,7 @@
+         self.meaning = Meaning(); self.tilt = Tilt(); self.tick = 0; self.bx = 0.04; self.tg = None
+         self.kg = [1.0, 1.0]; self.kn = [1.0, 1.0]; self.ae = 0.0; self.weak = 0.0; self.MH = (ctypes.c_double*342)(); self.mt = self.TRUNK[0]; self.falls = 0
+         self.mu = [0.6, 0.6]; self.slip = [0.0, 0.0]; self.calm = 0; self.sl = []; self.sv = 0.0; self.ratio = 0.0; self.dl = []
++        self.cap = [180.0, 180.0]; self.capf = [180.0, 180.0]; self.lib.wbc_lim.argtypes = [ctypes.c_int, ctypes.c_double]; self.ext = (ctypes.c_double*12)(); self.pushes = []; self.qd = (ctypes.c_double*18)(); self.need = (ctypes.c_double*12)(); self.mw = []; self.sxy = [0.0]*12; self.sxx = [0.0]*12; self.gain = [1.0]*12
+         self.log = []; self.note = []; self.was_down = False
+         self.reset()
+ 
+@@ -211,13 +222,14 @@
+             return None
+         self.adapt(cv[2], X, q, M)
+         cmd = [clip(X[j]/LIM[j]*(self.kg[0] if j == 3 else self.kg[1] if j == 9 else 1), -1, 1) for j in range(12)]
++        self.motors(cmd, con)
+         if self.tick % 10 == 0:
+             d = err/complex(cos(ps), sin(ps))
+             j = max(range(12), key=lambda k: abs(cmd[k])); f = ft[self.st]; pr = (p-complex(f[0], f[1]))/complex(cos(ps), sin(ps))
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], self.dl]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, *self.capf, self.bx, self.ae)], self.dl, [round(v, 2) for v in self.gain], self.pushes]
+         return cmd
+ 
+     dbg = ()
+@@ -227,6 +239,7 @@
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+         self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+         v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
++        v *= 1-self.HIPV*clip((160-min(self.cap))/50, 0, 1.6)
+         if min(self.mu) < 0.5:
+             v *= self.VSLIP/self.VMAX
+         rm = min(rm, 1.1/max(v, 0.5))
+@@ -250,15 +263,67 @@
+         self.ratio = hypot(a[0], a[1])/max(a[2]+9.81*(n-3)*DT, 0.03)
+         vx, vy, wz = (sum(k[j] for k in self.sl)/n for j in (3, 4, 5))
+         self.sv = hypot(vx, vy)+0.05*abs(wz)
+-        if self.sv > 0.65 and self.em < 0.5 and self.weak < 0.3 and min(self.kn) > 0.75 and (self.slow < 0.6 or min(self.mu) < 0.5):
++        if self.sv > 0.65 and self.em < 0.5 and self.weak < 0.3 and min(self.kn) > 0.75 and self.capf[0] > 162 and (self.slow < 0.6 or min(self.mu) < 0.5):
+             self.slip[i] += DT; self.calm = 0
+             if self.slip[i] > 0.02 and self.mu[i] > 0.5:
+                 self.mu[i] = self.MULOW
+         if self.tick % 10 == 0:
+             self.dl = (self.dl+[[i]+[round(v, 3) for v in (self.ts, self.ratio, vx, vy, wz, *self.mu)]])[-5:]
+ 
++    def hipcap(self, i, asked, got):
++        """Largest torque a hip pitch motor still gives. Learnt when it is asked for about that much."""
++        c = self.capf[0]
++        if self.em > 0.5 or abs(asked) < 0.93*min(c, 180.0):
++            return
++        d = clip(abs(got)*1.04*(1 if got*asked > 0 else -1)-c, -40, 25)
++        c = clip(c+0.2*d+(0.4 if d > -8 else 0.0), 70, 183)
++        self.capf = [c, c]                                      # both hips lose it together
++        for k in (0, 1):
++            self.cap[k] = c if c < 160 else 180.0
++            self.lib.wbc_lim(2+6*k, self.cap[k])
++
++    def motors(self, cmd, con):
++        """Strength of each motor: the torque that moved the leg in the air, against the torque that was asked for."""
++        sw = 1-self.st
++        if self.mode != "walk" or con[sw] or not 0.1 < self.ph < 0.9:
++            self.mw = []; return
++        n = 10
++        self.lib.wbc_qd(self.qd); w = self.mw
++        # the command given now acts until the next reading
++        w.append((list(self.qd), [cmd[j]*LIM[j] for j in range(12)]))
++        if len(w) == n//2+1:
++            self.lib.wbc_hold(); self.lib.wbc_hold2()
++        if len(w) <= n:
++            return
++        acc = (ctypes.c_double*18)(*[(b-a)/(n*DT) for a, b in zip(w[0][0], w[n][0])])
++        self.lib.wbc_need(acc, self.need)
++        for j in range(6*sw, 6*sw+6):
++            x = sum(k[1][j] for k in w[:n])/n/LIM[j]; y = self.need[j]/LIM[j]
++            self.sxx[j] = self.sxx[j]*0.98+x*x; self.sxy[j] = self.sxy[j]*0.98+x*y
++            self.gain[j] = self.sxy[j]/max(self.sxx[j], 1e-3)
++        st = self.st
++        tau = (ctypes.c_double*12)(*[sum(k[1][j] for k in w[:n])/n for j in range(12)])
++        if con[st] and self.ts > 0.03 and self.lib.wbc_ext(acc, tau, st, self.ext):
++            c, s = cos(self.psi), sin(self.psi)
++            pl = lambda e: (e[0]*c+e[1]*s, e[2], -e[3]*s+e[4]*c)
++            e0 = pl(self.ext); A = []
++            for j in (2, 3, 4):
++                t = (ctypes.c_double*12)(*tau); t[6*st+j] -= 1.0
++                if not self.lib.wbc_ext(acc, t, st, self.ext):
++                    break
++                A.append([u-v for u, v in zip(pl(self.ext), e0)])
++            else:
++                L = solve3(A, [-v for v in e0])         # torques missing in hip pitch, knee and ankle pitch of the standing leg
++                if L:
++                    i = 6*st; h = 6*sw
++                    self.hipcap(st, tau[i+2], tau[i+2]-L[0])
++                    self.pushes = (self.pushes+[[st, round(self.ts, 2)]+[round(v, 1) for v in (tau[i+2], tau[i+2]-L[0], w[5][0][6+i+2], tau[i+3], tau[i+3]-L[1], w[5][0][6+i+3], tau[i+4], tau[i+4]-L[2], w[5][0][6+i+4], tau[h+2], self.need[h+2])]])[-4:]
++        self.mw = []
++
+     def adapt(self, vz, X, q, M):
+-        if self.mode != "walk":
++        if self.cap[0] < 170:                   # weak hips also cost lift: don't blame the knees or the load for it
++            self.kn = [k+(1-k)*DT/0.3 for k in self.kn]; self.kg = [1/k for k in self.kn]; self.mt += (31.0-self.mt)*DT/0.3
++        if self.mode != "walk" or self.cap[0] < 170:
+             self.vh = []; return
+         h = self.vh; h.append((vz, (sum(self.Mz[k]*X[12+k] for k in range(18))+self.hz)))
+         if len(h) > 14:
+@@ -292,7 +357,7 @@
+         if min(self.mu) < 0.5:
+             self.T0 = max(self.T0-0.015, self.TSLIP)
+             self.calm += self.vd > 1.4
+-            if (self.calm > 16 or self.weak > 0.7) and max(self.slip) < 0.3:
++            if (self.calm > 16 or self.weak > 0.7 or self.cap[0] < 150) and max(self.slip) < 0.3:
+                 self.mu = [0.6, 0.6]; self.slip = [0.0, 0.0]
+         else:
+             self.T0 = min(self.T0+0.01, self.TFULL)
+--- a/wbc.c
++++ b/wbc.c
+@@ -7,7 +7,7 @@
+ static double qd18[NV],M[NV][NV],h[NV],Iw[13][9];
+ static double mass[13],com_l[13][3],inr[13][3],mtot;
+ static const double arm=0.08,damp=1.8;
+-static const double lim[12]={90,140,180,180,110,80,90,140,180,180,110,80};
++static double lim[12]={90,140,180,180,110,80,90,140,180,180,110,80};
+ static int par(int i){return (i==1||i==7)?0:i-1;}
+ static const int axt[7]={0,2,0,1,1,1,0};
+ static void cr(const double*a,const double*b,double*c){c[0]=a[1]*b[2]-a[2]*b[1];c[1]=a[2]*b[0]-a[0]*b[2];c[2]=a[0]*b[1]-a[1]*b[0];}
+@@ -98,7 +98,8 @@
+  /* inequality rows B x <= bb */
+  int m=0;memset(B,0,sizeof B);
+  for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];
+-  for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*0.05;bb[m]=(L-sg*h[6+j])*0.05;m++;}}
++  double sc=(j%6==2&&lim[j]<170)?0.2:0.05; /* a worn motor's limit is a hard one */
++  for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*sc;bb[m]=(L-sg*h[6+j])*sc;m++;}}
+  for(int l=0;l<2;l++){int d=9+6*l;B[m][d]=-1;bb[m]=-(rf[31+2*l]);m++;}
+  int mt=m;
+  static double S[MX][MX],gs[MX];double x[MX]={0},xn[MX];static unsigned char act[100];static double F[40][MX];int nfr=0;memset(F,0,sizeof F);
+@@ -123,3 +124,26 @@
+  for(int k=0;k<nf;k++)for(int c=0;c<4;c++){double z=x[18+12*k+3*c+2]*FS;out[30+foot[k]]+=z;px+=z*cz[k][c][0];py+=z*cz[k][c][1];fz+=z;}
+  out[32]=it;out[33]=px/fz;out[34]=py/fz;return it;}
+ void wbc_M(double*o){memcpy(o,M,sizeof M);memcpy(o+324,h,sizeof h);}
++
++/* motor check: hold M,h of now; later say which joint torques the motion since then needed (true for a leg in the air) */
++static double M1[NV][NV],h1[NV];
++void wbc_qd(double*o){memcpy(o,qd18,sizeof qd18);}
++void wbc_hold(void){memcpy(M1,M,sizeof M);memcpy(h1,h,sizeof h);}
++void wbc_need(const double*acc,double*tau){for(int j=0;j<12;j++){double t=h1[6+j];for(int k=0;k<NV;k++)t+=M1[6+j][k]*acc[k];tau[j]=t;}}
++
++/* what pushes the body from outside: the stance leg's torques give the floor's force, the motion gives the sum of all forces.
++   Out: force and moment at the pelvis origin, world frame, that neither explains, then the floor's force */
++static double J1[2][6][NV];
++void wbc_hold2(void){for(int l=0;l<2;l++){int f=6+6*l;double lo[3]={0.03,0,-0.06},r[3],p[3],J[3][NV],Jw[3][NV];mv(R[f],lo,r);for(int i=0;i<3;i++)p[i]=O[f][i]+r[i];
++  jac(f,p,J,Jw);memcpy(J1[l][0],J,sizeof J);memcpy(J1[l][3],Jw,sizeof Jw);}}
++int wbc_ext(const double*acc,const double*tau,int l,double*out){double need[NV],A[6][7],w[6];
++ for(int j=0;j<NV;j++){need[j]=h1[j];for(int k=0;k<NV;k++)need[j]+=M1[j][k]*acc[k];}
++ for(int j=0;j<6;j++){for(int k=0;k<6;k++)A[j][k]=J1[l][k][6+6*l+j];A[j][6]=need[6+6*l+j]-tau[6*l+j];}
++ for(int c=0;c<6;c++){int b=c;for(int r=c;r<6;r++)if(fabs(A[r][c])>fabs(A[b][c]))b=r;if(fabs(A[b][c])<1e-4)return 0;
++  for(int k=0;k<7;k++){double t=A[c][k];A[c][k]=A[b][k];A[b][k]=t;}
++  for(int r=0;r<6;r++)if(r!=c){double q=A[r][c]/A[c][c];for(int k=c;k<7;k++)A[r][k]-=q*A[c][k];}}
++ for(int c=0;c<6;c++)w[c]=A[c][6]/A[c][c];
++ for(int d=0;d<6;d++){out[d]=need[d];for(int k=0;k<6;k++)out[d]-=J1[l][k][d]*w[k];}
++ for(int d=0;d<6;d++)out[6+d]=w[d];return 1;}
++
++void wbc_lim(int j,double v){lim[j]=v;}

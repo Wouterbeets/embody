@@ -1,0 +1,341 @@
+--- a/contract.py
++++ b/contract.py
+@@ -12,6 +12,7 @@
+              lifted_at (where the swinging foot left the ground), foot_ahead (m that feet land ahead of the plan, learned), foot_error (ahead, left, above its path)
+   strength   knee (share of its torque each knee gives), knee_gain (command correction), weak (0 to 1: walking for a weak knee), trunk_mass (kg)
+              strength (12, share of its torque each motor gives)
++             gives (12, the same to reckon with, exactly 1 for a healthy motor), weak_hip (0 to 1: walking for a weak hip pitch motor), lean (rad, smoothed)
+              cap (most any motor gives, share of its limit), tired (0 to 1: walking for a low cap)
+              grip (friction of each foot), slippery (0 to 1 per foot: walking for a slippery foot)
+   posture    height (wanted), raise_by, lower_by (m), stumble, slow (0 to 1), toe heel half_width (m, usable sole)
+@@ -79,7 +80,7 @@
+ 
+ 
+ def shared():
+-    return SimpleNamespace(mode="init", weak=0., clearance=0., foot_ahead=.04, knee=[1., 1.], knee_gain=[1., 1.], trunk_mass=31., grip=[.6, .6], slippery=[0., 0.], strength=[1.] * 12, cap=1., tired=0., at_limit=[0.] * 12)
++    return SimpleNamespace(mode="init", weak=0., clearance=0., slow=0., foot_ahead=.04, knee=[1., 1.], knee_gain=[1., 1.], trunk_mass=31., grip=[.6, .6], slippery=[0., 0.], strength=[1.] * 12, gives=[1.] * 12, weak_hip=0., lean=0., cap=1., tired=0., at_limit=[0.] * 12)
+ 
+ 
+ def clip(x, a, b):
+--- a/controller.py
++++ b/controller.py
+@@ -93,5 +93,5 @@
+             self.note = {"mode": n.mode, "stance": n.stance, "steps": n.steps, "speed": round(n.speed, 2), "turn": round(n.turn, 2),
+                          "off_plan": round(abs(n.off_plan), 3), "knee": [round(k, 2) for k in n.knee], "trunk_mass": round(n.trunk_mass, 1),
+                          "tilt_bias": [round(b, 3) for b in self.tilt.bias], "grip": [round(g, 2) for g in n.grip], "strongest": max(range(12), key=lambda j: abs(command[j])),
+-                         "command": round(max(map(abs, command)), 2), **self.ledger.note(), "trace": self.trace, "strength": [round(v, 2) for v in n.strength], "cap": round(n.cap, 3), "short": len(self.motors.when), "lean": round(self.motors.lean, 3), "mean": round(self.motors.mean, 3), "raw": getattr(self.motors, "raw", None)}
++                         "command": round(max(map(abs, command)), 2), **self.ledger.note(), "trace": self.trace, "strength": [round(v, 2) for v in n.strength], "cap": round(n.cap, 3), "gives": [round(g, 2) for g in n.gives], "lean": round(self.motors.lean, 3), "mean": round(self.motors.mean, 3), "raw": getattr(self.motors, "raw", None)}
+         return command
+--- a/physics/robot.py
++++ b/physics/robot.py
+@@ -2,9 +2,9 @@
+ 
+ look      reads   pos vel rpy gyro q dq trunk_mass
+           writes  com com_vel momentum mass foot fall_rate speeds
+-torques   reads   mode stance slippery cap grip carries swings cop toe heel half_width trunk_acc height_acc swing_acc knee_floor knee_gain stumble phase
++torques   reads   mode stance slippery cap gives weak_hip grip carries swings cop toe heel half_width trunk_acc height_acc swing_acc knee_floor knee_gain stumble phase
+           writes  torque load accel vertical equation at_limit; returns False when there is no answer
+-command   reads   torque knee_gain      returns the 12 motor commands
++command   reads   torque knee_gain gives      returns the 12 motor commands
+ A least-squares solver (wbc.c) weighs the wishes below against each other, inside the motors' limits, the friction cone and the sole.
+ """
+ import ctypes
+@@ -94,9 +94,11 @@
+         a[30] = YAW
+         a[31], a[33] = n.knee_floor
+         a[32] = SWING_UP_EARLY if n.phase < .55 else SWING_UP_LATE
+-        a[18] += min(0., UPRIGHT_SLIPPERY - a[18]) * slip
++        weak = n.weak_hip if n.mode == "walk" and n.gives[2 + 6 * n.stance] < 1. else 0.
++        a[18] += min(0., UPRIGHT_SLIPPERY - a[18]) * max(slip, weak)      # so it does over a weak hip
+         a[30] = YAW + (YAW_SLIPPERY - YAW) * slip
+-        self.lib.wbc_cap(ctypes.c_double(min(1., OVER_CAP * n.cap) if n.cap < 1 else 1.))
++        top = min(1., OVER_CAP * n.cap) if n.cap < 1 else 1.
++        self.lib.wbc_cap((ctypes.c_double * 12)(*[top * g for g in n.gives]))
+         tries = self.lib.wbc_solve(a, self.answer)
+         x = self.answer
+         self.lib.wbc_M(self.matrix)
+@@ -108,6 +110,6 @@
+         return tries >= 0
+ 
+     def command(self, n):
+-        gain = [1.] * 12
++        gain = [1 / g for g in n.gives]
+         gain[3], gain[9] = n.knee_gain
+         return [clip(t / m * g, -1, 1) for t, m, g in zip(n.torque, LIMIT, gain)]
+--- a/physics/wbc.c
++++ b/physics/wbc.c
+@@ -8,8 +8,8 @@
+ static double mass[13],com_l[13][3],inr[13][3],mtot;
+ static const double arm=0.08,damp=1.8;
+ static const double lim[12]={90,140,180,180,110,80,90,140,180,180,110,80};
+-static double cap=1;
+-void wbc_cap(double c){cap=c;}
++static double cap[12]={1,1,1,1,1,1,1,1,1,1,1,1};
++void wbc_cap(const double*c){memcpy(cap,c,sizeof cap);}
+ static int par(int i){return (i==1||i==7)?0:i-1;}
+ static const int axt[7]={0,2,0,1,1,1,0};
+ static void cr(const double*a,const double*b,double*c){c[0]=a[1]*b[2]-a[2]*b[1];c[1]=a[2]*b[0]-a[0]*b[2];c[2]=a[0]*b[1]-a[1]*b[0];}
+@@ -99,7 +99,7 @@
+    memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,rf[13+i]-AL[f][i],rf[22]);}}
+  /* inequality rows B x <= bb */
+  int m=0;memset(B,0,sizeof B);
+- for(int j=0;j<12;j++){double L=lim[j]*0.99*cap;if(j==3)L/=rf[16];if(j==9)L/=rf[17];
++ for(int j=0;j<12;j++){double L=lim[j]*0.99*cap[j];if(j==3)L/=rf[16];if(j==9)L/=rf[17];
+   for(int s=0;s<2;s++){double sg=s?-1:1;for(int i=0;i<n;i++)B[m][i]=sg*D[6+j][i]*0.05;bb[m]=(L-sg*h[6+j])*0.05;m++;}}
+  for(int l=0;l<2;l++){int d=9+6*l;B[m][d]=-1;bb[m]=-(rf[31+2*l]);m++;}
+  int mt=m;
+--- a/reflexes/grip.py
++++ b/reflexes/grip.py
+@@ -1,8 +1,8 @@
+ """GRIP: measure how much sideways force a sliding foot still gives, and tell the solver and the walk not to ask for more.
+ 
+-reads   cap stumble mode stance since_step foot contact com_vel
++reads   cap strength stumble mode stance since_step foot contact com_vel
+ writes  grip (friction of each foot, learned, kept through falls) slippery (0 to 1 per foot)
+-runs    every tick, after the senses, unless the motors are tired, which makes good feet slide too
++runs    every tick, after the senses, unless hips are weak or motors tired, which makes good feet slide too
+ A foot that slides gives exactly its friction: the sideways acceleration of the whole body over its load.
+ """
+ from math import hypot
+@@ -32,7 +32,7 @@
+     def run(self, n):
+         k = n.stance
+         foot = n.foot[k]
+-        slides = n.mode == "walk" and n.cap == 1. and n.stumble < .3 and n.since_step > .03 and n.contact[k] and not n.contact[1 - k] and hypot(foot[3], foot[4]) > SLIDES \
++        slides = n.mode == "walk" and n.cap == 1. and min(n.strength[2], n.strength[8]) > .9 and n.stumble < .3 and n.since_step > .03 and n.contact[k] and not n.contact[1 - k] and hypot(foot[3], foot[4]) > SLIDES \
+             and abs(foot[5]) < .25 and hypot(foot[8], foot[11]) < .12
+         if not slides:
+             self.recent = []
+--- a/reflexes/motors.py
++++ b/reflexes/motors.py
+@@ -1,8 +1,9 @@
+ """MOTORS: weigh what every motor of the swinging leg really gives against what it was asked for.
+ 
+ ask     reads   mode stance since_step contact equation       (after the torques are chosen; the command goes in as an argument)
+-look    reads   speeds cap phase rpy trunk_mass knee grip                                        (at the next tick)
++look    reads   speeds cap phase rpy trunk_mass knee grip q slow strength                                        (at the next tick)
+         writes  strength (12, share of its torque each motor gives), cap (most any motor gives, as a share of its limit), tired (0 to 1)
++                gives (12, the shares to reckon with: 1 for healthy motors, and for knees, which weak_knee.py looks after), weak_hip (0 to 1), lean (rad, trunk forward, smoothed)
+                 knee knee_gain trunk_mass grip slippery (set back when a cap is found)
+         (learned, kept through falls)
+ The leg in the air touches nothing, so its joint accelerations tell the torque in its joints (equation of motion, rows of the leg).
+@@ -14,15 +15,20 @@
+ from contract import DT, Promise
+ 
+ WINDOW = 10                 # ticks summed for one reading
+-FORGET = .97                # per reading: about 30 readings, 1.3 s of swinging per leg
++FORGET = .94                # per reading: about 16 readings, 1.3 s of swinging per leg
+ LIMIT = np.array([90, 140, 180, 180, 110, 80.] * 2)
+-SHORT_OF = 25.              # Nm (and more than a tenth) less than the least it was asked for in a window: the motor is at a ceiling
+-HARD, SEVERAL, SHARE = 125., 8, .92          # or: in this many windows with more than so many Nm asked for, the mean share is below this
++HARD, SEVERAL, SHARE = 125., 5, .92          # a ceiling: in this many windows of each leg with more than so many Nm asked for, the mean share is below this
+ SHARE_LEANING, LEANING = .96, .055          # the same while the trunk hangs forward (rad, over 0.7 s): the standing hip is too weak as well
+ HANGS, HANGS_FOR = .06, .6  # rad, s: a trunk that hangs forward this long, without a load, is enough by itself
+-BELIEVE = 3                 # such windows within 2 s before a ceiling is believed
++BELIEVE = 3                 # readings of a ceiling that count
+ CAP_MIN, CAP_MAX = .35, .60  # believable. Tired motors go on getting weaker, so plan for that at once
+ TIRED = .60                 # ceiling at which the walk is changed fully
++STOPS = np.radians([[-25, -28, -75, -5, -45, -25], [25, 28, 55, 115, 45, 25]])
++HEALTHY = .92               # a motor that gives less than this share is asked for more, and the solver told that it can do less
++WEAK_HIP = .40              # share of a hip pitch motor at which the walk is changed fully
++LEAST = .2
++STEADY = .3                 # tiredness is not looked for while `slow` is above this, after a stumble
++ODD = 25.                   # Nm: a reading so far from the usual is not used, unless they all are
+ PRIOR = 25.                 # Nm: with less torque than this the motor is believed to be healthy
+ 
+ 
+@@ -31,9 +37,9 @@
+                         when=lambda n: n.mode == "walk" and .1 < n.since_step < .11)]
+ 
+     def __init__(self):
+-        self.xy, self.xx = np.full(12, 6 * PRIOR ** 2), np.full(12, 6 * PRIOR ** 2)
+-        self.shares, self.mean, self.lean, self.hangs = [], 1., 0., 0.
+-        self.found, self.when, self.time = [], [], 0.
++        self.xy, self.xx = np.full(12, PRIOR ** 2), np.full(12, PRIOR ** 2)
++        self.shares, self.mean, self.lean, self.hangs = [[], []], 1., 0., 0.
++        self.found, self.odd, self.wrong = [], 0, 0.
+         self.reset(None)
+ 
+     def reset(self, n):
+@@ -41,10 +47,14 @@
+         self.got, self.asked, self.low, self.high = np.zeros(6), np.zeros(6), 1e9, -1e9
+ 
+     def look(self, n):
+-        self.time += DT
+         self.lean += (n.rpy[1] - self.lean) * DT / .7
+-        heavy = n.trunk_mass > 33 or min(n.knee) < .8 or min(n.grip) < .5
+-        self.hangs = self.hangs + DT if self.lean > HANGS and not heavy else 0.
++        n.lean = self.lean
++        heavy = n.trunk_mass > 33 or min(n.knee) < .8 or min(n.grip) < .5 or abs(n.strength[2] - n.strength[8]) > .15
++        self.hangs = self.hangs + DT if self.lean > HANGS and not heavy and n.slow < STEADY else 0.
++        uneven = n.cap < 1. and abs(n.strength[2] - n.strength[8]) > .2 and max(n.strength[2], n.strength[8]) > .92
++        self.wrong = self.wrong + DT if uneven else 0.
++        if self.wrong > 1.:                         # one bad motor, not twelve tired ones
++            n.cap, n.tired, self.found, self.wrong, self.shares = 1., 0., [], 0., [[], []]
+         if self.hangs > HANGS_FOR and n.cap == 1.:
+             self.found = [CAP_MAX] * BELIEVE
+             self.tire(n)
+@@ -59,15 +69,24 @@
+         if self.rows == WINDOW:
+             got, asked = self.got / WINDOW, self.asked / WINDOW
+             if n.phase < .85:
+-                self.ceiling(n, got[2], self.low if got[2] > 0 else -self.high)
++                self.ceiling(n, leg, got[2], (self.low if got[2] > 0 else -self.high) * n.gives[2 + 6 * leg])
+             self.low, self.high = 1e9, -1e9
+             self.raw = [round(float(v)) for p in zip(asked, got) for v in p]
+-            self.xy[j] = FORGET * self.xy[j] + (1 - FORGET) * 6 * PRIOR ** 2 * .05 + got * asked
+-            self.xx[j] = FORGET * self.xx[j] + (1 - FORGET) * 6 * PRIOR ** 2 * .05 + asked * asked
++            q = np.array(n.q[j])
++            off = np.abs(got - np.array(n.strength[j]) * asked).max()
++            self.odd = self.odd + 1 if off > ODD else 0                 # the leg touched something, most likely
++            free = (self.odd == 0 or self.odd > 5) & (q > STOPS[0] + .05) & (q < STOPS[1] - .05)          # a joint on its stop tells nothing
++            self.xy[j] = np.where(free, FORGET * self.xy[j] + (1 - FORGET) * PRIOR ** 2 + got * asked, self.xy[j])
++            self.xx[j] = np.where(free, FORGET * self.xx[j] + (1 - FORGET) * PRIOR ** 2 + asked * asked, self.xx[j])
+             n.strength = [float(v) for v in self.xy / self.xx]
++            if n.cap == 1.:
++                n.gives = [max(LEAST, v) if v < HEALTHY and k not in (3, 9) else 1. for k, v in enumerate(n.strength)]
++                if min(n.gives[2], n.gives[8]) < .85:            # a weak hip makes good feet slide
++                    n.grip, n.slippery = [.6, .6], [0., 0.]
++                n.weak_hip = min(1., max(0., (HEALTHY - min(n.gives[2], n.gives[8])) / (HEALTHY - WEAK_HIP)))
+             self.got, self.asked, self.rows = np.zeros(6), np.zeros(6), 0
+ 
+-    def ceiling(self, n, got, least):
++    def ceiling(self, n, leg, got, least):
+         """got: hip pitch torque of a window; least: the smallest torque asked for in it, in the same direction."""
+         got = abs(got)
+         if got < .3 * LIMIT[2]:
+@@ -78,14 +97,11 @@
+                 n.cap = min(CAP_MAX, max(CAP_MIN, sorted(self.found[-3:])[1]))
+                 n.tired = min(1., (1 - n.cap) / (1 - TIRED))
+             return
+-        if least > HARD:
+-            self.shares = (self.shares + [got / least])[-SEVERAL:]
+-            self.mean = sum(self.shares) / SEVERAL if len(self.shares) == SEVERAL else 1.
++        if least > HARD and n.slow < STEADY:
++            self.shares[leg] = (self.shares[leg] + [got / least])[-SEVERAL:]
++            self.mean = max(sum(v) / SEVERAL if len(v) == SEVERAL else 1. for v in self.shares)      # of the better leg
+             if self.mean < (SHARE_LEANING if self.lean > LEANING else SHARE):
+                 self.found = [got / LIMIT[2]] * BELIEVE
+-        if least - got > max(SHORT_OF, .1 * least) and got > .4 * least:
+-            self.when = [t for t in self.when if t > self.time - 2.] + [self.time]
+-            self.found = (self.found + [got / LIMIT[2]])[-len(self.when):]
+         if len(self.found) >= BELIEVE:
+             self.tire(n)
+ 
+@@ -93,6 +109,7 @@
+         if n.cap == 1.:                            # what the knees seemed to be was this
+             n.knee, n.knee_gain, n.trunk_mass = [1., 1.], [1., 1.], 31.
+             n.grip, n.slippery = [.6, .6], [0., 0.]
++            n.gives, n.weak_hip = [1.] * 12, 0.
+         n.cap = min(CAP_MAX, max(CAP_MIN, sorted(self.found[-3:])[1]))
+         n.tired = min(1., (1 - n.cap) / (1 - TIRED))
+ 
+--- a/reflexes/route.py
++++ b/reflexes/route.py
+@@ -1,6 +1,6 @@
+ """ROUTE: turn the next waypoint into a wanted speed and turn rate.
+ 
+-reads   goal pos heading steps weak slow slippery tired
++reads   goal pos heading steps weak slow slippery tired weak_hip gives lean
+ writes  speed turn
+ starts  with the first step; full turning only after 6 steps
+ ends    with a fall
+@@ -13,6 +13,10 @@
+ TOP_SPEED_WEAK = 1.95       # m/s with a weak knee
+ TOP_SPEED_SLIPPERY = 1.9    # m/s with a slippery foot
+ TOP_SPEED_TIRED = 2.0       # m/s with motors that give only 60% at most
++WEAK_HIP_AT = .35           # with a hip pitch motor that gives this share ..
++TOP_SPEED_WEAK_HIP, PER_SHARE = 1.13, 2.3     # .. m/s, and so much more per share
++LEAN_TIRED, LEAN_SLOWS_TIRED = .07, 3.      # the same with tired motors
++LEAN, LEAN_SLOWS = .04, 7.  # rad: with a weak hip, a trunk that hangs forward more says too fast; share of the speed per rad
+ TURN_GAIN = 2.5             # rad/s per rad off course
+ TURN_MAX = .7               # rad/s
+ SIDE_ACC = 1.1              # m/s2: speed times turn rate stays below it
+@@ -41,7 +45,12 @@
+     def run(self, n):
+         off = off_course(n)
+         slip = max(n.slippery)
+-        top = min(TOP_SPEED + (TOP_SPEED_WEAK - TOP_SPEED) * n.weak, TOP_SPEED + (TOP_SPEED_SLIPPERY - TOP_SPEED) * slip, TOP_SPEED + (TOP_SPEED_TIRED - TOP_SPEED) * n.tired)
++        top = min(TOP_SPEED + (TOP_SPEED_WEAK - TOP_SPEED) * n.weak, TOP_SPEED + (TOP_SPEED_SLIPPERY - TOP_SPEED) * slip, TOP_SPEED + (TOP_SPEED_TIRED - TOP_SPEED) * n.tired,
++                  TOP_SPEED_WEAK_HIP + PER_SHARE * (min(n.gives[2], n.gives[8]) - WEAK_HIP_AT))
++        if n.weak_hip > 0:
++            top *= 1 - clip(LEAN_SLOWS * (n.lean - LEAN), 0, .4)
++        elif n.tired > 0:
++            top *= 1 - clip(LEAN_SLOWS_TIRED * (n.lean - LEAN_TIRED), 0, .3)
+         speed = top * clip(1.15 - .6 * abs(off), .45, 1.) * (1 - .15 * n.slow)
+         most = min(TURN_MAX, (SIDE_ACC + (SIDE_ACC_SLIPPERY - SIDE_ACC) * slip) / max(speed, .5))
+         turn = clip(TURN_GAIN * off, -most, most) * clip(n.steps / WARM_UP, 0, 1) * (1 - .7 * n.slow)
+--- a/reflexes/stride.py
++++ b/reflexes/stride.py
+@@ -1,6 +1,6 @@
+ """STRIDE: the plan of a step. Press under the standing foot to stay on plan, and put the next foot where it catches the fall.
+ 
+-reads   pos vel foot heading turn speed stance since_step steps capture fall_rate knee weak slippery tired raise_by foot_ahead phase lifted_at
++reads   pos vel foot heading turn speed stance since_step steps capture fall_rate knee weak slippery tired weak_hip gives raise_by foot_ahead phase lifted_at
+ writes  off_plan cop height lower_by phase step_time foothold foot_yaw clearance foot_ahead toe heel half_width carries swings
+ starts  with every lift of a foot
+ ends    when that foot has landed (swing.landed)
+@@ -24,6 +24,7 @@
+ SOLE = .14, -.07, .048      # m: toe, heel, half width the solver may press on
+ SHORT = -.07                 # share of the step time saved on a slippery foot
+ LONGER_TIRED = .10          # share of the step time added when the motors are tired: a leg swings slower
++LONGER_WEAK_HIP = .15       # the same with a weak hip pitch motor
+ ROLL = .13                  # m from heel to toe that the pressure rolls on a slippery foot
+ NARROW = .0                # m less between the feet when one is slippery
+ PRESS_X_ROLL = -.09, .105   # m: how far the pressure may be from its middle place while it rolls
+@@ -46,13 +47,17 @@
+         n.steps, n.lower_by, n.phase = 0, 0., 0.
+         n.off_plan = 0j
+ 
++    def rolls(self, n, k):
++        """0 to 1: on a slippery foot, under a weak hip, or with tired motors, the pressure rolls from heel to toe."""
++        return max(n.slippery[k], n.tired, n.weak_hip if n.gives[2 + 6 * k] < 1. else 0.)
++
+     def shape(self, n, k, turn):
+         """Step on foot k: its time, speed of the rolling pressure, and at its start the capture point ahead of and beside the ankle:
+         the part that rolls along, then the part that grows."""
+         w, slip = n.fall_rate, n.slippery
+-        times = [STEP_TIME * (1 - SHORT * s) * (1 + LONGER_TIRED * n.tired) for s in slip]
++        times = [STEP_TIME * (1 - SHORT * s) * (1 + max(LONGER_TIRED * n.tired, LONGER_WEAK_HIP * n.weak_hip)) for s in slip]
+         T, h = times[k], w * times[k] / 2
+-        roll = ROLL * slip[k] / T
++        roll = ROLL * self.rolls(n, k) / T
+         change = n.speed * STEP_TIME * w / (2 * sinh(w * STEP_TIME / 2)) * cosh(w * STEP_TIME / 2)      # speed at the change of feet
+         travel = 2 * (change - roll) / w * sinh(h) / cosh(h) / (exp(2 * h) - rect(1, turn * T))
+         o = w * times[1 - k] / 2
+@@ -63,7 +68,7 @@
+         """The pressure point that pushes the capture point back to the plan, kept on the sole."""
+         push = (capture - plan) * PUSH / foot_dir
+         lo, hi = PRESS_X_WEAK if n.weak > .5 and n.knee[n.stance] < WEAK else PRESS_X
+-        if n.slippery[n.stance] > 0:
++        if self.rolls(n, n.stance) > 0:
+             lo, hi = PRESS_X_ROLL
+         return ankle + foot_dir * complex(clip(push.real + rolled, lo, hi), clip(push.imag, -PRESS_Y, PRESS_Y))
+ 
+--- a/reflexes/weak_knee.py
++++ b/reflexes/weak_knee.py
+@@ -16,7 +16,6 @@
+ LEARN = .03                         # share of the error per tick
+ LEAST, MOST = .36, 1.1              # believable strength
+ MIN_TORQUE, MIN_BEND = 35, .4       # Nm, rad: with less the knee tells nothing
+-KNEE = 180.                         # Nm at command 1
+ WINDOW = 14                         # ticks over which speed is compared
+ MASS_MIN, MASS_MAX = 31., 50.       # kg, trunk with load
+ 
+@@ -35,14 +34,14 @@
+     def learn(self, n):
+         if n.mode != "walk" or n.since_step == 0.:
+             self.recent = []
+-        if n.mode != "walk":
++        if n.mode != "walk" or n.cap < 1.:              # tired motors look like weak knees or a load
+             return
+         self.recent = (self.recent + [(n.com_vel[2], n.vertical)])[-WINDOW:]
+         if n.since_step < .05 or len(self.recent) < WINDOW:
+             return
+         k, r = n.stance, self.recent
+         torque, bend = -n.torque[3 + 6 * k], n.q[3 + 6 * k]
+-        if torque < MIN_TORQUE or n.cap < 1 and torque > .97 * n.cap * KNEE or bend < MIN_BEND:
++        if torque < MIN_TORQUE or bend < MIN_BEND:
+             return
+         rose = (sum(v for v, _ in r[-3:]) - sum(v for v, _ in r[:3])) / 3 / ((WINDOW - 3) * DT)
+         n.rise_missing = rose - sum(a for _, a in r[1:-2]) / (WINDOW - 3)

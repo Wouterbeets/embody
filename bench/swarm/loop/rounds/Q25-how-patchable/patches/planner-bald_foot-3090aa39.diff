@@ -1,0 +1,65 @@
+--- a/controller.py
++++ b/controller.py
+@@ -44,7 +44,13 @@
+     LEAN = 0.0
+     VWEAK = 1.95
+ 
++    GRIP = 0.6          # friction the solver counts on under a healthy foot
++    GMIN = 0.35
++    VSLIP = 1.85         # m/s with a foot that slips
++    SPIN = 2.2          # rad/s: a gripping stance foot never turns faster for long
++
+     def __init__(self):
++        self.ice = 0.0; self.grip = [self.GRIP, self.GRIP]; self.spun = 0.0; self.slid = False
+         self.lib = build()
+         self.S = (ctypes.c_double*36)(); self.P = (ctypes.c_double*7)(); self.O = (ctypes.c_double*46)()
+         self.F = (ctypes.c_double*36)(); self.X = (ctypes.c_double*35)()
+@@ -197,7 +203,7 @@
+             qk, dk = q[3+6*l], dq[3+6*l]
+             ar_ = dk*dk/(2*max(qk-0.05, 0.03)) if dk < 0 else 0.0
+             F[31+2*l] = ar_ if ar_ > 50 else (400*(0.08-qk)-40*dk if qk < 0.08 else -1e4)
+-        F[6] = p.real; F[7] = p.imag; F[8] = 0.6
++        F[6] = p.real; F[7] = p.imag; F[8] = self.feel(ft)
+         F[16] = self.kg[0]; F[17] = self.kg[1]
+         F[18:23] = [20-8*self.em, 100, 1.0+1.5*self.em, 30, 0.2]
+         F[23] = F[24] = 0; F[32] = 5.0 if self.ph < 0.55 else 15.0; F[25] = 300; F[26] = 20; F[30] = 3
+@@ -214,7 +220,7 @@
+             self.log.append([round(v, 3) for v in (self.st if self.mode == "walk" else -1, self.ts, d.real, d.imag, pr.real, pr.imag, self.r, self.psi-yaw,
+                              it, X[30]+X[31], j, cmd[j], rpy[0], rpy[1], pos[2], cv[2], *self.fe, asin(clip(-f[12], -1, 1)), q[3+6*self.st], cv[0]*cos(ps)+cv[1]*sin(ps))])
+             self.log = self.log[-5:]
+-            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae)], list(self.dbg)]
++            self.note = [self.log, [round(v, 3) for v in (*self.tilt.bias, *self.kg, self.mt, self.bx, self.ae, *self.grip)], list(self.dbg)]
+         return cmd
+ 
+     dbg = ()
+@@ -224,6 +230,8 @@
+         weak = clip((0.72-min(self.kn))/0.12, 0, 1)
+         self.weak += (weak-self.weak)*DT/0.3; weak = self.weak; self.zup = 0.03*weak
+         v = (self.VMAX+(self.VWEAK-self.VMAX)*weak)*clip(1.15-0.6*abs(e), 0.45, 1.0)*(1-0.15*self.slow)
++        self.ice += (clip((0.47-min(self.grip))/0.08, 0, 1)-self.ice)*DT/0.3
++        v *= 1+(self.VSLIP/self.VMAX-1)*self.ice
+         rm = min(rm, 1.1/max(v, 0.5))
+         k = clip(self.steps/6, 0, 1)
+         rd = clip(2.5*e, -rm, rm)*k*(1-0.7*self.slow)
+@@ -254,6 +262,21 @@
+             self.mt = max(self.mt-0.02*(k-1.03)*M, 31.0)
+         self.kg[i] = 1/s
+ 
++    def feel(self, ft):
++        """Friction to count on. A stance foot that spins on the floor has less grip than believed: ask less of it."""
++        if self.mode != "walk":
++            return self.GRIP
++        st = self.st; f = ft[st]
++        if self.ts < DT*1.5:
++            if not self.slid:
++                self.grip[1-st] = min(self.GRIP, self.grip[1-st]+0.004)
++            self.spun = 0.0; self.slid = False
++        if self.ts > 0.03 and abs(f[2]) < 0.03:
++            self.spun += max(0.0, abs(f[17])-self.SPIN)*DT
++        if self.spun > 0.06 and not self.slid:
++            self.grip[st] = max(self.GMIN, self.grip[st]*0.8); self.spun = 0.0; self.slid = True
++        return self.grip[st]
++
+     def cop(self, xi, xr, p0, uf):
+         d = (p0-uf*0+(xi-xr)*2.0-p0)/uf
+         return p0+uf*complex(clip(d.real, -0.08, 0.055 if self.weak > 0.5 and self.kn[self.st] < 0.72 else 0.09), clip(d.imag, -0.035, 0.035))
