@@ -17,7 +17,7 @@ Body, eye and kit were frozen together (`FROZEN-PIXELS.sha256`, pushed first) an
 The machine restarted during the second block with touch; that block was run again from its start. The 8 episodes it had finished were all wins.
 
 **Not identical to the published setting.** Our eye was trained on simulator labels, and it knows each object's shape and where the fixed cameras stand.
-The trained policies had neither. They had 100 human demonstrations, which we did not use. Moved cameras, changed lights and new table tops (`rand-full`) are untested.
+The trained policies had neither. They had 100 human demonstrations, which we did not use. For moved cameras, changed lights and new table tops, see `rand-full` below.
 
 ## The eye
 
@@ -46,3 +46,32 @@ when it had not, and began to take the finger back. Each episode was won before 
 The eye was still reporting the trigger as not pulled, with the finger in front of it. The body believed the eye, and with touch on it waits only 0.3 s
 before giving up on a pull, instead of 0.8 s. It uses fingertip force on the trigger only when told the bottle is hidden, which the image tier did not report.
 A next version should let the fingertip's force overrule the eye here. A task that needed a longer pull would have failed on this.
+
+## With a moved camera, other lights and other table tops (`rand-full`): 150 of 150
+
+Still the same body. Only the eye is new (`eye-full.npz`), and it is never told where the moved camera stands.
+
+| `rand-full`, from images, no touch | success % |
+|---|---:|
+| **ours**, 150 fresh episodes (seeds 8000000 to 8000149), frozen first | **100** |
+| PyRUA-Dex, best published, told less than ours | 79.3 |
+| best policy trained on demonstrations | 75.3 |
+
+The median win takes 8.9 s of the 20 s allowed. No errors and no missed bets. 150 of 150 puts the true rate above about 97.5% (95% confidence).
+It took 12,000 practice pictures (22 minutes) and 45 minutes of training, starting from the normal eye. All 32 practice episodes were won, so nothing was tuned.
+The first attempt at the scored run was cut off by a machine stop after 12 episodes, all wins. It was run again from the first seed with the same frozen files, in six blocks of 25.
+
+| on 12 practice episodes | median error | 95% of readings within |
+|---|---:|---:|
+| bottle | 1.5 mm, 1.0 deg | 3.6 mm, 3.8 deg |
+| trigger | 2.1 mm, 1.4 deg | 8.7 mm, 7.1 deg |
+| plant | 1.6 mm, 0.5 deg | 5.4 mm, 1.4 deg |
+| the moved camera's own place | 10.6 mm, 0.5 deg | 44.1 mm, 1.9 deg |
+| table height | 2.0 mm | 6.4 mm |
+
+Typical errors are about twice those of the easier setting, and still within what the grasp forgives.
+
+**Still easier than the published setting:** the eye learned from simulator labels under the same kinds of light and table top. It knows each object's shape,
+where the two other fixed cameras stand, and the moved camera's focal length. PyRUA-Dex has none of that. Touch was not run here.
+
+Files: `eye-full.npz`, `FROZEN-FULL.sha256`, `confirm-full.json`.
