@@ -37,6 +37,7 @@ from scipy.spatial.transform import Rotation  # noqa: E402
 HOME = Path(os.environ.get('FM_EYES', Path(__file__).resolve().parent.parent))     # weights: HOME/TASK/eye.npz
 DATA = Path(os.environ.get('FM_HOME', Path.home() / 'fm')) / 'pictures'
 ARM_GAP, HIDDEN, STILL = .08, .1, .01    # rand-full: metres behind the arm, weight of a mark hidden there, metres a thing may move between looks
+NEAR, TABLE_RANGE = .15, .06                 # metres: table marks closer to the lens, or read further from the usual height, are not used
 THINGS = 1.                                 # rand-full: weight of a thing's mark, next to the robot's own, in placing the moved camera
 LOST = 4.                                   # the same, above which we do not trust where we think the moved camera stands
 SHAKY = .5                                  # weighted squared error per mark above which a pose is tried again from other turns
@@ -407,9 +408,12 @@ class Fitter:
         num = den = 0
         for cam, where, wide, sure in seen:
             spot = self.scene.table[1] + self.usual['spot'] + [0, 0, z0]
-            a, b = project(spot, cam)[0], project(spot + [0, 0, .01], cam)[0]
+            (a, deep), b = project(spot, cam), project(spot + [0, 0, .01], cam)[0]
             w = np.where(sure[s] > .3, sure[s], 0) / np.hypot(wide[s], .25)
             slope = (b - a) / .01
+            off = (slope * (where[s] - a)).sum(1) / np.maximum((slope ** 2).sum(1), 1e-9)
+            # beside or behind the lens a mark's slope explodes: one such misread outweighed all others, for the whole episode
+            w = np.where((deep > NEAR) & (np.abs(off) < TABLE_RANGE), w, 0)
             num, den = num + (w[:, None] ** 2 * slope * (where[s] - a)).sum(), den + (w[:, None] ** 2 * slope ** 2).sum()
         if den > 0:
             old = self.last.get('table', (z0, 0.0))
