@@ -46,3 +46,12 @@ within and between arms and against Q03's best body, which the notes were partly
 After the verdict is written down, the two best bodies of any arm are distilled into new cards, following [REGROW.md](../../REGROW.md): behaviour and measurements, no code. Fact sheets come from practice logs. Then one wave of 4 fresh minds
 gets the third notes. They are scored on 72 newly drawn trials together with the 8 notes bodies, the two source bodies and the champion. Test: third notes against notes, 495 ways to deal 4 and 8. This is a look, not a verdict: 4 bodies show only
 large gaps.
+
+## Changes after the start
+
+- **Machine A ran waves of cold + notes + patch** after its first one, because a usage limit cut off one of the first four minds. In all, 6 of 30 minds were cut off by the limit before they answered (4 cold and 2 notes, no patch: patch minds finish soonest). They are unscored and were replaced
+  by fresh ones, as rule 6 says.
+- **Transcripts were not available** on these machines, so the first half of `audit.py` found nothing. Isolation rests on the record of opened files. Tokens, calls and minutes come from the harness's own counts.
+- **Q03's 12 cold and notes bodies are replayed on this round's 72 trials** (`results/q03-again.json`). Added after the verdict, to see whether Q03's bodies differ from these or only their score did.
+- **Third notes.** The two best bodies are patch-5 and patch-1. A fresh reader answered from the notes alone and named the gaps; signs, frames, the reference path, rough weights and the ceilings were added. These notes describe the design much more closely than the second ones: read a gain
+  together with how alike the new bodies are to the old.
