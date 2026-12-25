@@ -10,7 +10,7 @@ def behind(o,in_y=-.22,far=.6,low=1.32,over=None):
     up=dict(by=[0,0,.1],over=over,t=.5,need=.03,w=W) if over else dict(to=[.13,-.01,EDGE+.04],t=.6,need=.03,w=W)
     return [dict(to=[.13,-.01,.5],top=low,t=.8,o=o,tool='tip',hand='flat',need=.03,w=W), up,
      dict(by=[.05,in_y+.01,0],t=.8,need=.04,w=W,f_max=25), dict(probe=[far,0,0],v=.2,f=22.,f_max=35,slack=.08,w=W,lean=[.03,0.]), dict(hold=.3,mark='r')]
-def door(X=.09,Y=.035,R=-1.57,pitch=-.5,P=24,D=21,t=9.,low=1.32,feel=True,XF=.15,haul=.45,gap=.15,far=.6,wide=.55):     # right hand, right door
+def door(X=.09,Y=.05,R=-1.57,pitch=-.5,P=24,D=19,t=9.,low=1.32,feel=True,XF=.15,haul=.55,gap=.15,far=.6,wide=.55,quick=True):     # right hand, right door
     o=[0.,pitch,R]
     a=[dict(to=[XF,-.13,EDGE+.06],o=o,t=1.6,tool='tip',hand='flat',need=.02,w=W,lean=[0.,0.],tall=.3),
        dict(probe=[0,.23,0],v=.10,f=5.0,f_max=14,w=W,at=[0,0,0],press=0.0,lag=.05),
@@ -18,9 +18,9 @@ def door(X=.09,Y=.035,R=-1.57,pitch=-.5,P=24,D=21,t=9.,low=1.32,feel=True,XF=.15
     return a+[dict(to=[X,Y,.5],top=low,t=.7,need=.010,wait=.6,w=W,grip=True),
      dict(probe=[0,0,.19],v=.09,f=6.0,f_max=20,w=W,press=0.0,near=EDGE),
      dict(drag=wide,deg=D,t=t,push=P,f_max=40,w=W,turn=.5,tries=4,haul=haul,back=.085),
-     dict(by=[0,0,0],over=-.035,t=.2,need=.03,wait=.1,w=W), dict(by=[0,gap,0],deep=-.03,over=-.035,t=.45,o=[0.,-1.05,R],need=.02,wait=.2,w=W), dict(by=[0,0,0],over=.04,t=.25,need=.012,wait=.6,fail=.045,w=W),
+     *([dict(by=[0,.02,0],over=-.035,t=.12,need=.03,wait=.04,w=W), dict(by=[0,gap,0],deep=-.03,over=-.035,t=.22,o=[0.,-1.05,R],need=.03,wait=.06,w=W), dict(by=[0,0,0],over=.04,t=.15,need=.012,wait=.6,fail=.045,w=W)] if quick else [dict(by=[0,0,0],over=-.035,t=.2,need=.03,wait=.1,w=W), dict(by=[0,gap,0],deep=-.03,over=-.035,t=.45,o=[0.,-1.05,R],need=.02,wait=.2,w=W), dict(by=[0,0,0],over=.04,t=.25,need=.012,wait=.6,fail=.045,w=W)]),
      dict(to=[.18,-.22,0],over=.07,t=1.0,need=.05,w=W,f_max=35), dict(probe=[far,0,0],v=.2,f=22.,f_max=35,slack=.08,w=W,lean=[.03,0.]), dict(hold=.3,mark='r')]
-def ins(yaw=.6,z=-.05,tx=-.07,ty=.12,pitch=-.3,far=.25,roll=.8):           # right hand goes in through the open right half and takes the left door along from behind
+def ins(yaw=.6,z=-.03,tx=-.10,ty=.14,pitch=-.3,far=.25,roll=1.0):           # right hand goes in through the open right half and takes the left door along from behind
     o=[yaw,pitch,roll]
     return [dict(to=[.24,-.20,z],o=o,t=.8,need=.05,w=W,f_max=35), dict(to=[.10,-.02,z],t=.5,need=.04,w=W,f_max=35), dict(to=[.08,ty+.03,z],t=.5,need=.04,w=W,f_max=35), dict(to=[tx,ty,z],t=.4,need=.04,w=W,f_max=35),
      dict(to=[tx,-.14,z],t=.7,need=.06,w=W,f_max=35), dict(to=[tx-.08,-.20,z],t=.5,need=.06,w=W,f_max=35),

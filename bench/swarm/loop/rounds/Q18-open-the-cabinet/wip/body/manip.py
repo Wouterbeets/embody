@@ -27,7 +27,7 @@ ASTRAY = 0.09                               # m the hand may trail its reference
 OFF_EDGE = 0.065                             # m from where a door's lower edge should be: what the finger met there is something else
 THICK = 0.03                                 # m from a cabinet door's front to its back
 SPRUNG = 0.03                               # m a finger pressing up under a door may rise before it has clearly slipped off the edge
-ENOUGH = 11.0                               # degrees of opening that leave room for the fingers behind the door
+ENOUGH = 14.0                               # degrees of opening that leave room for the fingers behind the door
 K_YIELD = 500.0                             # N/m, how far the reference gives way per newton of excess
 
 # ---------------------------------------------------------------- small linear algebra

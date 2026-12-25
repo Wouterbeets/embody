@@ -564,7 +564,7 @@ class TaskRung:
         """(which doors there are: 'l' or 'r' for a single one hinged there, 'both', or None when nothing tells; the hinge side of
         the door whose handle sits at `f`). A handle sits opposite its hinge, so in a pair the two meet in the middle."""
         mid = f.into((*self.spawn[:2], f.z))[0] if self.centred else None   # we are laid down before the middle of the cabinet (+ = right of the handle)
-        if mid is None or abs(mid) > WIDEST:                # or beside it: no single door is that wide, so ask for the partner
+        if mid is None or abs(mid) > WIDEST or abs(mid) <= SINGLE:      # or beside it: no single door is that wide, so ask for the partner
             for t in self.ctx.eye.find("door", votes=3.0) if self.ctx.eye else ():
                 x, y, z = f.into((t["x"], t["y"], t["z"]))
                 if 0.05 < abs(x) < PAIR and abs(y) < 0.08 and abs(z) < 0.08:
