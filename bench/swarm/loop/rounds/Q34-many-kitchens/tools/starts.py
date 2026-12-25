@@ -19,7 +19,7 @@ from pathlib import Path
 
 HELD_OUT, EXAM = set(range(6, 61, 6)), {k for k in range(12, 61) if k % 6 in (3, 5)}
 TASKS = ("OpenDrawer", "CloseDrawer", "TurnOnSinkFaucet", "StartCoffeeMachine", "OpenMicrowave", "TurnOnMicrowave", "OpenCabinet", "PickPlaceCounterToSink")
-CELL, FAR, REACH = 0.1, 3.0, 1.5        # m: grid, how far the search for a hole goes, how near a hole makes a start unsound
+CELL, FAR, REACH = 0.1, 3.0, 0.6         # m: grid, how far the search for a hole goes, how near one makes a start unsound (bodies fell at 0.3 and 0.4, not at 1.3)
 OVERLAP, SINK = 0.005, 0.03             # m
 
 
@@ -96,7 +96,7 @@ def scan(seed, kitchen, tasks, style=None):
         for _ in range(500):
             w.step(); g["clock"].ticks += 1
             low = min(low, d.xpos[pelvis][2])
-        why = [n for n, bad in (("overlap", deep > OVERLAP), ("sinks", low < z0 - SINK), ("no open place", w.spawn_moved is None), ("hole", hole is not None and hole[3] < REACH)) if bad]
+        why = [n for n, bad in (("overlap", deep > OVERLAP), ("sinks", low < z0 - SINK), ("no open place", w.spawn_moved is None), ("hole", hole is not None and hole[0] <= REACH)) if bad]
         gc.collect()
         yield dict(kitchen=kitchen, style=style if style is not None else kitchen, task=task, scene=seed, layout_used=int(w.env.layout_id) if hasattr(w.env, "layout_id") else None, sound=not why, why=why, hole=hole, overlap=round(float(deep), 4), sank=round(float(z0 - low), 3), moved=w.spawn_moved)
     subprocess.run(["rm", "-rf", out])
