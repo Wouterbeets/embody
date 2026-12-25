@@ -1,0 +1,7879 @@
+{
+ "task": "HandManipulateEgg-v1",
+ "sensors": {
+  "eyes": "exact",
+  "touch": false
+ },
+ "kind": "confirm",
+ "episodes": 150,
+ "success_pct": 94.0,
+ "block_std": 1.6,
+ "errors": 0,
+ "median_steps_when_won": 100.0,
+ "body_sha256": "d067804e895b3bab3b33e5b6ed49c1b43e5bf29da6d1338369c616ec0e6fd3b8",
+ "wall_s": 40.2,
+ "rows": [
+  {
+   "seed": 1000000,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 33,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 3
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 10,
+      "rung": 2
+     }
+    },
+    {
+     "t": 78,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 55
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 1
+     }
+    },
+    {
+     "t": 83,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "way0:missed": 1,
+    "tend:kept": 10,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 1000001,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 41,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 12
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 1
+     }
+    },
+    {
+     "t": 51,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 13
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 6,
+    "way0:missed": 1,
+    "tend:kept": 10,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 1000002,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 34,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 39,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 0
+     }
+    },
+    {
+     "t": 44,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:missed": 2,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 1000003,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 62,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 67,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 2
+     }
+    },
+    {
+     "t": 77,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 12
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 82,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 2
+     }
+    },
+    {
+     "t": 87,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 9,
+    "tend:kept": 2,
+    "tend:missed": 5
+   }
+  },
+  {
+   "seed": 1000004,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 7,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 1000005,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 1000006,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 28,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 10,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 1000007,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 35,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 1000008,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 1000009,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 5,
+   "first_wakes": [
+    {
+     "t": 27,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 2
+     }
+    },
+    {
+     "t": 32,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 44,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 59,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 72,
+     "why": "miss",
+     "bet": {
+      "id": "freeze",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 5
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "way0:missed": 2,
+    "tend:missed": 3,
+    "freeze:missed": 1,
+    "tend:kept": 2
+   }
+  },
+  {
+   "seed": 1000010,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 30,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 7,
+      "rung": 1
+     }
+    },
+    {
+     "t": 35,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 12
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 71,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 28
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 2
+     }
+    },
+    {
+     "t": 91,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 22
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 4
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:missed": 3,
+    "tend:kept": 7
+   }
+  },
+  {
+   "seed": 1000011,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 45,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 12,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 2,
+    "tend:kept": 10
+   }
+  },
+  {
+   "seed": 1000012,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 36,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 15,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 1000013,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 40,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 12,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 1000014,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 33,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 7,
+      "rung": 2
+     }
+    },
+    {
+     "t": 38,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 12
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:missed": 2,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 1000015,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 3
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 15,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 1000016,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 33,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 1000017,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 45,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 1
+     }
+    },
+    {
+     "t": 60,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 19
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 66,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:missed": 3,
+    "tend:kept": 8
+   }
+  },
+  {
+   "seed": 1000018,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 22,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 2
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 15,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 1000019,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 85,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 56
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "way0:kept": 8,
+    "tend:kept": 12,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 1000020,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 25,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 5,
+      "rung": 0
+     }
+    },
+    {
+     "t": 35,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 15
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 51,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 10,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 1000021,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 33,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 0
+     }
+    },
+    {
+     "t": 63,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 44
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 7,
+    "way0:missed": 1,
+    "tend:kept": 9,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 1000022,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 41,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 5,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 1000023,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 69,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 7,
+    "way0:missed": 1,
+    "tend:kept": 3
+   }
+  },
+  {
+   "seed": 1000024,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 25,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 4
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 1000025,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 38,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 12,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 1000026,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 5,
+   "first_wakes": [
+    {
+     "t": 46,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 51,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 78,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 83,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 90,
+     "why": "miss",
+     "bet": {
+      "id": "freeze",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 6
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 11,
+    "way0:missed": 2,
+    "tend:missed": 3,
+    "freeze:missed": 1
+   }
+  },
+  {
+   "seed": 1000027,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 25,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 12,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 1000028,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 26,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 15,
+      "rung": 1
+     }
+    },
+    {
+     "t": 46,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 35
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 7,
+    "way0:missed": 1,
+    "tend:kept": 11,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 1000029,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 1000030,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 61,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 12,
+      "rung": 1
+     }
+    },
+    {
+     "t": 76,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 27
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 81,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 3,
+    "way0:kept": 5,
+    "tend:kept": 5,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 1000031,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 37,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 1000032,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 39,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 1000033,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 30,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 38,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 1000034,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 11,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 1000035,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 34,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 1
+     }
+    },
+    {
+     "t": 59,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 34
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 12,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 1000036,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 21,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 6,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 1000037,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 1000038,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 39,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 1000039,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 62,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 3,
+    "way0:kept": 9,
+    "tend:kept": 1
+   }
+  },
+  {
+   "seed": 1000040,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 43,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 1000041,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 25,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 1
+     }
+    },
+    {
+     "t": 60,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 37
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 78,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "way0:missed": 1,
+    "tend:kept": 9,
+    "tend:missed": 4
+   }
+  },
+  {
+   "seed": 1000042,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 32,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 1000043,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 1000044,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 28,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 6,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 1000045,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 8,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 16
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 2
+     }
+    },
+    {
+     "t": 34,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 39,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 54,
+     "why": "miss",
+     "bet": {
+      "id": "freeze",
+      "expect": {
+       "stay": 19
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 69,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 7,
+      "rung": 2
+     }
+    },
+    {
+     "t": 74,
+     "why": "miss",
+     "bet": {
+      "id": "freeze",
+      "expect": {
+       "stay": 12
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 4
+     }
+    }
+   ],
+   "last_wakes": [
+    {
+     "t": 81,
+     "why": "miss",
+     "bet": {
+      "id": "freeze",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 5
+     }
+    },
+    {
+     "t": 95,
+     "why": "miss",
+     "bet": {
+      "id": "freeze",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 6
+     }
+    }
+   ],
+   "bets": {
+    "way0:kept": 13,
+    "tend:missed": 3,
+    "freeze:kept": 2,
+    "freeze:missed": 4,
+    "way0:missed": 1
+   }
+  },
+  {
+   "seed": 1000046,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 37,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 12,
+      "rung": 2
+     }
+    },
+    {
+     "t": 42,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 17
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 57,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 4,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 1000047,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 12,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 1000048,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 49,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 2
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 15,
+      "rung": 1
+     }
+    },
+    {
+     "t": 64,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 30
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 8,
+    "tend:kept": 6,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 1000049,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 32,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 8,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 2000000,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "way0:kept": 8,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 2000001,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 42,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 26
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "tend:kept": 14,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 2000002,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 31,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 11,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 2000003,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 19,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 10,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 16
+   }
+  },
+  {
+   "seed": 2000004,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 41,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 2000005,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 35,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 8,
+      "rung": 2
+     }
+    },
+    {
+     "t": 40,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 13
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 1,
+    "tend:missed": 1,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 2000006,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 25,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 2000007,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 5,
+      "rung": 1
+     }
+    },
+    {
+     "t": 55,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 45
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 4
+     }
+    },
+    {
+     "t": 73,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 16
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 79,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 84,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 2
+     }
+    },
+    {
+     "t": 89,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "tend:kept": 9,
+    "tend:missed": 5,
+    "way0:kept": 4
+   }
+  },
+  {
+   "seed": 2000008,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 43,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 11,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 3,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 2000009,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 54,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 4,
+    "tend:kept": 9
+   }
+  },
+  {
+   "seed": 2000010,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 22,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 1,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 2000011,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 38,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 11,
+      "rung": 2
+     }
+    },
+    {
+     "t": 68,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 41
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 4
+     }
+    },
+    {
+     "t": 90,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 21
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 5,
+    "tend:kept": 9,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 2000012,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 34,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 0
+     }
+    },
+    {
+     "t": 54,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 33
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 1
+     }
+    },
+    {
+     "t": 64,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 69,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 10,
+    "tend:missed": 3
+   }
+  },
+  {
+   "seed": 2000013,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 10,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 2000014,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 27,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 44,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 16
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 84,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 20
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 91,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 7,
+    "way0:missed": 1,
+    "tend:kept": 7,
+    "tend:missed": 4
+   }
+  },
+  {
+   "seed": 2000015,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 34,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 2000016,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 30,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 2000017,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 19,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 5,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 1,
+    "way0:missed": 1,
+    "tend:kept": 16
+   }
+  },
+  {
+   "seed": 2000018,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 17,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 2000019,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "way0:kept": 8,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 2000020,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 2000021,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 7,
+      "rung": 1
+     }
+    },
+    {
+     "t": 44,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 27
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 62,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 2
+     }
+    },
+    {
+     "t": 72,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 12
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 1
+     }
+    },
+    {
+     "t": 77,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 96,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 5,
+    "tend:missed": 5
+   }
+  },
+  {
+   "seed": 2000022,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "tend:kept": 17
+   }
+  },
+  {
+   "seed": 2000023,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 30,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 2000024,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 23,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 6,
+      "rung": 1
+     }
+    },
+    {
+     "t": 28,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 74,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 45
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 2
+     }
+    },
+    {
+     "t": 94,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 22
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:missed": 3,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 2000025,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 31,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 41,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 14
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 12,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 2000026,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 50,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 22
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 73,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 5,
+      "rung": 2
+     }
+    },
+    {
+     "t": 83,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 15
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 89,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 99,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 12,
+    "tend:kept": 5,
+    "tend:missed": 5
+   }
+  },
+  {
+   "seed": 2000027,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 23,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 99,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 2
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": false,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 2,
+    "tend:kept": 11,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 2000028,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 27,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 0
+     }
+    },
+    {
+     "t": 47,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 33
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 11,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 2000029,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 35,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 2000030,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 79,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 21
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 4
+     }
+    },
+    {
+     "t": 99,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 10,
+    "tend:kept": 4,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 2000031,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 17,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 7,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 1,
+    "way0:missed": 1,
+    "tend:kept": 16
+   }
+  },
+  {
+   "seed": 2000032,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 36,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 81,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 36
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 96,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 4
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 11,
+    "tend:kept": 7,
+    "tend:missed": 3,
+    "way0:missed": 1
+   }
+  },
+  {
+   "seed": 2000033,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 27,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 2
+     }
+    },
+    {
+     "t": 37,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 19
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 52,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 71,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 2
+     }
+    },
+    {
+     "t": 76,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 91,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 16
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 3,
+    "tend:kept": 4,
+    "tend:missed": 3
+   }
+  },
+  {
+   "seed": 2000034,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 22,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 2000035,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 2000036,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 27,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 2
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 15,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 6,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 2000037,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 53,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 8,
+    "tend:kept": 9
+   }
+  },
+  {
+   "seed": 2000038,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 26,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "way0:missed": 1,
+    "tend:missed": 3,
+    "freeze:missed": 1,
+    "tend:kept": 8
+   }
+  },
+  {
+   "seed": 2000039,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 43,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 2
+     }
+    },
+    {
+     "t": 93,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 22
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 5,
+    "tend:kept": 7,
+    "tend:missed": 3
+   }
+  },
+  {
+   "seed": 2000040,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 31,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 1
+     }
+    },
+    {
+     "t": 36,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 51,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 11,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 2,
+    "tend:missed": 1,
+    "tend:kept": 9
+   }
+  },
+  {
+   "seed": 2000041,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 25,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 2
+     }
+    },
+    {
+     "t": 95,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 79
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 13,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 2000042,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 89,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 58
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "way0:kept": 8,
+    "tend:kept": 10,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 2000043,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 41,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 12,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 4,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 2000044,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 39,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 14
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 54,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 2
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 11,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 2,
+    "tend:kept": 10,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 2000045,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 20,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 3
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 2000046,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 22,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 2000047,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 42,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 5,
+      "rung": 1
+     }
+    },
+    {
+     "t": 82,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 45
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 5,
+    "tend:kept": 8,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 2000048,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 6,
+      "rung": 2
+     }
+    },
+    {
+     "t": 34,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 6
+     }
+    },
+    {
+     "t": 50,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 2,
+    "tend:missed": 1,
+    "tend:kept": 9
+   }
+  },
+  {
+   "seed": 2000049,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 36,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000000,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "way0:kept": 8,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000001,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 28,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 8,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000002,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 39,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000003,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 61,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 15
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "way0:kept": 9,
+    "tend:missed": 1,
+    "tend:kept": 7
+   }
+  },
+  {
+   "seed": 3000004,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000005,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 87,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 56
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "tend:kept": 10,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 3000006,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "way0:kept": 8,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000007,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 22,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 3000008,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 37,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 62,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 29
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:missed": 2,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 3000009,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 39,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 6,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 3,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000010,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 37,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 3
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    },
+    {
+     "t": 72,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 48
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 78,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "way0:missed": 1,
+    "tend:kept": 7,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 3000011,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 28,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 34,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 96,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 62
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 7,
+    "way0:missed": 1,
+    "tend:missed": 2,
+    "tend:kept": 11
+   }
+  },
+  {
+   "seed": 3000012,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000013,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 5,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 45,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 2
+     }
+    },
+    {
+     "t": 50,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 19
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 62,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 2
+     }
+    },
+    {
+     "t": 87,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 28
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 8,
+    "tend:missed": 3,
+    "tend:kept": 5
+   }
+  },
+  {
+   "seed": 3000014,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 25,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 6,
+    "tend:kept": 15,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 3000015,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 25,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 6,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000016,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 47,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 3
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 15,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 6,
+    "tend:kept": 10
+   }
+  },
+  {
+   "seed": 3000017,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 46,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 10
+   }
+  },
+  {
+   "seed": 3000018,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 45,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 3
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 11,
+      "rung": 1
+     }
+    },
+    {
+     "t": 75,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 41
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 7,
+    "tend:kept": 7,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 3000019,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 35,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 3,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000020,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 22,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 3
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 15,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 3000021,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 26,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000022,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 32,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 3000023,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "tend:kept": 16
+   }
+  },
+  {
+   "seed": 3000024,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 4,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 5
+     }
+    },
+    {
+     "t": 45,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 11
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 1
+     }
+    },
+    {
+     "t": 55,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 12
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 2,
+      "rung": 0
+     }
+    },
+    {
+     "t": 75,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 22
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 12,
+    "tend:missed": 4,
+    "tend:kept": 9
+   }
+  },
+  {
+   "seed": 3000025,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 50,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 2,
+    "way0:kept": 5,
+    "tend:kept": 9
+   }
+  },
+  {
+   "seed": 3000026,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 38,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 6,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000027,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 27,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 0
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000028,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 29,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000029,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 4,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000030,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 26,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000031,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 55,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 14,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 3,
+    "way0:kept": 5,
+    "tend:kept": 8
+   }
+  },
+  {
+   "seed": 3000032,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 21,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    },
+    {
+     "t": 51,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 43
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 3,
+    "way0:missed": 1,
+    "tend:kept": 14,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 3000033,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 3,
+   "first_wakes": [
+    {
+     "t": 17,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 0
+     }
+    },
+    {
+     "t": 87,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 71
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 95,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 7,
+    "tend:missed": 3,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 3000034,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 32,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:missed": 1,
+    "tend:kept": 13
+   }
+  },
+  {
+   "seed": 3000035,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 37,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 2,
+    "way0:missed": 1,
+    "tend:kept": 12
+   }
+  },
+  {
+   "seed": 3000036,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 6,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 7
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 30,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 2
+     }
+    },
+    {
+     "t": 35,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 40,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 55,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 3,
+      "rung": 2
+     }
+    },
+    {
+     "t": 60,
+     "why": "miss",
+     "bet": {
+      "id": "freeze",
+      "expect": {
+       "stay": 8
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 6
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "way0:missed": 2,
+    "tend:missed": 3,
+    "freeze:missed": 1,
+    "tend:kept": 5
+   }
+  },
+  {
+   "seed": 3000037,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 63,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 41
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:kept": 14,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 3000038,
+   "success": false,
+   "error": null,
+   "info": {
+    "is_success": 0.0
+   },
+   "steps": 100,
+   "wakes": 5,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 52,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 18
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 1
+     }
+    },
+    {
+     "t": 57,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 4
+     }
+    },
+    {
+     "t": 72,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 3
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 7
+     }
+    },
+    {
+     "t": 87,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": false,
+      "there": false,
+      "stay": 0,
+      "rung": 9
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 3,
+    "way0:kept": 9,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 3000039,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "tend:kept": 16
+   }
+  },
+  {
+   "seed": 3000040,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 1,
+    "way0:kept": 1,
+    "tend:kept": 16
+   }
+  },
+  {
+   "seed": 3000041,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 28,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 7,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000042,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 3000043,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 0,
+   "first_wakes": [],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 8,
+    "tend:kept": 14
+   }
+  },
+  {
+   "seed": 3000044,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 62,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 31
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 93,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 31
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 4,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 9,
+    "tend:kept": 11,
+    "tend:missed": 2
+   }
+  },
+  {
+   "seed": 3000045,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 89,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 64
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 10,
+    "tend:kept": 12,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 3000046,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 1,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 13,
+      "rung": 1
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 15
+   }
+  },
+  {
+   "seed": 3000047,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 24,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 5
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 10,
+      "rung": 1
+     }
+    },
+    {
+     "t": 39,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 25
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:kept": 5,
+    "way0:missed": 1,
+    "tend:kept": 13,
+    "tend:missed": 1
+   }
+  },
+  {
+   "seed": 3000048,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 2,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 54,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 2
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 3,
+    "way0:kept": 8,
+    "tend:kept": 6
+   }
+  },
+  {
+   "seed": 3000049,
+   "success": true,
+   "error": null,
+   "info": {
+    "is_success": 1.0
+   },
+   "steps": 100,
+   "wakes": 5,
+   "first_wakes": [
+    {
+     "t": 15,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 9
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 10
+     }
+    },
+    {
+     "t": 43,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 4
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 1,
+      "rung": 2
+     }
+    },
+    {
+     "t": 48,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 3
+     }
+    },
+    {
+     "t": 60,
+     "why": "miss",
+     "bet": {
+      "id": "tend",
+      "expect": {
+       "stay": 6
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": false,
+      "stay": 0,
+      "rung": 2
+     }
+    },
+    {
+     "t": 75,
+     "why": "miss",
+     "bet": {
+      "id": "way0",
+      "expect": {
+       "rung": 1
+      },
+      "kept": false
+     },
+     "state": {
+      "subject": "hand",
+      "held": true,
+      "there": true,
+      "stay": 9,
+      "rung": 2
+     }
+    }
+   ],
+   "last_wakes": [],
+   "bets": {
+    "way0:missed": 3,
+    "way0:kept": 6,
+    "tend:missed": 2,
+    "tend:kept": 4
+   }
+  }
+ ]
+}
