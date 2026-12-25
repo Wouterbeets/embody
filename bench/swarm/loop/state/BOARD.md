@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T03:20:13Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T03:52:54Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -98,6 +98,12 @@ Practice runs: 1. Best five, on practice trials only:
 
 - 0.758 `2355f919` champion 0
 
+## robo12-v5
+
+robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, an edge of 5 cm on half of the routes; gentle ground more often than rough), with delays of 0 to 20 ms that come and go, a family with two troubles at once, and a family of strange ones. Full marks need 3.5 m/s. Exams also draw three strange troubles that practice never shows. They are in kit/robo12rough/unlisted.py and tests/test_unlisted.py: whoever builds, tunes or grows bodies must not read those two files, nor play trials with seeds of 1000000 or more, nor quote either in a card, brief or report.
+
+**Champion:** reign 0, `78a31f52640d3ddb`, version 4's champion: the planner grown from notes, tuned, with a measured delay
+
 ## Lessons
 
 | Track | Status | Claim | Breaks when |
@@ -109,6 +115,7 @@ Practice runs: 1. Best five, on practice trials only:
 | all | confirmed | A perfect score can hide a body that is not doing the task; replay the wins and check the thing you meant | never |
 | all | practice | A policy practised with the robot's self-collision switched off learns limb paths that trip it on the real model | slow gaits. Walk and stand were trained without self-contact and never fell in 20 exam runs each |
 | all | practice | After a missed reach, bring the arm back along its own path on planted feet before walking | not seen to fail; in the logs of kitchens 1 to 11 the withdraw step was kept 171 of 171 times |
+| all | practice | On a MuJoCo height field a box foot loses its heel contact as soon as the sole tilts by a third of a degree, unless the older contact solver is chosen | a flat sole on a flat field keeps every contact, so a standing robot doesn't show it; other versions weren't tried |
 | all | practice | Before trying again, check that the scene can still be solved | scenes that no action can break for good |
 | all | practice | An empty file system and no network do not stop a body from remembering earlier trials | from Q11 on every trial has its own user and session key ring, and trials run in random order |
 | all | practice | A world process killed for lack of memory must fail the trial, never count as a scene that can't be built | machines that hide the kernel's kill counter |
@@ -263,9 +270,11 @@ Practice runs: 1. Best five, on practice trials only:
 | robo12 | practice | Searching the gait numbers again with the delays in the search finds a slow walker, not a fast one that copes | one search of 12,800 short trials from one starting point; a longer one, or one that starts from a slower gait, may do better |
 | robo12 | practice | The ice family of robo12, versions 1 to 3, changes nothing: no walker has ever met a slippery floor | in g1-floor, where the friction of all geoms is lowered; there slippery really is slippery |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
+| robo12 | practice | A trouble that reaches the robot can still be no trouble, so size it with two different walkers before it enters a test | a trouble that costs one kind of walker nothing can still be useful, if it costs another kind a lot |
 | robo12 | refuted | On robo12-v2 a body that skates on fast, sliding taps beats every walker | under robo12-v3, where progress made while sliding faster than 0.8 m/s doesn't count: the skater drops to 0.01 on an ice trial |
 | robo12 | practice | A search on robo12-v2 finds skating, not walking | when progress on sliding feet doesn't count, which robo12-v3 is meant to ensure |
 | robo12 | practice | A reflex that slows down on ice pays on very slippery ice and costs score on mild ice | 18 s trials, 40 or fewer per number; the search kept the detector but removed the slowing (pace 1.1 of normal on ice) and kept a lower trusted friction (0.31 instead of 0.49) |
+| robo12 | practice | On uneven ground slope is what costs the tuned planner most, not bumps and not delay | all of these vary together in the trials, so the split is not a controlled test; the rhythm walker loses most to delay (0.41 to 0.19) |
 | robo12 | practice | Slowing further while the waypoint is more than 0.5 rad off to the side cuts the falls left in turns without costing progress | it does nothing for falls caused by a biased tilt sensor |
 | robo12 | practice | Giving the walker's motors a lag of 5 ms hurts the champion more than the skaters | at 20 ms, where nothing found so far stays up |
 | robo12 | practice | Making the steered walker believe it is 0.3 m/s faster than it is slows it down and removes most falls at the same score | correcting in proportion to speed above 1.3 m/s, at gain 1.0, makes it fall all the time (76 falls), because it fights the gait's own rhythm |

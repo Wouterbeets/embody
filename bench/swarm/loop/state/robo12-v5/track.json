@@ -1,0 +1,46 @@
+{
+ "about": "robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, an edge of 5 cm on half of the routes; gentle ground more often than rough), with delays of 0 to 20 ms that come and go, a family with two troubles at once, and a family of strange ones. Full marks need 3.5 m/s. Exams also draw three strange troubles that practice never shows. They are in kit/robo12rough/unlisted.py and tests/test_unlisted.py: whoever builds, tunes or grows bodies must not read those two files, nor play trials with seeds of 1000000 or more, nor quote either in a card, brief or report.",
+ "families": [
+  "weak_knee",
+  "shove",
+  "payload",
+  "ice",
+  "imu_bias",
+  "new_firmware",
+  "two_at_once",
+  "strange"
+ ],
+ "run": [
+  "{python}",
+  "{kit}/robo12rough/play.py",
+  "{body}",
+  "{family}",
+  "{seed}",
+  "{log}"
+ ],
+ "trials_per_family": 20,
+ "replay": 320,
+ "min_gain": 0.03,
+ "family_loss": 0.05,
+ "guards": {
+  "falls": 0.5,
+  "slide": 0.1,
+  "effort": 0.05
+ },
+ "ceilings": {
+  "slide": 0.48,
+  "effort": 0.2
+ },
+ "worst": {
+  "falls": 20,
+  "slide": 2,
+  "effort": 1
+ },
+ "timeout_s": 300,
+ "world": [
+  "robo12/play.py",
+  "robo12late/play.py",
+  "../../../robo/world.py",
+  "../../../robo/model.py"
+ ]
+}

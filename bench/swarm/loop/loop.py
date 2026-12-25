@@ -277,6 +277,8 @@ def trial(spec, body, family, seed, log):
                 raise ValueError(f"exit {r.returncode}, {out}")
             if "cage" in got:
                 out["cage"] = got["cage"]
+            if "judge" in got:                  # a remark for the judge's record; the trial's log doesn't have it
+                out["judge"] = got["judge"]
     except subprocess.TimeoutExpired:
         out = {"score": 0.0, "guards": dict(spec.get("worst", {})), "error": "timeout"}
     except (ValueError, KeyError, IndexError, TypeError) as err:

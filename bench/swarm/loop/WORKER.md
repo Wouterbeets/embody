@@ -30,6 +30,8 @@ change first, and what breaks if they do.
 - Don't let a body read the family, the seed, the world's files or the simulator. It gets the state it is handed, nothing else.
 - Don't edit a kit to make a body pass. If a world is wrong, say so in the report: that is a finding.
 - Don't edit `embody.py` in harness work.
+- Don't read `kit/robo12rough/unlisted.py` or `tests/test_unlisted.py`, don't play seeds of 1,000,000 or more, and don't open an exam's trials or logs. Some exams
+  hold troubles that practice never shows, and only this agreement keeps them unknown.
 
 **Hand in**
 

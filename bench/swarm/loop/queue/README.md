@@ -34,6 +34,7 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q28](Q28-empty-the-dishwasher.md) | Can it be taught to empty a dishwasher, one sentence at a time? | lowrack, with real contacts |
 | [Q29](Q29-one-kitchen-body.md) | Do three repairs of the same body fit together? | kitchen |
 | [Q30](Q30-walk-on-with-late-senses.md) | Does tuning the G1's walk pay when its senses are late? | g1-floor-v2 |
+| [Q31](Q31-walk-on-a-hill.md) | Can the planner feel the slope under its feet and use it? | robo12-v5 |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without, and a longer lineage on the winning
 recipe (both need Q21).

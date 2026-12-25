@@ -48,7 +48,8 @@ narrow to teach anything. Hence the standing job of attacking the loop itself ([
 | Track | Body | One exam | Runs without |
 |---|---|---|---|
 | `g1-floor-v2` | 43-motor Unitree G1, starts lying down, then follows walking commands, with noisy senses 4 to 20 ms late; also exact stops and loaded hands | 280 episodes, about 15 minutes on 4 cores; a winner's replay 600 more | kitchen files, GPU |
-| `robo12-v4` | 12-motor walker from `bench/robo` with slow motors and late senses, one surprise fault per trial, real ice; score is time upright x progress at up to 2.5 m/s, and progress on sliding feet doesn't count | 240 episodes, about 9 minutes; a winner's replay 300 more | GPU |
+| `robo12-v5` | 12-motor walker from `bench/robo` on slopes, bumps and edges, with delays that come and go, two troubles at once, and strange troubles, some of which appear only in exams; full marks at 3.5 m/s | 320 episodes, about 30 minutes; a winner's replay 640 more | GPU |
+| `robo12-v4` | closed: its champion nearly fills it (0.95). Slow motors, late senses, real ice, level ground | | |
 | `robo12-v3` | closed: its champion nearly fills it (0.95), its motors answer at once, and its `ice` isn't slippery (contacts take the feet's friction), so read it as five faults and a clean family | | |
 | `kitchen` | the 43-motor kitchen body in RoboCasa kitchens: one task in one kitchen per trial, five families, exams in 16 kitchens where nobody practises, though the champion's eye has seen pictures of them ([list](state/kitchen/SEEN.md)) | 300 trials, about 18 hours on one machine or 2 to 3 on eight; a winner's replay the same again | GPU |
 | `robo12-v2` | closed: a search found a body that skates to full marks | | |
