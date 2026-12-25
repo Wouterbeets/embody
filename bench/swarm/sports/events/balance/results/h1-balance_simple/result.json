@@ -1,0 +1,284 @@
+{
+ "env": "h1-balance_simple-v0",
+ "seeds": "1000:1010",
+ "episodes": 10,
+ "mean": 877.8,
+ "sd": 65.9,
+ "min": 683.27,
+ "max": 910.54,
+ "falls": 1,
+ "bets_kept": 363,
+ "bets_missed": 2,
+ "runs": [
+  {
+   "seed": 1000,
+   "return": 909.13,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 38,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.9091,
+    "small_control": 0.9092,
+    "stand_reward": 1.0,
+    "dont_move": 0.9999,
+    "standing": 1.0,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 0.6,
+    "board_tilt_deg": 1.2,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.5
+  },
+  {
+   "seed": 1001,
+   "return": 900.63,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 38,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.9006,
+    "small_control": 0.9007,
+    "stand_reward": 1.0,
+    "dont_move": 0.9999,
+    "standing": 1.0,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 0.7,
+    "board_tilt_deg": 2.0,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.5
+  },
+  {
+   "seed": 1002,
+   "return": 910.54,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 38,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.9105,
+    "small_control": 0.9106,
+    "stand_reward": 1.0,
+    "dont_move": 0.9999,
+    "standing": 1.0,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 1.0,
+    "board_tilt_deg": 1.0,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.5
+  },
+  {
+   "seed": 1003,
+   "return": 906.86,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 38,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.9069,
+    "small_control": 0.907,
+    "stand_reward": 1.0,
+    "dont_move": 0.9999,
+    "standing": 1.0,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 0.6,
+    "board_tilt_deg": 1.1,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.5
+  },
+  {
+   "seed": 1004,
+   "return": 875.9,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 37,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.8759,
+    "small_control": 0.8762,
+    "stand_reward": 0.9998,
+    "dont_move": 0.9998,
+    "standing": 0.9998,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 0.0,
+    "board_tilt_deg": 0.8,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.6
+  },
+  {
+   "seed": 1005,
+   "return": 683.27,
+   "steps": 772,
+   "fell": true,
+   "bets_kept": 26,
+   "bets_missed": 2,
+   "terms": {
+    "per_timestep_reward": 0.8851,
+    "small_control": 0.9071,
+    "stand_reward": 0.9794,
+    "dont_move": 0.9901,
+    "standing": 0.9804,
+    "upright": 0.9965
+   },
+   "final": {
+    "up": false,
+    "legal": false,
+    "over_ball": false,
+    "calm": true,
+    "gap_cm": 74.1,
+    "board_tilt_deg": 39.8,
+    "ball_moved_cm": 0.0,
+    "half_s": 30
+   },
+   "wall_s": 2.0
+  },
+  {
+   "seed": 1006,
+   "return": 899.39,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 37,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.8994,
+    "small_control": 0.8995,
+    "stand_reward": 0.9999,
+    "dont_move": 0.9999,
+    "standing": 0.9999,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 1.0,
+    "board_tilt_deg": 5.4,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.6
+  },
+  {
+   "seed": 1007,
+   "return": 907.02,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 37,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.907,
+    "small_control": 0.9072,
+    "stand_reward": 0.9999,
+    "dont_move": 0.9999,
+    "standing": 0.9999,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 0.7,
+    "board_tilt_deg": 1.5,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.6
+  },
+  {
+   "seed": 1008,
+   "return": 877.25,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 37,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.8772,
+    "small_control": 0.8775,
+    "stand_reward": 0.9998,
+    "dont_move": 0.9998,
+    "standing": 0.9998,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 1.4,
+    "board_tilt_deg": 1.2,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.5
+  },
+  {
+   "seed": 1009,
+   "return": 907.9,
+   "steps": 1000,
+   "fell": false,
+   "bets_kept": 37,
+   "bets_missed": 0,
+   "terms": {
+    "per_timestep_reward": 0.9079,
+    "small_control": 0.9081,
+    "stand_reward": 0.9998,
+    "dont_move": 0.9999,
+    "standing": 0.9998,
+    "upright": 1.0
+   },
+   "final": {
+    "up": true,
+    "legal": true,
+    "over_ball": true,
+    "calm": true,
+    "gap_cm": 1.1,
+    "board_tilt_deg": 0.8,
+    "ball_moved_cm": 0.0,
+    "half_s": 40
+   },
+   "wall_s": 2.4
+  }
+ ]
+}
