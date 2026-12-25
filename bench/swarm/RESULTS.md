@@ -267,7 +267,7 @@ The cabinet stopped it in four kitchens and the microwave door in one.
 | version 2 | 0.256 | 0.639 | steering, repaired senses |
 | version 3, sliding no longer pays | 0.639 | 0.952 | gait numbers found by search |
 | version 4, slow motors, late senses, real ice | 0.760 | 0.952 | a walker that plans ahead, grown from notes, then tuned |
-| version 5, slopes, bumps, strange troubles | 0.42 | 0.70 | practice only: feels the slope and can run (Q31), 24 trials each, not the same ones. *Partial* |
+| version 5, slopes, bumps, strange troubles | 0.457 | 0.730 | **no exam yet**, *partial*: 160 fresh practice trials, better in 151; falls 1.30 to 0.45 per trial. Feels the slope with its feet and runs ([Q31](loop/rounds/Q31-walk-on-a-hill/REPORT.md)). The champion was played in a compiled copy of the kit |
 
 The first three rows are sealed exams, each confirmed by a replay.
 
@@ -399,7 +399,7 @@ No champion was replaced on partial evidence. The first step for each open item:
 | Turning the block in the hand | one practice run per side | finish the second runs |
 | Track and field | finals done | the faster 100 m (about 15.1 s) weaves out of its lane in 9 of 24 practice runs: punish sideways drift more. Then retrain the landings |
 | One robot, free requests | done, 6 of 6, nearly at the ceiling | write harder requests, and give the throwing step a time limit per basket |
-| Walk on hills (Q31) | interim body | finish the search, 160 fresh practice trials, then the exam |
+| Walk on hills (Q31) | done in practice: 0.730 against 0.457 | take the exam on version 5, then search its numbers on hills; so far they were only searched on level ground |
 | Hidden reality, real senses | 9 of 12 worlds | run the last three, about an hour, then let the learner correct joint encoder errors |
 | Full dishwasher (Q36) | 0 of 8 | put the new glass grip in, notice an empty hand, play whole loads |
 | Mind for unreadable senses (Q09) | target missed, 25 of 40 repairs not checked on old troubles | score those, then join the rule's unit and quaternion reading with the best repair for a missing sense |
