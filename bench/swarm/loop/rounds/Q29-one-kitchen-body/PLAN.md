@@ -21,3 +21,9 @@ after it was frozen, in another scene; the makers of the champion worked in 4 an
 
 **The other drawer repair.** A second thread taught the champion round knobs, and its body fell from 8 to 2 tasks in kitchen 36, stuck at the tap. That is not the repair merged here.
 But the one merged here also changes how the tap is tried, so the tap is watched on its own.
+
+## Frozen, before its 48 trials
+
+The joined body is `candidate/`, `88bf8bb1ace8c95e`: Q26's hand-in, Q20's hand-in, Q18's working body of 03:05 UTC (commit 46633a4), and for the microwave door three small things: the handle's sideways
+place from the eye's directions, no second step while the door is still shut, and an early touch not read as depth. The left stance beside a fridge is out: 1 door in 5 tries. Kitchens 4, 7, 22, 25 and 46 had not been loaded
+with any joined body when this was written; 52 only for the button. The champion's half of the pairs was already running, on the same scenes; none of its visits was looked into.
