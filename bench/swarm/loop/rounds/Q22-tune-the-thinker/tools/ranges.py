@@ -43,7 +43,7 @@ def main():
     s, f = r[..., fast.SCORE].mean(1), r[..., fast.FALLS].mean(1)
     fine = {t: s[k] >= s[0] - .02 and f[k] <= f[0] + .1 for k, t in enumerate(tags) if t}
     out = ["# The numbers of this walker", "", "Written by `tools/ranges.py`. " + " ".join(__doc__.split("\n\n")[1].split()), "",
-           "A range that ends in `+` or `-` was still working at the last value tried.", ""]
+           "A range that ends in `+` or `-` was still working at the last value tried. Only 10 trials stand behind each value, so one unlucky trial can cut a range short: a wide range is good evidence, a narrow one is a reason to test before changing that number. Where both ends equal the value, 2 steps either way already failed.", ""]
     for part, says in SAYS.items():
         out += [f"## {part[0].upper()}{part[1:]}", "", "| name | what it is | unit | value | still works from | to |", "|---|---|---|---|---|---|"]
         for line in says.split("|"):
