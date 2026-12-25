@@ -6,14 +6,15 @@ Every board, disc and table reading comes out of those pictures through `kit/pix
 | success %, `rand-obj` | episodes | |
 |---|---:|---|
 | **this body, camera images, no touch** | 150 | **100** |
-| this body, camera images, touch | | running |
+| this body, camera images, touch | 150 | 100 |
 | PyRUA-Dex, best published, told less than ours | 150 | 99.3 |
 | best policy trained on demonstrations, camera images (DP-T) | 150 | 24.7 |
 
 **Best published method:** [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026) scores 99.3 here, and 95.3 in the harder `rand-full` setting (best trained policy there: 33.3). A coding agent writes its programs, without demonstrations. It is told less than we are: uncalibrated cameras, no object shapes, no simulator labels.
 
-No errors and no missed bets. The median win takes 13.7 s of the 30 s allowed. 150 of 150 puts the true rate above about 97.5% (95% confidence).
-Body and eye were frozen and pushed first, then run once on seeds 6000000 to 6000149, in five runs of 30.
+No errors and no missed bets in either run, and touch changed nothing: all 150 episodes took exactly as many steps with it as without. The median win takes 13.7 s of the 30 s allowed. 150 of 150 puts the true rate above about 97.5% (95% confidence).
+Body and eye were frozen and pushed first, then run on seeds 6000000 to 6000149, in batches.
+The touch run was cut off twice by machine stops and started again from its first seed. The 20 episodes finished before those stops were all wins and are not counted.
 
 - `body.py`: `d575d5f1da7e3e2e0cce28997a163c9527e6a8080974d32206254ae4605eb448`
 - `eye.npz`: `cb85d07466b306c73cba04a06fc157ac1d0d0cea2e59aa5d670788fe9fa4f763`
