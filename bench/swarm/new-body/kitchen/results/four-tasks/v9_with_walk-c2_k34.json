@@ -1,0 +1,56 @@
+{
+ "floor": "fixed",
+ "layout": 34,
+ "style": 34,
+ "seed": 777,
+ "body": "body v9 with walk-c round2",
+ "body_sha": "8cebf5adaed1ff68",
+ "reason": "all_held",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine"
+ ],
+ "held": 4,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 5133,
+   "ep": 1,
+   "wall": 10.264,
+   "took_s": 10.3
+  },
+  "CloseDrawer": {
+   "tick": 9560,
+   "ep": 2,
+   "wall": 19.118,
+   "took_s": 8.9
+  },
+  "TurnOnSinkFaucet": {
+   "tick": 17560,
+   "ep": 3,
+   "wall": 35.118,
+   "took_s": 16.0
+  },
+  "StartCoffeeMachine": {
+   "tick": 21869,
+   "ep": 4,
+   "wall": 43.736,
+   "took_s": 8.6
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": null,
+ "sim_s": 43.7,
+ "real_s": 389.1,
+ "load_s": 11.8,
+ "sim_hz": 56
+}

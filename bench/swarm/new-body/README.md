@@ -179,6 +179,18 @@ The finished drawer skill, faucet and coffee version 3, retries that change hand
 
 **These are not fresh kitchens:** each skill had been tested in them alone, and the drawer was fixed on 25 and 43. A closing in 1.0 s says nothing about the skill: the drawer was shut from the start. The body reads its own position from the simulator, as the previous body did. Two earlier starts of 25 and 32 were cut off by lack of memory and run again. Bench 49/49.
 
+**Three kitchens no skill had seen**, first visit each, same settings:
+
+| Kitchen | Open drawer | Close drawer | Faucet | Coffee | All four by | Falls |
+|---|---:|---:|---:|---:|---:|---:|
+| 55 | 49.7 | 1.0 | 16.8 | 11.2 | 78.8 s | 0 |
+| 56 | 12.5 | 9.4 | 13.0 | 19.2 | 54.1 s | 0 |
+| 58 | 12.5 | 10.8 | 10.9 | 12.7 | 46.9 s | 0 |
+
+The first start of 58 was killed for lack of memory before it had a result, and was run again.
+
+**The second walker (`grow/walk-c/round2`) in the same body** also held all four in 25, 32, 34 and 43, but took 89.4, 77.7, 43.7 and 70.0 s, against 46.3, 38.7, 53.5 and 43.8 s, and fell twice in 32. It withstands shoves far better on the bench; here that brought nothing, so the first walker stays. One visit per kitchen, so the difference is a hint, not a measurement.
+
 ## Faucet and coffee, third version
 
 Ten kitchens chosen beforehand and never tuned on (25, 26, 28, 31, 32, 34, 37, 38, 43, 44), one visit each with one task, own eye and lidar in the scoring runner, seed 777, 45 s: **faucet 8 of 10, coffee 9 of 10, no falls.** Both missed kitchen 28; the faucet also missed 37. Short levers close to the spout (14, 28, 40) are still open. Details in [the grower's report](grow/fixtures-3/REPORT.md), code in `grow/fixtures-3/v3/`.
