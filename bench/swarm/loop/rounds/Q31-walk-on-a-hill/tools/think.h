@@ -26,7 +26,7 @@ typedef double complex cplx;
   X(EM_FROM, .10, .012) X(EM_OVER, .06, .008) X(SLOW_V, .15, .03) X(SLOW_TURN, .7, .08) X(KNEE_AT, .08, .012) X(TOUCH, .93, .015) \
   X(SLIP_AT, .25, .04) X(SLIP_UP, 0, 3) X(SLIP_DOWN, .02, .01) X(ICE_MU, .2, .03) X(ICE_V, .55, .06) X(ICE_T, 1, .04) X(ICE_WID, 1, .08) \
   X(AGE, 0, .3) X(TAU, 0, .8) X(AHEAD, 1, .12) X(FORCE, 0, .1) X(MEASURE, 0, 0) X(CATCH, 0, .3) \
-  X(ANCHOR, 0, 0) X(FEEL_SOLE, 0, .01) X(FEEL_STEP, 0, .08) X(UP, 0, .1) X(TILT, 0, .1) X(NORMAL, 0, .1) X(PLANE, 0, .1) X(SLOW_UP, 0, .15) X(SLOW_DOWN, 0, .15) X(SLOW_SIDE, 0, .15)
+  X(ANCHOR, 0, .02) X(FEEL_SOLE, 0, .01) X(FEEL_STEP, 0, .08) X(UP, 0, .1) X(TILT, 0, .1) X(NORMAL, 0, .1) X(PLANE, 0, .1) X(SLOW_UP, 0, .15) X(SLOW_DOWN, 0, .15) X(SLOW_SIDE, 0, .15)
 enum {
 #define X(n, v, s) n,
   NUMBERS(X)
@@ -53,7 +53,7 @@ enum { INIT, STAND, WALK };
 typedef struct {
   double p[NP];
   /* kept through falls */
-  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice, chase, gx, gy, hill[2]; int jc;
+  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice, chase, gx, gy, hill[2], high, rode, spot[2][4]; int jc;          /* rode: height by adding up the climbing speed. spot: last and present footprint: x, y, height, samples */
   /* forgotten after a fall */
   double hist[25][2], ir, ip; int nh, mode, st, steps, tgset;
   double ts, zo, em, slow, low, zup, ph, vd, r, fe[3], z0, psi, sp[2], sz0, Tn, yf0, gap, vh[14][2]; cplx tg; int nv, zoset;
@@ -162,16 +162,18 @@ static void think_sole(const double *S_, int leg, double *out) {
   for (int i = 0; i < 3; i++) { out[i] = p[i] - .06 * Q[3 * i + 2]; out[3 + i] = Q[3 * i + 2]; }
 }
 /* the slope under the robot, as rise per metre along x and y: a loaded sole lies on the ground, and a new footprint tells the height gained by a step */
-static void think_feel(Think *b, const int *touch, const double *feet) {
-  const double *f = feet + 18 * b->st;
-  if (b->mode == WALK && touch[b->st] && b->ts > .05 && b->ph < .85 && f[14] > .7)
-    for (int k = 0; k < 2; k++) b->hill[k] += b->p[FEEL_SOLE] * (clip(-f[8 + 3 * k] / f[14], -.3, .3) - b->hill[k]);
-}
-static void think_step(Think *b, const double *was, const double *now) {
-  double dx = now[0] - was[0], dy = now[1] - was[1], d2 = dx * dx + dy * dy;
-  if (d2 < .04) return;
-  double miss = clip((now[2] - was[2] - b->hill[0] * dx - b->hill[1] * dy) / d2, -.3, .3);
-  b->hill[0] += b->p[FEEL_STEP] * miss * dx; b->hill[1] += b->p[FEEL_STEP] * miss * dy;
+static void think_feel(Think *b, const double *S_, const int *touch, const double *feet) {
+  const double *f = feet + 18 * b->st; double *now = b->spot[1], *was = b->spot[0];
+  b->rode += DT * S_[5];
+  if (b->mode != WALK) { now[3] = was[3] = 0; return; }
+  if (!touch[b->st] || b->ts < .05 || b->ph > .85 || f[14] < .7) return;
+  for (int k = 0; k < 2; k++) b->hill[k] += b->p[FEEL_SOLE] * (clip(-f[8 + 3 * k] / f[14], -.3, .3) - b->hill[k]);
+  double seen[3] = {f[0], f[1], b->rode - S_[2]}; now[3]++;
+  for (int k = 0; k < 3; k++) now[k] += (seen[k] - now[k]) / now[3];
+  if (now[3] == 30 && was[3] > 0) {
+    double dx = now[0] - was[0], dy = now[1] - was[1], d2 = dx * dx + dy * dy, miss = clip((now[2] - was[2] - b->hill[0] * dx - b->hill[1] * dy) / fmax(d2, .04), -.3, .3);
+    b->hill[0] += b->p[FEEL_STEP] * miss * dx; b->hill[1] += b->p[FEEL_STEP] * miss * dy;
+  }
 }
 
 /* a loaded sole that moves means ice: ask the floor for less, walk slower; b->ice fades, so the pace creeps back until it slips again */
@@ -189,9 +191,9 @@ static void think_choose(Think *b, const State *seen, double *u) {
   think_tilt(b, s_);
   memcpy(S_, &s_->x, 12 * sizeof(double)); memcpy(S_ + 12, s_->q, 96); memcpy(S_ + 24, s_->dq, 96);
   double trunk[7] = {b->mt, 0, .20, 1.1, 1.0, .35, .06};
-  if (P_[ANCHOR] > 0) { double o[6]; think_sole(S_, b->st, o); S_[2] -= o[2]; s_->z = S_[2]; }          /* heights count from the standing sole */
+  if (P_[ANCHOR] > 0) { double o[6]; think_sole(S_, b->st, o); double high = S_[2] - o[2]; b->high = b->mode == INIT ? high : b->high + DT * S_[5]; if (b->mode != WALK || (s_->c[b->st] && b->ts > .05 && b->ph < .85)) b->high += P_[ANCHOR] * (high - b->high); S_[2] = s_->z = b->high; }          /* heights count from the standing sole */
   wbc_update(S_, trunk, O_);
-  think_feel(b, s_->c, O_ + 10);
+  think_feel(b, S_, s_->c, O_ + 10);
   think_slip(b, s_->c, O_ + 10);
   hear(&b->ear, s_->q, s_->c);
   if (P_[MEASURE] == 1) { b->p[AGE] = b->ear.age; b->p[TAU] = b->ear.tau; }          /* 1: predict over the measured delay, not over a guess */
@@ -257,7 +259,7 @@ static void think_choose(Think *b, const State *seen, double *u) {
     rise = P_[UP] * (g[0] * creal(tgt - foot) + g[1] * cimag(tgt - foot));
     think_swing(b, ft[sw], tgt, rise, ypsi, b->Tn, sg, uy, F);
     F[st] = 1; F[sw] = 0; F[9] = sw; F[27] = P_[TOE]; F[28] = -P_[HEEL]; F[29] = P_[HALF];
-    if ((s_->c[sw] && (b->ph > P_[TOUCH] || (b->ph > .6 && hypot(b->fe[0], b->fe[1]) < .22))) || b->ts > T + .15) { think_step(b, ft[st], ft[sw]); b->st = sw; b->steps++; if (P_[ANCHOR] > 0) for (int k = 0; k < 2; k++) if (k != sw) ft[k][2] -= ft[sw][2]; think_lift(b, ft); }
+    if ((s_->c[sw] && (b->ph > P_[TOUCH] || (b->ph > .6 && hypot(b->fe[0], b->fe[1]) < .22))) || b->ts > T + .15) { if (b->spot[1][3] >= 30) memcpy(b->spot[0], b->spot[1], sizeof b->spot[0]); else b->spot[0][3] = 0; b->spot[1][3] = 0; b->st = sw; b->steps++; if (P_[ANCHOR] > 0) { double up = g[0] * (ft[sw][0] - s[0]) + g[1] * (ft[sw][1] - s[1]); b->high -= up; ft[st][2] -= up; ft[sw][2] -= up; }          /* the new sole is taken to stand where the slope says, until it lies flat and can be measured */ think_lift(b, ft); }
   }
   double em = b->mode == WALK && b->ts > .02 ? clip((cabs(err) - P_[EM_FROM]) / P_[EM_OVER], 0, 1) : 0;
   b->em = fmax(em, b->em - DT / .15); b->slow = fmax(b->em, b->slow - DT / 1.2);
