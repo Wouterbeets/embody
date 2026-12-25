@@ -7,7 +7,8 @@ The same frozen body as in [REPORT.md](REPORT.md), not one line changed. It is n
 |---|---:|---:|
 | from images, no touch | 150/150 | 5.7 s |
 | from images, touch | 150/150 | 5.7 s |
-| best published, from the same cameras (pi0.5) | 84.7 | |
+| PyRUA-Dex, best published: agent-written programs from the same cameras, told less than ours | 98.0 | |
+| best policy trained on demonstrations (pi0.5) | 84.7 | |
 
 No errors and no missed bets. 150 of 150 puts the true rate above about 97.5% (95% confidence).
 
@@ -16,7 +17,7 @@ No errors and no missed bets. 150 of 150 puts the true rate above about 97.5% (9
 - They learned from 100 human demonstrations and had no labels. We used no demonstrations, but our eye learned from the simulator's true poses
   in 9,000 practice pictures.
 - Our eye knows each object's shape and where the fixed cameras stand. The body's plan was written for this one task.
-- Object placement is randomised, camera placement and lighting are not (the benchmark's `rand-obj` setting). Its harder `rand-full` setting is not attempted.
+- Object placement is randomised, camera placement and lighting are not (the benchmark's `rand-obj` setting). The harder `rand-full` setting is below.
 - Pictures are taken every 0.12 s and used 0.08 s later. Drawing and reading them takes longer than that on our CPU, so this is not real time yet.
 
 **How well it sees.** Marks land within half a pixel of 640 (median, fixed cameras) and about 6 pixels in the moving wrist camera. In one practice episode

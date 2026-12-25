@@ -19,24 +19,44 @@ Every bench here is somebody else's, runs in MuJoCo on a CPU, and is scored by i
 DexJoCo, 11 tasks, object placement randomised (`rand-obj`), 3 x 50 episodes ([paper](https://arxiv.org/abs/2605.16257), Table II).
 Our worlds use the later v1.1 code at the commit pinned in `kit/setup.sh`.
 
+**The number to beat is [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026), and it is close kin to ours:** a coding agent writes the programs, no
+demonstrations, from camera images. It is told less than we are. It uses uncalibrated cameras, a general segmentation model and no object shapes, while our eye
+knows each object's shape and the fixed cameras, and learned from simulator labels. The policies in the last columns were trained on human demonstrations.
+
 **We have two kinds of score, in two columns.** "Told the positions" is the camera-like pose tier without touch, with the exact-pose score
 in brackets. It is not comparable with the published columns. "From images" uses only the benchmark's own camera pictures and
 the arm and hand's own joint readings ([how](PIXELS.md)). It is the one to hold against the published scores, and even there ours differs:
 the eye learned from simulator labels and knows each object's shape. Every score is 150 fresh episodes unless marked.
 
-| task | ours, told the positions | ours, from images | best published | by | DP-T | DP-C | ACT | pi0.5 | GR00T N1.5 |
-|---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | [100](hammer_nail/PIXELS.md) | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
-| click_mouse | [100 (100)](click_mouse/REPORT.md) | [100](click_mouse/PIXELS.md) | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
-| pick_bucket | [100 (100)](pick_bucket/REPORT.md) | [100](pick_bucket/PIXELS.md) | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
-| pinch_tongs | [99.3 (100)](pinch_tongs/REPORT.md) | [100](pinch_tongs/PIXELS.md) | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
-| fold_glasses | [100 (100)](fold_glasses/REPORT.md), second body | [100](fold_glasses/PIXELS.md) | 72.0 | pi0.5 | 53.3 | 54.0 | 47.3 | 72.0 | 27.3 |
-| water_plant | [100 (100)](water_plant/REPORT.md) | [100](water_plant/PIXELS.md) | 88.7 | pi0.5 | 84.0 | 63.3 | 47.3 | 88.7 | 72.7 |
-| bimanual_unlock_ipad | [100 (100)](bimanual_unlock_ipad/REPORT.md) | [100](bimanual_unlock_ipad/PIXELS.md) | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
-| bimanual_hanoi | [100 (100)](bimanual_hanoi/REPORT.md) | [100](bimanual_hanoi/PIXELS.md) | 24.7 | DP-T | 24.7 | 12.7 | 6.0 | 23.3 | 0.7 |
-| bimanual_assembly | [100 (100)](bimanual_assembly/REPORT.md) | [100](bimanual_assembly/PIXELS.md) | 4.7 | DP-T | 4.7 | 3.3 | 0.0 | 2.7 | 0.7 |
-| bimanual_microwave_cook | [100 (100)](bimanual_microwave_cook/REPORT.md) | [100](bimanual_microwave_cook/PIXELS.md) | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
-| bimanual_photograph | [100 (100)](bimanual_photograph/REPORT.md) | [100](bimanual_photograph/PIXELS.md) | 56.7 | DP-T | 56.7 | 24.0 | 7.3 | 54.7 | 40.7 |
+| task | ours, told the positions | ours, from images | PyRUA-Dex | best trained policy | by | DP-T | DP-C | ACT | pi0.5 | GR00T N1.5 |
+|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| hammer_nail | [99.3 (100)](hammer_nail/REPORT.md) | [100](hammer_nail/PIXELS.md) | 98.0 | 84.7 | pi0.5 | 81.3 | 58.7 | 50.0 | 84.7 | 67.3 |
+| click_mouse | [100 (100)](click_mouse/REPORT.md) | [100](click_mouse/PIXELS.md) | 98.7 | 85.3 | GR00T | 62.0 | 74.0 | 61.3 | 64.7 | 85.3 |
+| pick_bucket | [100 (100)](pick_bucket/REPORT.md) | [100](pick_bucket/PIXELS.md) | 99.3 | 84.0 | pi0.5 | 83.3 | 70.0 | 64.0 | 84.0 | 72.0 |
+| pinch_tongs | [99.3 (100)](pinch_tongs/REPORT.md) | [100](pinch_tongs/PIXELS.md) | 100 | 57.3 | DP-C | 22.7 | 57.3 | 31.3 | 24.0 | 12.7 |
+| fold_glasses | [100 (100)](fold_glasses/REPORT.md), second body | [100](fold_glasses/PIXELS.md) | 88.0 | 72.0 | pi0.5 | 53.3 | 54.0 | 47.3 | 72.0 | 27.3 |
+| water_plant | [100 (100)](water_plant/REPORT.md) | [100](water_plant/PIXELS.md) | 92.0 | 88.7 | pi0.5 | 84.0 | 63.3 | 47.3 | 88.7 | 72.7 |
+| bimanual_unlock_ipad | [100 (100)](bimanual_unlock_ipad/REPORT.md) | [100](bimanual_unlock_ipad/PIXELS.md) | 100 | 52.0 | DP-C | 8.0 | 52.0 | 9.3 | 36.0 | 12.7 |
+| bimanual_hanoi | [100 (100)](bimanual_hanoi/REPORT.md) | [100](bimanual_hanoi/PIXELS.md) | 99.3 | 24.7 | DP-T | 24.7 | 12.7 | 6.0 | 23.3 | 0.7 |
+| bimanual_assembly | [100 (100)](bimanual_assembly/REPORT.md) | [100](bimanual_assembly/PIXELS.md) | 34.0 | 4.7 | DP-T | 4.7 | 3.3 | 0.0 | 2.7 | 0.7 |
+| bimanual_microwave_cook | [100 (100)](bimanual_microwave_cook/REPORT.md) | [100](bimanual_microwave_cook/PIXELS.md) | 97.3 | 73.3 | DP-T | 73.3 | 54.0 | 66.0 | 60.0 | 50.7 |
+| bimanual_photograph | [100 (100)](bimanual_photograph/REPORT.md) | [100](bimanual_photograph/PIXELS.md) | 66.7 | 56.7 | DP-T | 56.7 | 24.0 | 7.3 | 54.7 | 40.7 |
+
+**The harder setting, `rand-full`:** one camera moved, lights and table tops changed, from images only ([how](PIXELS.md#the-harder-setting-rand-full)).
+
+| task | ours, from images | PyRUA-Dex | best trained policy |
+|---|---:|---:|---:|
+| hammer_nail | [running](hammer_nail/PIXELS.md) | 88.0 | 38.7 |
+| click_mouse |  | 98.0 | 74.0 |
+| pick_bucket |  | 91.3 | 78.7 |
+| pinch_tongs |  | 91.3 | 28.7 |
+| fold_glasses |  | 83.3 | 39.3 |
+| water_plant |  | 79.3 | 75.3 |
+| bimanual_unlock_ipad |  | 99.3 | 32.7 |
+| bimanual_hanoi |  | 95.3 | 33.3 |
+| bimanual_assembly |  | 19.3 (26.0 before refinement) | 1.3 |
+| bimanual_microwave_cook |  | 98.0 | 69.3 |
+| bimanual_photograph |  | 47.3 | 23.3 |
 
 The same three tasks with a Unitree G1 and its own Dex3-1 hand, standing on a 16 cm step: hammer_nail 100, click_mouse 100, pick_bucket 99.3
 ([report](g1_hands/REPORT.md)). No published number exists for that robot.
