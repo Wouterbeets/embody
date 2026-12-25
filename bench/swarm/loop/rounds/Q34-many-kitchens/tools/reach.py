@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """One door, many hands: walk up to it once, then let several bodies reach for it, each in a forked copy of the world.
 
-    reach.py TASK LAYOUT STYLE SCENE BASE_BODY OUT NAME=BODY[:MOTION] ... [--waits 0,40] [--sim-s 40] [--tries 1] [--eye]
+    reach.py TASK LAYOUT STYLE SCENE BASE_BODY OUT NAME=BODY[:MOTION][@SHIFT] ... [--waits 0,40] [--sim-s 40] [--tries 1] [--eye]
 
 BASE_BODY gets up, looks and walks to its stance. One tick before its hand moves the world is copied, once per NAME and per entry of `waits` (ticks of quiet standing first: another
-sample of the same reach). tasks.py, manip.py, outcome.py, rethink.py, pickplace.py and skills.json come from the named body; MOTION forces its first choice. A copy ends when the task
+sample of the same reach). tasks.py, manip.py, outcome.py, rethink.py, pickplace.py and skills.json come from the named body; MOTION forces its first choice; SHIFT puts the standing robot, and the stance it holds, that
+many metres to the side of the door's hinge (of the right, when it has none): what a neighbour in the way does to a stance. A copy ends when the task
 is held, the robot falls, or `tries` attempts are over. OUT/NAME-wN.json gets the result, joint positions and touches; the body never sees them.
 Without --eye the pictures stop, which is quicker and enough for one try. A practice tool after Q18's pullbench.py: scores come from whole visits."""
 import argparse
@@ -94,7 +95,7 @@ while not ready and w.total_ticks < 30000:
 print(json.dumps(dict(door, ready=bool(ready), sim_s=round(w.total_ticks * .002, 1), real_s=round(time.time() - t0, 1), falls=w.fall_count, choice=(rung.choice or {}).get("id"), frame=ready and rung._frame_list())), flush=True)
 
 
-def play(name, source, motion, wait):
+def play(name, source, motion, shift, wait):
     mine = home / f"child-{os.getpid()}"; mine.mkdir()
     w.retina = world.DualRetinaWriter(str(mine / "r.bin"), width=w.retina.w, height=w.retina.h); w.retina.seq = body.ctx.eye.seq
     eye = body.ctx.eye; eye.path = str(mine / "r.bin"); eye.net = None; eye.wait = 0
@@ -105,6 +106,14 @@ def play(name, source, motion, wait):
     new = T.TaskRung(body.ctx); new.__dict__.update({k: v for k, v in rung.__dict__.items() if k not in own}); body.ctx.modules["task"] = new
     if motion:
         new.choice = next(x for x in new.pool[a.task] if x["id"] == motion)
+    if shift:
+        s, f = new.choice or rung.choice, rung.frame
+        shift *= -1 if s.get("hinge") == "l" else 1
+        dx, dy = f.turn_out(shift, 0.0)
+        root = next(i for i in range(m.njnt) if m.jnt_type[i] == mujoco.mjtJoint.mjJNT_FREE and m.body_rootid[m.jnt_bodyid[i]] == m.body_rootid[w.mmap["pelvis_body_id"]])
+        d.qpos[m.jnt_qposadr[root]] += dx; d.qpos[m.jnt_qposadr[root] + 1] += dy
+        mujoco.mj_forward(m, d)
+        new.choice = dict(s, stance=[s["stance"][0] + shift, *s["stance"][1:]])
     if wait:
         new.quiet = T.SETTLE - wait
     if not a.eye:
@@ -139,11 +148,11 @@ def play(name, source, motion, wait):
 if ready:
     for wait in map(int, a.waits.split(",")):
         for spec in a.bodies:
-            name, source = spec.split("=", 1); source, _, motion = source.partition(":")
+            name, source = spec.split("=", 1); source, _, shift = source.partition("@"); source, _, motion = source.partition(":")
             pid = os.fork()
             if not pid:
                 try:
-                    play(name, str(Path(source).resolve()), motion, wait)
+                    play(name, str(Path(source).resolve()), motion, float(shift or 0), wait)
                 except BaseException:
                     traceback.print_exc(file=sys.stdout)
                     print(json.dumps(dict(door, name=name, wait=wait, error=traceback.format_exc()[-300:])))
