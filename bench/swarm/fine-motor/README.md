@@ -46,7 +46,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 
 | task | ours, from images | PyRUA-Dex | best trained policy |
 |---|---:|---:|---:|
-| hammer_nail | [running](hammer_nail/PIXELS.md) | 88.0 | 38.7 |
+| hammer_nail | [100](hammer_nail/PIXELS.md) | 88.0 | 38.7 |
 | click_mouse |  | 98.0 | 74.0 |
 | pick_bucket |  | 91.3 | 78.7 |
 | pinch_tongs |  | 91.3 | 28.7 |

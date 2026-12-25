@@ -24,3 +24,25 @@ No errors and no missed bets. 150 of 150 puts the true rate above about 97.5% (9
 the median error was 1.2 mm and 0.8 degrees for the hammer, 3.0 mm for the nail and under 0.3 mm for the table.
 
 Practice first: 20 of 20 on seeds 0 to 19. Nothing was tuned after that. Files: `eye.npz`, `FROZEN-pixels.sha256`, `results/confirm-pixels.json`, `results/confirm-pixels-touch.json`.
+
+## With a moved camera, other lights and other table tops (`rand-full`): 150 of 150
+
+The body is still the same frozen file. Only the eye is new (`eye-full.npz`), and it is never told where the moved camera stands.
+
+| `rand-full`, from images, no touch | success |
+|---|---:|
+| ours, 150 fresh episodes (seeds 8000000 to 8000149), frozen first | 150/150 |
+| PyRUA-Dex, best published: agent-written programs, told less than ours | 88.0 |
+| best policy trained on demonstrations (GR00T N1.5) | 38.7 |
+| ours before the new eye, practice episodes | 4 of 12 |
+
+Median win 5.9 s, no errors. 150 of 150 puts the true rate above about 97.5% (95% confidence).
+
+**What it took.** 12,000 practice pictures and 45 minutes of training gave 34 of 36 practice episodes. Both failures had a nail placed wrongly, by up to 4 cm.
+Hidden behind the arm it was still reported with confidence, and in one of them the moved camera was also placed 5 cm off. The kit now works out which views the arm
+blocks, and uses the things on the table to place the camera. After that 28 of 28 practice episodes were won, the two failures among them, and nothing was changed again.
+
+**Still easier than the published setting:** the eye learned from simulator labels under the same kinds of light and table top, and it knows each object's shape,
+where the two other fixed cameras stand, and the moved camera's focal length. PyRUA-Dex has none of that.
+
+Files: `eye-full.npz`, `FROZEN-full.sha256`, `results/confirm-full.json`.

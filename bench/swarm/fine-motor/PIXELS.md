@@ -39,7 +39,7 @@ Do not put `eye.npz` files or pictures from another task's folder to work withou
 ## The harder setting: `rand-full`
 
 The benchmark moves one camera (`front` at one-arm tables, `back` at two-arm tables) by up to about 70 degrees, and changes the lights and the table top.
-The other cameras stay where they were. Trained policies lose about a third to a half of their score there; the best published method, PyRUA-Dex, falls from 88.5 to 81.0 on average. The body still stays as it is; add `--full` to every command:
+The other cameras stay where they were. On average the best trained policy falls from 54.1 to 40.3 there, and the best published method, PyRUA-Dex, from 88.5 to 81.0. The body still stays as it is; add `--full` to every command:
 
     python pixels.py gather TASK ../TASK/body.py --full        # 12,000 pictures, 23 minutes
     python pixels.py learn TASK 45 ../TASK/eye.npz --full      # starts from your normal eye, writes eye-full.npz
