@@ -16,7 +16,7 @@ from steer import AT, Steer
 HERE = Path(__file__).parent
 SHOOT_AT = 425          # holding on near the hoop pays about 0.8 a tick; a shot takes about 55 ticks, the episode ends at 500
 LAST = 443              # shoot by now, whatever the rehearsal says
-PICK_AT = int(os.environ.get("PICK_AT", 340))         # from here on, throw at the first moment that is good enough
+PICK_AT = int(os.environ.get("PICK_AT", 300))         # from here on, throw at the first moment that is good enough
 REPEATS = 5             # how many disturbed repeats must also go in
 REHEARSE = int(os.environ.get("REHEARSE", 0))      # throws tried in the body's own copy of the simulator, 0 for none
 
@@ -88,7 +88,7 @@ class Skills:
         a, b = self.body[self.now], self.body["shoot"]
         b.last[:], b.prev[:], b.t[:], b.phase[:] = a.last, a.last, 0, 0
         self.chance = float(self.pick.chance(b.obs())[0])
-        self.sure = bool(self.chance >= self.pick.good[int(np.interp(self.t, [self.shoot_at, LAST], [97, 60]))])
+        self.sure = bool(self.chance >= self.pick.good[int(np.interp(self.t, [self.shoot_at, 400, LAST], [97, 85, 40]))])
 
     def facts(self):
         e = self.body["catch"]
