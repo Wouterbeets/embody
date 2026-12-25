@@ -1,0 +1,192 @@
+diff --git a/bench/swarm/loop/loop.py b/bench/swarm/loop/loop.py
+index d96bcca..0426334 100644
+--- a/bench/swarm/loop/loop.py
++++ b/bench/swarm/loop/loop.py
+@@ -4,6 +4,7 @@
+     loop.py init TRACK SPEC.json CHAMPION_DIR      start a track
+     loop.py seeds TRACK [N]                        practice trials (never used for judging)
+     loop.py run TRACK BODY [--dev N]            score one body on practice trials, keeping every event log
++    loop.py regress TRACK BODY [--parent DIR]   what did this patch break? every family and every earlier fault, a few trials each
+     loop.py compare A.json B.json                  paired practice comparison; decides nothing
+     loop.py freeze TRACK BODY --note "..."         spend one exam: seal the body, then draw fresh trials
+     loop.py judge EXAM                             run what is missing, apply the rule, replay a winner, promote or reject
+@@ -34,7 +35,7 @@ import subprocess
+ import sys
+ import tempfile
+ import time
+-from concurrent.futures import ThreadPoolExecutor
++from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+ from importlib import metadata
+ from pathlib import Path
+ 
+@@ -399,6 +400,161 @@ def summary(trials):
+     return out
+ 
+ 
++# ---------------------------------------------------- what did I break? ---
++
++CASES = "cases.json"        # travels inside a body: the faults it was repaired for, {"name": {"family": ..., "run": [...]}}
++STAGES = (3, 6, 12, 24)     # trials after which a case is looked at. Error rates, simulated on 336 real cells: rounds/Q35-check-every-patch
++LOSS = 0.1                  # a mean loss of this much must not pass
++ONE_MORE = 0.5              # held only if one more trial that loses this much would still leave the mean below LOSS
++
++
++def check(losses):
++    """What the paired losses of one case (parent minus patched) say so far: held, broken, or not sure."""
++    n, mean = len(losses), statistics.fmean(losses)
++    err = statistics.stdev(losses) / math.sqrt(n) if n > 1 else math.inf
++    if mean >= LOSS / 2 and mean >= 1.5 * err:
++        return "broken"
++    return "held" if (sum(losses) + ONE_MORE) / (n + 1) + err < LOSS else "not sure"
++
++
++def cases_of(spec, *bodies):
++    """Every family of the track, then every fault that one of the bodies was repaired for. A patch can't drop its parent's."""
++    out = {f: {"family": f, "run": spec["run"]} for f in spec["families"]}
++    for body in bodies:
++        file = Path(body) / CASES
++        for name, case in (read(file) if file.exists() else {}).items():
++            case = {"family": case.get("family", name), "run": case.get("run", spec["run"])}
++            if out.setdefault(slug(name), case) != case:
++                raise SystemExit(f"case {name!r} in {file} is not the one the track or the parent has under that name")
++    return out
++
++
++def regress_seeds(parent_sha, name):
++    """The same practice trials for every patch of one parent, so that the parent plays them once."""
++    r = random.Random(f"regress:{parent_sha}:{name}")
++    return r.sample(range(DEV_LIMIT // 2, DEV_LIMIT), STAGES[-1])
++
++
++def regress(spec, parent, body, cases, store, workers, say=print):
++    """Play parent and patch on the same trials, more of them only where the answer isn't clear. Returns name -> verdict and numbers.
++
++    `store` keeps the trials of both bodies. A case that an earlier patch of this parent broke starts with all the trials that were
++    played on it so far plus one stage, because its author has seen those.
++    """
++    tmp = Path(tempfile.mkdtemp(prefix="regress-"))
++    shas, dirs = {"parent": digest_of(parent), "patch": digest_of(body)}, {}
++    for who, src in (("parent", parent), ("patch", body)):
++        copy_body(src, dirs.setdefault(who, tmp / who))
++    keep, seeds, need, out, running, done = {}, {}, {}, {}, {}, {}
++    for name, case in cases.items():
++        spec_here = dict(spec, run=case["run"])
++        for who in shas:
++            keep[who, name] = store / f"{shas[who][:16]}-{world_of(spec_here)[:8]}-{machine()[:8]}" / name
++        seeds[name] = regress_seeds(shas["parent"], name)
++        seen = keep["parent", name] / "broke.json"
++        before = read(seen)["trials"] if seen.exists() and read(seen)["patch"] != shas["patch"] else 0
++        need[name] = next((n for n in STAGES if n > before), STAGES[-1])
++
++    def one(who, name, seed):
++        rec, case = keep[who, name] / f"{seed}.json", cases[name]
++        if rec.exists():
++            done[who, name, seed] = read(rec)
++            return
++        for _ in range(2):                      # once more if it was the machine's fault
++            got = trial(dict(spec, run=case["run"]), dirs[who], case["family"], seed, rec.with_suffix(".jsonl"))
++            if not failed(got):
++                create_or_agree(rec, got)
++                break
++        done[who, name, seed] = got             # if the parent gets through, a second failure counts against the patch
++
++    try:
++        with ThreadPoolExecutor(workers) as ex:
++            def order(name, first, last):
++                for seed in seeds[name][first:last]:
++                    for who in ("patch", "parent"):
++                        running[ex.submit(one, who, name, seed)] = name
++            for i in range(max(need.values())):         # one trial of every case before the second of any
++                for name in cases:
++                    if i < need[name]:
++                        order(name, i, i + 1)
++            try:
++                while running:
++                    for f in wait(running, return_when=FIRST_COMPLETED)[0]:
++                        name = running.pop(f)
++                        f.result()
++                        if name in running.values():
++                            continue
++                        n = need[name]
++                        a, b = ([done[who, name, s] for s in seeds[name][:n]] for who in ("parent", "patch"))
++                        if any(failed(t) for t in a):
++                            raise SystemExit(f"the parent itself fails {name} on this machine: {next(t['error'] for t in a if failed(t))}")
++                        losses = [x["score"] - y["score"] for x, y in zip(a, b)]
++                        verdict = check(losses)
++                        if verdict == "not sure" and n < STAGES[-1]:
++                            need[name] = next(m for m in STAGES if m > n)
++                            order(name, n, need[name])
++                            continue
++                        worst = max(range(n), key=losses.__getitem__)
++                        out[name] = {"verdict": verdict, "trials": n, "parent": statistics.fmean(t["score"] for t in a), "patch": statistics.fmean(t["score"] for t in b),
++                                     "loss": statistics.fmean(losses), "same": sum(x["score"] == y["score"] and x["guards"] == y["guards"] for x, y in zip(a, b)),
++                                     "worst": [seeds[name][worst], losses[worst]], "errors": sorted({t["error"][-200:] for t in b if "error" in t}),
++                                     "guards": {g: statistics.fmean(y["guards"][g] - x["guards"][g] for x, y in zip(a, b)) for g in spec.get("guards", {})},
++                                     "high": {g: statistics.fmean(y["guards"][g] for y in b) for g in spec.get("ceilings", {})}}
++                        if verdict == "broken":
++                            file = keep["parent", name] / "broke.json"
++                            file.unlink(missing_ok=True)
++                            create(file, {"patch": shas["patch"], "trials": n})
++                        say(line_of(name, out[name]))
++            except BaseException:
++                ex.shutdown(wait=False, cancel_futures=True)
++                for p in list(LIVE):
++                    end(p)
++                raise
++    finally:
++        shutil.rmtree(tmp, ignore_errors=True)
++    return {name: out[name] for name in cases}
++
++
++def line_of(name, r):
++    text = f"{r['verdict']:8} {name}: {r['parent']:.3f} -> {r['patch']:.3f}, {r['trials']} trials"
++    if r["same"] == r["trials"]:
++        return text + ", all identical"
++    text += f", {r['same']} identical"
++    if r["worst"][1] > 0.02:
++        text += f"; worst on seed {r['worst'][0]}, {r['worst'][1]:.2f} lost"
++    return text + "".join(f"; ERROR {e}" for e in r["errors"][:1])
++
++
++def beyond(spec, got):
++    """Guards and ceilings, over all trials of all cases."""
++    n, out = sum(r["trials"] for r in got.values()), []
++    mean = lambda part, g: sum(r[part][g] * r["trials"] for r in got.values()) / n
++    out += [f"{g} rose by {mean('guards', g):.3f} (limit {limit})" for g, limit in spec.get("guards", {}).items() if mean("guards", g) > limit]
++    return out + [f"{g} is {mean('high', g):.3f} (never above {limit})" for g, limit in spec.get("ceilings", {}).items() if mean("high", g) > limit]
++
++
++def cmd_regress(a):
++    spec, start = spec_of(a.track), time.monotonic()
++    parent = Path(a.parent) if a.parent else HOME / a.track / "bodies" / reigns(a.track)[-1]["sha"][:16]
++    if not files_of(parent):
++        raise SystemExit(f"no body in {parent}")
++    if digest_of(parent) == digest_of(a.body):
++        raise SystemExit("the body is the same as its parent")
++    cases = cases_of(spec, parent, a.body)
++    if a.only:
++        if set(a.only) - set(cases):
++            raise SystemExit(f"no such case: {', '.join(sorted(set(a.only) - set(cases)))}. There are {', '.join(cases)}")
++        cases = {c: cases[c] for c in a.only}
++    got = regress(spec, parent, a.body, cases, HOME / a.track / "regress", a.workers, say=lambda x: print(x, flush=True))
++    count = {v: [n for n, r in got.items() if r["verdict"] == v] for v in ("broken", "not sure", "held")}
++    print("; ".join(f"{v}: {', '.join(names) if v != 'held' else len(names)}" for v, names in count.items() if names) + f". {(time.monotonic() - start) / 60:.1f} min")
++    over = beyond(spec, got)
++    for x in over:
++        print("over a limit:", x)
++    if count["broken"] or over:
++        raise SystemExit(1)
++
++
+ # ------------------------------------------------------------ the commands ---
+ 
+ def cmd_init(a):
+@@ -697,6 +853,8 @@ def main(argv=None):
+     add("init", cmd_init, (("track",), {}), (("spec",), {}), (("body",), {}), note)
+     add("seeds", cmd_seeds, (("track",), {}), (("n",), {"type": int, "nargs": "?", "default": 4}))
+     add("run", cmd_run, (("track",), {}), (("body",), {}), (("--dev",), {"type": int, "default": 4}), (("--out",), {}), note, workers)
++    add("regress", cmd_regress, (("track",), {}), (("body",), {}), (("--parent",), {"help": "the body before the patch; the champion if left out"}),
++        (("--only",), {"nargs": "+", "help": "just these cases"}), workers)
+     add("compare", cmd_compare, (("a",), {}), (("b",), {}))
+     add("freeze", cmd_freeze, (("track",), {}), (("body",), {}), (("--note",), {"required": True}))
+     add("judge", cmd_judge, (("exam",), {}), workers)
