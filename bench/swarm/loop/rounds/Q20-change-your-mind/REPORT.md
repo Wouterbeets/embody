@@ -37,7 +37,7 @@ All numbers above were measured with the rule on for both.
 The rule's weakness showed on new drawers. After a short gain the drawer rolls shut, the eye still believes it ajar, and the next reach is 3 cm off. After four changes of aim it then left the right drawer for a neighbour (kitchens 4 and 11).
 The live mind's body has a pinch that comes with the thumb from below and holds these knobs, but it never notices a wrong drawer (kitchen 25). **`candidate/` is now the join:** the rule, the other body's pinch, a return to the
 first aim after a drawer has rolled shut, and no leaving of a drawer that has given way unless it stands open and the task still runs.
-It had no fall in 32 drawer trials (the live mind's body 3 in 30). Second trials of the join end within a second of the first, so count drawers, not trials. Kitchen 28 stays unsolved. The champion ran on only four of the new drawers and opened one. The rows further up are of the rule before the join.
+It had no fall in 32 drawer trials (the live mind's body 3 in 30). Second trials of the join end within a second of the first, so count drawers, not trials. Kitchen 28 stays unsolved. The champion ran on only three of the new drawers and opened one. The rows further up are of the rule before the join.
 A bar-handle drawer in kitchens 3 and 19 and the tap in kitchen 16 still work with the join; the other tasks were not run again with it.
 
 ## What changed in the body
