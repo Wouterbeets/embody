@@ -13,9 +13,10 @@ Seeds 1000 to 1009, run once, after all tuning. Details and lost bets: `results/
 | 100 m | 10 of 10 | **16.78 s** | 16.40 s | 17.24 s | 7 of 10, after braking |
 | Standing long jump | 10 of 10 | **1.69 m** | 1.76 m | 1.61 m | 10 of 10 |
 | Running long jump | 10 of 10 | **2.52 m** | 2.77 m | 2.37 m | 7 of 10 |
-| High jump | being judged | | | | |
+| High jump, ladder from 0.80 m | 10 of 10 | **1.06 m** | 1.10 m | 1.05 m | 9 of 10 after their highest clearance |
 
-The robot is 1.3 m tall. Few landings are clean: `stayed_up` (only feet ever touch the ground) holds in 3, 0 and 2 of 10 for the first three.
+The robot is 1.3 m tall. `stayed_up` (only feet ever touch the ground) holds in 3, 0 and 2 of 10 for the first three, and after 7 of the 10
+highest clearances in the high jump; over a whole ladder every robot goes down at least once.
 
 ## Rules (written first)
 
