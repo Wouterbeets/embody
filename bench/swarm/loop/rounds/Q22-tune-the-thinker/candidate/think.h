@@ -11,7 +11,7 @@ typedef double complex cplx;
 
 /* name, value of the walker as grown, size of a first search step */
 #define NUMBERS(X) \
-  X(VMAX, 2.2, .06) X(T0, .28, .008) X(WID, .20, .012) X(ZREF, .80, .008) X(CX, .03, .006) X(LEAN, 0, .015) X(VWEAK, 1.95, .06) \
+  X(VMAX, 2.2, .1) X(T0, .28, .008) X(WID, .20, .012) X(ZREF, .80, .008) X(CX, .03, .006) X(LEAN, 0, .015) X(VWEAK, 1.95, .1) \
   X(COP_K, 2, .2) X(COP_BACK, .08, .005) X(COP_FRONT, .09, .005) X(COP_SIDE, .035, .003) \
   X(TR_KP, 160, 16) X(TR_KD, 24, 2.4) X(YAW_KP, 100, 10) X(YAW_KD, 18, 2) X(Z_KP, 150, 15) X(Z_KD, 22, 2.2) \
   X(SW_KP, 500, 50) X(SW_KD, 40, 4) X(SWZ_KP, 600, 60) X(SWZ_KD, 45, 4.5) X(LIFT, .075, .007) X(BOW, .025, .005) X(BOW_TURN, .08, .015) X(DROP, .012, .003) \
@@ -23,6 +23,7 @@ typedef double complex cplx;
   X(STEP_FIX, .3, .04) X(STEP_FILT, .12, .015) X(LAT_MIN, .13, .008) X(QUICK_LONG, .8, .1) X(QUICK_WIDE, .6, .08) X(LONG, .66, .03) X(WIDE, .32, .02) \
   X(SINK_K, .6, .08) X(SINK_FROM, .60, .03) X(SINK_MAX, .06, .008) X(REACH, .785, .003) X(REACH_MAX, .80, .02) \
   X(EM_FROM, .10, .012) X(EM_OVER, .06, .008) X(SLOW_V, .15, .03) X(SLOW_TURN, .7, .08) X(KNEE_AT, .08, .012) X(TOUCH, .93, .015) \
+  X(SLIP_AT, .25, .04) X(SLIP_UP, 0, 3) X(SLIP_DOWN, .02, .01) X(ICE_MU, .2, .03) X(ICE_V, .55, .06) X(ICE_T, 1, .04) X(ICE_WID, 1, .08) \
   X(AGE, 0, .3) X(TAU, 0, .8) X(AHEAD, 1, .12) X(FORCE, 0, .1) X(MEASURE, 0, 0) X(ESCAPE, 0, 0)
 enum {
 #define X(n, v, s) n,
@@ -50,7 +51,7 @@ enum { INIT, STAND, WALK };
 typedef struct {
   double p[NP];
   /* kept through falls */
-  double off[2], bx, kg[2], kn[2], weak, mt, over; int jc;
+  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice; int jc;
   /* forgotten after a fall */
   double hist[25][2], ir, ip; int nh, mode, st, steps, tgset;
   double ts, zo, em, slow, low, zup, ph, vd, r, fe[3], z0, psi, sp[2], sz0, Tn, yf0, gap, vh[14][2]; cplx tg; int nv, zoset;
@@ -92,17 +93,17 @@ static cplx think_cop(const Think *b, cplx xi, cplx xr, cplx p0, cplx uf) {
 }
 static void think_lift(Think *b, double ft[2][18]) {
   const double *f = ft[1 - b->st];
-  b->ts = 0; b->sp[0] = f[0]; b->sp[1] = f[1]; b->sz0 = f[2]; b->tgset = 0; b->ph = 0; b->Tn = b->p[T0]; b->yf0 = atan2(f[9], f[6]); b->nv = 0;
+  b->ts = 0; b->sp[0] = f[0]; b->sp[1] = f[1]; b->sz0 = f[2]; b->tgset = 0; b->ph = 0; b->Tn = b->p[T0] * (1 + (b->p[ICE_T] - 1) * b->ice); b->yf0 = atan2(f[9], f[6]); b->nv = 0;
 }
 static void think_steer(Think *b, double e) {
   const double *P_ = b->p;
   double weak = clip((.72 - fmin(b->kn[0], b->kn[1])) / .12, 0, 1);
   b->weak += (weak - b->weak) * DT / .3; weak = b->weak; b->zup = .03 * weak;
-  double v = (P_[VMAX] + (P_[VWEAK] - P_[VMAX]) * weak) * clip(P_[ST_BASE] - P_[ST_ANGLE] * fabs(e), P_[ST_LEAST], 1) * (1 - P_[SLOW_V] * b->slow);
+  double v = (P_[VMAX] + (P_[VWEAK] - P_[VMAX]) * weak) * clip(P_[ST_BASE] - P_[ST_ANGLE] * fabs(e), P_[ST_LEAST], 1) * (1 - P_[SLOW_V] * b->slow) * (1 + (P_[ICE_V] - 1) * b->ice);
   double rm = fmin(P_[TURN_MAX], P_[TURN_LAT] / fmax(v, .5)), k = clip(b->steps / 6., 0, 1);
   double rd = clip(P_[TURN_K] * e, -rm, rm) * k * (1 - P_[SLOW_TURN] * b->slow);
   b->r += clip(rd - b->r, -P_[TURN_ACC] * DT, P_[TURN_ACC] * DT);
-  b->vd += clip(v - b->vd, -P_[V_ACC] * DT, P_[V_ACC] * DT);
+  b->vd += clip(v - b->vd, -(1 + b->ice) * P_[V_ACC] * DT, P_[V_ACC] * DT);
 }
 static void think_swing(Think *b, const double *f, cplx tgt, double ypsi, double T, double sg, cplx uy, double *F) {
   const double *P_ = b->p; double rem = 1 - b->ph, g[2] = {creal(tgt), cimag(tgt)}, a[3], th = M_PI * b->ph, s = b->ph, z, zv, za;
@@ -142,6 +143,15 @@ static void think_adapt(Think *b, double vz, const double *X, const double *q, d
   b->kg[i] = 1 / s;
 }
 
+/* a loaded sole that moves means ice: ask the floor for less, walk slower; b->ice fades, so the pace creeps back until it slips again */
+static void think_slip(Think *b, const int *touch, const double *feet) {
+  if (b->mode == WALK && touch[b->st] && b->ts > .06 && b->ph < .8) {
+    const double *f = feet + 18 * b->st; b->slip += .1 * (hypot(f[3], f[4]) - b->slip);
+    b->ice = clip(b->ice + DT * b->p[SLIP_UP] * fmax(0, b->slip - b->p[SLIP_AT]), 0, 1);
+  } else b->slip *= .9;
+  b->ice = fmax(0, b->ice - DT * b->p[SLIP_DOWN]);
+}
+
 static void think_choose(Think *b, const State *seen, double *u) {
   static const double LIM[12] = {90, 140, 180, 180, 110, 80, 90, 140, 180, 180, 110, 80};
   const double *P_ = b->p; State copy = *seen, *s_ = &copy; double S_[36], O_[46], F[40] = {0}, X[35], ft[2][18];
@@ -149,6 +159,8 @@ static void think_choose(Think *b, const State *seen, double *u) {
   memcpy(S_, &s_->x, 12 * sizeof(double)); memcpy(S_ + 12, s_->q, 96); memcpy(S_ + 24, s_->dq, 96);
   double trunk[7] = {b->mt, 0, .20, 1.1, 1.0, .35, .06};
   wbc_update(S_, trunk, O_);
+  think_slip(b, s_->c, O_ + 10);
+  double T_ = P_[T0] * (1 + (P_[ICE_T] - 1) * b->ice), WID_ = P_[WID] * (1 + (P_[ICE_WID] - 1) * b->ice);
   if (P_[AGE] > 0 || P_[TAU] > 0) {
     double gain[12]; for (int j = 0; j < 12; j++) gain[j] = 1;
     gain[3] = 1 / b->kg[0]; gain[9] = 1 / b->kg[1];
@@ -163,7 +175,7 @@ static void think_choose(Think *b, const State *seen, double *u) {
   if (b->mode == WALK) think_steer(b, wrap(atan2(s_->goal[1] - s_->y, s_->goal[0] - s_->x) - b->psi));
   else b->r = 0;
   b->psi += b->r * DT;
-  int st = b->st, sw; double zc = com[2], om = sqrt(9.81 / zc), T = P_[T0], E = exp(om * T), vx, vy, zr = 0, ps = b->psi, sg = st == 0 ? 1 : -1;
+  int st = b->st, sw; double zc = com[2], om = sqrt(9.81 / zc), T = T_, E = exp(om * T), vx, vy, zr = 0, ps = b->psi, sg = st == 0 ? 1 : -1;
   const double *s = ft[st];
   if (b->mode == STAND) { vx = cv[0]; vy = cv[1]; }
   else {                                             /* momentum about the stance sole */
@@ -174,7 +186,7 @@ static void think_choose(Think *b, const State *seen, double *u) {
   if (b->mode == STAND) {
     cplx d0 = turn(ps), mid = XY((ft[0][0] + ft[1][0]) / 2, (ft[0][1] + ft[1][1]) / 2), sp = XY(s[0], s[1]) + d0 * P_[CX], tgt = mid + d0 * P_[CX];
     double t1 = .35;
-    if (b->ts > t1) tgt += (sp - J1 * sg * d0 * P_[WID] / (E + 1) - tgt) * clip((b->ts - t1) / .25, 0, 1);
+    if (b->ts > t1) tgt += (sp - J1 * sg * d0 * WID_ / (E + 1) - tgt) * clip((b->ts - t1) / .25, 0, 1);
     p = xi + (xi - tgt) * 1.5;
     cplx d = (p - mid) / d0; p = mid + d0 * XY(clip(creal(d), -.05, .11), clip(cimag(d), -.14, .14));
     double c = clip(b->ts / .5, 0, 1); c = c * c * (3 - 2 * c); zr = b->z0 + (P_[ZREF] - b->z0) * c;
@@ -184,7 +196,7 @@ static void think_choose(Think *b, const State *seen, double *u) {
   }
   if (b->mode == WALK) {
     st = b->st; sw = 1 - st; s = ft[st]; sg = st == 0 ? 1 : -1; zr = P_[ZREF] + b->zup - b->low;
-    cplx uf = turn(atan2(s[9], s[6])); double um = ps + b->r * (T / 2 - b->ts); cplx d0 = turn(um), rot = turn(b->r * T); double bl = P_[WID] / (E + 1);
+    cplx uf = turn(atan2(s[9], s[6])); double um = ps + b->r * (T / 2 - b->ts); cplx d0 = turn(um), rot = turn(b->r * T); double bl = WID_ / (E + 1);
     cplx b0 = d0 * (b->vd * T / (E - rot) - J1 * sg * bl); double cxl[2];
     for (int k = 0; k < 2; k++) cxl[k] = P_[CX] + (b->kn[k] < .72 ? .035 * b->weak : 0);
     cplx p0 = XY(s[0], s[1]) + uf * cxl[st]; double tc = fmin(b->ts, T);
@@ -220,7 +232,7 @@ static void think_choose(Think *b, const State *seen, double *u) {
   double dz = com[2] - s_->z; if (!b->zoset) { b->zo = dz; b->zoset = 1; } b->zo += (dz - b->zo) * DT / .3;
   F[5] = clip(P_[Z_KP] * (zr + b->zo - com[2]) - P_[Z_KD] * cv[2], -6, 8);
   for (int l = 0; l < 2; l++) { double qk = q[3 + 6*l], dk = dq[3 + 6*l], a = dk < 0 ? dk * dk / (2 * fmax(qk - .05, .03)) : 0; F[31 + 2*l] = a > 50 ? a : qk < P_[KNEE_AT] ? 400 * (P_[KNEE_AT] - qk) - 40 * dk : -1e4; }
-  F[6] = creal(p); F[7] = cimag(p); F[8] = P_[MU]; F[16] = b->kg[0]; F[17] = b->kg[1];
+  F[6] = creal(p); F[7] = cimag(p); F[8] = P_[MU] + (P_[ICE_MU] - P_[MU]) * b->ice; F[16] = b->kg[0]; F[17] = b->kg[1];
   F[18] = P_[W_TRUNK] - P_[W_TRUNK_EM] * b->em; F[19] = P_[W_Z]; F[20] = P_[W_SW] + P_[W_SW_EM] * b->em; F[21] = P_[W_COP]; F[22] = P_[W_SWROT];
   F[32] = b->ph < .55 ? P_[W_SWZ0] : P_[W_SWZ1]; F[25] = P_[W_FOOT]; F[26] = P_[FOOT_KD]; F[30] = P_[W_YAW]; F[36] = P_[REG_Q]; F[37] = P_[REG_F];
   if (wbc_solve(F, X) < 0) { memcpy(u, b->u, sizeof b->u); return; }                /* no answer: go on with the last command */
