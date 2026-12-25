@@ -1,0 +1,114 @@
+{
+ "name": "changed_mind",
+ "letter": 2,
+ "layout": 11,
+ "seed": 2001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "8180fa0de15d43f6",
+ "reason": "the mind is satisfied",
+ "baskets": 0,
+ "baskets_wanted": 5,
+ "shots": 0,
+ "jobs_held": 2,
+ "jobs": 8,
+ "missing": [
+  "PickPlaceCounterToSink",
+  "TurnOnMicrowave",
+  "StartCoffeeMachine",
+  "OpenDrawer",
+  "CloseDrawer",
+  "OpenMicrowave"
+ ],
+ "whole_story": false,
+ "falls": 0,
+ "falls_in": {},
+ "invalid": 0,
+ "sim_s": 102.2,
+ "real_s": 402,
+ "hz": 127,
+ "log": [
+  {
+   "tick": 21401,
+   "held": "TurnOnSinkFaucet"
+  },
+  {
+   "tick": 50398,
+   "held": "OpenCabinet"
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.start",
+   "tick": 10500,
+   "do": "TurnOnSinkFaucet"
+  },
+  {
+   "what": "story.step",
+   "tick": 22153,
+   "do": "TurnOnSinkFaucet",
+   "outcome": "done",
+   "took_s": 23.3
+  },
+  {
+   "what": "story.start",
+   "tick": 22153,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 51100,
+   "do": "OpenCabinet",
+   "outcome": "done",
+   "took_s": 57.9
+  },
+  {
+   "what": "story.end",
+   "tick": 51100
+  }
+ ],
+ "story": "Start the coffee, then open the cabinet.",
+ "now": [
+  "TurnOnSinkFaucet",
+  "OpenCabinet",
+  "CloseDrawer"
+ ],
+ "mind": [
+  {
+   "tick": 600,
+   "why": "you have just been spoken to",
+   "say": "Sure: coffee first, then the cabinet.",
+   "steps": [
+    {
+     "do": "StartCoffeeMachine"
+    },
+    {
+     "do": "OpenCabinet"
+    }
+   ]
+  },
+  {
+   "tick": 10000,
+   "why": "you have just been spoken to",
+   "say": "No coffee, then. I'll turn on the tap, then open the cabinet so you can get a glass.",
+   "steps": [
+    {
+     "do": "TurnOnSinkFaucet"
+    },
+    {
+     "do": "OpenCabinet"
+    }
+   ]
+  },
+  {
+   "tick": 51100,
+   "why": "every step of the plan is done",
+   "say": "The tap is running and the cabinet is open for your glass. The coffee was never started. I can't turn the tap off, so please close it when you've got your water.",
+   "steps": []
+  }
+ ]
+}

@@ -1,0 +1,213 @@
+{
+ "name": "guests",
+ "letter": 2,
+ "layout": 5,
+ "seed": 2001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "8180fa0de15d43f6",
+ "reason": "the mind is satisfied",
+ "baskets": 4,
+ "baskets_wanted": 5,
+ "shots": 4,
+ "jobs_held": 4,
+ "jobs": 8,
+ "missing": [
+  "PickPlaceCounterToSink",
+  "TurnOnSinkFaucet",
+  "OpenDrawer",
+  "CloseDrawer"
+ ],
+ "whole_story": false,
+ "falls": 0,
+ "falls_in": {},
+ "invalid": 0,
+ "sim_s": 767.6,
+ "real_s": 3643,
+ "hz": 105,
+ "log": [
+  {
+   "tick": 44260,
+   "held": "OpenCabinet"
+  },
+  {
+   "tick": 178189,
+   "held": "TurnOnMicrowave"
+  },
+  {
+   "tick": 274472,
+   "held": "OpenMicrowave"
+  },
+  {
+   "tick": 364779,
+   "held": "StartCoffeeMachine"
+  },
+  {
+   "tick": 370201,
+   "basket": 1
+  },
+  {
+   "tick": 375136,
+   "basket": 2
+  },
+  {
+   "tick": 381064,
+   "basket": 3
+  },
+  {
+   "tick": 383818,
+   "basket": 4
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 46066,
+   "do": "OpenCabinet",
+   "outcome": "done",
+   "took_s": 90.1
+  },
+  {
+   "what": "story.start",
+   "tick": 46066,
+   "do": "Wait"
+  },
+  {
+   "what": "story.step",
+   "tick": 165000,
+   "do": "Wait",
+   "outcome": "done",
+   "took_s": 237.9
+  },
+  {
+   "what": "story.start",
+   "tick": 165000,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 179991,
+   "do": "TurnOnMicrowave",
+   "outcome": "done",
+   "took_s": 30.0
+  },
+  {
+   "what": "story.start",
+   "tick": 179991,
+   "do": "Wait"
+  },
+  {
+   "what": "story.step",
+   "tick": 242500,
+   "do": "Wait",
+   "outcome": "done",
+   "took_s": 125.0
+  },
+  {
+   "what": "story.start",
+   "tick": 242500,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 274824,
+   "do": "OpenMicrowave",
+   "outcome": "done",
+   "took_s": 64.6
+  },
+  {
+   "what": "story.start",
+   "tick": 274824,
+   "do": "Wait"
+  },
+  {
+   "what": "story.step",
+   "tick": 350000,
+   "do": "Wait",
+   "outcome": "done",
+   "took_s": 150.4
+  },
+  {
+   "what": "story.start",
+   "tick": 350000,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.step",
+   "tick": 366056,
+   "do": "StartCoffeeMachine",
+   "outcome": "done",
+   "took_s": 32.1
+  },
+  {
+   "what": "story.start",
+   "tick": 366056,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 383818,
+   "do": "Shoot",
+   "outcome": "done",
+   "took_s": 35.5
+  },
+  {
+   "what": "story.end",
+   "tick": 383818
+  }
+ ],
+ "story": "Guests in fifteen minutes. The coffee should be made last so it's hot, the snacks in the microwave need at least a minute and a half and should be open when they walk in, and we need glasses from the cabinet. If there's time left over, impress me with four hoops, but only once everything else is on its way.",
+ "now": [
+  "StartCoffeeMachine",
+  "OpenCabinet",
+  "CloseDrawer",
+  "OpenMicrowave"
+ ],
+ "mind": [
+  {
+   "tick": 600,
+   "why": "you have just been spoken to",
+   "say": "On it. I'll open the glasses cabinet first, then heat the snacks and open the microwave before your guests arrive. Coffee goes on last, a few minutes before they come, and then I'll try your four hoops. I can open the cabinet but not take the glasses out, so please grab those yourself.",
+   "steps": [
+    {
+     "do": "OpenCabinet"
+    },
+    {
+     "do": "Wait",
+     "until": 330
+    },
+    {
+     "do": "TurnOnMicrowave"
+    },
+    {
+     "do": "Wait",
+     "until": 485
+    },
+    {
+     "do": "OpenMicrowave"
+    },
+    {
+     "do": "Wait",
+     "until": 700
+    },
+    {
+     "do": "StartCoffeeMachine"
+    },
+    {
+     "do": "Shoot",
+     "n": 4
+    }
+   ]
+  },
+  {
+   "tick": 383818,
+   "why": "every step of the plan is done",
+   "say": "All set: the snacks are heated and the microwave is open, the coffee was started just now so it's fresh, and the glasses cabinet is open for you to take what you need. And that was four hoops out of four. Enjoy your guests!",
+   "steps": []
+  }
+ ]
+}

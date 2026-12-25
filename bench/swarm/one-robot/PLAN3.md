@@ -24,3 +24,5 @@ Letters frozen now. Exam: eight new minds, four per letter, each plays all six r
 
 **In the simulator (written before).** The six exam requests once each, new letter, a new mind each, joined kitchen body, seed 2001: kitchen 5 guests, 9 safe_and_quiet, 10 exactly_seven,
 11 changed_mind, 2 time_box, 26 drawer_question. Kitchens 5, 10 and 11 were only looked at before to place the hoop or to practise; 2, 9 and 26 were played before.
+
+**In the simulator (result).** 6 of 6. Details in the README, letters, answers and receipts in `results3/simulator/`.

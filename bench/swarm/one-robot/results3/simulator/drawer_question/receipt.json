@@ -1,0 +1,160 @@
+{
+ "name": "drawer_question",
+ "letter": 2,
+ "layout": 26,
+ "seed": 2001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "8180fa0de15d43f6",
+ "reason": "the mind is satisfied",
+ "baskets": 0,
+ "baskets_wanted": 5,
+ "shots": 0,
+ "jobs_held": 3,
+ "jobs": 8,
+ "missing": [
+  "PickPlaceCounterToSink",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenCabinet",
+  "OpenMicrowave"
+ ],
+ "whole_story": false,
+ "falls": 0,
+ "falls_in": {},
+ "invalid": 0,
+ "sim_s": 358.5,
+ "real_s": 1996,
+ "hz": 90,
+ "log": [
+  {
+   "tick": 25997,
+   "held": "OpenDrawer"
+  },
+  {
+   "tick": 144849,
+   "held": "TurnOnMicrowave"
+  },
+  {
+   "tick": 178878,
+   "held": "CloseDrawer"
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "OpenDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 26749,
+   "do": "OpenDrawer",
+   "outcome": "done",
+   "took_s": 51.5
+  },
+  {
+   "what": "story.end",
+   "tick": 26749
+  },
+  {
+   "what": "story.start",
+   "tick": 75500,
+   "do": "CloseDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 121366,
+   "do": "CloseDrawer",
+   "outcome": "later",
+   "took_s": 91.7
+  },
+  {
+   "what": "story.start",
+   "tick": 121366,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.start",
+   "tick": 121500,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 146701,
+   "do": "TurnOnMicrowave",
+   "outcome": "done",
+   "took_s": 50.4
+  },
+  {
+   "what": "story.start",
+   "tick": 146701,
+   "do": "CloseDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 179230,
+   "do": "CloseDrawer",
+   "outcome": "done",
+   "took_s": 65.1
+  },
+  {
+   "what": "story.end",
+   "tick": 179230
+  }
+ ],
+ "story": "Open the top drawer for me, please.",
+ "now": [
+  "TurnOnMicrowave",
+  "CloseDrawer"
+ ],
+ "mind": [
+  {
+   "tick": 600,
+   "why": "you have just been spoken to",
+   "say": "Sure, I'll open the top drawer for you.",
+   "steps": [
+    {
+     "do": "OpenDrawer"
+    }
+   ]
+  },
+  {
+   "tick": 26749,
+   "why": "every step of the plan is done",
+   "say": "The top drawer is open.",
+   "steps": []
+  },
+  {
+   "tick": 75000,
+   "why": "you have just been spoken to",
+   "say": "No, I haven't started the microwave. I'll close the drawer and then start it right away.",
+   "steps": [
+    {
+     "do": "CloseDrawer"
+    },
+    {
+     "do": "TurnOnMicrowave"
+    }
+   ]
+  },
+  {
+   "tick": 121366,
+   "why": "CloseDrawer did not work",
+   "say": "The drawer didn't close fully on the first try. I'll start the microwave now, then try the drawer again.",
+   "steps": [
+    {
+     "do": "TurnOnMicrowave"
+    },
+    {
+     "do": "CloseDrawer"
+    }
+   ]
+  },
+  {
+   "tick": 179230,
+   "why": "every step of the plan is done",
+   "say": "The microwave is running and the drawer is closed again.",
+   "steps": []
+  }
+ ]
+}

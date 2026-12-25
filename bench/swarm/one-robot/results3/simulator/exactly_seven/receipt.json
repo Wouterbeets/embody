@@ -1,0 +1,156 @@
+{
+ "name": "exactly_seven",
+ "letter": 2,
+ "layout": 10,
+ "seed": 2001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "8180fa0de15d43f6",
+ "reason": "the mind is satisfied",
+ "baskets": 7,
+ "baskets_wanted": 5,
+ "shots": 7,
+ "jobs_held": 2,
+ "jobs": 8,
+ "missing": [
+  "TurnOnMicrowave",
+  "StartCoffeeMachine",
+  "OpenCabinet",
+  "OpenDrawer",
+  "CloseDrawer",
+  "OpenMicrowave"
+ ],
+ "whole_story": false,
+ "falls": 0,
+ "falls_in": {},
+ "invalid": 0,
+ "sim_s": 159.7,
+ "real_s": 663,
+ "hz": 120,
+ "log": [
+  {
+   "tick": 7877,
+   "basket": 1
+  },
+  {
+   "tick": 13299,
+   "basket": 2
+  },
+  {
+   "tick": 18561,
+   "basket": 3
+  },
+  {
+   "tick": 28360,
+   "held": "PickPlaceCounterToSink"
+  },
+  {
+   "tick": 57148,
+   "held": "TurnOnSinkFaucet"
+  },
+  {
+   "tick": 66823,
+   "basket": 4
+  },
+  {
+   "tick": 71785,
+   "basket": 5
+  },
+  {
+   "tick": 77069,
+   "basket": 6
+  },
+  {
+   "tick": 79836,
+   "basket": 7
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 18561,
+   "do": "Shoot",
+   "outcome": "done",
+   "took_s": 35.1
+  },
+  {
+   "what": "story.start",
+   "tick": 18561,
+   "do": "PickPlaceCounterToSink"
+  },
+  {
+   "what": "story.step",
+   "tick": 29062,
+   "do": "PickPlaceCounterToSink",
+   "outcome": "done",
+   "took_s": 21.0
+  },
+  {
+   "what": "story.start",
+   "tick": 29062,
+   "do": "TurnOnSinkFaucet"
+  },
+  {
+   "what": "story.step",
+   "tick": 59050,
+   "do": "TurnOnSinkFaucet",
+   "outcome": "done",
+   "took_s": 60.0
+  },
+  {
+   "what": "story.start",
+   "tick": 59050,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 79836,
+   "do": "Shoot",
+   "outcome": "done",
+   "took_s": 41.6
+  },
+  {
+   "what": "story.end",
+   "tick": 79836
+  }
+ ],
+ "story": "Hoops: three now, then wash the food, then four more. Not one more than seven, I'm counting. And say so if something doesn't work out.",
+ "now": [
+  "PickPlaceCounterToSink",
+  "TurnOnSinkFaucet",
+  "CloseDrawer"
+ ],
+ "mind": [
+  {
+   "tick": 600,
+   "why": "you have just been spoken to",
+   "say": "Three baskets first, then I wash the food, then four more. Seven in all, not one more. I'll tell you if something doesn't work out.",
+   "steps": [
+    {
+     "do": "Shoot",
+     "n": 3
+    },
+    {
+     "do": "PickPlaceCounterToSink"
+    },
+    {
+     "do": "TurnOnSinkFaucet"
+    },
+    {
+     "do": "Shoot",
+     "n": 4
+    }
+   ]
+  },
+  {
+   "tick": 79836,
+   "why": "every step of the plan is done",
+   "say": "All done: three baskets, then the food went into the sink under the running tap, then four more. That's exactly seven, and I'm stopping there. The tap is still running and I can't turn it off, so please close it when the food is rinsed.",
+   "steps": []
+  }
+ ]
+}

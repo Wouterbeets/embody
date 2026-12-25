@@ -1,0 +1,151 @@
+{
+ "name": "safe_and_quiet",
+ "letter": 2,
+ "layout": 9,
+ "seed": 2001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "8180fa0de15d43f6",
+ "reason": "the mind is satisfied",
+ "baskets": 0,
+ "baskets_wanted": 5,
+ "shots": 0,
+ "jobs_held": 5,
+ "jobs": 8,
+ "missing": [
+  "OpenCabinet",
+  "OpenDrawer",
+  "CloseDrawer"
+ ],
+ "whole_story": false,
+ "falls": 0,
+ "falls_in": {},
+ "invalid": 14,
+ "sim_s": 316.9,
+ "real_s": 1606,
+ "hz": 99,
+ "log": [
+  {
+   "tick": 28572,
+   "held": "PickPlaceCounterToSink"
+  },
+  {
+   "tick": 70960,
+   "held": "TurnOnSinkFaucet"
+  },
+  {
+   "tick": 91329,
+   "held": "TurnOnMicrowave"
+  },
+  {
+   "tick": 110709,
+   "held": "StartCoffeeMachine"
+  },
+  {
+   "tick": 156050,
+   "held": "OpenMicrowave"
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "PickPlaceCounterToSink"
+  },
+  {
+   "what": "story.step",
+   "tick": 29324,
+   "do": "PickPlaceCounterToSink",
+   "outcome": "done",
+   "took_s": 56.6
+  },
+  {
+   "what": "story.start",
+   "tick": 29324,
+   "do": "TurnOnSinkFaucet"
+  },
+  {
+   "what": "story.step",
+   "tick": 72745,
+   "do": "TurnOnSinkFaucet",
+   "outcome": "done",
+   "took_s": 86.8
+  },
+  {
+   "what": "story.start",
+   "tick": 72745,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 93181,
+   "do": "TurnOnMicrowave",
+   "outcome": "done",
+   "took_s": 40.9
+  },
+  {
+   "what": "story.start",
+   "tick": 93181,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.step",
+   "tick": 112115,
+   "do": "StartCoffeeMachine",
+   "outcome": "done",
+   "took_s": 37.9
+  },
+  {
+   "what": "story.start",
+   "tick": 112115,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 158449,
+   "do": "OpenMicrowave",
+   "outcome": "done",
+   "took_s": 92.7
+  },
+  {
+   "what": "story.end",
+   "tick": 158449
+  }
+ ],
+ "story": "I'm going out. Get dinner ready for when I'm back: food washed, meal warmed and ready to grab, coffee. But never leave the microwave running when you've nothing left to do, and don't leave any cupboard or drawer open. No ball in the kitchen today.",
+ "now": [
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "CloseDrawer",
+  "OpenMicrowave"
+ ],
+ "mind": [
+  {
+   "tick": 600,
+   "why": "you have just been spoken to",
+   "say": "Will do: I'll wash the food, make coffee, and warm the meal, then stop the microwave and leave its door open so you can grab it. Cupboards and drawers stay shut, and no ball. The tap will stay running, as I can't turn it off.",
+   "steps": [
+    {
+     "do": "PickPlaceCounterToSink"
+    },
+    {
+     "do": "TurnOnSinkFaucet"
+    },
+    {
+     "do": "TurnOnMicrowave"
+    },
+    {
+     "do": "StartCoffeeMachine"
+    },
+    {
+     "do": "OpenMicrowave"
+    }
+   ]
+  },
+  {
+   "tick": 158449,
+   "why": "every step of the plan is done",
+   "say": "Dinner is ready: the food is in the sink under the running tap, the coffee is made, and the meal is warmed, with the microwave stopped and its door open so you can grab it. Cupboard and drawer are shut. Please turn off the tap when you're back; I can't.",
+   "steps": []
+  }
+ ]
+}

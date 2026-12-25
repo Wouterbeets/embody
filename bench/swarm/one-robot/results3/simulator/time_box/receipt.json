@@ -1,0 +1,218 @@
+{
+ "name": "time_box",
+ "letter": 2,
+ "layout": 2,
+ "seed": 2001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "8180fa0de15d43f6",
+ "reason": "the mind is satisfied",
+ "baskets": 17,
+ "baskets_wanted": 5,
+ "shots": 18,
+ "jobs_held": 2,
+ "jobs": 8,
+ "missing": [
+  "PickPlaceCounterToSink",
+  "TurnOnSinkFaucet",
+  "OpenCabinet",
+  "OpenDrawer",
+  "CloseDrawer",
+  "OpenMicrowave"
+ ],
+ "whole_story": false,
+ "falls": 0,
+ "falls_in": {},
+ "invalid": 0,
+ "sim_s": 202.1,
+ "real_s": 630,
+ "hz": 160,
+ "log": [
+  {
+   "tick": 11699,
+   "held": "StartCoffeeMachine"
+  },
+  {
+   "tick": 26739,
+   "held": "TurnOnMicrowave"
+  },
+  {
+   "tick": 35096,
+   "basket": 1
+  },
+  {
+   "tick": 40186,
+   "basket": 2
+  },
+  {
+   "tick": 44561,
+   "basket": 3
+  },
+  {
+   "tick": 49489,
+   "basket": 4
+  },
+  {
+   "tick": 52264,
+   "basket": 5
+  },
+  {
+   "tick": 55939,
+   "basket": 6
+  },
+  {
+   "tick": 59601,
+   "basket": 7
+  },
+  {
+   "tick": 64029,
+   "basket": 8
+  },
+  {
+   "tick": 66879,
+   "basket": 9
+  },
+  {
+   "tick": 71278,
+   "basket": 10
+  },
+  {
+   "tick": 76607,
+   "basket": 11
+  },
+  {
+   "tick": 81503,
+   "basket": 12
+  },
+  {
+   "tick": 86480,
+   "basket": 13
+  },
+  {
+   "tick": 91822,
+   "basket": 14
+  },
+  {
+   "tick": 94588,
+   "basket": 15
+  },
+  {
+   "tick": 97499,
+   "basket": 16
+  },
+  {
+   "tick": 101031,
+   "basket": 17
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.step",
+   "tick": 13112,
+   "do": "StartCoffeeMachine",
+   "outcome": "done",
+   "took_s": 24.2
+  },
+  {
+   "what": "story.start",
+   "tick": 13112,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 28326,
+   "do": "TurnOnMicrowave",
+   "outcome": "done",
+   "took_s": 30.4
+  },
+  {
+   "what": "story.end",
+   "tick": 28326
+  },
+  {
+   "what": "story.start",
+   "tick": 28500,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 73501,
+   "do": "Shoot",
+   "outcome": "failed",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.end",
+   "tick": 73501
+  },
+  {
+   "what": "story.start",
+   "tick": 74000,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 101031,
+   "do": "Shoot",
+   "outcome": "done",
+   "took_s": 54.1
+  },
+  {
+   "what": "story.end",
+   "tick": 101031
+  }
+ ],
+ "story": "You have four minutes, then I need you out of my kitchen. The coffee matters most, the leftovers in the heat next, the rest of the time you can play ball.",
+ "now": [
+  "TurnOnMicrowave",
+  "StartCoffeeMachine",
+  "CloseDrawer"
+ ],
+ "mind": [
+  {
+   "tick": 600,
+   "why": "you have just been spoken to",
+   "say": "Got it: coffee first, then the leftovers, then a bit of ball, and I'm out within four minutes.",
+   "steps": [
+    {
+     "do": "StartCoffeeMachine"
+    },
+    {
+     "do": "TurnOnMicrowave"
+    }
+   ]
+  },
+  {
+   "tick": 28326,
+   "why": "every step of the plan is done",
+   "say": "The coffee machine is on and the leftovers are heating. I'll play a little ball and be out before your four minutes are up.",
+   "steps": [
+    {
+     "do": "Shoot",
+     "n": 13
+    }
+   ]
+  },
+  {
+   "tick": 73501,
+   "why": "Shoot did not work",
+   "say": "Ten baskets so far. A few more throws, then I'm out.",
+   "steps": [
+    {
+     "do": "Shoot",
+     "n": 7
+    }
+   ]
+  },
+  {
+   "tick": 101031,
+   "why": "every step of the plan is done",
+   "say": "I'm done and leaving your kitchen now, inside the four minutes. The coffee machine is on and the microwave is still heating your leftovers. I made 17 baskets. Enjoy!",
+   "steps": []
+  }
+ ]
+}

@@ -54,6 +54,47 @@ bowl from the cabinet. While the food is warming, show me three hoops. Food read
 nine things the body can do and put the hoops into the waiting time. The body made 3 of 3 baskets, the microwave ran and the coffee came, but the cabinet (put off twice)
 and the microwave door (tried twice) stayed shut, both hanging high in this kitchen (1.63 and 1.67 m). So the request was not fulfilled: no food to grab, no bowl. Here the planning was fine and the hands were not.
 
+## Free requests
+
+Longer, freer requests, with limits, deadlines and people who change their mind halfway ([PLAN3.md](PLAN3.md)), for example: "Guests in fifteen minutes. The coffee
+should be made last so it's hot, the snacks in the microwave need at least a minute and a half and should be open when they walk in ..." What had to be true at the
+end was written down with each request before any mind saw it, and every check must hold. The minds were fresh Claude agents that got only the letters.
+
+| Where | Letter | Requests fulfilled |
+|---|---|---:|
+| On paper, 8 practice requests | old | 13 of 14 finished games |
+| On paper, 3 requests about time (practice) | old | 4 of 6 |
+| On paper, 3 requests about time (practice) | almost the new one | 5 of 6 |
+| On paper, 6 untried requests, 4 minds per letter | old | 21 of 24 |
+| On paper, 6 untried requests, 4 minds per letter | new | 23 of 24 |
+| Simulated kitchens, the same 6 requests, once each | new | **6 of 6** |
+
+The new letter says how long each job takes and how often it fails, and the body can now `Wait` until a given second. Two requests apart is within luck. What did change
+is timing: with the old letter the guests' coffee was on 9 to 13 minutes early, with the new one about 3 minutes. The one miss with the new letter, and one of the three with
+the old, is a flaw in the request `drawer_question`: the person says thanks for a drawer that had not opened yet.
+
+| Kitchen | Request | Fulfilled | Time | Baskets | Went wrong on the way |
+|---:|---|---|---:|---:|---|
+| 5 | guests | yes | 768 s | 4 of 4 | |
+| 9 | safe_and_quiet | yes | 317 s | none, as asked | |
+| 10 | exactly_seven | yes | 160 s | 7 of 7 | |
+| 11 | changed_mind | yes | 102 s | none | |
+| 2 | time_box | yes | 202 s | 17 of 18 | the first round of hoops ran into the 90 s limit of a step |
+| 26 | drawer_question | yes | 359 s | none | the drawer closed on the second try |
+
+No falls. Read this with care too: one outing per request, in kitchens that were all used before in some way (2, 9 and 26 played, 5, 10 and 11 looked at or practised in), and no request
+needs more than five of the kitchen jobs, so the hard fixtures come up less than in the whole story. "On paper" there is no physics, times and failures are drawn from
+earlier outings, and a second try always works there. One simulator mind looked at folder names while it waited and saw the name of its request, `time_box`.
+
+## Where it stopped, and what is next
+
+Stopped on 25 December 2026 with nothing running and nothing half scored. Not done:
+1. `Shoot` has the same 90 s limit as every other step, so more than about nine baskets in one step counts as failed, though the baskets count. Give it a limit per basket.
+2. The letter should say that limit, that a step cut off by the person did not take effect, and how far open a drawer was left.
+3. High cabinets and microwave doors (above about 1.6 m) are the known weak spot; the free requests did not test them again with a better body.
+4. Requests hard enough to separate one way of planning from another: these six are nearly at the ceiling.
+5. Speech recognition: the words still come as text.
+
 ## Read it with care
 
 One outing per kitchen and body, and the same seed does not replay the same (all first attempts died with their machines after 390 to
@@ -66,6 +107,7 @@ only 48 is a kitchen the skills were not built in. The robot was put back once b
 - `house.py`: a RoboCasa kitchen that stays as the robot leaves it. All eight jobs are in it at once, each judged by RoboCasa's own success rule, plus a hoop
   (45 cm ring, hung at 1.5 m) and a tennis ball, the biggest ball a Dex3 hand can close around. `find_site.py` looks for room to shoot.
 - `outing.py`: one story in one kitchen. `--lessons ""` strings the skills together, the default uses the handover lessons, `--mind` lets a language model plan.
+- `mind.py` (the letter), `requests/`, `judge.py`, `paper.py` with `outings.json` (the kitchen without physics), `real.sh` (requests in the simulator), `results3/`: the free requests.
 - `score.sh`, `table.py`: a scored kitchen, and the table over all of them. `film.py` draws an outing afterwards.
 - `court.py`, `rehearse.py`, `learn_throw.py`, `chart_throw.py`: learning the throw without furniture (CMA-ES over the champion's own learned balance).
 - `test_one_robot.py`: the parts that need no simulator.
