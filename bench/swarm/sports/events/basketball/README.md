@@ -2,10 +2,10 @@
 
 | Robot | Seeds 1000 to 1009, official referee | Baskets | Learned throw alone, no rehearsal |
 |---|---:|---:|---:|
-| with hands (`h1hand`, the published body) | **1318.7** (sd 6.1, lowest 1305.6) | **10 of 10** | 644.9, 25 of 80 baskets (dev seeds 268 to 347) |
+| with hands (`h1hand`, the published body) | **1318.7** (sd 6.1, lowest 1305.6) | **10 of 10** | **1170.7** (9 of 10) and **1083.5** (8 of 10), two finals; 156 of 160 on unused dev seeds |
 | without hands (`h1`) | **1230.4** (sd 292.7, lowest 352.4) | 9 of 10 | about 14 in 100 throws |
 
-Pass mark 1200, best published average 42. **Both final scores use rehearsal**: before throwing, the body tries throws in
+Pass mark 1200, best published average 42. **The first two columns use rehearsal**: before throwing, the body tries throws in
 its own copy of the simulator and picks one that goes in reliably. The published learners had no such copy, saw only the
 benchmark's reward, and were not taught in stages. Balls trapped, carried and thrown: 10 of 10 for both robots.
 
@@ -90,6 +90,15 @@ referee, nothing simulated at run time.
 | n5 | choosing the moment (`pick.py`): learns from 16,000 throws which standing states lead to a basket. The best tenth scored 83 in 100, the worst 15 | **63 of 80, mean 1068.8** |
 | n6 | steering learned again on good standing states, 80,000 throws in four rounds | 93 in 100 clean throws, typical miss 1.2 cm; **72 of 80, mean 1179.6** |
 | n7 | the choice of moment learned again for the new steering | 72 of 80, mean 1180.6: no change |
+
+| n8 | four more steering rounds on a wider set of standing states, picker learned again, throws allowed from tick 300 | **78 of 80, mean 1253.1**; on unused seeds 348 to 427: **77 of 80, mean 1243.5** |
+| final 1 | frozen after n8 (`h1hand/result_1010.json`) | seeds 1010 to 1019: **9 of 10, mean 1170.7** (sd 327.0, lowest 192.2) |
+| n9 | the miss (seed 1013) threw while still walking up at 0.42 m/s, though every practice throw began below 0.2 m/s and that is all the picker had learned from. It now waits until the robot stands still | unused seeds 428 to 507: **79 of 80, mean 1259.1** |
+| final 2 | frozen after n9 (`h1hand/result_1020.json`) | seeds 1020 to 1029: **8 of 10, mean 1083.5** |
+
+**How to read the two finals.** Both are below the pass mark of 1200, and there is no third. A miss costs about 1000
+points, so ten episodes pass only if none, or at most one late one, misses. Over all 180 episodes on unused seeds the
+last two versions scored 173 baskets (96 in 100), mean 1237. With rehearsal, 78 of 80 dev seeds and 10 of 10 final ones.
 
 In n6 the first round made things worse (75 to 35 in 100): throws that were already steered well hardly vary, so the
 network could not tell what a correction does. Its own bad corrections taught it that, and it recovered in the next rounds.
