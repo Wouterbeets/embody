@@ -177,7 +177,7 @@ The main obstacles are wall cabinets, which stopped it in 5 of 10 kitchens, and 
 **Is the kitchen exam sound?** (Q37, *partial*.) No free wins so far: none of 238 practice scenes starts finished, and a fumbling body did 0 of 14 tasks (30 per kind of task were planned, so this rules out little). An equally good body would win 5.5% of first exams by luck, and 0.5% with the replay. A body must be about 0.06 better to win half of its exams.
 Two faults: 12 of 128 exam starts put the robot inside furniture or beside a hole, and a body could copy a file of the judge's machine into its log, which is shared. A start check and a repair for the log exist; the repair is not installed. [Report](loop/rounds/Q37-is-the-kitchen-exam-sound/REPORT.md).
 
-**Taps** stay unsolved in some kitchens. A live mind practised on one for 600 s and did not open it. On ten other taps, twice each, the body with the knob repair opened 16 of 20 within 150 s; that is the start value for a comparison that was never finished. *Partial*: [tap-mind](kitchens/tap-mind/).
+**Taps** stay unsolved in some kitchens. A live mind was woken 44 times over four practice kitchens and opened none of their taps. In two of them, kitchens 28 and 20, it did worse than the champion, which had opened both. The body it left behind is untested and should not be used. The body with the knob repair opens 16 of 20 on ten other taps; the measurement afterwards was never run. *Stopped early*: [tap-mind](kitchens/tap-mind/).
 
 **Extra senses**
 
@@ -377,6 +377,7 @@ Which changes to [hypothesis-harness](https://github.com/wouterbeets/hypothesis-
 | Is the wall cabinet solved? | No: 5 of 12 against 4 on clean trials |
 | Can the robot empty a full dishwasher? | No: 0 of 8 loads with places 2 cm wrong |
 | Did 25 new ways to move short tap levers help? | No |
+| Can a live mind repair the tap, as it did the knob? | No: 44 wakes, no tap opened |
 | Can a mind read telemetry whose format is unknown from the start? | No: 0 of 30 on unseen forms |
 | Is regrowing better than patching? | Level with thin notes or worse. Notes plus code gave the best bodies |
 | Does a person's sentence beat the model's own advice? | Only where it holds a fact that the model can't guess and the body can act on |
@@ -393,7 +394,7 @@ No champion was replaced on partial evidence. The first step for each open item:
 | Walk with late senses (Q30) | done in practice | take the exam, about 50 minutes on four cores |
 | Kitchen exam (Q37) | checks partly done | install the log repair and the start check, finish the fumbling trials. Do this **before** any kitchen exam |
 | Cabinets (Q18, Q34) | two candidate bodies, neither compared cleanly | play Q34's body on the visits its report lists, then on its closed third, and recheck all eight tasks |
-| Taps | short levers fail for every body. The live mind did not open its first practice tap in 600 s, and no body was frozen | think of a new motion; more of the same strokes did not help |
+| Taps | not solved after 44 wakes; short levers fail for every body | start again from `kitchens/knob-mind/body` and refuse any edit that breaks two easy taps |
 | New body | never compared | mend the cabinet and the microwave door, freeze, then play the ten held-out kitchens once |
 | Hand tasks, harder setting | 7 of 11 done | tongs: 60 more seeds, 8000090 to 8000149. Then microwave, Hanoi and the peg. Then drop the simulator's labels and the known shapes, for a fair comparison with PyRUA-Dex |
 | Turning the block in the hand | one practice run per side | finish the second runs |
