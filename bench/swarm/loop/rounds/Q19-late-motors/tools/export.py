@@ -5,12 +5,14 @@ import sys
 from pathlib import Path
 
 import fast
+from names import NAMES
 
 p = fast.P0.tolist() if sys.argv[1] == "champion" else json.load(open(sys.argv[1]))["p"]
 p += [0.] * (fast.NP - len(p))
 body = Path(sys.argv[2])
-rows = [", ".join(f"{v:.17g}" for v in p[i:i + 10]) for i in range(0, len(p), 10)]
-(body / "gait.h").write_text("/* Written by tools/export.py. The order is that of walk.h: 48 gait numbers, steering, turning, torque tables, changes while turning, changes with the delay, predictor. */\n"
-                             "static const double GAIT[NP] = {\n  " + ",\n  ".join(rows) + "};\n")
+rows = [f"  [{i}] = {v:.17g},".ljust(34) + f"/* {NAMES[i]} */" for i, v in enumerate(p) if v]
+(body / "gait.h").write_text("/* Written by tools/export.py: every number that isn't zero, with its name in tools/names.py. Units and safe ranges are in the report.\n"
+                             "   Keep all digits: rounded to six, a trial with delays goes another way. */\n"
+                             "static const double GAIT[NP] = {\n" + "\n".join(rows) + "\n};\n")
 for f in ("walk.h", "walk.c"):
     shutil.copy2(fast.HERE / f, body / f)
