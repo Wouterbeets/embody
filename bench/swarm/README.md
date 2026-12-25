@@ -18,4 +18,6 @@ Many agents working on one robot at once, each in its own folder, each on its ow
 | [fine-motor](fine-motor/) | Can the same recipe do precise hand work? |
 
 A folder without a link has not been published yet. Champions and exam results across folders: [loop/state/BOARD.md](loop/state/BOARD.md).
+**All results on one page, failures included: [RESULTS.md](RESULTS.md).**
+
 Start with [loop/README.md](loop/README.md) to see how a result becomes a champion.
