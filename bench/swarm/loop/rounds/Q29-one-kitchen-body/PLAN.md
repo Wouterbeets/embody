@@ -25,5 +25,9 @@ But the one merged here also changes how the tap is tried, so the tap is watched
 ## Frozen, before its 48 trials
 
 The joined body is `candidate/`, `88bf8bb1ace8c95e`: Q26's hand-in, Q20's hand-in, Q18's working body of 03:05 UTC (commit 46633a4), and for the microwave door three small things: the handle's sideways
-place from the eye's directions, no second step while the door is still shut, and an early touch not read as depth. The left stance beside a fridge is out: 1 door in 5 tries. Kitchens 4, 7, 22, 25 and 46 had not been loaded
+place from the eye's directions, no second step while the door is still shut, and an early touch not read as depth. The left stance beside a fridge is out. Kitchens 4, 7, 22, 25 and 46 had not been loaded
 with any joined body when this was written; 52 only for the button. The champion's half of the pairs was already running, on the same scenes; none of its visits was looked into.
+
+**Correction, 03:16 UTC, no trial of the frozen body on the 48 scenes seen yet.** This page first said that the stance was dropped for opening "1 door in 5 tries". That counted kitchen 40 only, and not its last play, which held in 43 s with the stance.
+Counted in full, versions with the stance held 4 of 10 plays in kitchens 19 and 40, and the body without it 1 of 2. That does not show the stance to be worse. The frozen body stays as it is, without it; both are now played side by side in those kitchens,
+and the report gives the result whichever way it falls.
