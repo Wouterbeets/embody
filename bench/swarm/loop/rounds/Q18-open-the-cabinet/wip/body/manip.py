@@ -24,6 +24,7 @@ PASSED = 0.015                              # m a probe may swing back from its 
 SHUT = 0.015                                # rad short of fully clamped; on air every finger ends within 0.01
 PULLED = 0.5                                # share of a pull after which the grip is checked again
 ASTRAY = 0.09                               # m the hand may trail its reference, for 0.6 s at most
+HIGH_EDGE = 0.10                             # m above it that still counts: doors with a low round knob end only 12 cm below it
 OFF_EDGE = 0.065                             # m from where a door's lower edge should be: what the finger met there is something else
 THICK = 0.03                                 # m from a cabinet door's front to its back
 SPRUNG = 0.03                               # m a finger pressing up under a door may rise before it has clearly slipped off the edge
@@ -578,7 +579,7 @@ class ManipServo:
                     self.integ = [0.0, 0.0, 0.0]
                     self._next(state)
                     return
-                if abs(touch[2] - self.offset[2] - s.get('near', touch[2] - self.offset[2])) > OFF_EDGE:       # something stands under the door
+                if not -OFF_EDGE <= touch[2] - self.offset[2] - s.get('near', touch[2] - self.offset[2]) <= HIGH_EDGE:       # something stands under the door
                     self.log.append(('no edge', self.i, round(touch[2], 3)))
                     self.jam = True
                     return

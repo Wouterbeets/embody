@@ -10,7 +10,7 @@ def behind(o,in_y=-.22,far=.6,low=1.32,over=None):
     up=dict(by=[0,0,.1],over=over,t=.5,need=.03,w=W) if over else dict(to=[.13,-.01,EDGE+.04],t=.6,need=.03,w=W)
     return [dict(to=[.13,-.01,.5],top=low,t=.8,o=o,tool='tip',hand='flat',need=.03,w=W), up,
      dict(by=[.05,in_y+.01,0],t=.8,need=.04,w=W,f_max=25), dict(probe=[far,0,0],v=.2,f=22.,f_max=35,slack=.08,w=W,lean=[.03,0.]), dict(hold=.3,mark='r')]
-def door(X=.09,Y=.05,R=-1.57,pitch=-.5,P=24,D=19,t=9.,low=1.32,feel=True,XF=.15,haul=.55,gap=.15,far=.6,wide=.55,quick=True):     # right hand, right door
+def door(X=.09,Y=.05,R=-1.57,pitch=-.5,P=24,D=24,t=9.,low=1.32,feel=True,XF=.15,haul=.55,gap=.15,far=.6,wide=.55,quick=True):     # right hand, right door
     o=[0.,pitch,R]
     a=[dict(to=[XF,-.13,EDGE+.06],o=o,t=1.6,tool='tip',hand='flat',need=.02,w=W,lean=[0.,0.],tall=.3),
        dict(probe=[0,.23,0],v=.10,f=5.0,f_max=14,w=W,at=[0,0,0],press=0.0,lag=.05),
