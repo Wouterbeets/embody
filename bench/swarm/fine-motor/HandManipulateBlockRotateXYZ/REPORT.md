@@ -26,7 +26,7 @@ They say what failed: about one "closer" bet in 20 is missed, and the block leav
 The two runs are not perfectly matched: the no-touch one was interrupted once more and its last save is at 13.75M steps, not 14M.
 The camera tier is not wired for the Shadow Hand worlds, so there are two confirmations here and not four.
 
-**Failures that remain** (19 in the two confirmations): 12 reached the goal and lost it again, 7 never got there. 9 of the 19 ended off the hand.
+**Failures that remain** (19 in the two confirmations): 11 reached the goal and lost it again, 8 never got there. 8 of the 19 ended off the hand.
 
 **Tried**
 
