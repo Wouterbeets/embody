@@ -15,7 +15,7 @@ What exists is a better cabinet motion, tested in tuning kitchens only, and the 
 |---|---|---|
 | Q29's joined body | 9 of 20 | 4 |
 | two in-between versions (`l5`, `l6`) | 5 of 14 | 3 |
-| the last three versions (`l8` 6 of 7, `l9` 4 of 4, `l10` 2 of 2) | 12 of 13 | 3, all in kitchen 26 style 46 |
+| the last three versions (`l8` 6 of 7, `l9` 4 of 5, `l10` 2 of 2) | 12 of 14 | 3, all in kitchen 26 style 46 |
 
 These rows are **not the same doors**, so they can't be compared directly. The in-between versions were sent mostly to doors the old body had missed; most of the last row's doors were never played by the old body.
 On the 12 visits that both the old body and some changed version played, the old one held 2 and a changed one 5. Those 5 come from different versions, and doors were used to tune them.
@@ -44,11 +44,12 @@ What changed against Q29's body:
 | kitchen 43, styles 13 and 26 | the right arm catches on a tall neighbour. Bringing it up folded opened one of the two doors (style 13); see `wip/tried/cabinet-folded-rise.json` |
 | kitchen 26, styles 3 and 46 | falls, not understood |
 | kitchen 32 style 46 | falls at the start, then picks the wrong hinge side |
+| kitchen 40 style 3 | `l9` ran out of time; not looked at |
 | kitchen 20 style 25 | the finger slips off; not replayed with the last versions |
 
 ## Not done, in the order to do it
 
-1. Play `wip/body` on the cabinet visits that were listed and not played: 26:3, 26:46, 20:25, 43:13 and 7:22 first, then 7:9, 40:3 and 26:26 (scene 1001).
+1. Play `wip/body` on the cabinet visits that were listed and not played: 26:3, 26:46, 20:25, 43:13 and 7:22 first, then 7:9 and 26:26 (scene 1001).
 2. Look at the falls in kitchen 26, and at its high doors (scene 1001).
 3. Try the folded rise as the normal rise, and drop it if fewer than 3 different doors need it. Check the other special cases the same way.
 4. Freeze a body by digest, then play the closed third: 60 pairs against the champion (`tools/split.py`, scene 4000, 15 each of cabinet, tap, drawer, microwave door).
