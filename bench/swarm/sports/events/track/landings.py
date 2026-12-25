@@ -1,4 +1,4 @@
-"""Record the robot 0.1 to 0.5 s after its jumps land: starts for the skill that catches it (pace.py)."""
+"""Record the robot 0.1 to 0.5 s after its jumps land, and at full speed in the 100 m: starts for the skill that catches it (pace.py)."""
 import sys
 from pathlib import Path
 
@@ -7,6 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "kit")]
 import numpy as np
 
 import field
+import sprint
 from ppo import Policy
 
 
@@ -28,6 +29,16 @@ def main(count=64, steps=500):
                 if done[i] or e.t[i] >= e.HORIZON:
                     e.reset(i)
         print(cls, len(rows), flush=True)
+    sprint.Train.HARDEN, sprint.Train.SPEED = 0, 1.5
+    e, pi = sprint.Train(count, 6), Policy(HERE / "dash.npz")
+    for t in range(500):
+        e.step(pi(e.obs()))
+        for i in range(count):
+            if e.fallen()[i]:
+                e.reset(i)
+            elif t % 20 == i % 20 and e.qvel[i, 0] > 6:
+                rows.append((e.qpos[i].copy(), e.qvel[i].copy(), e.last[i].copy(), e.phase[i], e.rate[i]))
+    print("dash", len(rows), flush=True)
     np.savez_compressed(HERE / "landings.npz", **{k: np.array([r[j] for r in rows], np.float32) for j, k in enumerate(("qpos", "qvel", "last", "phase", "rate"))})
 
 
