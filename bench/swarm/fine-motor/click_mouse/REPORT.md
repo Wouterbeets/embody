@@ -8,7 +8,7 @@ An Allegro hand on a Franka arm slides a computer mouse about 15 cm onto its pad
 | exact object poses | 100 | 100 |
 | camera-like poses (15 Hz, 66 ms late, 3 mm / 2 deg bias, jitter) | 100 | 100 |
 
-No errors. The median win takes 3.9 s of the 24 s allowed. The best published score is 85.3 (GR00T N1.5).
+No errors. The median win takes 3.9 s of the 24 s allowed. The best published score is 98.7 (PyRUA-Dex); the best policy trained on demonstrations has 85.3 (GR00T N1.5).
 **This is not a like-for-like win.** The published policies work from camera images and learned from human demonstrations.
 This body is handed object poses, even in the camera tier, and had none of the demonstrations.
 150 of 150 puts the true rate above about 97.5% (95% confidence), on this placement range only. The four columns share seeds, so they are not 600 independent scenes.
