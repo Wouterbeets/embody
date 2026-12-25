@@ -18,6 +18,7 @@ The cameras stand where the benchmark's `rand-obj` setting puts them.
 With --full after any command (run.py too): the benchmark's `rand-full` setting, which moves one camera and changes lights and table top.
 The network then also finds the robot's own joints in each picture. The robot knows where those are, so they tell where the moved camera stands.
 """
+import copy
 import gc
 import json
 import os
@@ -35,6 +36,8 @@ from scipy.spatial.transform import Rotation  # noqa: E402
 
 HOME = Path(os.environ.get('FM_EYES', Path(__file__).resolve().parent.parent))     # weights: HOME/TASK/eye.npz
 DATA = Path(os.environ.get('FM_HOME', Path.home() / 'fm')) / 'pictures'
+ARM_GAP, HIDDEN, STILL = .08, .1, .01    # rand-full: metres behind the arm, weight of a mark hidden there, metres a thing may move between looks
+THINGS = 1.                                 # rand-full: weight of a thing's mark, next to the robot's own, in placing the moved camera
 LOST = 4.                                   # the same, above which we do not trust where we think the moved camera stands
 SHAKY = .5                                  # weighted squared error per mark above which a pose is tried again from other turns
 PRINTED = {'bimanual_unlock_ipad': 'btn_'}   # task -> glued-on bodies whose middles are marks too: print shows better than corners
@@ -151,10 +154,21 @@ class Scene:
             self.moved = m.camera(world.env.front_camera_id).name
             self.arm = [m.body(k + tail).id for tail in world.sides.values() for k in ARM]
             self.slices['robot'], self.n = slice(self.n, self.n + len(self.arm)), self.n + len(self.arm)
+            self.only = copy.copy(m)                    # a copy of the model in which rays meet nothing but the robot
+            self.only.geom_group[:] = [5 if m.body_rootid[b] in m.body_rootid[self.arm] else 0 for b in m.geom_bodyid]
 
     def robot(self):
         """Where the robot's own marks are: its joint readings say so."""
         return self.w.sim()[1].xpos[self.arm].copy()
+
+    def behind(self, points, eye):
+        """How far each point lies behind the robot's own arm, seen from `eye` (0 = in the clear). Needs only the robot's joint readings."""
+        out, hit = np.zeros(len(points)), np.zeros(1, np.int32)
+        for i, p in enumerate(points):
+            far = np.linalg.norm(p - eye)
+            near = mujoco.mj_ray(self.only, self.w.sim()[1], eye, (p - eye) / far, np.array([0, 0, 0, 0, 0, 1], np.uint8), 1, -1, hit)
+            out[i] = max(0., far - near) if near >= 0 else 0.
+        return out
 
     def limbs(self, root, pos, rot, bends):
         """Pose of every part of a tree, from its root's pose and its joints' readings."""
@@ -345,6 +359,9 @@ class Fitter:
             s, views = np.concatenate([np.arange(scene.n)[scene.slices[k]] for k in names]), []
             for cam, where, wide, sure in seen:
                 w = np.where(sure[s] > .3, sure[s], 0) / np.hypot(wide[s], .25)
+                if scene.moved and root in self.last:   # where the arm is in the way, the eye guesses: lean on the last look instead
+                    at = scene.limbs(root, *self.last[root])
+                    w = np.where(scene.behind(np.concatenate([scene.spots(k, *at[k], cam[0]) for k in names]), cam[0]) > ARM_GAP, HIDDEN, 1) * w
                 if w.max() > 0:
                     views.append((cam, where[s], w))
             strong, a = np.array([sum(v[2][k] > .5 for v in views) for k in range(len(s))]), 0
@@ -368,7 +385,8 @@ class Fitter:
                     rot = Rotation.align_vectors(far - mid, own[both] - centre)[0]
                     if np.linalg.norm(rot.apply(own[both] - centre) + mid - far, axis=1).mean() < .03:
                         guess = mid - rot.apply(centre), rot, guess[2]
-                best, cost = settle(scene, root, views, guess)
+                near = (STILL, STILL * 10, 1.) if scene.moved and not first else (.1, 1., 1.)
+                best, cost = settle(scene, root, views, guess, near)
                 if cost > SHAKY and len(s) > 4:             # a poor fit: one camera can mistake front for back, so try other turns
                     for turn in (60, 120, 180, 240, 300):
                         turn = Rotation.from_euler('z', turn, degrees=True)
@@ -400,7 +418,8 @@ class Fitter:
 
 
 class Finder:
-    """Works out where the moved camera stands from the robot's own marks and the table's, over the looks of one episode."""
+    """Works out where the moved camera stands from the robot's own marks, the table's, and the things that the
+    other cameras can place without it, over the looks of one episode."""
 
     def __init__(self, scene, usual):
         self.scene, self.usual, self.looks, self.v, self.start = scene, usual, deque(maxlen=12), None, None
@@ -412,21 +431,28 @@ class Finder:
 
     def solve(self, start, v, tries):
         points, where, w = (np.concatenate(x) for x in zip(*self.looks))
-        flat = np.tile(np.r_[np.ones(9), np.zeros(len(self.scene.arm))], len(self.looks))[:, None] * [0, 0, 1.]    # the table's height is unknown too
+        flat = np.concatenate([np.arange(len(x[0])) < 9 for x in self.looks])[:, None] * [0, 0, 1.]     # the table's height is unknown too
 
         def miss(v):
             return np.append(((project(points + flat * v[6], self.place(v, start))[0] - where) * w[:, None]).ravel(), v[6] / .03)
         fit = least_squares(miss, v, loss='soft_l1', max_nfev=tries, x_scale=[.1] * 3 + [.1] * 3 + [.02])
         return fit.x, fit.cost / max(1, (w > 0).sum())
 
-    def __call__(self, where, wide, sure):
+    def __call__(self, where, wide, sure, things={}, good={}):
         s = self.scene
         if len(where) < s.n:                            # an eye that never learned the robot's marks: believe the camera has not moved
             return self.usual_place()
         pick = np.r_[s.slices['table'], s.slices['robot']]
         w = np.where(sure[pick] > .3, sure[pick], 0) / np.hypot(wide[pick], .25)
         table = s.table[1] + self.usual['spot'] + [0, 0, self.usual['table']]
-        self.looks.append((np.concatenate([table, s.robot()]), where[pick], w))
+        points, at, w = [table, s.robot()], [where[pick]], [w]
+        for k, (b, own) in s.parts.items():
+            if good.get(k):
+                i, (pos, rot) = np.arange(len(own)) + s.slices[k].start, things[k]
+                points.append(pos + Rotation.from_quat(rot, scalar_first=True).apply(own))
+                at.append(where[i]), w.append(THINGS * np.where(sure[i] > .3, sure[i], 0) / np.hypot(wide[i], .25))
+        points, at, w = map(np.concatenate, (points, at, w))
+        self.looks.append((points, at, w))
         if (w > 0).sum() < 6 and self.v is None:
             return None
         cost = np.inf
@@ -461,15 +487,23 @@ class PixelEyes:
     def begin(self):
         self.fit, self.queue, self.shown, self.tick = Fitter(self.scene, self.usual), deque(), None, 0
         self.finder = Finder(self.scene, self.usual) if self.scene.moved else None
+        self.rest = Fitter(self.scene, self.usual)      # the same, from the cameras that do not move
 
     def glance(self):
         cams = self.scene.cams
         x = np.stack([self.scene.shoot(c) for c in cams]).astype(np.float32) / 255 - .5
         heat, gone = map(np.asarray, self.run(self.net, x, np.arange(len(cams))))
         seen = [read(heat[i], gone[i]) for i in range(len(cams))]
+        return self.place(seen)
+
+    def place(self, seen):
+        """From the marks read in each camera's picture to poses."""
+        cams, scene = self.scene.cams, self.scene
         if self.finder:
-            self.scene.found = self.finder(*seen[cams.index(self.scene.moved)])
-        return self.fit([(self.scene.known(c), *x) for c, x in zip(cams, seen) if self.scene.known(c) is not None])
+            k = cams.index(scene.moved)
+            things, good, _ = self.rest([(scene.camera(c), *x) for c, x in zip(cams, seen) if c != scene.moved])
+            scene.found = self.finder(*seen[k], things, good)
+        return self.fit([(scene.known(c), *x) for c, x in zip(cams, seen) if scene.known(c) is not None])
 
     def __call__(self):
         if self.tick % self.every == 0:
