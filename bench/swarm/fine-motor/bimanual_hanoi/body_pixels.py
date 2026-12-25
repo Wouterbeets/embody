@@ -19,9 +19,10 @@ FORCE = 5.0                         # thumb newtons asked for
 USUAL = {'medium': (-0.005, -0.003, 0.007), 'small': (-0.004, 0.001, 0.006)}    # where a disc settles in the hand, metres, from practice
 FAR = 0.04                          # metres between a sighting and our belief that count as a contradiction
 DOUBT = 15                          # ticks a contradiction must last before sight wins
-BOARD_ON_TABLE = 1.0                # weight of the table's height, next to the board's own reading, in the board's height
 LAYOUT = ('base', 'large', 'medium', 'small')
+STEADY = ('base', 'small')          # read best before the pick: 2.2 mm at worst over 25 practice starts, 3.4 with all four, 7.8 for a plain mean
 YAW = {'R': 0.0, 'L': 0.45}         # the left arm goes weak over post A, so up there it turns the disc about the post
+DEEPER = {'R': np.zeros(3), 'L': np.array([0.003, 0, 0])}    # metres. The left pinch slipped when aimed 5 mm short of the disc, never 8 mm beyond
 SPREAD = 0.006                      # open fingers clear by more than the open thumb: sit off centre
 
 HANDS = {
@@ -89,7 +90,7 @@ class Arm:
 class Body:
     def reset(self, obs, world):
         self.arms = {s: Arm(s, obs[s]) for s in 'RL'}
-        self.job, self.newtons, self.frames, self.near_once = 0, FORCE, [], False
+        self.job, self.newtons, self.votes, self.near_once = 0, FORCE, [], False
         self.held, self.firm, self.where = {}, 0, None
         self.disc, self.doubt, self.place = {}, 0, {k: 'start' for k in START}
         self.at = None
@@ -101,16 +102,11 @@ class Body:
         Purpose: one belief per disc that holds while it is out of sight. Sight only overrules it (see `doubts`)."""
         ok = lambda k: obs.get('seen', {}).get(k, True)
         seen = {k.replace('hanoi_', '').replace('disk_', ''): v[0] for k, v in obs['things'].items() if ok(k)}
-        if not self.near_once:                  # the start layout is known, so everything in sight says where the board is
-            votes = [seen[k] - self.start_spot(k) for k in LAYOUT if k in seen]
-            if votes:
-                self.frames.append(np.mean(votes, 0))
-            if self.frames:
-                self.base = np.mean(self.frames, 0)
-                self.base[2] = (self.base[2] + BOARD_ON_TABLE * obs['table_z']) / (1 + BOARD_ON_TABLE)
-            else:                               # nothing in sight yet: take the unsure readings
-                self.base = np.mean([v[0] - self.start_spot(k.replace('hanoi_', '').replace('disk_', '')) for k, v in obs['things'].items()
-                                     if 'hanoi' in k], 0)
+        if not self.near_once:                  # the start layout is known, so each reading is a vote for where the board is
+            self.votes += [(k, p - self.start_spot(k)) for k, p in seen.items() if k in LAYOUT]
+            votes = [v for k, v in self.votes if k in STEADY] or [v for _, v in self.votes] or \
+                [v[0] for k, v in obs['things'].items() if k == 'hanoi_base']       # nothing in sight yet: take the unsure reading
+            self.base = np.median(votes, 0)     # the median, because an arm in the way gives whole runs of readings that are centimetres off
         if self.job < len(JOBS):
             side, name, src, under = JOBS[self.job]
             if self.place[name] != 'hand' and self.firm > 8:
@@ -267,11 +263,11 @@ class Body:
         elif act == 'approach':
             arm.squeeze, self.where = False, None
             self.near_once = True
-            arm.aim(self.grasp_pose(side, name, self.disc[name], spread=SPREAD), 0.25)
+            arm.aim(self.grasp_pose(side, name, self.disc[name] + DEEPER[side], spread=SPREAD), 0.25)
         elif act in ('close', 'close-hard'):
             self.newtons = FORCE * (1.3 if act == 'close-hard' else 1)
             if self.where is None:      # aim once: following the disc while pushing it would drag it into the post
-                self.where = self.disc[name].copy()
+                self.where = self.disc[name] + DEEPER[side]
             arm.aim(self.grasp_pose(side, name, self.where), 0.1)
             touching = np.abs(arm.f - self.shut(side, name, 0)).max() < 1e-3 or arm.squeeze
             arm.squeeze = touching and (arm.squeeze or np.linalg.norm(self.obs[side]['pos'] - arm.flange(arm.goal)) < 0.004)
