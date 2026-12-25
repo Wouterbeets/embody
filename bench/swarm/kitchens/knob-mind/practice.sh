@@ -1,10 +1,10 @@
 #!/bin/bash
-# practice.sh LEARNER "LAYOUT:STYLE:SEED ..." : one harness run per scene, OpenDrawer only, the body carried from scene to scene.
-# A missed bet wakes the mind through mindbox.py; the world waits while it thinks. A scene ends when the drawer is held or after 600 simulated s.
+# practice.sh LEARNER "LAYOUT:STYLE:SEED ..." : one harness run per scene, one task (TASKS, default OpenDrawer), the body carried from scene to scene.
+# A missed bet wakes the mind through mindbox.py; the world waits while it thinks. A scene ends when the task is held or after 600 simulated s.
 A=$(dirname "$(readlink -f "$0")"); K=$(dirname "$A"); E=${EMBODY:-/home/user/embody}; S=${SIM:-/home/user/sim}; HH=${HH:-$S/hh-live}; L=$S/learn/$1
 export PATH=$S/bin:$PATH; mkdir -p "$L"; n=$(ls -d "$L"/[0-9]* 2>/dev/null | wc -l)
 if [ ! -d "$L/body" ]; then
-  mkdir -p "$L/body"; cp -r "$E/bench/kitchen60/runs/2-unknown-k54/body" "$L/body/champion"; cp "$K/hh-adapter/champion_shim.py" "$A/propose.py" "$A/spec.json" "$L/body/"
+  mkdir -p "$L/body"; cp -r "${START:-$E/bench/kitchen60/runs/2-unknown-k54/body}" "$L/body/champion"; cp "$K/hh-adapter/champion_shim.py" "$A/propose.py" "$A/spec.json" "$L/body/"
 fi
 for scene in $2; do
   IFS=: read -r lay sty seed <<< "$scene"; n=$((n + 1)); D=$L/$(printf %02d $n)-l$lay-s$sty-$seed; mkdir -p "$D"; cp -r "$L/body" "$D/body"; ln -sfn "$D" "$L/now"
