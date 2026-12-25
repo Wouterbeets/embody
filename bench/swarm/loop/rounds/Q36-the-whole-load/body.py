@@ -22,6 +22,53 @@ def axes(pitch, roll, lean):
     return np.array([[1, 0, 0], [0, c, -s], [0, s, c]]) @ H
 
 
+FAR = np.radians([-60., 10., 0., 20., -80., 12., 0., 30., 0., 30., 0.])          # a posture for reaching out over the counter
+
+
+CARE = 5.                                                           # how much more than Q28 the body cares to stay near its usual posture
+
+
+def task(goal, H, knee):
+    """What the solver makes small: hand, weight, and the distance from a usual posture."""
+    S, low = solver(), min(1., max(0., (.95 - goal[2]) / .45))
+    like = hands.TALL + (hands.LIKE - hands.TALL) * low
+    like[1] = knee * low
+    like = like + (FAR - like) * min(1., max(0., (goal[0] - .48) / .14)) * min(1., max(0., (goal[2] - .80) / .1))
+    more = CARE * hands.CARE
+    return lambda q: np.r_[S.residual(q, goal, H, like), more * (q - like)]
+
+
+def cost(q, *job):
+    r = task(*job)(q)
+    return float(r @ r)
+
+
+def solve(goal, H, knee, q0, steps):
+    """Q28's solver with a posture for far reaches and a step that only goes downhill; the old one lost its way beyond 60 cm."""
+    q, residual = np.clip(q0, hands.QLOW, hands.QHIGH), task(goal, H, knee)
+    r, soft = residual(q), .05
+    for _ in range(steps):
+        J = np.empty((len(r), 11))
+        for i in range(11):
+            dq = q.copy()
+            dq[i] += 1e-4
+            J[:, i] = (residual(dq) - r) / 1e-4
+        A, b = J.T @ J, J.T @ r
+        while True:
+            new = np.clip(q - np.clip(np.linalg.solve(A + soft * np.eye(11), b), -.4, .4), hands.QLOW, hands.QHIGH)
+            rn = residual(new)
+            if rn @ rn < r @ r or soft > 1e4:
+                break
+            soft *= 4
+        gain = r @ r - rn @ rn
+        if gain <= 0:
+            break
+        q, r, soft = new, rn, max(.02, soft / 4)
+        if gain < 1e-3:
+            break
+    return q
+
+
 def cross(a, b):
     a, b = a.T, b.T
     return np.array([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]).T
@@ -38,9 +85,12 @@ class Path:
         for k in knots:                                             # a straight line for the hand, solved every 4 cm or 15 degrees
             k = np.asarray(k, float)
             n = max(1, math.ceil(max(np.linalg.norm(k[1:4] - last[1:4]) / .04, np.abs(k[4:7] - last[4:7]).max() / 15)))
+            H, first = axes(*k[4:7]), q                             # the end of the line first, from here and from an upright stand; the better one wins
+            ends = [solve(k[1:4], H, math.radians(knee), q0, 25) for q0 in (q, hands.TALL if k[3] > .8 else hands.LIKE)]
+            goal = min(ends, key=lambda x: cost(x, k[1:4], H, math.radians(knee)))
             for i in range(1, n + 1):
                 row = last + (k - last) * i / n
-                q = S.solve(row[1:4], axes(*row[4:7]), math.radians(knee), q, 30 if len(qs) == 1 else 8)
+                q = goal if i == n else solve(row[1:4], axes(*row[4:7]), math.radians(knee), first + (goal - first) * i / n, 8)
                 row[0] = t + k[0] * i / n
                 rows.append(row)
                 qs.append(q)

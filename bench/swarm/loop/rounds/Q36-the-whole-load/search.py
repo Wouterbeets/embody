@@ -21,7 +21,7 @@ import numpy as np                                                  # noqa: E402
 import moves                                                        # noqa: E402
 import practice                                                     # noqa: E402
 
-POP, TRIALS = 15, 4
+POP, TRIALS = 16, 3
 
 
 def search(motion, start, seed, generations, note=lambda *_: None):
@@ -42,7 +42,7 @@ def search(motion, start, seed, generations, note=lambda *_: None):
             fits.append(-float(np.mean([r["score"] for r in rs])) + .01 * float(np.mean(np.square((x * unit - v) / unit))))
             log.append([round(-fits[-1], 3), sum(r["success"] for r in rs)])
         es.tell(xs, fits)
-        note(g, np.mean([l[0] for l in log[-POP:]]), sum(l[1] for l in log[-POP:]))
+        note(g, np.mean([l[0] for l in log[-POP:]]), sum(l[1] for l in log[-POP:]), dict(zip(names, np.round(np.clip(es.mean * unit, lo, hi), 3).tolist())))
     return dict(zip(names, np.round(np.clip(es.mean * unit, lo, hi), 3).tolist())), log
 
 
@@ -57,7 +57,12 @@ def one(job):
         return
     motion, seed = name.rsplit("-", 1)
     start, t0 = json.loads((share / f"start_{rnd}.json").read_text())[motion], time.time()
-    best, log = search(motion, start, int(seed), generations, lambda g, a, b: print(f"{time.time() - t0:6.0f} s {name} gen {g}: mean score {a:.2f}, {b} of {POP * TRIALS}", flush=True))
+    (share / "now").mkdir(exist_ok=True)
+
+    def note(g, a, b, mean):
+        print(f"{time.time() - t0:6.0f} s {name} gen {g}: mean score {a:.2f}, {b} of {POP * TRIALS}", flush=True)
+        (share / "now" / f"{rnd}-{name}.json").write_text(json.dumps({"generation": g, "score": round(float(a), 3), "success": b, "mean": mean}))
+    best, log = search(motion, start, int(seed), generations, note)
     kind = motion.split("_")[1]
     seeds = [s for s in practice.PRACTICE[:120] if practice.pick(kind, s) is not None][:60]
     rs = [practice.play(motion, best, s) for s in seeds]
@@ -72,7 +77,7 @@ if __name__ == "__main__":
     a.add_argument("--share", type=Path, required=True)
     a.add_argument("--round", required=True)
     a.add_argument("--procs", type=int, default=4)
-    a.add_argument("--generations", type=int, default=25)
+    a.add_argument("--generations", type=int, default=30)
     a.add_argument("jobs", nargs="+")
     o = a.parse_args()
     with Pool(o.procs) as pool:
