@@ -40,7 +40,7 @@ Every claim with its evidence and the case where it breaks is a card in [state/l
 | [Q36](rounds/Q36-the-whole-load) whole dishwasher | 17 of 48 things on the counter with places 2 cm off; plates and bowls mostly, no glasses | the glass grip, then notice an empty hand |
 | [Q33](rounds/Q33-notes-on-another-robot) notes on another robot | main question answered; the third robot was not run | its report has everything ready |
 | [Q09](rounds/Q09-mind-for-new-senses) a mind for unreadable senses | repairs by 40 minds done, sealed scoring unfinished | see the round's folder |
-| Q37 is the kitchen exam sound? | checks partly done | see [the brief](queue/Q37-is-the-kitchen-exam-sound.md); finish it **before the first kitchen exam** |
+| [Q37](rounds/Q37-is-the-kitchen-exam-sound) is the kitchen exam sound? | no free wins in what was played, but only a small part was (a fumbling body: 0 of 14). A leak through a body's log was found; its [patch](rounds/Q37-is-the-kitchen-exam-sound/patches/kitchen-log-and-scene.patch) is **not installed**, because half of it never ran in the real simulator | one real trial with the patch, install it, finish the plan, all **before the first kitchen exam** |
 
 ## To pick it up again
 

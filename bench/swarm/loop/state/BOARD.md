@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T09:05:27Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T09:14:36Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -220,7 +220,9 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | kitchen | practice | After a drawer has given way once and rolled shut, reaching again from the first aim and staying with it opens more drawers than trusting the eye's new sighting or moving to a neighbour. | a wrong drawer that gives way; it has to stand open with the task still running before it is left |
 | kitchen | practice | If a drawer is open past 36 cm and the task still runs, the body pulled the wrong one, and the next nearest drawer to where it first stood is a good second guess. | kitchen 28, where the second guess was the drawer below the right one |
 | kitchen | practice | On a drawer that rolls freely, feeling for the front with a 5 N push closes a drawer that was already part open, so repeated careful attempts undo each other's progress. | drawers with friction or a latch |
+| kitchen | practice | A guard on the mean of an unbounded count lets a single accident decide an exam | when the accident never happens; 0 of 179 trials of champion-like bodies sank |
 | kitchen | practice | A mind that gets the picture without the list of failed attempts keeps prescribing the motion that has already failed, but in these scenes it opens as many drawers as a mind with the list. | scenes where the picture alone shows the mistake |
+| kitchen | practice | A judge that copies files from a folder the body can write to will copy whatever the body links there | tracks whose body has no writable folder outside its cage are not affected |
 | kitchen | practice | On repeated drawer pulls, a rule written beforehand from watched failures opens more stuck scenes than a mind asked during the task. | failures the rule has no entry for, such as standing at the wrong cupboard; the mind recognised that from the picture in both trials. The rule was tuned on these same scenes and the mind was not, so the gap will shrink in new ones |
 | kitchen | practice | With the eye's estimate moved 3 cm to the side on purpose, a finger that remembers where it touched in vain finds the button in the same attempt | very small buttons (10 mm high) more than 1 cm from the estimate need about ten touches, more than one attempt has |
 | kitchen | practice | A spare motion that never wins is not free, because its way back can throw the robot | when a spare does win somewhere; keep it, and only offer it there |
