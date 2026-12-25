@@ -52,7 +52,7 @@ Not the reason either: the limit on usage. It cut off 6 of 30 minds (4 cold, 2 w
 
 ## Method
 
-30 Opus 5.6 minds at medium effort for the first 24 bodies, 4 for the third notes, 60 trials and 40 minutes each, on two machines with the arms mixed. Every opened file was recorded, and no builder opened another's folder, the world's code or this round's files. Two builders on one machine used the same
+30 Opus 5.6 minds at medium effort for the first 24 bodies, 4 for the third notes, 60 trials and 40 minutes each, on two machines with the arms mixed. Opened files were recorded, and no line shows a builder in another's folder, the world's code or this round's files. **The record had a gap, found after this report was first published:** it covered the builders' folders, the pinned copy of the repository and the scratch and shared folders, but not a second clone in `/home`, next to which their shells started. A look in there would have left no line. Nothing suggests one: cold bodies share 7 to 17% of their code with the bodies made from the old champion, less than with each other (15%, up to 25%). It can't be ruled out. Q33's recorder covers all of `/home`. Two builders on one machine used the same
 name for a scratch file; each wrote its own before running it. Seven of 24 entries contain a last edit that never ran a real trial. Deviations are listed at the end of [PLAN.md](PLAN.md).
 
 ## Next
