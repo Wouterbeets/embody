@@ -28,8 +28,9 @@ These are small counts, and the settings were tuned on the same pool of practice
 
 ## Unfinished, and the next step
 
-1. **The glass grip.** Search round d (deeper grips, practised with 1 cm of doubt) was stopped after 3 to 9 of 25 generations. The last settings of every search are in [partial](partial). `partial/d-take_cup-1.json` (21 of 48) and `d-take_cup-4.json` (16 of 48) are the ones to go on from.
-   They were found with 1 cm of doubt and never checked again. Run `search.py --round d --doubt 1` with them as the start.
+1. **The glass grip.** Search round d (deeper grips, practised with 1 cm of doubt) was stopped after 3 to 9 of 25 generations. The last settings of every search are in [partial](partial).
+   The best is `partial/round-d/d-take_cup-8.json`: 42 of 60 takes with 1 cm of doubt, on practice trials, measured after 9 generations (its neighbours `9` and `11` got 35 and 26, `10` none).
+   It is not in `skill.json` yet, and putting the glass down was never tried with it. Go on from there: `search.py --round d --doubt 1`.
 2. **Know when the hand is empty.** `empty.py` counts any touch as holding, so an empty closed hand is carried to the counter and that thing gets no second try.
 3. Search plates and bowls again with 2 cm of doubt, then measure `bears.py` and `paired.py` again.
 4. Play the final exam, senses on and off.
