@@ -1,14 +1,98 @@
 # fixtures-4: microwave door and start button
 
-Work in progress. The bar is **not met yet**: no untuned kitchen has been tried. Everything below is on kitchens the numbers were tuned on.
+**Partial: stopped on request on 25 December, 08:45 UTC. The bar (8 of 10 untuned kitchens, no falls, for each task) is not met and not fully measured.**
+The door has 5 usable untuned kitchens: 3 held, 1 did not in 120 s, 1 fell 7 times in 90 s and was then cut off. The start button has no untuned kitchen.
 
 | file | what |
 |---|---|
-| `body/microwave.py`, `body/mw_button.py`, `body/steady.py` | door, start button, the arms and moves both share |
-| `body/works.py` | `grow/nav-tasks/body/works.py` of 02:55 UTC with the two Skill lines and a look that also turns sideways |
-| `alone.py BODY`, `alone.json` | the skills alone in frozen kitchens, exit code 0 is a pass; the saved failures |
+| `body/` | **the version to use**: door, button, shared arms and moves, `works.py` of merge-2. The door file is the one in body-v12 |
+| `next/` | newer `microwave.py` and `steady.py`. **Unfinished: never run in the scoring runner, worse in kitchen 10, not tried with the button** |
+| `alone.py BODY`, `alone.json` | the skills alone in frozen kitchens, exit code 0 is a pass; 8 saved failures. The kitchens are made with `export_scene.py` |
+| `tools/` | try the door from a shifted stance (`offs.sh`, `stand.py`), run visits (`duo.sh`, `real.sh`, `sum.sh`), read them. Paths point to `/root/w` |
 | `fit/` | the searches for arm poses |
-| `receipts/` | runner visits; the letter or number at the end is the round |
+| `receipts/` | runner visits; the letter or number at the end is the round. `events/` has the body's own logs of round u1 |
+
+## 25 December, 08:45 UTC: final state
+
+### Scoring runner, trained eye, from the floor, one task a visit, `body/` (round u1, senses tactile, lidar, wrist)
+
+| kitchen | tuned on? | result |
+|---|---|---|
+| 3 | yes | held, 21.5 s |
+| 10 | yes | held, 27.3 s |
+| 13 | no | held, 45.3 s |
+| 16 | no | held, 26.1 s (9 invalid ticks) |
+| 20 | no | held, 77.5 s |
+| 14 | no | **not held** in 120 s (13 invalid ticks) |
+| 19 | no | **7 falls**, not held when cut off at 90 s |
+| 22, 25, 26 | no | no result: stopped while loading (22, 26) or at about 10 s (25) |
+| 28, 31 | no | never started |
+
+No falls except in 19. The untuned test was started and stopped several times before this round, at 13 and 14, to repair the door or the body. The table shows only the last round.
+13, 14, 16, 19, 20 and 25 have now been looked at and no longer count as untuned. 22 and 26 were loaded, and nothing of them was read.
+
+**Correction.** During the day I reported kitchen 20 as "not open after 70 s when cut off". Its visit had in fact finished, and it held.
+
+### Earlier rounds, tuned kitchens, versions differ
+
+| task | held | not held |
+|---|---|---|
+| door, m1 | 2 (20.9 s), 38 (18.3 s) | 7 |
+| door, m2 | 1 (17.7 s), 32 (47.1 s) | 10; 34 (3 falls) |
+| door, m3 | 7 (43.9 s), 9 (18.7 s), 10 (31.9 s) | 3 |
+| door, m4 to m7 | 7 (32.0 s), 2 (28.1 s), 38 (27.2 s) | 3 (m7, 40 s allowed; also open in m4 when stopped) |
+| button, m1 and m2 | 1 (9.9 s), 43 (10.6 s), 7 (23.4 s) | none |
+
+Rounds m4 to m6 also have visits to 3 that were stopped or killed without a result, and m2 one to 7 that was killed because I ran out of memory.
+
+### Reported by the merging thread, not run by me
+
+Among eight tasks in a row, body-v12, the door held in 1, 2, 3, 4, 5, 11, 32, 38, 46 and 49. It missed in 25, 34 and 44.
+
+### Frozen kitchens, stand-in eye, robot already standing, `body/`
+
+Door: 33 of 36 over 12 tuned kitchens and 3 eye errors, 0 falls; all 3 misses are in kitchen 10. Button (03:51 UTC): 22 of 24, 0 falls.
+
+### The unfinished version, `next/`: frozen kitchens only, stand-in eye almost exact
+
+What is new: stands 2.5 cm closer; bends at the waist by how far the feet really are from the bar; goes down for lower bars; closes the fingers without a head start; keeps the elbows in on the way up (`steady.py`).
+
+One try at each of three distances (1.5 cm closer, 2 cm and 4.5 cm further back), **with the stance at 0.335. `next/` has 0.345**, so there these are 2.5 cm closer, 1 cm and 3.5 cm further back:
+
+| kitchen | held |
+|---|---|
+| 1, 2, 3, 7, 9 | 15 of 15 |
+| 5, 44 | 4 of 6; both misses are falls within 1.5 s at the closest distance |
+| 10 | **0 of 3** (door reached 18, 22 and 57 %) |
+
+At 0.345, exactly the files in `next/`, one try each at 2 and 5 cm further back unless said:
+
+| kitchen | held |
+|---|---|
+| 25 | 2 of 2, although it misses in the runner; so the frozen copy does not show that miss |
+| 20 | 1 of 2, the other a fall |
+| 14 | 0 of 2, one fall |
+| 19 | 0 of 2, one fall |
+| 10 | 0 of 3 (1, 3.5 and 5 cm). `OUT=0.025` or `PITCH=0.9` hold at 5 cm only, 1 of 3 each |
+| 44 | 1 of 3 (0 cm holds; 5 and 7 cm further back do not) |
+
+### What was learned
+
+- **The feet end 0 to 7 cm further back than where the walk was sent.** In kitchens 14 and 20 it was 5 to 7 cm. The fingers then do not reach round a thin bar. This is the main difference I found between frozen and runner results, and it explains kitchen 3 best.
+- **44:** the bar is 15 cm long. The fingers hold the smooth bracket under it and slide off. Higher up, the right finger lands on the start button.
+- **19:** a counter stands right of the robot; the right elbow hits it on the way up and the robot falls. With elbows in, kitchen 7 with an added counter 30 cm to the right held (1 try; it fell before). Kitchen 19 itself still fails, so **this is not a proven cure**.
+
+### Next steps
+
+1. Decide on kitchen 10: `next/` must hold there before it replaces `body/`. The gentler finger closing is not the cause (0 of 3 with the old 1.5 cm head start too). Go back one change at a time: stance, `SAME`, `STOOP`.
+2. **An empty grip is not noticed.** In 44 every retry closes on nothing and going deeper pushes the door shut. Compare the gap with the bar's thickness in `_again`, and start a fresh grip at another height instead of going deeper.
+3. 25, from the merging thread: the door is really at 0.56 rad while the body believes 0.42, and the left hand shuts it on the way round. Not examined by me. Logs: `grow/nav-tasks/results/logs/kitchen-25-microwave-alone-v12.jsonl` and `...-door-angle.tsv`.
+4. 34: a wall stands exactly where the robot has to stand. Needs another stance or the other hand.
+5. Then the runner: 44, 3 and 10, the button once with the new `steady.py`, and the untuned test for door and button on 22, 26, 28, 31, 50 and 52.
+
+**Seal.** Nothing from the science branch, `loop/`, `kitchen-setup/`, `sensors/hands/` or `sensors/wrist/` was read. No exam or held-out kitchen was opened. Nothing was pushed from this thread.
+
+# Earlier reports, as written at the time
 
 ## 25 December, 03:51 UTC
 

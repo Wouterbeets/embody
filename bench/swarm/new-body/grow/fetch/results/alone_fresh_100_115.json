@@ -1,0 +1,1976 @@
+[
+ {
+  "seed": 100,
+  "target": "potato",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 13.4,
+  "end": [
+   -0.22,
+   0.22,
+   0.8
+  ],
+  "tick_ms": 0.78,
+  "tick_ms_max": 14.7,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.234,
+    "wanted": 0.2549,
+    "before": 0.2644,
+    "lean": -0.0209
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.31,
+    "what": "found",
+    "at": [
+     -0.503,
+     0.173
+    ],
+    "moved": 0.014,
+    "width": 0.0706,
+    "long": 0.0638,
+    "high": 0.0573,
+    "deep": 0.06,
+    "yaw": -0.5,
+    "strain": 0.292,
+    "pelvis": [
+     -0.249,
+     -0.23
+    ],
+    "points": 499,
+    "base": 0.9197
+   },
+   {
+    "t": 7.04,
+    "what": "down",
+    "hit": true,
+    "z": 0.0091,
+    "off": 0.0006,
+    "force": 5.5205
+   },
+   {
+    "t": 7.92,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 9.03,
+    "fingers": 8.5,
+    "width": 0.0711,
+    "s": 0.472
+   },
+   {
+    "t": 8.37,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 5.01,
+    "middle": 2.86,
+    "index": 3.26,
+    "width": 0.0695,
+    "squeeze": 0.45
+   },
+   {
+    "t": 9.89,
+    "what": "let go",
+    "at": [
+     -0.199,
+     0.239
+    ],
+    "bin": [
+     -0.188,
+     0.24
+    ],
+    "width": 0.0645
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 101,
+  "target": "banana",
+  "sunk": true,
+  "status": "failed",
+  "why": "look: points 0, not >= 14",
+  "tries": 2,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 17.2,
+  "end": [
+   0.04,
+   0.48,
+   0.79
+  ],
+  "tick_ms": 0.81,
+  "tick_ms_max": 21.2,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2523,
+    "wanted": 0.2569,
+    "before": 0.2597,
+    "lean": 0.0046
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.3,
+    "what": "found",
+    "at": [
+     0.605,
+     0.169
+    ],
+    "moved": 0.0148,
+    "width": 0.0351,
+    "long": 0.1497,
+    "high": 0.0358,
+    "deep": 0.05,
+    "yaw": -0.7,
+    "strain": 0.2325,
+    "pelvis": [
+     0.36,
+     -0.23
+    ],
+    "points": 603,
+    "base": 0.9203
+   },
+   {
+    "t": 6.51,
+    "what": "down",
+    "hit": true,
+    "z": 0.0176,
+    "off": 0.0017,
+    "force": 5.8947
+   },
+   {
+    "t": 7.33,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 9.68,
+    "fingers": 12.81,
+    "width": 0.0293,
+    "s": 0.56
+   },
+   {
+    "t": 7.78,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 7.73,
+    "middle": 3.81,
+    "index": 4.15,
+    "width": 0.0296,
+    "squeeze": 0.45
+   },
+   {
+    "t": 8.99,
+    "what": "slip",
+    "grip": 1.1942,
+    "was": 4.561,
+    "need": 8.1
+   },
+   {
+    "t": 9.02,
+    "what": "slip",
+    "grip": 0.2579,
+    "was": 1.0979,
+    "need": 10.935
+   },
+   {
+    "t": 9.13,
+    "what": "breach",
+    "phase": "carry",
+    "why": "lost on the way",
+    "at": [
+     0.155,
+     0.244
+    ],
+    "leg": "over",
+    "width": 0.0165,
+    "slips": 2
+   },
+   {
+    "t": 9.44,
+    "what": "try",
+    "n": 1
+   },
+   {
+    "t": 10.62,
+    "what": "not seen",
+    "points": 5755,
+    "near": [
+     0.155,
+     0.244
+    ]
+   },
+   {
+    "t": 11.33,
+    "what": "not seen",
+    "points": 5006,
+    "near": [
+     0.155,
+     0.244
+    ]
+   },
+   {
+    "t": 14.46,
+    "what": "not seen",
+    "points": 4546,
+    "near": [
+     0.155,
+     0.244
+    ]
+   },
+   {
+    "t": 14.46,
+    "what": "breach",
+    "phase": "look",
+    "why": "points 0, not >= 14",
+    "points": 0,
+    "width": 0.0
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 102,
+  "target": "bottle",
+  "sunk": false,
+  "status": "failed",
+  "why": "look: points 0, not >= 14",
+  "tries": 3,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 24.3,
+  "end": [
+   -0.57,
+   -0.16,
+   0.03
+  ],
+  "tick_ms": 0.93,
+  "tick_ms_max": 17.4,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2534,
+    "wanted": 0.26,
+    "before": 0.2591,
+    "lean": -0.0066
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.99,
+    "what": "found",
+    "at": [
+     -0.498,
+     0.144
+    ],
+    "moved": 0.0182,
+    "width": 0.0214,
+    "long": 0.0208,
+    "high": 0.2094,
+    "deep": 0.095,
+    "yaw": -0.5,
+    "strain": 0.2717,
+    "pelvis": [
+     -0.24,
+     -0.238
+    ],
+    "points": 94,
+    "base": 0.9203
+   },
+   {
+    "t": 9.2,
+    "what": "down",
+    "hit": true,
+    "z": 0.1521,
+    "off": 0.0059,
+    "force": 5.7366
+   },
+   {
+    "t": 9.49,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 9.97,
+    "fingers": 13.86,
+    "width": 0.0497,
+    "s": 0.284
+   },
+   {
+    "t": 9.94,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 4.95,
+    "middle": 2.77,
+    "index": 3.09,
+    "width": 0.0497,
+    "squeeze": 0.4564
+   },
+   {
+    "t": 10.49,
+    "what": "slip",
+    "grip": 4.2482,
+    "was": 6.4053,
+    "need": 8.1
+   },
+   {
+    "t": 10.67,
+    "what": "slip",
+    "grip": 1.2885,
+    "was": 4.939,
+    "need": 10.935
+   },
+   {
+    "t": 10.7,
+    "what": "slip",
+    "grip": 0.2783,
+    "was": 1.1846,
+    "need": 14.7623
+   },
+   {
+    "t": 10.92,
+    "what": "breach",
+    "phase": "carry",
+    "why": "lost on the way",
+    "at": [
+     -0.392,
+     0.173
+    ],
+    "leg": "over",
+    "width": 0.022,
+    "slips": 3
+   },
+   {
+    "t": 11.23,
+    "what": "try",
+    "n": 1
+   },
+   {
+    "t": 13.56,
+    "what": "found",
+    "at": [
+     -0.477,
+     0.035
+    ],
+    "moved": 0.1635,
+    "width": 0.0285,
+    "long": 0.0551,
+    "high": 0.0864,
+    "deep": 0.09,
+    "yaw": -1.2,
+    "strain": 0.2352,
+    "pelvis": [
+     -0.244,
+     -0.231
+    ],
+    "points": 50,
+    "base": 0.9198
+   },
+   {
+    "t": 16.25,
+    "what": "down",
+    "hit": true,
+    "z": 0.1136,
+    "off": 0.0047,
+    "force": 5.6666
+   },
+   {
+    "t": 16.25,
+    "what": "breach",
+    "phase": "down",
+    "why": "above 0.0941, not <= 0.025",
+    "above": 0.0941,
+    "off": 0.0047
+   },
+   {
+    "t": 16.55,
+    "what": "try",
+    "n": 2
+   },
+   {
+    "t": 18.76,
+    "what": "not seen",
+    "points": 6099,
+    "near": [
+     -0.477,
+     0.035
+    ]
+   },
+   {
+    "t": 19.58,
+    "what": "not seen",
+    "points": 5166,
+    "near": [
+     -0.477,
+     0.035
+    ]
+   },
+   {
+    "t": 21.08,
+    "what": "not seen",
+    "points": 1607,
+    "near": [
+     -0.477,
+     0.035
+    ]
+   },
+   {
+    "t": 21.08,
+    "what": "breach",
+    "phase": "look",
+    "why": "points 0, not >= 14",
+    "points": 0,
+    "width": 0.0
+   }
+  ],
+  "ok": false
+ },
+ {
+  "seed": 103,
+  "target": "cup",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 13.5,
+  "end": [
+   0.31,
+   0.22,
+   0.81
+  ],
+  "tick_ms": 0.97,
+  "tick_ms_max": 21.6,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2534,
+    "wanted": 0.2475,
+    "before": 0.28,
+    "lean": -0.0059
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.3,
+    "what": "found",
+    "at": [
+     0.822,
+     0.178
+    ],
+    "moved": 0.0166,
+    "width": 0.0699,
+    "long": 0.0689,
+    "high": 0.0921,
+    "deep": 0.06,
+    "yaw": 0.3,
+    "strain": 0.303,
+    "pelvis": [
+     0.565,
+     -0.261
+    ],
+    "points": 749,
+    "base": 0.9203
+   },
+   {
+    "t": 7.1,
+    "what": "down",
+    "hit": false,
+    "z": 0.053,
+    "off": 0.0023,
+    "force": 0.1508
+   },
+   {
+    "t": 7.61,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 0.0,
+    "fingers": 0.0,
+    "width": 0.0748,
+    "s": 0.506
+   },
+   {
+    "t": 8.06,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 6.71,
+    "middle": 0.47,
+    "index": 0.53,
+    "width": 0.0677,
+    "squeeze": 0.6521
+   },
+   {
+    "t": 10.1,
+    "what": "let go",
+    "at": [
+     0.26,
+     0.165
+    ],
+    "bin": [
+     0.259,
+     0.24
+    ],
+    "width": 0.0617
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 104,
+  "target": "apple",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 13.5,
+  "end": [
+   -0.35,
+   0.43,
+   0.81
+  ],
+  "tick_ms": 1.01,
+  "tick_ms_max": 14.0,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2658,
+    "wanted": 0.2179,
+    "before": 0.2577,
+    "lean": -0.0478
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.26,
+    "what": "found",
+    "at": [
+     0.402,
+     0.228
+    ],
+    "moved": 0.0152,
+    "width": 0.0534,
+    "long": 0.0643,
+    "high": 0.0739,
+    "deep": 0.065,
+    "yaw": 0.5,
+    "strain": 0.3497,
+    "pelvis": [
+     0.191,
+     -0.251
+    ],
+    "points": 495,
+    "base": 0.9203
+   },
+   {
+    "t": 7.23,
+    "what": "down",
+    "hit": false,
+    "z": 0.0276,
+    "off": 0.0048,
+    "force": -0.5841
+   },
+   {
+    "t": 7.72,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 15.02,
+    "fingers": 7.55,
+    "width": 0.0672,
+    "s": 0.486
+   },
+   {
+    "t": 8.17,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 6.44,
+    "middle": 3.19,
+    "index": 2.38,
+    "width": 0.0642,
+    "squeeze": 0.45
+   },
+   {
+    "t": 10.02,
+    "what": "let go",
+    "at": [
+     -0.1,
+     0.195
+    ],
+    "bin": [
+     -0.097,
+     0.24
+    ],
+    "width": 0.0592
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 105,
+  "target": "can",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 12.9,
+  "end": [
+   0.38,
+   0.23,
+   0.83
+  ],
+  "tick_ms": 0.89,
+  "tick_ms_max": 16.2,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.234,
+    "wanted": 0.2432,
+    "before": 0.2736,
+    "lean": 0.0091
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.33,
+    "what": "found",
+    "at": [
+     0.774,
+     0.173
+    ],
+    "moved": 0.0211,
+    "width": 0.0597,
+    "long": 0.0589,
+    "high": 0.1179,
+    "deep": 0.06,
+    "yaw": -0.1,
+    "strain": 0.2581,
+    "pelvis": [
+     0.511,
+     -0.258
+    ],
+    "points": 453,
+    "base": 0.9203
+   },
+   {
+    "t": 6.78,
+    "what": "down",
+    "hit": false,
+    "z": 0.0774,
+    "off": 0.0004,
+    "force": -0.0611
+   },
+   {
+    "t": 7.33,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 0.0,
+    "fingers": 0.0,
+    "width": 0.0687,
+    "s": 0.544
+   },
+   {
+    "t": 7.78,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 7.59,
+    "middle": 0.0,
+    "index": 0.29,
+    "width": 0.058,
+    "squeeze": 0.688
+   },
+   {
+    "t": 9.61,
+    "what": "let go",
+    "at": [
+     0.329,
+     0.246
+    ],
+    "bin": [
+     0.32,
+     0.24
+    ],
+    "width": 0.0572
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 106,
+  "target": "carton",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": false,
+  "seconds": 16.5,
+  "end": [
+   0.03,
+   0.25,
+   0.8
+  ],
+  "tick_ms": 0.98,
+  "tick_ms_max": 22.4,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.257,
+    "wanted": 0.1354,
+    "before": 0.2848,
+    "lean": -0.0685
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 6.68,
+    "what": "found",
+    "at": [
+     0.529,
+     0.283
+    ],
+    "moved": 0.0228,
+    "width": 0.0616,
+    "long": 0.087,
+    "high": 0.1519,
+    "deep": 0.06,
+    "yaw": 0.5,
+    "strain": 0.3503,
+    "pelvis": [
+     0.361,
+     -0.218
+    ],
+    "points": 813,
+    "base": 0.9203
+   },
+   {
+    "t": 10.34,
+    "what": "down",
+    "hit": false,
+    "z": 0.1238,
+    "off": 0.0169,
+    "force": 1.2364
+   },
+   {
+    "t": 10.91,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 0.12,
+    "fingers": 0.0,
+    "width": 0.0719,
+    "s": 0.562
+   },
+   {
+    "t": 11.36,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 0.36,
+    "middle": 2.7,
+    "index": 1.5,
+    "width": 0.0629,
+    "squeeze": 0.7
+   },
+   {
+    "t": 13.24,
+    "what": "let go",
+    "at": [
+     0.075,
+     0.203
+    ],
+    "bin": [
+     0.079,
+     0.24
+    ],
+    "width": 0.0612
+   }
+  ],
+  "ok": false
+ },
+ {
+  "seed": 107,
+  "target": "sponge",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 2,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 21.6,
+  "end": [
+   -0.04,
+   0.24,
+   0.79
+  ],
+  "tick_ms": 0.96,
+  "tick_ms_max": 21.9,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2596,
+    "wanted": 0.2213,
+    "before": 0.2729,
+    "lean": 0.0383
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.25,
+    "what": "found",
+    "at": [
+     -0.499,
+     0.198
+    ],
+    "moved": 0.0221,
+    "width": 0.072,
+    "long": 0.0991,
+    "high": 0.0362,
+    "deep": 0.05,
+    "yaw": -1.0,
+    "strain": 0.3855,
+    "pelvis": [
+     -0.281,
+     -0.25
+    ],
+    "points": 985,
+    "base": 0.9198
+   },
+   {
+    "t": 7.2,
+    "what": "down",
+    "hit": true,
+    "z": 0.0151,
+    "off": 0.0097,
+    "force": 7.8672
+   },
+   {
+    "t": 8.13,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 5.88,
+    "fingers": 10.14,
+    "width": 0.066,
+    "s": 0.526
+   },
+   {
+    "t": 8.58,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 8.48,
+    "middle": 3.02,
+    "index": 2.74,
+    "width": 0.0653,
+    "squeeze": 0.45
+   },
+   {
+    "t": 9.37,
+    "what": "slip",
+    "grip": 1.2878,
+    "was": 7.1936,
+    "need": 8.1
+   },
+   {
+    "t": 9.4,
+    "what": "slip",
+    "grip": 0.2782,
+    "was": 1.1839,
+    "need": 10.935
+   },
+   {
+    "t": 9.47,
+    "what": "breach",
+    "phase": "carry",
+    "why": "lost on the way",
+    "at": [
+     -0.438,
+     0.206
+    ],
+    "leg": "over",
+    "width": 0.0427,
+    "slips": 2
+   },
+   {
+    "t": 9.78,
+    "what": "try",
+    "n": 1
+   },
+   {
+    "t": 12.3,
+    "what": "found",
+    "at": [
+     -0.458,
+     0.199
+    ],
+    "moved": 0.0205,
+    "width": 0.0731,
+    "long": 0.1007,
+    "high": 0.0358,
+    "deep": 0.05,
+    "yaw": -0.8,
+    "strain": 0.3377,
+    "pelvis": [
+     -0.285,
+     -0.247
+    ],
+    "points": 837,
+    "base": 0.9204
+   },
+   {
+    "t": 14.94,
+    "what": "down",
+    "hit": true,
+    "z": 0.0071,
+    "off": 0.0005,
+    "force": 5.3846
+   },
+   {
+    "t": 15.86,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 8.91,
+    "fingers": 13.79,
+    "width": 0.0678,
+    "s": 0.516
+   },
+   {
+    "t": 16.31,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 6.13,
+    "middle": 6.01,
+    "index": 5.74,
+    "width": 0.0655,
+    "squeeze": 0.54
+   },
+   {
+    "t": 18.1,
+    "what": "let go",
+    "at": [
+     -0.026,
+     0.236
+    ],
+    "bin": [
+     -0.019,
+     0.24
+    ],
+    "width": 0.0654
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 108,
+  "target": "potato",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 12.9,
+  "end": [
+   0.04,
+   0.48,
+   0.8
+  ],
+  "tick_ms": 1.01,
+  "tick_ms_max": 16.1,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2588,
+    "wanted": 0.201,
+    "before": 0.2759,
+    "lean": -0.0578
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.23,
+    "what": "found",
+    "at": [
+     0.569,
+     0.214
+    ],
+    "moved": 0.0251,
+    "width": 0.056,
+    "long": 0.0785,
+    "high": 0.0563,
+    "deep": 0.06,
+    "yaw": -0.2,
+    "strain": 0.261,
+    "pelvis": [
+     0.394,
+     -0.258
+    ],
+    "points": 576,
+    "base": 0.9203
+   },
+   {
+    "t": 6.56,
+    "what": "down",
+    "hit": true,
+    "z": 0.0135,
+    "off": 0.0013,
+    "force": 5.8052
+   },
+   {
+    "t": 7.25,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 10.55,
+    "fingers": 9.66,
+    "width": 0.0594,
+    "s": 0.432
+   },
+   {
+    "t": 7.7,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 5.16,
+    "middle": 2.87,
+    "index": 3.34,
+    "width": 0.0578,
+    "squeeze": 0.5837
+   },
+   {
+    "t": 9.44,
+    "what": "let go",
+    "at": [
+     0.164,
+     0.236
+    ],
+    "bin": [
+     0.138,
+     0.24
+    ],
+    "width": 0.0544
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 109,
+  "target": "banana",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 15.4,
+  "end": [
+   0.18,
+   0.44,
+   0.79
+  ],
+  "tick_ms": 1.0,
+  "tick_ms_max": 21.9,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2821,
+    "wanted": 0.2268,
+    "before": 0.2643,
+    "lean": -0.0553
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.26,
+    "what": "found",
+    "at": [
+     0.695,
+     0.29
+    ],
+    "moved": 0.0216,
+    "width": 0.0696,
+    "long": 0.1442,
+    "high": 0.0362,
+    "deep": 0.05,
+    "yaw": 0.3,
+    "strain": 0.3914,
+    "pelvis": [
+     0.504,
+     -0.265
+    ],
+    "points": 710,
+    "base": 0.9203
+   },
+   {
+    "t": 6.92,
+    "what": "down",
+    "hit": true,
+    "z": 0.0094,
+    "off": 0.0128,
+    "force": 5.4333
+   },
+   {
+    "t": 9.52,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 3.29,
+    "fingers": 3.5,
+    "width": 0.0426,
+    "s": 2.198
+   },
+   {
+    "t": 9.97,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 8.45,
+    "middle": 4.47,
+    "index": 4.3,
+    "width": 0.0343,
+    "squeeze": 0.45
+   },
+   {
+    "t": 11.96,
+    "what": "let go",
+    "at": [
+     0.159,
+     0.16
+    ],
+    "bin": [
+     0.158,
+     0.24
+    ],
+    "width": 0.0216
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 110,
+  "target": "bottle",
+  "sunk": true,
+  "status": "failed",
+  "why": "look: points 0, not >= 14",
+  "tries": 2,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 18.9,
+  "end": [
+   -0.17,
+   0.48,
+   0.8
+  ],
+  "tick_ms": 1.0,
+  "tick_ms_max": 21.4,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.1597,
+    "wanted": 0.1426,
+    "before": 0.2745,
+    "lean": 0.017
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 6.66,
+    "what": "found",
+    "at": [
+     -0.547,
+     0.309
+    ],
+    "moved": 0.0119,
+    "width": 0.0145,
+    "long": 0.042,
+    "high": 0.1497,
+    "deep": 0.095,
+    "yaw": 0.8,
+    "strain": 0.3723,
+    "pelvis": [
+     -0.394,
+     -0.257
+    ],
+    "points": 29,
+    "base": 0.9203
+   },
+   {
+    "t": 10.34,
+    "what": "down",
+    "hit": false,
+    "z": 0.0725,
+    "off": 0.0017,
+    "force": -0.1646
+   },
+   {
+    "t": 12.54,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 0.0,
+    "fingers": 0.0,
+    "width": -0.0238,
+    "s": 2.198
+   },
+   {
+    "t": 12.99,
+    "what": "grip",
+    "ok": false,
+    "why": "touch",
+    "thumb": 0.0,
+    "middle": 0.0,
+    "index": 0.0,
+    "width": -0.0303,
+    "squeeze": 0.7
+   },
+   {
+    "t": 12.99,
+    "what": "breach",
+    "phase": "close",
+    "why": "grip 0, not >= 1",
+    "grip": 0,
+    "width": -0.0303,
+    "thumb": 0.0,
+    "fingers": 0.0
+   },
+   {
+    "t": 13.29,
+    "what": "try",
+    "n": 1
+   },
+   {
+    "t": 14.38,
+    "what": "not seen",
+    "points": 5861,
+    "near": [
+     -0.547,
+     0.309
+    ]
+   },
+   {
+    "t": 15.09,
+    "what": "not seen",
+    "points": 4672,
+    "near": [
+     -0.547,
+     0.309
+    ]
+   },
+   {
+    "t": 16.18,
+    "what": "not seen",
+    "points": 5487,
+    "near": [
+     -0.547,
+     0.309
+    ]
+   },
+   {
+    "t": 16.18,
+    "what": "breach",
+    "phase": "look",
+    "why": "points 0, not >= 14",
+    "points": 0,
+    "width": 0.0
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 111,
+  "target": "cup",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 12.5,
+  "end": [
+   -0.22,
+   0.2,
+   0.81
+  ],
+  "tick_ms": 1.02,
+  "tick_ms_max": 14.1,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2005,
+    "wanted": 0.1295,
+    "before": 0.2774,
+    "lean": 0.0685
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.21,
+    "what": "found",
+    "at": [
+     -0.566,
+     0.305
+    ],
+    "moved": 0.0178,
+    "width": 0.0697,
+    "long": 0.067,
+    "high": 0.0923,
+    "deep": 0.06,
+    "yaw": -0.1,
+    "strain": 0.3146,
+    "pelvis": [
+     -0.5,
+     -0.259
+    ],
+    "points": 609,
+    "base": 0.9197
+   },
+   {
+    "t": 6.62,
+    "what": "down",
+    "hit": false,
+    "z": 0.0509,
+    "off": 0.0049,
+    "force": 0.1307
+   },
+   {
+    "t": 7.13,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 0.0,
+    "fingers": 0.0,
+    "width": 0.0745,
+    "s": 0.51
+   },
+   {
+    "t": 7.58,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 7.01,
+    "middle": 0.64,
+    "index": 0.0,
+    "width": 0.0678,
+    "squeeze": 0.6731
+   },
+   {
+    "t": 9.13,
+    "what": "let go",
+    "at": [
+     -0.248,
+     0.229
+    ],
+    "bin": [
+     -0.217,
+     0.24
+    ],
+    "width": 0.0674
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 112,
+  "target": "apple",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 13.6,
+  "end": [
+   0.14,
+   0.25,
+   0.81
+  ],
+  "tick_ms": 1.03,
+  "tick_ms_max": 19.7,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2694,
+    "wanted": 0.26,
+    "before": 0.2739,
+    "lean": -0.0095
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.3,
+    "what": "found",
+    "at": [
+     0.581,
+     0.145
+    ],
+    "moved": 0.0134,
+    "width": 0.053,
+    "long": 0.0651,
+    "high": 0.0741,
+    "deep": 0.07,
+    "yaw": 0.0,
+    "strain": 0.2039,
+    "pelvis": [
+     0.338,
+     -0.241
+    ],
+    "points": 522,
+    "base": 0.9203
+   },
+   {
+    "t": 6.85,
+    "what": "down",
+    "hit": true,
+    "z": 0.0155,
+    "off": 0.0056,
+    "force": 5.6936
+   },
+   {
+    "t": 7.69,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 3.58,
+    "fingers": 3.56,
+    "width": 0.0706,
+    "s": 0.44
+   },
+   {
+    "t": 8.14,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 8.56,
+    "middle": 2.65,
+    "index": 1.41,
+    "width": 0.0631,
+    "squeeze": 0.45
+   },
+   {
+    "t": 9.59,
+    "what": "slip",
+    "grip": 2.9468,
+    "was": 5.0378,
+    "need": 8.1
+   },
+   {
+    "t": 10.1,
+    "what": "let go",
+    "at": [
+     0.097,
+     0.234
+    ],
+    "bin": [
+     0.075,
+     0.24
+    ],
+    "width": 0.0469
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 113,
+  "target": "can",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 2,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 17.5,
+  "end": [
+   -0.02,
+   0.24,
+   0.83
+  ],
+  "tick_ms": 1.07,
+  "tick_ms_max": 32.1,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.1753,
+    "wanted": 0.1842,
+    "before": 0.259,
+    "lean": -0.0089
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.42,
+    "what": "found",
+    "at": [
+     -0.319,
+     0.263
+    ],
+    "moved": 0.0176,
+    "width": 0.0586,
+    "long": 0.059,
+    "high": 0.1183,
+    "deep": 0.06,
+    "yaw": -0.1,
+    "strain": 0.3283,
+    "pelvis": [
+     -0.111,
+     -0.25
+    ],
+    "points": 559,
+    "base": 0.9203
+   },
+   {
+    "t": 6.53,
+    "what": "down",
+    "hit": true,
+    "z": 0.127,
+    "off": 0.016,
+    "force": 6.2645
+   },
+   {
+    "t": 6.53,
+    "what": "breach",
+    "phase": "down",
+    "why": "above 0.0492, not <= 0.025",
+    "above": 0.0492,
+    "off": 0.016
+   },
+   {
+    "t": 6.83,
+    "what": "try",
+    "n": 1
+   },
+   {
+    "t": 9.01,
+    "what": "found",
+    "at": [
+     -0.32,
+     0.264
+    ],
+    "moved": 0.0007,
+    "width": 0.0601,
+    "long": 0.06,
+    "high": 0.1197,
+    "deep": 0.06,
+    "yaw": 0.1,
+    "strain": 0.3143,
+    "pelvis": [
+     -0.121,
+     -0.252
+    ],
+    "points": 539,
+    "base": 0.9197
+   },
+   {
+    "t": 11.65,
+    "what": "down",
+    "hit": false,
+    "z": 0.081,
+    "off": 0.0046,
+    "force": 0.4675
+   },
+   {
+    "t": 12.18,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 0.0,
+    "fingers": 0.0,
+    "width": 0.0681,
+    "s": 0.522
+   },
+   {
+    "t": 12.63,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 5.96,
+    "middle": 0.54,
+    "index": 1.02,
+    "width": 0.0575,
+    "squeeze": 0.7
+   },
+   {
+    "t": 14.21,
+    "what": "let go",
+    "at": [
+     -0.002,
+     0.244
+    ],
+    "bin": [
+     0.013,
+     0.24
+    ],
+    "width": 0.057
+   }
+  ],
+  "ok": true
+ },
+ {
+  "seed": 114,
+  "target": "carton",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 2,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": false,
+  "seconds": 23.8,
+  "end": [
+   0.02,
+   0.23,
+   0.8
+  ],
+  "tick_ms": 0.86,
+  "tick_ms_max": 19.4,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2665,
+    "wanted": 0.2304,
+    "before": 0.2815,
+    "lean": 0.0362
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 6.69,
+    "what": "found",
+    "at": [
+     -0.571,
+     0.325
+    ],
+    "moved": 0.0212,
+    "width": 0.0227,
+    "long": 0.0888,
+    "high": 0.1513,
+    "deep": 0.095,
+    "yaw": 0.4,
+    "strain": 0.345,
+    "pelvis": [
+     -0.354,
+     -0.219
+    ],
+    "points": 106,
+    "base": 0.9203
+   },
+   {
+    "t": 10.5,
+    "what": "down",
+    "hit": false,
+    "z": 0.0782,
+    "off": 0.0042,
+    "force": -0.6237
+   },
+   {
+    "t": 12.7,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 0.0,
+    "fingers": 0.0,
+    "width": -0.0238,
+    "s": 2.198
+   },
+   {
+    "t": 13.15,
+    "what": "grip",
+    "ok": false,
+    "why": "touch",
+    "thumb": 0.0,
+    "middle": 0.0,
+    "index": 0.0,
+    "width": -0.0303,
+    "squeeze": 0.7
+   },
+   {
+    "t": 13.15,
+    "what": "breach",
+    "phase": "close",
+    "why": "grip 0, not >= 1",
+    "grip": 0,
+    "width": -0.0303,
+    "thumb": 0.0,
+    "fingers": 0.0
+   },
+   {
+    "t": 13.45,
+    "what": "try",
+    "n": 1
+   },
+   {
+    "t": 15.33,
+    "what": "found",
+    "at": [
+     -0.432,
+     0.318
+    ],
+    "moved": 0.1396,
+    "width": 0.0644,
+    "long": 0.1445,
+    "high": 0.0934,
+    "deep": 0.06,
+    "yaw": -0.0,
+    "strain": 0.2512,
+    "pelvis": [
+     -0.406,
+     -0.202
+    ],
+    "points": 1488,
+    "base": 0.9197
+   },
+   {
+    "t": 17.72,
+    "what": "down",
+    "hit": false,
+    "z": 0.0526,
+    "off": 0.0006,
+    "force": 0.0898
+   },
+   {
+    "t": 18.3,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 0.19,
+    "fingers": 3.25,
+    "width": 0.0764,
+    "s": 0.576
+   },
+   {
+    "t": 18.75,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 0.0,
+    "middle": 0.0,
+    "index": 4.47,
+    "width": 0.0664,
+    "squeeze": 0.7
+   },
+   {
+    "t": 20.47,
+    "what": "let go",
+    "at": [
+     -0.04,
+     0.205
+    ],
+    "bin": [
+     -0.023,
+     0.24
+    ],
+    "width": 0.0629
+   }
+  ],
+  "ok": false
+ },
+ {
+  "seed": 115,
+  "target": "sponge",
+  "sunk": true,
+  "status": "done",
+  "why": "",
+  "tries": 1,
+  "falls": 0,
+  "broken": [],
+  "stands": true,
+  "hangs": true,
+  "seconds": 13.0,
+  "end": [
+   0.22,
+   0.23,
+   0.79
+  ],
+  "tick_ms": 0.92,
+  "tick_ms_max": 28.9,
+  "log": [
+   {
+    "t": 0.8,
+    "what": "stands",
+    "out": 0.2336,
+    "wanted": 0.2243,
+    "before": 0.2772,
+    "lean": -0.0094
+   },
+   {
+    "t": 1.9,
+    "what": "try",
+    "n": 0
+   },
+   {
+    "t": 4.19,
+    "what": "found",
+    "at": [
+     0.484,
+     0.194
+    ],
+    "moved": 0.0212,
+    "width": 0.0705,
+    "long": 0.0992,
+    "high": 0.035,
+    "deep": 0.05,
+    "yaw": 0.6,
+    "strain": 0.3364,
+    "pelvis": [
+     0.255,
+     -0.254
+    ],
+    "points": 1000,
+    "base": 0.9204
+   },
+   {
+    "t": 6.82,
+    "what": "down",
+    "hit": true,
+    "z": 0.009,
+    "off": 0.005,
+    "force": 5.5431
+   },
+   {
+    "t": 7.63,
+    "what": "closed",
+    "first": null,
+    "moved": 0.0,
+    "thumb": 9.66,
+    "fingers": 15.32,
+    "width": 0.0676,
+    "s": 0.52
+   },
+   {
+    "t": 8.08,
+    "what": "grip",
+    "ok": true,
+    "why": "touch",
+    "thumb": 5.4,
+    "middle": 5.59,
+    "index": 5.45,
+    "width": 0.0657,
+    "squeeze": 0.45
+   },
+   {
+    "t": 9.55,
+    "what": "let go",
+    "at": [
+     0.216,
+     0.241
+    ],
+    "bin": [
+     0.198,
+     0.24
+    ],
+    "width": 0.0657
+   }
+  ],
+  "ok": true
+ }
+]

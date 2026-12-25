@@ -1,0 +1,41 @@
+{
+ "floor": "fixed",
+ "layout": 14,
+ "style": 14,
+ "seed": 777,
+ "body": "body12",
+ "body_sha": "706eb2697b81597f",
+ "reason": "cut_off",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 1,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 10274,
+   "ep": 1,
+   "wall": 20.546,
+   "took_s": 20.5
+  }
+ },
+ "first_true": [
+  "OpenDrawer"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": "CloseDrawer",
+ "sim_s": 29.7,
+ "real_s": 299.3,
+ "load_s": 9.5,
+ "sim_hz": 50,
+ "reason_in_runner": "cap",
+ "note": "Stopped by hand before the 300 s cap because the project was asked to stop. Not a finished visit; do not count as a result."
+}

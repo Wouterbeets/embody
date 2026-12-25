@@ -18,7 +18,7 @@ import torch.nn.functional as F
 
 from net import CLASSES, FOCAL, K, Net, extras, settle
 
-DEV = {9, 45}                                                              # layouts and styles kept for choosing between nets
+DEV = {9}                                                              # layouts and styles kept for choosing between nets
 WEIGHT = torch.tensor([1, 1, 0.7, 1.5, 2, 1.5, 2, 2, 1.2, 1, 0.7, 1.2, 0.5])
 SIZE = {"head": (240, 320), "wrist": (128, 224)}
 
@@ -43,6 +43,7 @@ def lidar_rate():
 
 class Data:
     def __init__(self, root, dev=False):
+        self.mirror, self.mixed = False, {"head": [], "wrist": []}         # mixed: pictures of kitchens in mixed styles
         self.root, self.dev, self.sets, self.seen = Path(root), dev, {"head": [], "wrist": []}, set()
         self.scan()
 
@@ -56,11 +57,14 @@ class Data:
                 continue
             L = np.load(d / "labels.npz")
             for k in self.sets:
+                first = len(self.sets[k])
                 im = np.load(d / f"{k}.npy", mmap_mode="r")
                 lab = L[k].reshape(-1, 14) if L[k].size else np.zeros((0, 14), np.float32)
                 cut = np.searchsorted(lab[:, 0], np.arange(len(im) + 1))
                 z = np.load(d / f"{k}z.npy", mmap_mode="r")
                 self.sets[k] += [(im, z, i, lab[cut[i]:cut[i + 1], 1:], L[k + "_pose"][i]) for i in range(len(im))]
+                if int(d.name.split("_")[2]) >= 3000:
+                    self.mixed[k] += range(first, len(self.sets[k]))
         return {k: len(v) for k, v in self.sets.items()}
 
     def batch(self, kind, idx):
@@ -76,8 +80,13 @@ class Data:
             l = l.copy()
             l[:, 1] += px
             l[:, 2] += py
+            side = 1.0
+            if self.mirror and np.random.random() < 0.4:                   # a mirrored kitchen
+                rgb[j], z[j], side = rgb[j, :, ::-1].copy(), z[j, :, ::-1].copy(), -1.0
+                l[:, 1] = W - l[:, 1]
+                l[:, [4, 7]] *= -1
             lab.append(np.concatenate([np.full((len(l), 1), j, np.float32), l], 1))
-            up[j], high[j] = pose[6:9], pose[11]                           # third row of the camera's axes: the world's up seen by the camera
+            up[j], high[j] = pose[6:9] * [side, 1, 1], pose[11]                           # third row of the camera's axes: the world's up seen by the camera
         return kind, torch.from_numpy(rgb), torch.from_numpy(z.astype(np.float32) / 5000), torch.from_numpy(np.concatenate(lab)), torch.from_numpy(up), torch.from_numpy(high)
 
 
@@ -237,11 +246,15 @@ def brief(res):
     return "\n".join(f"  {k}: " + "  ".join(f"{c} {v['found']:.2f}/{v['side_mm']}/{v['deep_mm']}/{v['false']}" for c, v in r.items()) for k, r in res.items())
 
 
-def feed(data, bs, q, stop, seed):
+def feed(data, bs, q, stop, seed, heads=0.8):
     r = np.random.default_rng(seed)
     while not stop.is_set():
-        kind = "head" if r.random() < 0.8 else "wrist"
-        q.put(data.batch(kind, r.integers(len(data.sets[kind]), size=bs if kind == "head" else bs + bs // 2)))
+        kind = "head" if r.random() < heads else "wrist"
+        pick = r.integers(len(data.sets[kind]), size=bs if kind == "head" else bs + bs // 2)
+        new = np.array(data.mixed[kind])
+        if len(new) > 2000:                                                # half of what is learnt from comes from mixed styles
+            pick = np.where(r.random(len(pick)) < 0.5, r.choice(new, len(pick)), pick)
+        q.put(data.batch(kind, pick))
 
 
 def some(data, n, seed=5):
@@ -264,6 +277,7 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--look", type=float, default=15, help="minutes between taking in new kitchens and checking")
+    ap.add_argument("--heads", type=float, default=0.8, help="share of head pictures; 0 grows the wrists' own weights, see export.py")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     torch.manual_seed(int(time.time()))
@@ -273,11 +287,12 @@ if __name__ == "__main__":
     ema = {k: v.clone() for k, v in net.state_dict().items()}
     print("weights", sum(p.numel() for p in net.parameters()), flush=True)
     train, dev = Data(a.data), Data(a.data, dev=True)
+    train.mirror = True
     print("train", {k: len(v) for k, v in train.sets.items()}, "dev", {k: len(v) for k, v in dev.sets.items()}, flush=True)
     opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=0.02)
     q, stop = queue.Queue(8), threading.Event()
     for s in range(2):
-        threading.Thread(target=feed, args=(train, a.bs, q, stop, int(time.time()) + s), daemon=True).start()
+        threading.Thread(target=feed, args=(train, a.bs, q, stop, int(time.time()) + s, a.heads), daemon=True).start()
     t0 = last = saved = time.time()
     step, run, images = 0, torch.zeros(5), 0
     while (now := time.time()) - t0 < a.minutes * 60:

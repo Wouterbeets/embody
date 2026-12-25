@@ -19,7 +19,7 @@ from steady import BLADE, TwoHands
 # Arm poses, rad: before the bar; and for the left arm beside the face, under a leaf half open, behind it
 PRE = {"l": np.array((-1.53, 1.06, -0.66, -0.54, -1.13, 0.24, 1.17)), "r": np.array((-1.53, -1.06, 0.66, -0.54, 1.13, 0.24, -1.17))}
 PRE_LOW = {"l": np.array((-0.95, 1.11, 0.0, -0.40, -0.49, 0.19, 0.06)), "r": np.array((-1.28, -0.71, 0.31, -0.55, 0.16, 0.65, -0.16))}
-NEAR, DEEP, RAISED = np.array((-0.5, 0.6, 0.3, -1.0, 0.0, -0.2, 0.0)), np.array((-1.06, 0.47, 0.35, -0.29, 0.07, -0.19, 0.04)), np.array((-2.0, 0.85, 0.35, 0.40, 0.1, 0.1, -0.2))
+NEAR, DEEP, RAISED = np.array((-0.5, 0.6, 0.3, -1.3, 0.0, -0.2, 0.0)), np.array((-1.06, 0.47, 0.35, -0.29, 0.07, -0.19, 0.04)), np.array((-2.0, 0.85, 0.35, 0.40, 0.1, 0.1, -0.2))
 
 
 def pick(past):
@@ -51,12 +51,17 @@ class Microwave(TwoHands):
     LET_GO, PASSED = (0.04, 0.04), 0.12                      # m the right finger leaves the bar outward and sideways; m right of the bar it is out of the left hand's way
     UNDER, BEHIND_Z, STEEP = -0.34, (0.12, 0.07), 1.3        # m from the bar's middle: under the leaf, and how far below it the finger comes up (first, second time); rad up from level
     BEHIND_IT, CLEAR, R0 = -0.14, 0.045, 0.36                # m behind the leaf's front; m before the housing's face at least; m from the hinge where it comes up
+    SLACK = 0.004                                            # m a fingertip may draw back while it presses
+    KEEP, LOOSE = 6.0, 2.5                                   # 1/s a fingertip that draws back is sent in again; N below which nothing is held
+    OUT = 0.018                                              # m the fingertips draw back as the door comes: a knuckle would press on its edge
+    CLEAR_OF, WAIT_LOW = 0.05, 0.8                           # m further from the leaf on the way down; s at most until the hand is there
     BLOCKED = 0.045                                          # m a fingertip stays below where it should have come up: it is under the leaf, not behind it
     INDEX_AWAY = -1.5, -1.65                                 # rad: the left index curled away, it trails the middle finger by 5 cm and would lift the leaf shut
     END = 0.7, 1.1                                           # rad the hand points up from level and to the left at the end: a finger that points where it goes reaches 5 cm further
     ASIDE = 0.07                                             # m the weight goes to the left foot with the sweep
     TWIST = 0.35                                             # rad the waist turns left with the sweep: reach for the last of it
     SWEEP, SWEEP_T, R1 = 8.0, 2.2, 0.42                      # N on the leaf, s it takes, m from the hinge at the end
+    STOOP = 4.0                                              # rad the waist bends more for each m the feet stand too far back: the walk stops up to 5 cm off
     LAST_TRY = 20000                                         # ticks after which no new try begins
     # ---- a door at breast height (bar near 1.33 m): upright, further off, elbows down, and what differs from above
     BELOW = 1.46                                             # m: a bar lower than this
@@ -89,8 +94,11 @@ class Microwave(TwoHands):
     def _open_microwave(self):
         self.enter("raise")
         self.t0 = self.t
+        want = (self.LOW_DOOR["STANCE"] if self.low else self.STANCE["open_microwave"])[1]
+        far = float((self.o[:2] - 0.5 * (self.a.feet[0][0][:2] + self.a.feet[1][0][:2])) @ self.F[:2, 1]) - want
+        self.say("stands", far=far)
         yield from self.raise_hands("lr", self.HEIGHT, self.POSE)
-        self.a.bow, self.a.bend, self.base_lean, self.a.posture = self.BOW, self.BEND, self.LEAN, self.POSE
+        self.a.bow, self.a.bend, self.base_lean, self.a.posture = self.BOW, self.BEND + min(max(far * self.STOOP, -0.12), 0.20), self.LEAN, self.POSE
         yield from self.show(up=True)
         self.a.soft = {"l": self.SOFT, "r": self.SOFT}
         for n, (dx, dz) in enumerate(((0, 0), (0, -0.03), (0, 0.03), (0.03, 0), (-0.03, 0))):
@@ -177,12 +185,13 @@ class Microwave(TwoHands):
             if abs(deep) < 0.09: self.off = float(np.clip(T["l" if deep < 0 else "r"][0], -0.13, 0.13))
             self.say("one on the bar", off=self.off)
             return False
-        zero, calm = {s: self.feel(s) for s in "lr"}, 0
+        deep, calm = {s: (T[s][1] - self.SLACK, P[s][1] + 0.02) for s in "lr"}, 0
         for k in range(int(2.0 / DT)):
             u = min(k * DT / 0.5, 1.0)
             T = {s: self.tip(s) for s in "lr"}
             for s in "lr":
                 P[s][0] = T[s][0] - SIGN[s] * 0.015             # the place asked for runs a little ahead of the place reached
+                P[s][1] = min(P[s][1] + self.KEEP * DT * max(deep[s][0] - T[s][1], 0.0), deep[s][1])      # hands that press draw back, and the bar is 12 mm thick
                 self.aim(s, P[s]); a.push[s][:] = self.F @ (-SIGN[s] * u * self.PRESS, u * self.LEAN_IN, 0.0)
             self.gap = T["r"][0] - T["l"][0]
             calm = calm + 1 if u == 1.0 and abs(a.force["l"] @ self.F[:, 0]) > 7 and abs(a.force["r"] @ self.F[:, 0]) > 7 else 0
@@ -226,7 +235,7 @@ class Microwave(TwoHands):
         if start: n0 = self.n0
         self.n0 = n0
         half, ref, angle, z = 0.5 * self.gap, start, start, {s: self.tip(s)[2] for s in "lr"}
-        stuck, held = 0, start
+        stuck, loose, held = 0, 0, start
         for k in range(int(4.0 / DT)):
             T = {s: self.tip(s) for s in "lr"}
             m = 0.5 * (T["l"] + T["r"])[:2] - self.hinge
@@ -234,15 +243,17 @@ class Microwave(TwoHands):
             ref = min(ref + self.RATE * min(k * DT / 0.3, 1.0) * DT, angle + 0.12, most + 0.05)
             along = np.array((math.cos(ref), -math.sin(ref), 0))
             for s in "lr":
-                p = self.leaf(r + SIGN[s] * (half - 0.012), ref, n0)
+                p = self.leaf(r + SIGN[s] * (half - 0.012), ref, n0 + self.OUT * min(ref / 0.15, 1.0))
                 self.aim(s, (*p, z[s]), self.hand(s, self.PITCH, self.TURN * ref, self.IN))
                 a.push[s][:] = self.F @ (along * -SIGN[s] * self.PRESS)
-            if abs(gap - self.gap) < 0.006: held = angle
+            grips = min(abs(a.force[s] @ self.F @ along) for s in "lr")
+            loose = loose + 1 if grips < self.LOOSE else 0
+            if abs(gap - self.gap) < 0.006 and not loose: held = angle
             stuck = stuck + 1 if ref - angle > 0.10 else 0
-            if not -0.014 < gap - self.gap < 0.035 or angle > most or stuck * DT > 0.6: break
+            if not -0.014 < gap - self.gap < 0.035 or angle > most or stuck * DT > 0.6 or loose * DT > 0.1: break
             yield
-        if gap < self.gap - 0.01: angle = held                          # after the slip the fingers run ahead of the door
-        self.say("pulled", angle=angle, gap=gap, l=T["l"], r=T["r"], s=k * DT)
+        if gap < self.gap - 0.01 or loose * DT > 0.1: angle = held                          # after the slip the fingers run ahead of the door
+        self.say("pulled", angle=angle, gap=gap, loose=loose * DT > 0.1, l=T["l"], r=T["r"], s=k * DT)
         return angle
 
     def _round(self, angle, again=0):
@@ -267,11 +278,13 @@ class Microwave(TwoHands):
                 for _ in range(int(2.5 / DT)):
                     if self.tip("r")[0] > self.PASSED: break
                     yield                                      # the way down crosses the place where the right hand was
-                if self.low: yield from self.go("l", (min(self.tip("l")[0], -0.14), self.tip("l")[1], low), R, speed=0.7)       # straight down first: turned in by its joints the hand brushes the bar and shuts the door
+                down = min(self.tip("l")[0], -0.14), self.tip("l")[1] - self.CLEAR_OF, low
+                yield from self.go("l", down, R, speed=0.7)
+                yield from self.settle("l", down, 0.04, self.WAIT_LOW)      # straight down first, and all the way: a hand that turns in too high shuts the door
+                a.fingers[5:7] = self.INDEX_AWAY               # with the hand raised the index trails the middle finger by 5 cm: it would lift against the leaf and shut it
                 for q in self.DIVE_BY:
                     a.pose("l", q, 2.4)
                     while a.moving("l"): yield
-            a.fingers[5:7] = self.INDEX_AWAY                   # with the hand raised the index trails the middle finger by 5 cm: it would lift against the leaf and shut it
             a.posture = {**self.POSE, "l": self.BEHIND_POSE}
             yield from self.go("l", (*p, low), R, speed=0.6)
             yield from self.settle("l", (*p, low), 0.02, 0.6)
@@ -289,13 +302,14 @@ class Microwave(TwoHands):
     def _sweep(self, angle, again):
         """The finger behind the leaf goes round the hinge with it, toward it as it opens, and pushes it on."""
         a, (p, r0, high), r1 = self.a, self.behind, self.R1
-        n, a.twist, p0 = int(self.SWEEP_T / DT), self.TWIST, np.array(p)
+        n, a.twist, p0, lift = int(self.SWEEP_T / DT), self.TWIST, np.array(p), 0.0
         for k in range(int((self.SWEEP_T + 0.8) / DT)):
             u = min(k / n, 1.0)
             u = u * u * (2.0 - u)          # a gentle start: a jerk dips the fingertip below the leaf's edge, and it slides out
             p = self.leaf(r0 + (r1 - r0) * u, min(angle + (1.72 - angle) * u, 1.72), self.BEHIND_IT + 0.14 * min(3 * u, 1.0))
             p = p0 + (p - p0) * min(k * DT / 0.4, 1.0)
-            self.aim("l", (*p, high), self.hand("l", self.STEEP + (self.END[0] - self.STEEP) * u, self.END[1] * u))
+            lift = min(max(lift + 2.0 * DT * (high - self.tip("l")[2]), 0.0), 0.06)      # the arm sags as it reaches out, and the leaf's edge is 5 cm below
+            self.aim("l", (*p, high + lift), self.hand("l", self.STEEP + (self.END[0] - self.STEEP) * u, self.END[1] * u))
             a.lean[1] = self.ASIDE * u
             q = angle + (1.5 - angle) * u                    # and a push square to the leaf, outward
             a.push["l"][:] = self.F @ (np.array((-math.sin(q), -math.cos(q), 0)) * self.SWEEP * min(3 * u, 1.0))

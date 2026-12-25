@@ -251,7 +251,7 @@ class Eye:
         self.fix = z["doubt"] if "doubt" in z.files else np.ones((2, 2, len(KINDS), 2))      # measured spread over claimed: camera, depth sensed, class, across/along
         self.threshold = np.full(len(KINDS), float(threshold))
         if "threshold" in z.files:
-            self.threshold = z["threshold"]
+            self.threshold = z["threshold"]                                # a row each for head and wrists; one row serves both
         self.use_lidar, self.wrist_gap = lidar, (500 / wrists if wrists else None)
         self.past, self.maps = [None] * 256, {}
         self.seqs, self.wrist_due = {}, {"l": 0, "r": 0}
@@ -332,7 +332,8 @@ class Eye:
 
     def _map(self, path):
         if path not in self.maps:
-            with open(path, "rb") as f:
+            seen = Path("/live/senses") / Path(path).name                  # the runner names the file by its place outside the body's jail
+            with open(seen if seen.exists() else path, "rb") as f:
                 self.maps[path] = mmap.mmap(f.fileno(), 0, prot=mmap.PROT_READ)
         return self.maps[path]
 
@@ -387,17 +388,18 @@ class Eye:
             y0, x0 = (H - rows) // 2, (W - cols) // 2
             n[y0:y0 + rows, x0:x0 + cols] = depth > 0
             sw[y0:y0 + rows, x0:x0 + cols] = np.where(depth > 0, 1 / np.maximum(depth, 0.03), 0)
-            sw, n = (a.reshape(H // 4, 4, W // 4, 4).sum((1, 3)) for a in (sw, n))
+            sw, n = (a.reshape(H // 4, 4, W // 4, 4).sum((1, 3)) / 4 for a in (sw, n))           # by 4: the network learned from depth of half the size
             full = np.full((H, W, 3), 127, np.uint8)
             full[y0:y0 + rows, x0:x0 + cols] = img
             img = full
         ex, ref = extras(sw, n, Rw[2], pw[2], kind)
         heat, reg = self.net[kind]((img.astype(np.float32) / 255 - 0.45) / 0.27, ex)
-        found = peaks(heat, reg, ref, float(self.threshold.min()))
+        least = np.atleast_2d(self.threshold)[-1 if kind == "wrist" else 0]
+        found = peaks(heat, reg, ref, float(least.min()))
         sensed = int(n.sum() > 200)
         f, seen = FOCAL[kind], []
         for c, score, u, v, z, su, sz, nrm, long, half in found:
-            if score < self.threshold[c] or not 0.03 < z < 4:
+            if score < least[c] or not 0.03 < z < 4:
                 continue
             ray = np.array([(u - W / 2) / f, (H / 2 - v) / f, -1.0])
             a, b = self.fix[int(kind == "wrist"), sensed, c]

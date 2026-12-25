@@ -9,6 +9,7 @@ import math
 
 import numpy as np
 
+import cabinet
 import coffee
 import faucet
 import fixtures
@@ -29,14 +30,17 @@ PHASES = {                                               # "next" follows when w
 
 
 class Skill:
-    def __init__(self, cls, plan, kind, side, ways=({},), corner=False, either=False, pick=None, up=0.0, lean=0.0, many=0.0):
+    def __init__(self, cls, plan, kind, side, ways=({},), corner=False, either=False, pick=None, up=0.0, lean=0.0, many=0.0, above=0.0, aim=None):
         """cls and plan do it; `kind` is what the eye calls the thing; `ways` are what the plan is told, try by try; `corner`: it may face sideways;
         `either`: the other hand can do it too; `pick(past)` -> {"how", "side", "back"}: the skill's own choice after misses, any key may be missing.
         `up`: m to add to the height the eye gives, where it is known to be off. `lean`: rad the waist tips while it looks; back is for what hangs high.
         `many`: m around the place within which the eye may see more of the same kind; the plan is told them as also=[(right, up), ...], best first.
+        `above`: m, nothing of this kind below this height counts.
+        `aim(way, spot, line, yaw, past)` -> way has the last word on the hand, what the plan is told and the "spot", before each walk; its thing
+        is the one nearest to the line the robot was laid down on, whatever was tried before. "next door" is not a miss: go on with the next part.
         `past` lists the misses, oldest first: {"why", "how", "side", "back", ...}. Reasons are the plan's own, or tipping, slipped, fell, out of reach."""
         self.cls, self.plan, self.kind, self.side, self.ways, self.corner, self.either, self.pick = cls, plan, kind, side, ways, corner, either, pick
-        self.up, self.lean, self.many = up, lean, many
+        self.up, self.lean, self.many, self.above, self.aim = up, lean, many, above, aim
 
     def choose(self, past):
         """-> what the plan is told, which hand, metres further back to stand."""
@@ -56,6 +60,7 @@ SKILL = {"OpenDrawer": Skill(fixtures.Fixtures, "open_drawer", "drawer", "r", ({
          "CloseDrawer": Skill(fixtures.Fixtures, "close_drawer", "drawer", "r", ({}, {"under": 0.08}), corner=True, either=True, pick=fixtures.pick),
          "TurnOnSinkFaucet": Skill(faucet.Faucet, "lever", "faucet", "l", ({}, {"high": 0.020}, {"high": 0.055}), up=-0.015),
          "StartCoffeeMachine": Skill(coffee.Coffee, "press", "coffee", "r", many=0.11),
+         "OpenCabinet": Skill(cabinet.Cabinet, "open_cabinet", "door", "r", lean=-0.30, above=1.3, aim=cabinet.Cabinet.aim),
          "OpenMicrowave": Skill(microwave.Microwave, "open_microwave", "mw_handle", "r", lean=-0.48, pick=microwave.pick),
          "TurnOnMicrowave": Skill(mw_button.StartButton, "press_microwave", "mw_start", "r", lean=-0.48)}
 # Where it looks from: m ahead and left of where it lay, rad turned. A drawer is always ahead; a robot may lie sideways to a lever or a button.
@@ -82,27 +87,26 @@ class Works:
         self.phase, self.since, self.known, self.goto, self.hand, self.yaw, self.start = "look", None, None, None, None, None, None
         self.tries, self.said, self.walked, self.turn, self.side = 0, 0, None, 0, "r"
         self.way, self.past, self.watch, self.broken = {}, [], None, None      # how this try is done; the misses before; the skill's own contract
-        self.now = {}
+        self.seen = []
+        self.now, self.aimed = {}, None                                        # the place the skill made of what the eye gave
 
     # ---- what is known
     def spot(self, ctx, k):
         """The place of the thing to work on: ahead of where the robot lay, the top one of a stack. After three misses the next best."""
         c, n, found, looks = math.cos(self.yaw), math.sin(self.yaw), [], (ctx.s.tick - self.since) // LOOK if self.phase == "look" else 0
         early = looks < 3 and self.tries < 3
+        self.seen = []                                                    # for the log: every candidate, and what spoke against it
         for p, doubt, votes, _ in ctx.modules["eye"].find(k.kind, VOTES):
             d = p[:2] - self.start
             ahead, side = d @ (c, n), abs(d @ (-n, c))
-            near = 0.2 < math.hypot(ahead, side) < 1.8 if k.lean else 0.2 < ahead < 1.8 and side < (WIDE if self.phase == "look" and looks < 1 else WIDER)
-            if not (near and doubt < (SURE if early else 2 * SURE)):
+            no = self._filter(k, p, doubt, ahead, side, looks, early)
+            self.seen.append((*(round(float(v), 2) for v in p), round(float(votes), 1), round(float(side), 2), no or "ok"))
+            if no:
                 continue
-            if k.kind == "drawer" and p[2] < LOW and early:               # the top one hides under the chin at first: do not settle for one below it
-                continue
-            if k.plan == "open_drawer" and looks < 6 and self.tries < 3 and math.hypot(ahead, side) > NEXT:
-                continue                                                  # it was laid down 0.65 to 0.8 m from the one to open: this is a neighbour
-            if k.plan == "close_drawer" and looks < 2 and early and self.phase == "look" and side > ASIDE:
-                continue                                                  # it was laid down right before the open one, which may stand out by 3 cm only and hides under the chin at first
-            if k.kind == "drawer":                                        # the top one of a stack; an open one stands out
-                worse = side + 0.5 * max(0.0, 0.85 - p[2]) + (0.1 if votes < 4 else 0.0) + (0.5 * ahead if k.plan == "close_drawer" else 0.0)
+            if k.aim:
+                worse = side - 0.02 * min(votes, 5.0)
+            elif k.kind == "drawer":                                      # the top one of a stack; an open one is the nearest
+                worse = (math.hypot(ahead, side) if k.plan == "close_drawer" else side) + 0.5 * max(0.0, 0.85 - p[2]) + (0.1 if votes < 4 else 0.0)
             else:                                                         # there is one, and it need not be straight ahead: the one seen most
                 worse = 0.5 * side - min(votes, 20.0) / 20.0
             worse += sum(np.linalg.norm(m["spot"] - p) < 0.12 for m in self.past if "spot" in m)      # pushed at in vain: another one first
@@ -110,15 +114,39 @@ class Works:
         if self.phase == "go" and self.known is not None and not k.corner:   # on the way it only gets better known, it is not changed for another
             found = [f for f in found if np.linalg.norm(np.array(f[1]) - self.known) < SAME]
         found.sort()
+        if found and k.aim:
+            return np.array(found[0][1])
         return np.array(found[self.tries // 3 % len(found)][1]) if found else None
+
+    def _filter(self, k, p, doubt, ahead, side, looks, early):
+        """-> what speaks against a sighting, or None."""
+        far = math.hypot(ahead, side)
+        near = k.plan == "close_drawer" and far < 0.55                    # an open one may reach beside where the robot lies
+        if p[2] < k.above:
+            return "low"
+        if k.lean and not k.aim:                                          # what hangs high may be beside it, where there was no floor to lie on before it
+            fits = 0.2 < far < 1.8
+        else:                                                             # neighbours are for later; where there is only one, hiding it leaves a ghost to be found
+            fits = (-0.1 if near else 0.2) < ahead < 1.8 and side < (WIDE if k.corner and self.phase == "look" and looks < 1 else WIDER)
+        if not fits:
+            return "place"
+        if doubt >= (SURE if early else 2 * SURE):
+            return "doubt"
+        if k.kind == "drawer" and p[2] < LOW and early:                   # the top one hides under the chin at first: do not settle for one below it
+            return "lower"
+        if k.plan == "open_drawer" and looks < 6 and self.tries < 3 and far > NEXT:
+            return "neighbour"                                            # it was laid down 0.65 to 0.8 m from the one to open
+        if k.plan == "close_drawer" and looks < 2 and early and self.phase == "look" and side > ASIDE and not near:
+            return "aside"                                                # it was laid down right before the open one, which may stand out by 3 cm only and hides under the chin at first
+        return None
 
     def stance(self, ctx, k):
         """Where to stand. In a corner the thing may look sideways at the robot: then it turns to it and takes the hand away from the corner."""
         c, n = math.cos(self.yaw), math.sin(self.yaw)
         left, f = (self.known[:2] - self.start) @ (-n, c), ctx.modules["eye"].front(k.kind, self.known) if k.corner else None
         out = f[:2] @ (-n, c) if f is not None else 0.0
-        if abs(out) > 0.7 and (self.turn == -np.sign(out) or abs(left) > ASIDE and out * left < 0):
-            turn = -int(np.sign(out))                                     # a drawer pulled open comes to the robot's line and still looks sideways
+        if abs(out) > 0.7 and (k.plan == "close_drawer" or self.turn == -np.sign(out) or abs(left) > ASIDE and out * left < 0):
+            turn = -int(np.sign(out))                                     # an open drawer may stand on the robot's own line and still look sideways
         elif k.corner and abs(left) > ASIDE and self.past and self.past[-1]["n"] % 2:
             turn = int(np.sign(left))                                     # how it faces is seen wrongly or not at all, and that was in vain: every other try takes it for a corner
         else:
@@ -130,7 +158,10 @@ class Works:
         if self.turn:
             self.way["side"] = "l" if self.turn < 0 else "r"
         self.side, a = self.way["side"], self.heading()
-        x, y, yaw = k.cls.stance(k.plan, self.known, a, self.side)
+        if k.aim:
+            self.way = k.aim(self.way, self.known, self.start, a, self.past)
+            self.side, self.aimed = self.way["side"], self.way.pop("spot")
+        x, y, yaw = k.cls.stance(k.plan, self.known if self.aimed is None else self.aimed, a, self.side)
         return x - self.way["back"] * math.cos(a), y - self.way["back"] * math.sin(a), yaw
 
     def others(self, ctx, k):
@@ -163,7 +194,7 @@ class Works:
         if not ctx.modules["recover"].facts(ctx)["up"]:
             return
         self.since = s.tick if self.since is None else self.since
-        if self.phase in ("look", "go") and s.tick % 50 == 0 and not k.corner:
+        if self.phase in ("look", "go") and s.tick % 50 == 0 and not k.corner and not (k.aim and s.tick - self.since < 2 * LOOK):
             self._turn_to(ctx, k)
         if self.phase in ("look", "go") and s.tick % 50 == 0:             # better known from nearer by
             p = self.spot(ctx, k)
@@ -173,9 +204,10 @@ class Works:
                     self.goto.goal = self.stance(ctx, k)
             elif self.phase == "look":
                 self.known = None
+        # arm_home comes a moment late: arms that are home already would make it true before the bet opens, and what is true cannot be bet on
         self.now["thing_known"] = self.phase == "look" and self.known is not None and s.tick - self.since > SETTLE
         self.now["in_place"] = self.phase == "go" and self.goto.done
-        self.now["arm_home"] = self.phase == "home" and (not any(map(self.arms.moving, "lr")) or self.arms.tipping > 15)
+        self.now["arm_home"] = self.phase == "home" and s.tick - self.since > 20 and (not any(map(self.arms.moving, "lr")) or self.arms.tipping > 15)
 
     def _turn_to(self, ctx, k):
         """Where there was no floor before its task the robot lies sideways to it. A lever or a button faces whoever is to use it."""
@@ -249,7 +281,8 @@ class Works:
         kept = r["outcome"] == "kept"
         if self.phase == "look":
             if kept:
-                ctx.tell("work.found", what=k.kind, at=self.known.round(3), tries=self.tries)
+                seen = sorted(self.seen, key=lambda f: (f[5] != "ok", -f[3]))[:6]   # x, y, z, votes, m to the side, what spoke against it
+                ctx.tell("work.found", what=k.kind, at=self.known.round(3), tries=self.tries, seen=seen)
                 self._start_go(ctx, k)
         elif self.phase == "go":
             if kept:
@@ -281,7 +314,7 @@ class Works:
         self.arms = getattr(k.cls, "ARMS", Arms)(self.arms.tree)                                   # plans set limits of their own: each try starts clean
         self.hand, self.goto, self.said = k.cls(self.arms, self.side), None, 0
         self.arms.tick(ctx.state)
-        self.hand.start(k.plan, self.known, self.heading(), success=lambda: ctx.good > 0, **self.way["how"], **({"also": self.others(ctx, k)} if k.many else {}))
+        self.hand.start(k.plan, self.known if self.aimed is None else self.aimed, self.heading(), success=lambda: ctx.good > 0, **self.way["how"], **({"also": self.others(ctx, k)} if k.many else {}))
         self.watch, self.broken = Watch(getattr(self.hand, "PHASES", None)), None
         self._enter(ctx, "act")
 
@@ -293,7 +326,7 @@ class Works:
         self._enter(ctx, "home")
 
     def _miss(self, ctx, why, **more):
-        self.tries += why != "out of reach"
+        self.tries += why not in ("out of reach", "next door")
         n = self.past[-1]["n"] + 1 if self.past else 1
         self.past = self.past[-11:] + [{"why": why, "n": n, **self.way}]
         if self.phase == "act" and self.skill(ctx).plan == "close_drawer":

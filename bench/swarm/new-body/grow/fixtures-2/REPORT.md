@@ -1,66 +1,112 @@
-# Wall cabinet, microwave door, microwave button
+# Wall cabinet: OpenCabinet
 
-Status at 21:03 UTC, 24 December. Work in progress; code in `wip/` (`overhead.py` is the cabinet skill, `up/walkup.py` takes it from the floor), logs in `logs/`.
+Written 25 December, 08:04 UTC. State of the judged round: 2 of 31 kitchens judged, the rest still running.
 
-**Every number below uses the stand-in eye** (true handle place plus 2 cm of random error, worktop front plus 1 cm), on my own bench, not the judge. Kitchens 1-5 and 7-11 were tuned on. No held-out kitchen was loaded.
+## Where it stands
 
-## Wall cabinet, version of 20:45 UTC (written 21:03 UTC)
-
-From the floor, 90 s cap, stand-in eye, my bench. `overhead.py` 6ec12aa5, logs in `logs/frozen/`.
-
-| Kitchens | Held |
+| Check | Result |
 |---|---|
-| Tuned on, single door: 1, 3, 4, 8, 10 (two seeds each) | 10 of 10, in 18 to 51 s |
-| Tuned on, pair of doors: 2, 5, 7, 9, 11 (two seeds each) | 9 of 10, in 31 to 64 s (kitchen 7, seed 1 missed) |
-| **Never tuned on: 13-17, 19-23 (one visit each)** | **1 of 10** (kitchen 19) |
+| **The bar: 5 of 10 kitchens never seen before, from the floor** (stand-in eye, my bench, two rounds, see below) | **4 of 10. Not met** |
+| Judge, real eye, senses tactile, lidar, wrist, one 90 s visit per free kitchen, seed 777 | **2 of 2** held |
+| Old body, for comparison | 9 % |
 
-**The bar is 5 of 10 on kitchens not tuned on, so it is not met.** The setting that finished this version (`FROM`, when the second hand moves in) was chosen on the same tuning kitchens, so 19 of 20 is flattering.
+The judged round is not a clean score. I had run all of these kitchens except 22 before, and tuned in most; of 22 I had seen pictures. A fair number needs kitchens nobody has practised in: the final comparison gives it.
 
-Known differences in the ten new kitchens: the lower edge is 5 cm higher in 14, 16, 17 and 23; a built-in microwave sits directly under the doors in 23; a microwave stands on the worktop in 21; in 22 my saved copy starts the robot below the floor, so it never ran and says nothing about the skill. 13, 15 and 20 have ordinary heights and fail for reasons not yet understood. These ten are tuning kitchens from now on.
+## The files
 
-What brought the tuning kitchens up:
-- `BACK_MAX` 0.055 to 0.03 m and sitting when a knee runs straight: leaning back against the pull locked a leg.
-- `FORE`: weight up to 4 cm forward when the feet are held off by the lower cupboards. The finger had been sitting at the very edge of the door. Kitchens 3 and 8 went from 0 to all tries.
-- A loop variable reused the name `turn`, so the waist stayed straight for the second door and the wrist pulled against the chest. My mistake; pairs 2 of 10 to 5 of 10.
-- `FROM` 0.20 to 0.12 m: the second hand comes up behind the door earlier. Pairs 5 of 10 to 9 of 10.
+`body/` holds what was handed over: `cabinet.py`, `works.py` (nav-tasks' live folder of 25 December, 07:45 UTC, plus my lines), `works.patch` (my lines only) and `test_cabinet.py`.
 
-What did not help: pressing harder (20, 25 N: 1 and 0 of 8), more bow or bend, standing 2.5 cm taller for the high cabinets (0 of 16).
+Quick test, under a second, exit code 0 is a pass: `PYTHONPATH=$BODY python -m pytest -q test_cabinet.py`
 
-## Wall cabinet, first version (superseded; bar: 5 of 10 from the floor)
+Cases for `cases.json`: `[1, 777, "OpenCabinet", 90]`, `[2, 777, "OpenCabinet", 90]` (a pair of doors), `[19, 777, "OpenCabinet", 90]` (tips once, then has to take a half-open door round).
 
-| Kitchen | From standing, seed 3 | From standing, seed 4 | From the floor, 60 s, seed 0 | From the floor, 60 s, seed 1 |
-|---|---|---|---|---|
-| 1 | yes | yes | yes, 38 s | no (door 73 % open) |
-| 2 | yes | yes | no (1 of 2 doors) | no (1 of 2 doors) |
-| 3 | yes | yes | no | no |
-| 4 | yes | yes | yes, 18 s | yes, 19 s |
-| 5 | yes | yes | yes, 32 s | no |
-| 7 | yes | no | no (1 of 2 doors) | no |
-| 8 | not run | not run | no | no |
-| 9 | yes | yes | yes, 35 s | no (1 of 2 doors) |
-| 10 | yes | yes | yes, 19 s | yes, 22 s |
-| 11 | yes | yes | yes, 54 s | no (1 of 2 doors) |
-| Total | 9 of 9 | 8 of 9 | **6 of 10** | **2 of 10** |
+## How it works
 
-From the floor that is 8 of 20 together: below the bar once both seeds count. The code changed between the standing and the floor columns, so the standing numbers belong to an earlier version. The old body's single attempt was 9 %.
+1. **Look.** Marks made while getting up are forgotten. The first view needs 5 votes, about a second.
+2. **Choose the door.** Two handles 3.5 to 14 cm apart at one height are a pair, the right door goes first. One handle alone is a single door, hinged on the far side from its handle. A single handle within 12 cm of the line the robot was laid down on is taken for one of a pair.
+3. **Open it.** The far hand feels for the front, goes under the lower edge, presses up with 15 N and flicks the door out. The near hand's finger comes up behind it and sweeps it round to 1.78 rad. What the door does to that finger (over 2.5 N on average) says whether a door was there.
+4. **Second door:** arms home, stand before the other one, the same again.
+5. **After a miss** the next try changes: within one stance the near hand enters from the front if it swept through air; from a new stance, the near hand first tries to take round a door that may stand half open.
 
-Kitchen 8 has failed in every run: a microwave hangs lower beside the cabinet and the far hand cannot come up there.
+Each step has a promise that is checked (`PHASES` in `cabinet.py`), and each miss is one `work.miss` line with the numbers.
 
-### How it works
-One finger of the hand on the free-edge side feels for the front of the door, goes under the lower edge, presses up with 15 N and flicks outward. The other hand's finger waits below, comes up behind the door and sweeps it wide. The side force at the end tells whether a door is there; if not it tries again.
+## Judge, real eye, version as handed over
 
-### What was learnt going from standing to the floor
-- Fingers caught under the worktop edge while the arms rose. A path with the elbows behind and wrists bent back reaches only 9 cm forward.
-- The stance has to be close: 17 cm from pelvis to worktop, not 21. With 21 the finger stops 4 cm short.
-- Hip height 0.72 m above the ankles works; at 0.74 the legs run straight and it tips (0 of 4), at 0.70 it does not reach.
-- The upper arm must not go further back than 2.85 rad or it jams overhead.
-- A waiting hand held by joint angles hooked an oven handle; it now waits at a place in the room.
+| Kitchen | Held after | Falls | Misses on the way |
+|---|---|---|---|
+| 1 | not run yet | | |
+| 2 | 41 s | 0 |  |
+| 3 | not run yet | | |
+| 4 | not run yet | | |
+| 5 | not run yet | | |
+| 7 | 43 s | 0 |  |
+| 8 | not run yet | | |
+| 9 | not run yet | | |
+| 10 | not run yet | | |
+| 11 | not run yet | | |
+| 13 | not run yet | | |
+| 14 | not run yet | | |
+| 16 | not run yet | | |
+| 19 | not run yet | | |
+| 20 | not run yet | | |
+| 22 | not run yet | | |
+| 25 | not run yet | | |
+| 26 | not run yet | | |
+| 28 | not run yet | | |
+| 31 | not run yet | | |
+| 32 | not run yet | | |
+| 34 | not run yet | | |
+| 37 | not run yet | | |
+| 38 | not run yet | | |
+| 40 | not run yet | | |
+| 43 | not run yet | | |
+| 44 | not run yet | | |
+| 46 | not run yet | | |
+| 49 | not run yet | | |
+| 50 | not run yet | | |
+| 52 | not run yet | | |
 
-### What still fails (seed 1)
-Near hand misses the door as it swings (13 times in 10 kitchens), tipping while pulling (10), falls (3).
+Logs: `logs/judge-final/`. Kitchens 2 and 7 ran on the version before, which differs in one number: two handles had to be 4.5 cm apart to count as a pair, now 3.5.
 
-## Microwave door and button
-Moved to a thread of its own; my measurements are in `microwave/NOTES.md`. No door opened.
+## New kitchens, stand-in eye (true handle place plus 2 cm of random error), my bench
+
+| Round | Kitchens | Held |
+|---|---|---|
+| 24 December, 20:45 UTC version, 90 s | 13-17, 19-23 | 1 of 10 |
+| Later version, 180 s | 25, 26, 28, 31, 32 | 1 of 5 |
+| Later version, 75 s | 34, 37, 38, 40, 43 | 3 of 5 |
+| Same version, 90 s | 44, 46, 49, 50, 52 | 1 of 5 |
+
+The 4 of 10 above are the last two rounds. All free kitchens were used up by then, so later versions have no clean score. The version after them held 18 of 30 on kitchens it had all seen.
+
+## What the real eye and the judge brought to light
+
+- **The skill stalled after the first door.** The frame waited for "arms home" when they were home already; a bet cannot be opened on something already true. Repaired in `works.py`, for every skill.
+- **The first look was 6 to 9 cm off** in kitchens 7 and 8, from marks made while getting up. Looking again from close up does not help: from there the handle is out of the picture.
+- **The line the robot is laid down on is not always the middle of the cabinet:** 7 is 9 cm off, 49 10 cm, 14, 20 and 22 about half a metre. After other tasks it can be off anywhere, as in kitchen 2 of the eight-task visit.
+- **A fall can shift the believed floor by 47 cm** (kitchen 5). Reported; mended by nav-tasks in `where.py`.
+- **Stepping back after tipping** put the finger 3 to 4 cm short of the edge.
+- **A door left half open** made later tries feel the cabinet frame instead of the door.
+
+## What did not help
+
+Hooking round the free edge; pressing harder (20, 25 N); standing taller for high cabinets; a hand kept close to the chest; entering from the front as the first way; four tries from one stance (42 of 43 doors that opened did so on the first or second).
+
+## Not solved
+
+- Big machines right under the doors (13, 38, 49), high doors (14, 16), a microwave beside the free edge (28): the hand cannot come up where it must.
+- Tipping while the arms rise or the far hand feels for the door.
+
+## Exam kitchens
+
+Kitchens 15, 17, 21 and 23 are closed to practice since 24 December, 21:04 UTC. Before that I had used them: one visit each in the round of 20:45 UTC, traces of the failures in all four, pictures of 17, 21 and 23, and 17 also in a trial of a taller stance (two seeds). That trial failed and its setting was dropped; no setting was chosen on these four. What I saw of them (lower edge 5 cm higher in 17 and 23, a built-in microwave under the doors in 23, one on the worktop in 21) is general knowledge that I cannot unlearn. None was loaded after the rule. The ten held-out kitchens were never loaded.
+
+## Notes on the bench
+
+- My saved scene of kitchen 22 starts the robot below the floor, so my bench never tested it. The judge does.
+- In kitchen 44 a loose joint of the scene itself (`door_obj_joint0`) spins up to 265 rad/s and can freeze the simulation; it does so without the skill.
+- Judged visits need 5.4 GB each with the wrist cameras; three at a time run out of memory.
 
 ## Seal
-I did not fetch or read the science branch, `swarm/loop/`, `kitchen-setup/`, `sensors/hands/` or `sensors/wrist/`, and downloaded no G1 policies or motion data.
+
+I did not fetch or read the science branch, `swarm/loop/`, `kitchen-setup/`, `sensors/hands/` or `sensors/wrist/`, and downloaded no G1 policies or motion data. Nothing was pushed to GitHub.

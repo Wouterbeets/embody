@@ -1,0 +1,48 @@
+{
+ "floor": "fixed",
+ "layout": 34,
+ "style": 34,
+ "seed": 777,
+ "body": "/root/w/body",
+ "body_sha": "706eb2697b81597f",
+ "reason": "all_held",
+ "tasks": [
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 3,
+ "holds": {
+  "TurnOnMicrowave": {
+   "tick": 4909,
+   "ep": 1,
+   "wall": 9.816,
+   "took_s": 9.8
+  },
+  "OpenCabinet": {
+   "tick": 26652,
+   "ep": 2,
+   "wall": 53.302,
+   "took_s": 43.5
+  },
+  "PickPlaceCounterToSink": {
+   "tick": 32559,
+   "ep": 3,
+   "wall": 65.116,
+   "took_s": 11.8
+  }
+ },
+ "first_true": [
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": null,
+ "sim_s": 65.1,
+ "real_s": 776.4,
+ "load_s": 7.9,
+ "sim_hz": 42
+}

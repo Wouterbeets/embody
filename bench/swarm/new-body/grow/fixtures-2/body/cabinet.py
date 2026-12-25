@@ -214,7 +214,8 @@ class OpenLeaves:
     LEAN, BOW, HEIGHT = 0.0, 0.15, 0.72
     TWIST, BEND, PITCH = 0.22, 0.38, 1.2
     END, OPEN = 1.78, 1.5                                # rad: how far the finger takes the leaf round, and what counts as open (the task wants 1.41)
-    ROUND = 6.0                                          # N of side force that says a leaf has not come round
+    PART = 2.0                                           # N instead of CARRIED for a leaf that stood half open: it comes along only for the second half (2.2 in kitchen 13; air 1.2 to 2.0)
+    STOP, FURTHER = 9.0, 0.16                            # N of side force that says the leaf stands against its stop; m the finger goes on toward the hinge (leaves are 0.37 to 0.66 wide, 0.45 is assumed)
     ELBOW_UP = -1.4                                      # rad: with the chest over the worktop an upper arm further down drives the elbow into it
     THICK = 0.03                                         # m, a door leaf
     UPWARD = 0.7                                         # rad the working hand points up from level
@@ -230,6 +231,8 @@ class OpenLeaves:
         self.status, self.t, self.log = "busy", 0, []
         self.level = {"l": False, "r": False}
         self.phase, self.known = "raise", {k: False for ks in self.FACT.values() for k in ks}
+        self.least = self.CARRIED
+        self.again = False                                   # start with taking round a leaf that may stand half open
         self.near, self.done = False, {} if done is None else done
         self.plan = self._all()
         arms.fingers[:], arms.finger_kp[:], arms.finger_kd[:] = BLADE, 20.0, 0.6
@@ -318,16 +321,17 @@ class OpenLeaves:
             self.a.rest = {l.side: BEHIND_LEAF[l.side], OTHER[l.side]: AT_EDGE[OTHER[l.side]]}
             yield from self._wait(0.8)
             self.blocked = False
-            for again in range(self.TRIES):
-                if (yield from (self._from_front if self.blocked or self.FRONT else self._walk_out)(l)):
+            for how in [self._round] * self.again + [None] * self.TRIES:
+                self.least = self.CARRIED if how is None else self.PART
+                if (yield from (how or (self._from_front if self.blocked or self.FRONT else self._walk_out))(l)):
                     yield from self._sweep(l)
                     held = self.a.force[l.side] @ self.f.right * -l.sign     # an open leaf pushes back, air does not
-                    if held > 1.5 and self.drag > self.CARRIED:
+                    if held > 1.5 and self.drag > self.least:
                         self.done[l.side] = True
                         self._in("clear")
                         yield from self._home(l.side, 0.05)
                         break
-                    self.blocked = not self.blocked      # swept through air: the near hand never got in. The other way next
+                    self.blocked = how is None and not self.blocked      # swept through air: the near hand never got in. The other way next
                 yield from self._both(self._home("l"), self._home("r"))
         yield from self._wait(0.3)
         self._in("fold")
@@ -390,12 +394,14 @@ class OpenLeaves:
         self.say(s, "missed", y=tip[1], z=tip[2] - l.bottom, out=out)
         if out < 0.15:
             return False
-        # it may well stand open by itself by now: go round and look for it further out
         a.push[d][:] = 0
-        home = self._home(d)
-        self.q0 = 0.6
+        return (yield from self._round(l))                   # it may well stand open by itself by now
+
+    def _round(self, l):
+        """The near hand goes in under a leaf that stands open already, and up behind it."""
+        home, self.q0 = self._home(OTHER[l.side]), 0.6
         for up in (-0.05, 0.05):
-            yield from self._both(self._go(s, l.at(r, self.q0, behind=0.10, up=up), self.hand(s, self.PITCH), speed=0.5), home)
+            yield from self._both(self._go(l.side, l.at(l.width - self.IN, self.q0, behind=0.10, up=up), self.hand(l.side, self.PITCH), speed=0.5), home)
         return True
 
     def _from_front(self, l):
@@ -565,16 +571,17 @@ class OpenLeaves:
             a.goal[s] = (f.world(p), self.hand(s, self.PITCH, 0.6 * u), t)
             next(home, None)
             yield
-        for k in range(int(1.6 / DT)):                       # a leaf that still pushes back hard is not round yet: lean on it a little longer
-            F = a.force[s] @ f.right * -l.sign
-            if F < 1.0 or F < self.ROUND and l.angle(self.tip(s)) > self.OPEN:
-                break
-            q = self.END + min(0.4 * k * DT, 0.45)
-            a.goal[s] = (f.world(l.at(0.26, q, up=0.06)), self.hand(s, self.PITCH, 0.6), t)
-            next(home, None)
-            yield
+        if drag > self.least:                              # a leaf wider than thought is not round yet: on toward the hinge, until it stands against its stop
+            p, firm = p + (0, 0, 0), 0
+            for k in range(int(1.2 / DT)):
+                firm = firm + 1 if a.force[s] @ f.right * l.sign < -self.STOP else 0
+                if firm * DT > 0.08:
+                    break
+                a.goal[s] = (f.world(p + (l.sign * min(0.20 * k * DT, self.FURTHER), 0, 0)), self.hand(s, self.PITCH, 0.6), t)
+                next(home, None)
+                yield
         self.say(s, "wide", fx=a.force[s] @ f.right, q=l.angle(self.tip(s)), drag=drag)
-        self.drag, self.known["carried"] = drag, bool(drag > self.CARRIED)
+        self.drag, self.known["carried"] = drag, bool(drag > self.least)
         yield
 
 
@@ -591,24 +598,43 @@ class Cabinet:
     """Works on one door: spot is the middle of its handle."""
     PHASES, ARMS, BOTH, HOME = PHASES, Steady, True, BACK
     SIDE, BEFORE = 0.08, 0.40                            # pelvis: from the free edge toward the hinge, and before the handle (the worktop juts out 0.23)
+    APART = 0.035, 0.14                                  # m between the two handles of a pair (0.06 to 0.12 in the free kitchens; the eye saw the 0.06 of kitchen 20 as 0.042)
     PAIR = 0.12                                          # a handle this near the line the robot was laid down on is one of two; the line runs through the cabinet's middle
 
     @classmethod
-    def aim(cls, way, spot, line, yaw, past):
-        """Which door. spot: the handle the eye gave; line: a point on the line it was laid down on. -> way with side, how and the spot to work on."""
-        right = np.array((math.sin(yaw), -math.cos(yaw)))
-        x, done = float((spot[:2] - line) @ right), set()
+    def aim(cls, way, spot, line, yaw, past, seen=()):
+        """Which door. spot: the handle the eye gave; line: a point on the line it was laid down on; seen: every handle the eye is sure of.
+        -> way with side, how, the spot to work on, and "centre", the middle of a pair."""
+        ahead, right, done, centre = np.array((math.cos(yaw), math.sin(yaw))), np.array((math.sin(yaw), -math.cos(yaw))), set(), None
         for m in past:
             if m["why"] == "slipped":                        # both seemed open and it was not enough: from the start
                 done.clear()
             elif m["why"] == "next door":
                 done.add(m["side"])
-        if abs(x) > cls.PAIR:                                # one door: hinged on the far side from its handle
-            return {**way, "side": "l" if x > 0 else "r", "how": {"last": True}, "spot": spot}
+            if m.get("centre") and np.linalg.norm(spot[:2] - m["centre"]) < 0.12:      # its other half may stand open by now and not be seen there
+                centre = np.array(m["centre"])
+        for p in seen:                                       # two handles side by side are a pair, wherever the robot was laid down
+            d = p - spot
+            if cls.APART[0] < abs(d[:2] @ right) < cls.APART[1] and abs(d[:2] @ ahead) < 0.05 and abs(d[2]) < 0.04 and centre is None:
+                centre = (spot + 0.5 * d)[:2]
+        again = {}
+        for m in past:                                       # a door tried in vain may stand half open: then no far hand finds its edge, and the near hand alone takes it round
+            if m["why"] == "slipped":                        # both came round but not far enough
+                again = {"l": True, "r": True}
+                continue
+            again[m["side"]] = m["why"] not in ("next door", "out of reach") or again.get(m["side"], False) and m["why"] != "next door"
+        way = {**way, "back": 0.0}                           # further off after tipping is no help: from 5 cm further back the finger does not get under the edge
+        x = float((spot[:2] - line) @ right)
+        if centre is None and abs(x) <= cls.PAIR:            # one handle seen, near the line: the line is the middle of a pair
+            centre = spot[:2] - x * right
+        if centre is None:                                   # one door: hinged on the far side from its handle
+            side = "l" if x > 0 else "r"
+            return {**way, "side": side, "how": {"last": True, "again": again.get(side, False)}, "spot": spot, "centre": None}
+        x = float((spot[:2] - centre) @ right)
         side = "r" if x > 0 else "l"
-        if side in done or not done and side == "l":        # the other one of the two: the same distance on the other side of the line. The right one first
+        if side in done or not done and side == "l":         # the other one of the two: the same distance on the other side of the middle. The right one first
             side, spot = OTHER[side], spot - np.array((*(2 * x * right), 0.0))
-        return {**way, "side": side, "how": {"last": bool(done)}, "spot": spot}
+        return {**way, "side": side, "how": {"last": bool(done), "again": again.get(side, False)}, "spot": spot, "centre": np.round(centre, 3).tolist()}
 
     @classmethod
     def stance(cls, plan, spot, yaw, side):
@@ -619,10 +645,11 @@ class Cabinet:
     def __init__(self, arms, side):
         self.a, self.side, self.status, self.why, self.run, self.log = arms, side, "busy", "", None, []
 
-    def start(self, plan, spot, yaw, success, last=True):
+    def start(self, plan, spot, yaw, success, last=True, again=False):
         sign = 1 if self.side == "r" else -1
         leaf = Leaf(sign, -sign * SEAM, BAR, max(spot[2] - DROP, LOWEST))
         self.run, self.last = OpenLeaves(self.a, Frame(spot[0], spot[1], yaw), [leaf]), last
+        self.run.again = again
         self.log = self.run.log
 
     def tick(self, state):

@@ -1,0 +1,69 @@
+{
+ "floor": "fixed",
+ "layout": 50,
+ "style": 50,
+ "seed": 777,
+ "body": "body12",
+ "body_sha": "706eb2697b81597f",
+ "reason": "stopped_by_request",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 5,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 7055,
+   "ep": 1,
+   "wall": 14.108,
+   "took_s": 14.1
+  },
+  "CloseDrawer": {
+   "tick": 7555,
+   "ep": 2,
+   "wall": 15.108,
+   "took_s": 1.0
+  },
+  "TurnOnSinkFaucet": {
+   "tick": 13800,
+   "ep": 3,
+   "wall": 27.598,
+   "took_s": 12.5
+  },
+  "StartCoffeeMachine": {
+   "tick": 19079,
+   "ep": 4,
+   "wall": 38.156,
+   "took_s": 10.6
+  },
+  "OpenMicrowave": {
+   "tick": 33794,
+   "ep": 5,
+   "wall": 67.586,
+   "took_s": 29.4
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": "TurnOnMicrowave",
+ "sim_s": 150.0,
+ "real_s": 1874.2,
+ "load_s": 10.7,
+ "sim_hz": 40,
+ "complete": false,
+ "note": "Cut off by hand on 2026-12-25 because the project was stopped. Not a finished visit: do not count it as a result. Counters are from the last 10-second checkpoint."
+}

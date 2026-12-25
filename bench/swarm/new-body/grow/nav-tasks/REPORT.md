@@ -1,14 +1,41 @@
 # nav-tasks: the body's frame, navigation, the task layer, and the merge of all skills
 
-**25 Dec, 07:40 UTC. All eight tasks in the official order, one visit each, seed 777, scoring runner, simulator's pelvis pose, eye version 2.** All of these kitchens were used for tuning.
+## Stopped on request, 25 Dec 08:50 UTC: where it stands
+
+The merged body is finished enough to use, and three things are unfinished. Nothing of mine is running.
+
+- **Which copy.** `merge-5/` is the newest: merge-4 plus the cabinet and microwave files the publisher took into body-v11 and body-v12. Its unit tests (12) and restart checks (3 of 3) pass. **No kitchen was run with all eight tasks to the end on merge-5.** The full runs below used earlier copies.
+- **Own runs, all eight tasks:** 3 of 6 kitchens held all eight (1, 3, 32). Kitchens 25, 34 and 44 held the first four and stopped at the microwave door.
+- **Helper machines on body-v11** (receipts in `checks/v11/`, read by me, not run by me): 7 of 7 finished visits held all eight, kitchens 2, 4, 5, 8, 10, 11 and 46, in 118 to 297 s, with 2 falls (8 at the faucet, 11 at the microwave door). This count favours good kitchens, because a visit that goes well ends first. Others were still running.
+- All these kitchens were open to tuning. One visit each, seed 777. **The final comparison in the held-out kitchens was not run as far as I know**, so I have no fair number against the previous body's 54 of 80.
+
+### Unfinished
+
+1. **Microwave door, kitchens 25, 34, 44 (with its grower, asked to mend it).** Truth was measured for diagnosis only. In 44 the bar slips out at 0.22 rad, the door rests at 0.12, and each new grip that goes deeper pushes it shut. In 25 the door stood at 0.56 rad and was shut to 0.06 while the left hand went round it. In 34 a wall keeps the robot 7 to 8 cm off its stance. Next step: do not go deeper after an empty grip, look at the contacts while the left hand dives, then rerun 25, 34, 44 and also 3 and 10.
+2. **Looks in vain, kitchen 11: three looks of 18 s each before the coffee button was found (partial, not mended).** The view that found it had been tried in the first and second look, so the choice of view does not explain it. My guess: the button is seen faintly, and marks fade after 2 s and are thrown away after each look. A visit to check this was stopped before it gave data. Next step: log what the detector gives in 11, then keep faint marks longer in `eye.py` and forget them in `works.py` only when something was seen and refused; end a look after one round.
+3. **Start button, kitchen 44, on its own with the door shut (partial).** At least 12 presses touched the panel within 3 cm of the place, with about 10 N, and none started it, with one fall; stopped at 50 s. Not explained. Next step: compare the eye's place with the true button. The door may matter too.
+4. **Known and not mended:** faucet with a narrow lever in 14, 28 and 40 (kitchen 8 took 136 s and one fall there; kitchen 2 needed two tries). Very flat or slippery things: kitchen 2 lost the same one four times before the sink held. Coffee in 10 took 117 s, with three tippings and two presses that felt no button.
+
+**The last three tasks alone** (button, cabinet, counter to sink), merge-5: kitchen 34 held all three in 65 s without a fall. 44 stopped at the button, see above. 25 was stopped before it gave a result.
+
+Files: receipts `results/eight-in-kitchen-*.json` and `results/last-three-kitchen-34.json`; logs `results/logs/` (`e34`, `k1`, `k32` all eight tasks; `l34`, `l44` last three); tools `tools/` (`visit_truth.py` writes true places next to the log and is for diagnosis only, not for scores).
+
+**25 Dec, 08:05 UTC. All eight tasks in the official order, one visit each, seed 777, scoring runner, simulator's pelvis pose, eye version 2.** All of these kitchens were used for tuning.
 
 | Kitchen | Body | Senses | Held | Drawer opened | closed | Faucet | Coffee | Microwave door | button | Cabinet | Sink | Total | Falls |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | merge-3 and a few lines | tactile, lidar, wrist | **8** | 13.6 s | 10.0 | 11.8 | 9.3 | 35.4 | 10.2 | 42.4 | 15.1 | 148 s | 0 |
 | 3 | merge-2 | lidar | **8** | 12.9 s | 19.8 | 12.2 | 10.6 | 17.6 | 10.6 | 58.8 | 38.1 | 180.5 s | 1 |
+| 32 | merge-4 | tactile, lidar, wrist | **8** | 12.3 s | 1.0 | 12.0 | 13.4 | 28.8 | 12.0 | 61.5 | 15.6 | 156.6 s | 0 |
 | 34 | merge-3 and a few lines | tactile, lidar, wrist | 4 | 12.3 s | 9.5 | 15.5 | held | missed | - | - | - | stopped at about 130 s | 2 |
 
-Use `merge-4/`. Kitchen 34: a wall keeps the robot 7 to 8 cm beside its stance at the microwave, and the fingers close beside the bar.
+Use `merge-5/`. Kitchen 34: a wall keeps the robot 7 to 8 cm beside its stance at the microwave, and the fingers close beside the bar.
+
+Kitchen 32's cabinet was held on its second try; the first ended with the robot tipping. `merge-5/` (the same as `live/`) is merge-4 with the newest cabinet.py, works.py (fixtures-2) and microwave.py (body-v12).
+
+**Slip, 08:00 UTC.** A script of mine that counted how far short the walk stops read every log under `checks/`, among them the drawer tries of kitchens 45, 47 and 51, which are closed to tuning. I saw the walk's error and held or missed for a few of them, all on old code. Nothing was changed because of it, and the script now skips closed kitchens by name before opening a file.
+
+**How far short the walk stops** (free kitchens, code since 05:00 UTC): it ends between 4 cm past and 1.4 cm short of the goal. Drawer, faucet, coffee and microwave button held at every offset seen (9 of 9, 9 of 9, 9 of 9, 6 of 6), so goto.py stays as it is.
 
 **Counter to sink alone, all three senses, one visit each:** 1 (16.1 s), 16 (14.7), 25 (23.9), 38 (17.3; again 17.7) and 43 (30.7, second try) held, no falls. With lidar only the hand closes where the head camera says, 2 to 7 cm off, so the body then pushes first: 4 held in 11.8 s.
 
@@ -63,9 +90,9 @@ Not mine: `getup.*`, `walk.*` and `gait.py` are copied from `body-v1/`; their tr
 ## Reproduce
 
 ```bash
-python bench_tasks.py --body body --seeds 70-79 --seconds 60 --sensors sensors --jobs 4
-python new-body/kit/rig/bench_loco.py --body body --jobs 4
-python bench_restart.py body new-body/kit/rig
+python bench_tasks.py --body body --seeds 70-79 --seconds 60 --sensors /mnt/project-files/swarm/sensors --jobs 4
+python /mnt/project-files/swarm/new-body/kit/rig/bench_loco.py --body body --jobs 4
+python bench_restart.py body /mnt/project-files/swarm/new-body/kit/rig
 ```
 
 Raw results are in `results/`; `results/v1_code.md5` fingerprints the code that made them.

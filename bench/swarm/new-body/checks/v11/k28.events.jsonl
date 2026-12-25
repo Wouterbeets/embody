@@ -1,0 +1,242 @@
+{"by":"servo","name":"servo.started","payload":{"tick":1,"same_scene":false}}
+{"by":"servo","name":"bet.opened","payload":{"tick":1,"id":"recover.getup"}}
+{"by":"servo","name":"bet.result","payload":{"tick":495,"n":1,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":493,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":595,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":746,"n":2,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":746,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":746,"what":"drawer","at":[0.251,-0.604,0.774],"tries":0,"seen":[[0.25,-0.6,0.77,8.0,0.0,"ok"],[1.5,-0.62,0.79,8.9,1.25,"place"],[2.36,-0.62,0.79,7.0,2.11,"place"],[1.97,-0.61,0.78,6.4,1.72,"place"],[2.37,-1.89,0.19,4.2,2.12,"place"],[3.93,-0.65,0.68,3.1,3.68,"place"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":3692,"n":3,"id":"works.go","outcome":"missed","kept":false,"ticks":2945,"role":"","why":"out of reach"}}
+{"by":"servo","name":"work.miss","payload":{"tick":3692,"err":[-0.032,0.18,0.093],"why":"out of reach","n":1,"how":{},"side":"r","back":0.0,"phase":"go","spot":[0.251,-0.62,0.784]}}
+{"by":"servo","name":"bet.opened","payload":{"tick":3693,"id":"works.go"}}
+{"by":"servo","name":"bet.result","payload":{"tick":6602,"n":4,"id":"works.go","outcome":"kept","kept":true,"ticks":2909,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":6602,"id":"works.open_drawer"}}
+{"by":"servo","name":"work.stance","payload":{"tick":6602,"spot":[0.251,-0.62,0.784],"err":[-0.035,0.017,-0.047],"ticks":2909,"waits":{"n":977,"load":930,"load!":50,"slow":23,"over":118,"over!":19,"flat":842,"even":166,"even!":8,"here":68,"here!":4},"how":{},"side":"l","back":0.0}}
+{"by":"servo","name":"work.handoff","payload":{"tick":6602,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.018,"speed":0.2,"hand_ahead":-0.04}}
+{"by":"servo","name":"work.step","payload":{"tick":7511,"t":15.02,"what":"raise","ok":true,"off":0.001}}
+{"by":"servo","name":"work.step","payload":{"tick":8180,"t":16.36,"what":"touch","ok":true,"push":-7.593,"y":0.008}}
+{"by":"servo","name":"work.step","payload":{"tick":8745,"t":17.49,"what":"grip","ok":true,"width":0.017}}
+{"by":"servo","name":"bet.result","payload":{"tick":10096,"n":5,"id":"works.open_drawer","outcome":"kept","kept":true,"ticks":3494,"role":"attempt"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":10102,"id":"recover.getup"}}
+{"by":"servo","name":"body.scene","payload":{"tick":10102,"ep":2,"task":"CloseDrawer"}}
+{"by":"servo","name":"bet.result","payload":{"tick":10560,"n":6,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":457,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":10660,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":11250,"n":7,"id":"works.look","outcome":"kept","kept":true,"ticks":590,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":11250,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":11250,"what":"drawer","at":[1.912,-0.817,0.757],"tries":0,"seen":[[1.91,-0.82,0.76,1.9,0.13,"ok"],[1.97,-1.89,0.76,18.8,0.94,"place"],[1.53,-1.9,0.75,18.2,0.95,"place"],[1.97,-1.9,0.48,15.6,0.95,"place"],[2.4,-1.89,0.76,15.5,0.94,"place"],[2.39,-1.89,0.48,14.8,0.94,"place"]]}}
+{"by":"servo","name":"work.corner","payload":{"tick":11250,"turn":-1,"seen":true}}
+{"by":"servo","name":"bet.result","payload":{"tick":14251,"n":8,"id":"works.go","outcome":"kept","kept":true,"ticks":3001,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":14251,"id":"works.close_drawer"}}
+{"by":"servo","name":"work.stance","payload":{"tick":14251,"spot":[1.89,-0.815,0.745],"err":[-0.045,-0.004,0.04],"ticks":3001,"waits":{"n":691,"load":657,"load!":60,"slow":39,"over":131,"over!":33,"flat":588},"how":{},"side":"l","back":0.0}}
+{"by":"servo","name":"work.handoff","payload":{"tick":14251,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.008,"speed":0.23,"hand_ahead":-0.06}}
+{"by":"servo","name":"work.step","payload":{"tick":15066,"t":30.13,"what":"aim","ok":true,"off":0.015}}
+{"by":"servo","name":"work.step","payload":{"tick":15733,"t":31.47,"what":"push","ok":true,"y":0.186,"push":-5.0}}
+{"by":"servo","name":"work.step","payload":{"tick":15934,"t":31.87,"what":"stay","ok":true,"y":0.203}}
+{"by":"servo","name":"bet.result","payload":{"tick":16226,"n":9,"id":"works.close_drawer","outcome":"kept","kept":true,"ticks":1975,"role":"attempt"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":16232,"id":"recover.getup"}}
+{"by":"servo","name":"body.scene","payload":{"tick":16232,"ep":3,"task":"TurnOnSinkFaucet"}}
+{"by":"servo","name":"bet.result","payload":{"tick":16705,"n":10,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":472,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":16805,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":18000,"n":11,"id":"works.look","outcome":"cancelled","kept":false,"ticks":1194,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"work.turned","payload":{"tick":18000,"was":3.14,"now":1.57}}
+{"by":"servo","name":"bet.opened","payload":{"tick":18100,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":18251,"n":12,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":18251,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":18251,"what":"faucet","at":[3.277,-0.064,1.032],"tries":0,"seen":[[3.28,-0.06,1.05,3.9,0.35,"ok"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":20147,"n":13,"id":"works.go","outcome":"kept","kept":true,"ticks":1896,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":20147,"id":"works.lever"}}
+{"by":"servo","name":"work.stance","payload":{"tick":20147,"spot":[3.279,-0.069,1.039],"err":[-0.001,-0.021,0.038],"ticks":1896,"waits":{"n":229,"load":204,"load!":17,"over":82,"over!":7,"flat":203,"here":17},"how":{},"side":"l","back":0.0}}
+{"by":"servo","name":"work.handoff","payload":{"tick":20147,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.08,"speed":0.21,"hand_ahead":-0.03}}
+{"by":"servo","name":"work.phase","payload":{"tick":22104,"here":[-0.031,-0.017,0.045],"push":[-5.0,-11.6,-3.9],"turned":-0.01,"last":[{"t":44.21,"what":"in","at":[-0.026,0.042],"hit":true,"here":[-0.031,-0.017,0.045],"push":[-5.0,-11.6,-3.9]}],"phase":"enter","kept":false,"why":"until came first","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":22104,"t":44.21,"what":"in","at":[-0.026,0.042],"hit":true,"here":[-0.031,-0.017,0.045],"push":[-5.0,-11.6,-3.9]}}
+{"by":"servo","name":"work.step","payload":{"tick":22716,"t":45.43,"what":"in","at":[-0.042,0.042],"hit":true,"here":[-0.045,-0.017,0.049],"push":[-4.2,-14.8,-2.7]}}
+{"by":"servo","name":"work.step","payload":{"tick":23492,"t":46.98,"what":"in","at":[-0.035,0.042],"hit":true,"here":[-0.068,-0.007,0.029],"push":[-13.2,-14.0,-5.0]}}
+{"by":"servo","name":"work.step","payload":{"tick":25008,"t":50.02,"what":"in","at":[-0.069,0.042],"hit":false,"here":[-0.081,0.019,0.053],"push":[-0.8,4.8,2.2]}}
+{"by":"servo","name":"work.phase","payload":{"tick":25809,"here":[-0.077,0.019,0.04],"push":[-30.0,-15.9,-7.2],"turned":0.11,"last":[{"t":50.02,"what":"in","at":[-0.069,0.042],"hit":false,"here":[-0.081,0.019,0.053],"push":[-0.8,4.8,2.2]},{"t":51.62,"what":"swept","ok":false,"end":"stuck","z":0.042,"here":[-0.077,0.019,0.04]}],"phase":"sweep","kept":false,"why":"until came first","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":25809,"t":51.62,"what":"swept","ok":false,"end":"stuck","z":0.042,"here":[-0.077,0.019,0.04]}}
+{"by":"servo","name":"work.phase","payload":{"tick":27916,"here":[-0.039,-0.016,0.043],"push":[-4.0,-54.9,-10.7],"turned":0.24,"last":[{"t":51.62,"what":"swept","ok":false,"end":"stuck","z":0.042,"here":[-0.077,0.019,0.04]},{"t":55.83,"what":"in","at":[-0.032,0.042],"hit":true,"here":[-0.039,-0.016,0.043],"push":[-4.0,-54.9,-10.7]}],"phase":"enter","kept":false,"why":"until came first","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":27916,"t":55.83,"what":"in","at":[-0.032,0.042],"hit":true,"here":[-0.039,-0.016,0.043],"push":[-4.0,-54.9,-10.7]}}
+{"by":"servo","name":"work.step","payload":{"tick":28532,"t":57.06,"what":"in","at":[-0.016,0.042],"hit":true,"here":[-0.033,-0.015,0.057],"push":[-6.3,-59.2,-8.1]}}
+{"by":"servo","name":"work.step","payload":{"tick":29270,"t":58.54,"what":"in","at":[-0.002,0.042],"hit":true,"here":[-0.016,0.02,0.033],"push":[-13.4,-17.0,-11.2]}}
+{"by":"servo","name":"work.step","payload":{"tick":30067,"t":60.13,"what":"swept","ok":true,"end":"over","z":0.042,"here":[0.025,0.008,0.035]}}
+{"by":"servo","name":"bet.result","payload":{"tick":30501,"n":14,"id":"works.lever","outcome":"kept","kept":true,"ticks":10354,"role":"attempt"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":30507,"id":"recover.getup"}}
+{"by":"servo","name":"body.scene","payload":{"tick":30507,"ep":4,"task":"StartCoffeeMachine"}}
+{"by":"servo","name":"bet.result","payload":{"tick":31277,"n":15,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":769,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":31377,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":32050,"n":16,"id":"works.look","outcome":"kept","kept":true,"ticks":673,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":32050,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":32050,"what":"coffee","at":[2.211,-0.448,1.137],"tries":0,"seen":[[2.21,-0.45,1.14,1.7,0.5,"ok"],[2.26,-0.45,1.18,1.6,0.5,"ok"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":32200,"n":17,"id":"works.go","outcome":"cancelled","kept":false,"ticks":149,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"work.turned","payload":{"tick":32200,"was":3.14,"now":1.57}}
+{"by":"servo","name":"bet.opened","payload":{"tick":32300,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":32451,"n":18,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":32451,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":32451,"what":"coffee","at":[2.307,-0.484,1.145],"tries":0,"seen":[[2.31,-0.48,1.14,4.3,0.53,"ok"],[2.26,-0.45,1.18,2.9,0.58,"ok"],[2.25,-0.48,1.14,2.3,0.59,"ok"],[2.26,-0.45,1.14,2.0,0.58,"ok"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":34631,"n":19,"id":"works.go","outcome":"kept","kept":true,"ticks":2180,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":34631,"id":"works.press"}}
+{"by":"servo","name":"work.stance","payload":{"tick":34631,"spot":[2.312,-0.469,1.143],"err":[-0.003,-0.024,0.016],"ticks":2180,"waits":{"n":134,"load":127,"over":15,"over!":5,"flat":128},"how":{},"side":"r","back":0.0}}
+{"by":"servo","name":"work.handoff","payload":{"tick":34631,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.045,"speed":0.13,"hand_ahead":-0.06}}
+{"by":"servo","name":"work.step","payload":{"tick":36707,"t":73.41,"what":"touch","hit":true,"here":[-0.001,-0.018,-0.001],"push":[-2.7,-13.8,-2.0],"zero":0.0}}
+{"by":"servo","name":"bet.result","payload":{"tick":37190,"n":20,"id":"works.press","outcome":"kept","kept":true,"ticks":2559,"role":"attempt"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":37196,"id":"recover.getup"}}
+{"by":"servo","name":"body.scene","payload":{"tick":37196,"ep":5,"task":"OpenMicrowave"}}
+{"by":"servo","name":"bet.result","payload":{"tick":37592,"n":21,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":395,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":37692,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":37843,"n":22,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":37843,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":37843,"what":"mw_handle","at":[1.103,-0.704,1.153],"tries":0,"seen":[[1.1,-0.7,1.15,6.1,0.2,"ok"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":40760,"n":23,"id":"works.go","outcome":"kept","kept":true,"ticks":2917,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":40760,"id":"works.open_microwave"}}
+{"by":"servo","name":"work.stance","payload":{"tick":40760,"spot":[1.107,-0.692,1.158],"err":[-0.036,0.01,-0.008],"ticks":2917,"waits":{"n":496,"load":479,"load!":33,"slow":9,"over":82,"over!":14,"flat":445},"how":{},"side":"r","back":0.0}}
+{"by":"servo","name":"work.handoff","payload":{"tick":40760,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.021,"speed":0.24,"hand_ahead":-0.07}}
+{"by":"servo","name":"work.step","payload":{"tick":42558,"t":85.12,"what":"before it","l":[-0.065,-0.094,1.106],"r":[0.064,-0.094,1.107]}}
+{"by":"servo","name":"work.step","payload":{"tick":43151,"t":86.3,"what":"in","l":[-0.061,0.027,1.112],"r":[0.063,0.027,1.111],"fl":[-1.484,-7.197,-3.344],"fr":[5.119,-15.419,-3.978]}}
+{"by":"servo","name":"work.step","payload":{"tick":43476,"t":86.95,"what":"pinched","gap":0.022,"l":[-0.013,0.022,1.117],"r":[0.01,0.027,1.108],"fl":[-29.888,-9.87,-0.864],"fr":[31.73,-7.628,-2.557],"calm":76}}
+{"by":"servo","name":"work.step","payload":{"tick":44091,"t":88.18,"what":"pulled","angle":0.502,"gap":0.058,"l":[-0.075,-0.282,1.126],"r":[-0.069,-0.224,1.098],"s":1.228}}
+{"by":"servo","name":"work.step","payload":{"tick":46092,"t":92.18,"what":"round","l":[-0.053,-0.023,1.015],"under":-0.002}}
+{"by":"servo","name":"work.step","payload":{"tick":47593,"t":95.19,"what":"swept","l":[-0.638,-0.347,1.007],"f":[-2.422,1.879,0.483],"want":[-0.629,-0.361],"ok":false}}
+{"by":"servo","name":"work.phase","payload":{"tick":47993,"tips":{"l":[-0.619,-0.362,1.018],"r":[0.189,-0.204,1.309]},"feel":{"l":[1.4,-0.4,-0.1],"r":[0.4,0.2,0.3]},"tries":1,"last":[{"t":88.18,"what":"pulled","angle":0.502,"gap":0.058,"l":[-0.075,-0.282,1.126],"r":[-0.069,-0.224,1.098],"s":1.228},{"t":92.18,"what":"round","l":[-0.053,-0.023,1.015],"under":-0.002},{"t":95.19,"what":"swept","l":[-0.638,-0.347,1.007],"f":[-2.422,1.879,0.483],"want":[-0.629,-0.361],"ok":false}],"gap":0.022,"off":0.0,"low":true,"phase":"sweep","kept":false,"why":"until came first","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":50307,"t":100.61,"what":"round","l":[-0.067,-0.028,1.048],"under":-0.01}}
+{"by":"servo","name":"work.step","payload":{"tick":51808,"t":103.62,"what":"swept","l":[-0.637,-0.348,1.033],"f":[-2.678,1.878,0.824],"want":[-0.629,-0.361],"ok":false}}
+{"by":"servo","name":"work.phase","payload":{"tick":52558,"tips":{"l":[-0.625,-0.36,1.04],"r":[0.186,-0.205,1.31]},"feel":{"l":[-0.2,0.0,0.2],"r":[-0.3,-0.0,-1.2]},"tries":1,"last":[{"t":95.19,"what":"swept","l":[-0.638,-0.347,1.007],"f":[-2.422,1.879,0.483],"want":[-0.629,-0.361],"ok":false},{"t":100.61,"what":"round","l":[-0.067,-0.028,1.048],"under":-0.01},{"t":103.62,"what":"swept","l":[-0.637,-0.348,1.033],"f":[-2.678,1.878,0.824],"want":[-0.629,-0.361],"ok":false}],"gap":0.022,"off":0.0,"low":true,"phase":"sweep","kept":false,"why":"until came first","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":52559,"t":105.12,"what":"swept, not open"}}
+{"by":"servo","name":"work.step","payload":{"tick":54657,"t":109.31,"what":"before it","l":[-0.065,-0.099,1.079],"r":[0.066,-0.1,1.079]}}
+{"by":"servo","name":"work.step","payload":{"tick":55250,"t":110.5,"what":"in","l":[-0.063,0.027,1.08],"r":[0.067,0.027,1.08],"fl":[-1.676,-12.203,-3.965],"fr":[4.851,-11.427,-3.538]}}
+{"by":"servo","name":"work.step","payload":{"tick":55575,"t":111.15,"what":"pinched","gap":0.018,"l":[-0.006,0.029,1.079],"r":[0.012,0.02,1.088],"fl":[-32.934,-9.564,-3.245],"fr":[31.804,-8.65,0.378],"calm":76}}
+{"by":"servo","name":"work.step","payload":{"tick":56443,"t":112.89,"what":"pulled","angle":0.458,"gap":0.029,"l":[-0.037,-0.243,1.022],"r":[-0.06,-0.224,1.078],"s":1.734}}
+{"by":"servo","name":"work.step","payload":{"tick":58407,"t":116.81,"what":"round","l":[-0.042,-0.011,0.989],"under":0.025}}
+{"by":"servo","name":"work.step","payload":{"tick":59508,"t":119.02,"what":"swept","l":[-0.645,-0.482,0.923],"f":[24.605,-18.518,-20.969],"want":[-0.624,-0.361],"ok":true}}
+{"by":"servo","name":"bet.result","payload":{"tick":59921,"n":24,"id":"works.open_microwave","outcome":"kept","kept":true,"ticks":19161,"role":"attempt"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":59927,"id":"recover.getup"}}
+{"by":"servo","name":"body.scene","payload":{"tick":59927,"ep":6,"task":"TurnOnMicrowave"}}
+{"by":"servo","name":"bet.result","payload":{"tick":60312,"n":25,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":384,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":60412,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":60563,"n":26,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":60563,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":60563,"what":"mw_start","at":[1.167,-0.657,1.002],"tries":0,"seen":[[1.17,-0.66,1.0,7.3,0.27,"ok"],[1.24,-0.66,1.01,4.0,0.34,"ok"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":61527,"n":27,"id":"works.go","outcome":"kept","kept":true,"ticks":964,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":61527,"id":"works.press_microwave"}}
+{"by":"servo","name":"work.stance","payload":{"tick":61527,"spot":[1.166,-0.66,1.004],"err":[-0.013,-0.004,0.003],"ticks":964,"waits":{"n":50,"load":46,"load!":2,"over":14,"over!":3,"flat":43},"how":{},"side":"r","back":0.0}}
+{"by":"servo","name":"work.handoff","payload":{"tick":61527,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.052,"speed":0.14,"hand_ahead":-0.05}}
+{"by":"servo","name":"work.step","payload":{"tick":63454,"t":126.91,"what":"dab","at":[0,0.0],"start":[0.004,-0.055,1.002],"tip":[0.0,-0.008,1.001],"force":-12.224,"hit":true}}
+{"by":"servo","name":"bet.result","payload":{"tick":63930,"n":28,"id":"works.press_microwave","outcome":"kept","kept":true,"ticks":2403,"role":"attempt"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":63936,"id":"recover.getup"}}
+{"by":"servo","name":"body.scene","payload":{"tick":63936,"ep":7,"task":"OpenCabinet"}}
+{"by":"servo","name":"bet.result","payload":{"tick":64339,"n":29,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":402,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":64439,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":64950,"n":30,"id":"works.look","outcome":"kept","kept":true,"ticks":511,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":64950,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":64950,"what":"door","at":[0.864,-0.66,1.631],"tries":0,"seen":[[0.86,-0.66,1.63,5.0,0.04,"ok"],[1.76,-0.62,0.52,10.4,0.86,"low"],[2.19,-0.62,0.52,10.0,1.29,"low"],[1.33,-0.64,0.53,9.7,0.43,"low"],[0.93,-0.67,0.71,9.3,0.04,"low"],[0.86,-0.67,0.71,8.8,0.04,"low"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":68380,"n":31,"id":"works.go","outcome":"kept","kept":true,"ticks":3430,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":68380,"id":"works.open_cabinet"}}
+{"by":"servo","name":"work.stance","payload":{"tick":68380,"spot":[0.864,-0.672,1.622],"err":[-0.006,0.003,-0.017],"ticks":3430,"waits":{"n":1099,"load":1062,"load!":73,"slow":25,"over":136,"over!":21,"flat":978,"even":144,"even!":3,"here":54},"how":{"last":false,"again":false},"side":"r","back":0.0,"centre":[0.901,-0.667]}}
+{"by":"servo","name":"work.handoff","payload":{"tick":68380,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.039,"speed":0.18,"hand_ahead":-0.07}}
+{"by":"servo","name":"work.step","payload":{"tick":68380,"t":0.0,"hand":"-","what":"gap","y":0.424}}
+{"by":"servo","name":"work.step","payload":{"tick":72366,"t":7.97,"hand":"l","what":"front","y":0.002,"was":0.03,"f":0.038}}
+{"by":"servo","name":"work.step","payload":{"tick":73997,"t":11.24,"hand":"l","what":"grip","fz":0.235,"z":0.032,"y":-0.024,"want":0.032}}
+{"by":"servo","name":"work.phase","payload":{"tick":74517,"front":0.011,"edge_z":1.434,"drag":0.0,"margin":0.073,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":76609,"t":16.46,"hand":"l","what":"front","y":-0.066,"was":0.011,"f":-0.155}}
+{"by":"servo","name":"work.step","payload":{"tick":78527,"t":20.3,"hand":"l","what":"grip","fz":-0.95,"z":0.031,"y":-0.075,"want":-0.045}}
+{"by":"servo","name":"work.phase","payload":{"tick":79177,"front":0.011,"edge_z":1.434,"drag":0.0,"margin":0.084,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"bet.result","payload":{"tick":80210,"n":32,"id":"works.open_cabinet","outcome":"missed","kept":false,"ticks":11829,"role":"attempt","why":"door not opened"}}
+{"by":"servo","name":"work.miss","payload":{"tick":80210,"front":0.011,"edge_z":1.434,"drag":0.0,"margin":0.05,"why":"door not opened","n":1,"how":{"last":false,"again":false},"side":"r","back":0.0,"centre":[0.901,-0.667],"phase":"act","spot":[0.864,-0.672,1.622]}}
+{"by":"servo","name":"bet.opened","payload":{"tick":80211,"id":"works.home"}}
+{"by":"servo","name":"bet.result","payload":{"tick":80231,"n":33,"id":"works.home","outcome":"kept","kept":true,"ticks":20,"role":""}}
+{"by":"servo","name":"work.handoff","payload":{"tick":80231,"end":"exit","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.054,"speed":0.0,"hand_ahead":-0.06}}
+{"by":"servo","name":"bet.opened","payload":{"tick":80331,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":80482,"n":34,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":80482,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":80482,"what":"door","at":[0.864,-0.672,1.622],"tries":1,"seen":[[0.86,-0.67,1.62,14.6,0.04,"ok"],[0.94,-0.66,1.63,13.7,0.04,"ok"],[0.86,-0.67,0.71,256.4,0.04,"low"],[0.94,-0.67,0.72,251.0,0.04,"low"],[1.32,-0.64,0.58,33.2,0.42,"low"],[2.19,-0.62,0.52,22.4,1.29,"low"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":82280,"n":35,"id":"works.go","outcome":"kept","kept":true,"ticks":1798,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":82280,"id":"works.open_cabinet"}}
+{"by":"servo","name":"work.stance","payload":{"tick":82280,"spot":[0.864,-0.672,1.622],"err":[-0.017,0.02,-0.002],"ticks":1798,"waits":{"n":94,"load":91,"load!":5,"over":18,"over!":2,"flat":84},"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667]}}
+{"by":"servo","name":"work.handoff","payload":{"tick":82280,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.044,"speed":0.1,"hand_ahead":-0.06}}
+{"by":"servo","name":"work.step","payload":{"tick":82280,"t":0.0,"hand":"-","what":"gap","y":0.412}}
+{"by":"servo","name":"work.step","payload":{"tick":86763,"t":8.97,"hand":"r","what":"wide","fx":-0.171,"q":1.631,"drag":1.536}}
+{"by":"servo","name":"work.phase","payload":{"tick":87303,"front":0.03,"edge_z":1.434,"drag":1.5,"margin":0.085,"phase":"sweep","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":88555,"t":12.55,"hand":"l","what":"front","y":0.015,"was":0.03,"f":-3.101}}
+{"by":"servo","name":"work.step","payload":{"tick":90107,"t":15.66,"hand":"l","what":"grip","fz":-4.112,"z":0.032,"y":-0.02,"want":0.045}}
+{"by":"servo","name":"work.phase","payload":{"tick":90635,"front":0.024,"edge_z":1.434,"drag":1.5,"margin":0.072,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":92735,"t":20.91,"hand":"l","what":"front","y":-0.038,"was":0.024,"f":0.112}}
+{"by":"servo","name":"work.step","payload":{"tick":94281,"t":24.0,"hand":"l","what":"grip","fz":1.663,"z":0.032,"y":-0.063,"want":-0.015}}
+{"by":"servo","name":"work.phase","payload":{"tick":94919,"front":0.024,"edge_z":1.434,"drag":1.5,"margin":0.082,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"bet.result","payload":{"tick":96024,"n":36,"id":"works.open_cabinet","outcome":"missed","kept":false,"ticks":13733,"role":"attempt","why":"door not opened"}}
+{"by":"servo","name":"work.miss","payload":{"tick":96024,"front":0.024,"edge_z":1.434,"drag":1.5,"margin":0.05,"why":"door not opened","n":2,"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667],"phase":"act","spot":[0.864,-0.672,1.622]}}
+{"by":"servo","name":"bet.opened","payload":{"tick":96025,"id":"works.home"}}
+{"by":"servo","name":"bet.result","payload":{"tick":96045,"n":37,"id":"works.home","outcome":"kept","kept":true,"ticks":20,"role":""}}
+{"by":"servo","name":"work.handoff","payload":{"tick":96045,"end":"exit","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.049,"speed":0.0,"hand_ahead":-0.06}}
+{"by":"servo","name":"bet.opened","payload":{"tick":96145,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":96296,"n":38,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":96296,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":96296,"what":"door","at":[0.864,-0.672,1.622],"tries":2,"seen":[[0.86,-0.67,1.62,14.6,0.04,"ok"],[0.94,-0.66,1.63,13.7,0.04,"ok"],[0.86,-0.67,0.72,509.8,0.04,"low"],[0.94,-0.67,0.72,497.0,0.04,"low"],[1.77,-0.63,0.56,39.8,0.87,"low"],[2.19,-0.62,0.52,30.0,1.29,"low"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":98766,"n":39,"id":"works.go","outcome":"kept","kept":true,"ticks":2470,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":98766,"id":"works.open_cabinet"}}
+{"by":"servo","name":"work.stance","payload":{"tick":98766,"spot":[0.864,-0.672,1.622],"err":[-0.022,-0.001,-0.008],"ticks":2470,"waits":{"n":528,"load":516,"load!":34,"slow":5,"over":83,"over!":11,"flat":477},"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667]}}
+{"by":"servo","name":"work.handoff","payload":{"tick":98766,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.029,"speed":0.2,"hand_ahead":-0.07}}
+{"by":"servo","name":"work.step","payload":{"tick":98766,"t":0.0,"hand":"-","what":"gap","y":0.415}}
+{"by":"servo","name":"work.step","payload":{"tick":103315,"t":9.1,"hand":"r","what":"wide","fx":0.77,"q":1.591,"drag":1.764}}
+{"by":"servo","name":"work.phase","payload":{"tick":103855,"front":0.03,"edge_z":1.434,"drag":1.8,"margin":0.084,"phase":"sweep","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":105343,"t":13.16,"hand":"l","what":"front","y":0.014,"was":0.03,"f":0.346}}
+{"by":"servo","name":"work.step","payload":{"tick":106891,"t":16.25,"hand":"l","what":"grip","fz":-3.978,"z":0.032,"y":-0.015,"want":0.044}}
+{"by":"servo","name":"work.phase","payload":{"tick":107417,"front":0.023,"edge_z":1.434,"drag":1.8,"margin":0.074,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":109517,"t":21.5,"hand":"l","what":"front","y":-0.033,"was":0.023,"f":0.29}}
+{"by":"servo","name":"work.step","payload":{"tick":111457,"t":25.38,"hand":"l","what":"grip","fz":-0.495,"z":0.032,"y":-0.032,"want":-0.003}}
+{"by":"servo","name":"work.phase","payload":{"tick":112119,"front":-0.024,"edge_z":1.434,"drag":1.8,"margin":0.078,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"bet.result","payload":{"tick":113196,"n":40,"id":"works.open_cabinet","outcome":"missed","kept":false,"ticks":14429,"role":"attempt","why":"door not opened"}}
+{"by":"servo","name":"work.miss","payload":{"tick":113196,"front":-0.024,"edge_z":1.434,"drag":1.8,"margin":0.05,"why":"door not opened","n":3,"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667],"phase":"act","spot":[0.864,-0.672,1.622]}}
+{"by":"servo","name":"bet.opened","payload":{"tick":113197,"id":"works.home"}}
+{"by":"servo","name":"bet.result","payload":{"tick":113217,"n":41,"id":"works.home","outcome":"kept","kept":true,"ticks":20,"role":""}}
+{"by":"servo","name":"work.handoff","payload":{"tick":113217,"end":"exit","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.055,"speed":0.0,"hand_ahead":-0.06}}
+{"by":"servo","name":"bet.opened","payload":{"tick":113317,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":113468,"n":42,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":113468,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":113468,"what":"door","at":[0.864,-0.672,1.622],"tries":3,"seen":[[0.86,-0.67,1.62,14.6,0.04,"ok"],[0.94,-0.66,1.63,13.7,0.04,"ok"],[0.86,-0.67,0.72,782.9,0.03,"low"],[0.94,-0.67,0.72,763.8,0.04,"low"],[2.19,-0.62,0.52,81.3,1.29,"low"],[1.32,-0.64,0.58,53.7,0.42,"low"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":116394,"n":43,"id":"works.go","outcome":"kept","kept":true,"ticks":2926,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":116394,"id":"works.open_cabinet"}}
+{"by":"servo","name":"work.stance","payload":{"tick":116394,"spot":[0.864,-0.672,1.622],"err":[-0.015,0.012,-0.012],"ticks":2926,"waits":{"n":697,"load":662,"load!":51,"slow":5,"over":116,"over!":22,"flat":596,"even":30,"even!":8},"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667]}}
+{"by":"servo","name":"work.handoff","payload":{"tick":116394,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.061,"speed":0.14,"hand_ahead":-0.08}}
+{"by":"servo","name":"work.step","payload":{"tick":116394,"t":0.0,"hand":"-","what":"gap","y":0.409}}
+{"by":"servo","name":"work.step","payload":{"tick":120853,"t":8.92,"hand":"r","what":"wide","fx":-0.189,"q":1.63,"drag":1.666}}
+{"by":"servo","name":"work.phase","payload":{"tick":121393,"front":0.03,"edge_z":1.434,"drag":1.7,"margin":0.085,"phase":"sweep","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":122481,"t":12.18,"hand":"l","what":"front","y":0.015,"was":0.03,"f":-3.114}}
+{"by":"servo","name":"work.step","payload":{"tick":124033,"t":15.28,"hand":"l","what":"grip","fz":-1.698,"z":0.033,"y":-0.023,"want":0.045}}
+{"by":"servo","name":"work.phase","payload":{"tick":124557,"front":0.024,"edge_z":1.434,"drag":1.7,"margin":0.081,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":126657,"t":20.53,"hand":"l","what":"front","y":-0.04,"was":0.024,"f":0.205}}
+{"by":"servo","name":"work.step","payload":{"tick":128581,"t":24.38,"hand":"l","what":"grip","fz":-0.586,"z":0.032,"y":-0.048,"want":-0.017}}
+{"by":"servo","name":"work.phase","payload":{"tick":129233,"front":0.024,"edge_z":1.434,"drag":1.7,"margin":0.084,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"bet.result","payload":{"tick":130328,"n":44,"id":"works.open_cabinet","outcome":"missed","kept":false,"ticks":13933,"role":"attempt","why":"door not opened"}}
+{"by":"servo","name":"work.miss","payload":{"tick":130328,"front":0.024,"edge_z":1.434,"drag":1.7,"margin":0.05,"why":"door not opened","n":4,"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667],"phase":"act","spot":[0.864,-0.672,1.622]}}
+{"by":"servo","name":"bet.opened","payload":{"tick":130329,"id":"works.home"}}
+{"by":"servo","name":"bet.result","payload":{"tick":130349,"n":45,"id":"works.home","outcome":"kept","kept":true,"ticks":20,"role":""}}
+{"by":"servo","name":"work.handoff","payload":{"tick":130349,"end":"exit","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.05,"speed":0.0,"hand_ahead":-0.06}}
+{"by":"servo","name":"bet.opened","payload":{"tick":130449,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":130600,"n":46,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":130600,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":130600,"what":"door","at":[0.864,-0.672,1.622],"tries":4,"seen":[[0.86,-0.67,1.62,14.6,0.04,"ok"],[0.94,-0.66,1.63,13.7,0.04,"ok"],[0.86,-0.67,0.71,1048.4,0.04,"low"],[0.94,-0.67,0.72,1023.7,0.04,"low"],[2.19,-0.62,0.52,132.7,1.29,"low"],[1.66,-0.43,1.61,49.6,0.76,"place"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":132697,"n":47,"id":"works.go","outcome":"kept","kept":true,"ticks":2097,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":132697,"id":"works.open_cabinet"}}
+{"by":"servo","name":"work.stance","payload":{"tick":132697,"spot":[0.864,-0.672,1.622],"err":[-0.013,-0.025,0.04],"ticks":2097,"waits":{"n":126,"load":119,"over":21,"over!":6,"flat":119},"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667]}}
+{"by":"servo","name":"work.handoff","payload":{"tick":132697,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.043,"speed":0.14,"hand_ahead":-0.06}}
+{"by":"servo","name":"work.step","payload":{"tick":132697,"t":0.0,"hand":"-","what":"gap","y":0.414}}
+{"by":"servo","name":"work.step","payload":{"tick":137240,"t":9.09,"hand":"r","what":"wide","fx":0.568,"q":1.569,"drag":1.614}}
+{"by":"servo","name":"work.phase","payload":{"tick":137784,"front":0.03,"edge_z":1.434,"drag":1.6,"margin":0.072,"phase":"sweep","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":139014,"t":12.64,"hand":"l","what":"front","y":0.015,"was":0.03,"f":-3.057}}
+{"by":"servo","name":"work.step","payload":{"tick":140564,"t":15.74,"hand":"l","what":"grip","fz":-2.711,"z":0.033,"y":-0.019,"want":0.045}}
+{"by":"servo","name":"work.phase","payload":{"tick":141090,"front":0.024,"edge_z":1.434,"drag":1.6,"margin":0.068,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"work.step","payload":{"tick":143190,"t":20.99,"hand":"l","what":"front","y":-0.036,"was":0.024,"f":0.323}}
+{"by":"servo","name":"work.step","payload":{"tick":144744,"t":24.1,"hand":"l","what":"grip","fz":0.934,"z":0.032,"y":-0.059,"want":-0.013}}
+{"by":"servo","name":"work.phase","payload":{"tick":145378,"front":0.024,"edge_z":1.434,"drag":1.6,"margin":0.081,"phase":"grip","kept":false,"why":"left early","soft":true}}
+{"by":"servo","name":"bet.result","payload":{"tick":146030,"n":48,"id":"works.open_cabinet","outcome":"missed","kept":false,"ticks":13321,"role":"attempt","why":"tipping"}}
+{"by":"servo","name":"work.miss","payload":{"tick":146030,"front":0.024,"edge_z":1.434,"drag":1.6,"margin":-0.085,"why":"tipping","n":5,"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667],"phase":"act","spot":[0.864,-0.672,1.622]}}
+{"by":"servo","name":"bet.opened","payload":{"tick":146031,"id":"works.home"}}
+{"by":"servo","name":"bet.result","payload":{"tick":146051,"n":49,"id":"works.home","outcome":"kept","kept":true,"ticks":20,"role":""}}
+{"by":"servo","name":"work.handoff","payload":{"tick":146051,"end":"exit","ok":false,"standing":false,"balanced":false,"folded":true,"margin":-0.371,"speed":0.15,"hand_ahead":-0.02}}
+{"by":"servo","name":"bet.opened","payload":{"tick":146151,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":146302,"n":50,"id":"works.look","outcome":"kept","kept":true,"ticks":151,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":146302,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":146302,"what":"door","at":[0.864,-0.672,1.622],"tries":5,"seen":[[0.86,-0.67,1.62,14.6,0.04,"ok"],[0.94,-0.66,1.63,13.7,0.04,"ok"],[0.86,-0.67,0.71,1292.7,0.04,"low"],[0.94,-0.67,0.72,1261.7,0.04,"low"],[2.19,-0.62,0.52,139.6,1.29,"low"],[2.19,-0.62,0.48,71.2,1.29,"low"]]}}
+{"by":"servo","name":"bet.result","payload":{"tick":148678,"n":51,"id":"works.go","outcome":"kept","kept":true,"ticks":2376,"role":""}}
+{"by":"servo","name":"bet.opened","payload":{"tick":148678,"id":"works.open_cabinet"}}
+{"by":"servo","name":"work.stance","payload":{"tick":148678,"spot":[0.864,-0.672,1.622],"err":[-0.018,0.012,-0.035],"ticks":2376,"waits":{"n":532,"load":515,"load!":43,"slow":31,"over":90,"over!":13,"flat":466},"how":{"last":false,"again":true},"side":"r","back":0.0,"centre":[0.901,-0.667]}}
+{"by":"servo","name":"work.handoff","payload":{"tick":148678,"end":"entry","ok":true,"standing":true,"balanced":true,"folded":true,"margin":0.025,"speed":0.22,"hand_ahead":-0.07}}
+{"by":"servo","name":"work.step","payload":{"tick":148678,"t":0.0,"hand":"-","what":"gap","y":0.421}}

@@ -23,8 +23,11 @@ CLASSES = ("drawer_handle", "door_handle", "appliance_handle", "mw_handle", "mw_
            "lever", "spout", "sink", "sink_corner", "object", "door")
 C = {n: i for i, n in enumerate(CLASSES)}
 HELD_OUT = {6, 12, 18, 24, 30, 36, 42, 48, 54, 60}                       # the final comparison's kitchens: never loaded
-TEST = [5, 11, 17, 23, 29, 35, 41, 47, 53, 59]                           # ours: layout and style with the same number, never trained on
-TRAIN = [k for k in range(1, 61) if k not in HELD_OUT and k not in TEST]
+EXAM = {15, 17, 21, 23, 27, 29, 33, 35, 39, 41, 45, 47, 51, 53, 57, 59}  # the loop's exam kitchens, set on 24 Dec at 21:00 UTC: not loaded since
+TEST = [5, 11]                                                           # ours: neither layout nor style was ever trained on
+ROOMS = [(5, 5), (11, 11), (5, 11), (11, 5)]                             # the kitchens of the bench: (layout, style)
+DEV = (9,)                                                                # kept aside for choosing between settings
+TRAIN = [k for k in range(1, 61) if k not in HELD_OUT | EXAM and k not in TEST]      # with DEV, which the trainer keeps apart
 BAR = 0.006                                                              # a handle's point lies this far behind the front of its bar
 
 
@@ -44,7 +47,7 @@ class EyeScene(PickPlaceCounterToSink):
 
 class Scene:
     def __init__(self, layout, style, seed, task="EyeScene", allow=TRAIN):
-        assert layout not in HELD_OUT and style not in HELD_OUT and layout in allow and style in allow, (layout, style)
+        assert not {layout, style} & (HELD_OUT | EXAM) and layout in allow and style in allow, (layout, style)
         err = None
         for k in range(4):
             try:

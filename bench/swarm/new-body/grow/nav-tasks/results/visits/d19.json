@@ -1,0 +1,40 @@
+{
+ "floor": "fixed",
+ "layout": 19,
+ "style": 19,
+ "seed": 777,
+ "body": "/root/w/body",
+ "body_sha": "8356dcfb0e22b365",
+ "reason": "all_held",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer"
+ ],
+ "held": 2,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 6288,
+   "ep": 1,
+   "wall": 12.574,
+   "took_s": 12.6
+  },
+  "CloseDrawer": {
+   "tick": 11765,
+   "ep": 2,
+   "wall": 23.528,
+   "took_s": 11.0
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": null,
+ "sim_s": 23.5,
+ "real_s": 227.2,
+ "load_s": 12.4,
+ "sim_hz": 52
+}

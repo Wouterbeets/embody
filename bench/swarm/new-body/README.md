@@ -2,11 +2,13 @@
 
 The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`) was distilled into prose, its code and weights were sealed away, and a new body starts from a blank `motor.py` with news of four extra senses.
 
+**Stopped on 25 December 2026. Start with [RESULTS.md](RESULTS.md)**: all eight tasks in one visit in 7 of 12 practice kitchens (version 11); the comparison with the previous body was **not** run. The sections below are the history.
+
 - `notes/`: all the new body inherits. Start at `notes/INDEX.md`.
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 11 gets up and does all eight kitchen tasks (drawer open and closed, faucet, coffee, microwave door and button, cabinet, counter to sink) with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 12 gets up and does all eight kitchen tasks (drawer open and closed, faucet, coffee, microwave door and button, cabinet, counter to sink) with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026

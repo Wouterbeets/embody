@@ -59,7 +59,7 @@ def test_a_door_tried_in_vain_is_first_taken_round_by_the_near_hand():
 @pytest.mark.parametrize("yaw", YAWS)
 def test_two_handles_side_by_side_are_a_pair_also_off_the_line(yaw):
     """Kitchen 7: handles 0.05 and 0.14 m to the right of the line. Kitchen 20: both half a metre aside."""
-    for a, b in ((0.052, 0.142), (0.142, 0.052), (-0.52, -0.58)):
+    for a, b in ((0.052, 0.142), (0.142, 0.052), (-0.52, -0.58), (-0.52, -0.562)):
         w = aim(a, yaw, seen=(a, b, 1.05))
         assert w["side"] == "r" and w["how"] == {"last": False, "again": False} and np.allclose(w["spot"], handle(max(a, b), yaw))
         opened = {**w, "why": "next door"}

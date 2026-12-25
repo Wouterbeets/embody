@@ -31,7 +31,7 @@ Measured in my own plain-MuJoCo copy of the kitchens (`work/frozen.py`), not yet
 Coffee and faucet now belong to the thread that works in `fixtures-3/`; everything it needs is in `HANDOVER-coffee-faucet.md`.
 `arms.py` is grow/hands' file with three additions: `press` (force at the hand as feed-forward), `give` (softer trunk while pressing), `rest` (null-space posture).
 
-## 25 Dec, 01:52 UTC: both drawer skills finished, in the form of SKILL-FORM.md
+## 25 Dec, 02:20 UTC: both drawer skills finished, in the form of SKILL-FORM.md
 
 Everything here is the JUDGED RUNNER with the REAL EYE, one visit each from the floor, seed 777, unless it says "copy" (frozen kitchens, STAND-IN EYE).
 

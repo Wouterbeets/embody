@@ -1,0 +1,88 @@
+{
+ "floor": "fixed",
+ "layout": 32,
+ "style": 32,
+ "seed": 777,
+ "body": "/root/w/body",
+ "body_sha": "69194f71ca9418ed",
+ "reason": "all_held",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 8,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 6144,
+   "ep": 1,
+   "wall": 12.286,
+   "took_s": 12.3
+  },
+  "CloseDrawer": {
+   "tick": 6644,
+   "ep": 2,
+   "wall": 13.286,
+   "took_s": 1.0
+  },
+  "TurnOnSinkFaucet": {
+   "tick": 12632,
+   "ep": 3,
+   "wall": 25.262,
+   "took_s": 12.0
+  },
+  "StartCoffeeMachine": {
+   "tick": 19341,
+   "ep": 4,
+   "wall": 38.68,
+   "took_s": 13.4
+  },
+  "OpenMicrowave": {
+   "tick": 33766,
+   "ep": 5,
+   "wall": 67.53,
+   "took_s": 28.8
+  },
+  "TurnOnMicrowave": {
+   "tick": 39745,
+   "ep": 6,
+   "wall": 79.488,
+   "took_s": 12.0
+  },
+  "OpenCabinet": {
+   "tick": 70506,
+   "ep": 7,
+   "wall": 141.01,
+   "took_s": 61.5
+  },
+  "PickPlaceCounterToSink": {
+   "tick": 78322,
+   "ep": 8,
+   "wall": 156.642,
+   "took_s": 15.6
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": null,
+ "sim_s": 156.6,
+ "real_s": 1996.2,
+ "load_s": 14.0,
+ "sim_hz": 39
+}

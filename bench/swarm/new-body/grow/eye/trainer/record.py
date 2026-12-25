@@ -154,7 +154,7 @@ if __name__ == "__main__":
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     me, of = map(int, a.worker.split("/"))
-    rooms = [(k, k) for k in S.TEST] if a.set == "test" else [(9, 45), (45, 9), (9, 9), (45, 45)]
+    rooms = S.ROOMS if a.set == "test" else [(9, 9), (28, 9), (9, 28), (2, 9)]
     for i, (room, task) in enumerate((r, t) for r in rooms for t in TASKS):
         if i % of == me:
             if os.fork() == 0:

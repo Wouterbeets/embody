@@ -1,0 +1,32 @@
+{"by":"servo","name":"servo.started","payload":{"tick":1,"same_scene":false}}
+{"by":"servo","name":"bet.opened","payload":{"tick":1,"id":"recover.getup"}}
+{"by":"servo","name":"bet.result","payload":{"tick":437,"n":1,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":435,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":537,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":688,"n":2,"id":"works.look","outcome":"cancelled","kept":false,"ticks":150,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":688,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":688,"what":"drawer","at":[1.504,-2.27,0.759],"tries":0}}
+{"by":"servo","name":"bet.result","payload":{"tick":3496,"n":3,"id":"works.go","outcome":"cancelled","kept":false,"ticks":2807,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":3496,"id":"works.open_drawer"}}
+{"by":"servo","name":"work.stance","payload":{"tick":3496,"spot":[1.503,-2.26,0.767],"err":[-0.029,-0.006,0.007],"ticks":2808}}
+{"by":"servo","name":"work.step","payload":{"tick":4416,"t":8.83,"what":"before it","here":[0.001,-0.091,-0.001],"lag":0.0022}}
+{"by":"servo","name":"work.step","payload":{"tick":5193,"t":10.38,"what":"in","hit":true,"here":[0.001,0.021,-0.002],"push":[-3.9,-8.6,1.9]}}
+{"by":"servo","name":"work.step","payload":{"tick":5634,"t":11.27,"what":"closed","width":0.0196,"s":0.682}}
+{"by":"servo","name":"work.step","payload":{"tick":5784,"t":11.57,"what":"grip","width":0.0206,"thumb":0.0,"fingers":0.0}}
+{"by":"servo","name":"work.step","payload":{"tick":6646,"t":13.29,"what":"pulled","here":[0.008,-0.317,-0.017],"width":0.0187}}
+{"by":"servo","name":"bet.result","payload":{"tick":7139,"n":4,"id":"works.open_drawer","outcome":"cancelled","kept":false,"ticks":3642,"role":"attempt","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":7145,"id":"recover.getup"}}
+{"by":"servo","name":"body.scene","payload":{"tick":7145,"ep":2,"task":"CloseDrawer"}}
+{"by":"servo","name":"bet.result","payload":{"tick":7559,"n":5,"id":"recover.getup","outcome":"cancelled","kept":false,"ticks":413,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":7659,"id":"works.look"}}
+{"by":"servo","name":"bet.result","payload":{"tick":7810,"n":6,"id":"works.look","outcome":"cancelled","kept":false,"ticks":150,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":7810,"id":"works.go"}}
+{"by":"servo","name":"work.found","payload":{"tick":7810,"what":"drawer","at":[1.036,-0.837,0.663],"tries":0}}
+{"by":"servo","name":"bet.result","payload":{"tick":13046,"n":7,"id":"works.go","outcome":"cancelled","kept":false,"ticks":5235,"role":"","why":"withdrawn"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":13046,"id":"works.close_drawer"}}
+{"by":"servo","name":"work.stance","payload":{"tick":13046,"spot":[1.075,-0.753,0.604],"err":[0.01,0.068,-0.004],"ticks":5236}}
+{"by":"servo","name":"work.step","payload":{"tick":14498,"t":28.99,"what":"before it","here":[0.14,-0.112,-0.054]}}
+{"by":"servo","name":"bet.result","payload":{"tick":15812,"n":8,"id":"works.close_drawer","outcome":"missed","kept":false,"ticks":2765,"role":"attempt","why":"pushed, not shut"}}
+{"by":"servo","name":"work.step","payload":{"tick":15812,"t":31.62,"what":"pushed","here":[0.003,0.141,-0.09],"push":[3.6,-61.3,-11.5]}}
+{"by":"servo","name":"work.step","payload":{"tick":15812,"t":31.62,"what":"fail: pushed, not shut"}}
+{"by":"servo","name":"bet.opened","payload":{"tick":15813,"id":"works.home"}}
+{"by":"servo","name":"bet.result","payload":{"tick":16008,"n":9,"id":"works.home","outcome":"cancelled","kept":false,"ticks":194,"role":"","why":"withdrawn"}}

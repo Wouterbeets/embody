@@ -7,6 +7,7 @@ and labels.npz: rows (image, class, u, v, depth, normal 3, long half axis 3, hal
 import argparse
 import json
 import os
+import signal
 import sys
 import time
 from pathlib import Path
@@ -246,6 +247,7 @@ if __name__ == "__main__":
     ap.add_argument("--heads", type=int, default=90)
     ap.add_argument("--wrists", type=int, default=30)
     ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--mix", action="store_true", help="mixed styles, see styles.py")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -256,7 +258,15 @@ if __name__ == "__main__":
         if i % of != me or (out / f"{l}_{s}_{i}").exists():
             continue
         if os.fork() == 0:                                                 # a process each: the simulator keeps memory it should give back
+            signal.alarm(75)                                               # some mixes never finish being built
             try:
+                if a.mix:
+                    import styles
+                    if {l, s} & set(styles.DEV):
+                        os._exit(0)
+                    r = np.random.default_rng([77, i])
+                    styles.use(styles.mix(r))
+                    styles.stretch(r)
                 kitchen(out, l, s, i, a.heads, a.wrists, S.TRAIN)
             except Exception as e:
                 print("FAILED", l, s, i, type(e).__name__, str(e)[:200], flush=True)

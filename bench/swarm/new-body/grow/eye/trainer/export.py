@@ -1,4 +1,5 @@
-"""eye.pt -> eye.npz: batch norms folded in, weights laid out for numpy, the robot's own shape beside them.  python export.py IN.pt OUT.npz [body.npz]"""
+"""eye.pt -> eye.npz: batch norms folded in, weights laid out for numpy, the robot's own shape beside them.  python export.py IN.pt OUT.npz [body.npz [WRIST.pt]]
+With WRIST.pt the wrist cameras get their weights from there and the head keeps those of IN.pt."""
 import sys
 
 import numpy as np
@@ -23,6 +24,13 @@ for name, m in net.named_modules():
     for k in W:                                                            # one set of weights per camera: only the folded norms differ
         out[f"{k}.{name}.w"] = W[k].permute(2, 3, 1, 0).reshape(-1, W[k].shape[0]).detach().numpy().astype(np.float32)      # (row, column, in) by out
         out[f"{k}.{name}.b"] = bias[k].detach().numpy().astype(np.float32)
+if len(sys.argv) > 4:
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run([sys.executable, __file__, sys.argv[4], d + "/w.npz", sys.argv[3]], check=True)
+        z = np.load(d + "/w.npz")
+        out |= {k: z[k] for k in z.files if k.startswith("wrist.")}
 body = np.load(sys.argv[3] if len(sys.argv) > 3 else "body.npz")
 out |= {"body." + k: body[k] for k in body.files}
 np.savez(dst, **out)

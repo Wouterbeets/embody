@@ -1,0 +1,62 @@
+{
+ "floor": "fixed",
+ "layout": 19,
+ "style": 19,
+ "seed": 777,
+ "body": "body",
+ "body_sha": "8214e8d13525b709",
+ "reason": "cap",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 4,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 6873,
+   "ep": 1,
+   "wall": 13.744,
+   "took_s": 13.7
+  },
+  "CloseDrawer": {
+   "tick": 12019,
+   "ep": 2,
+   "wall": 24.036,
+   "took_s": 10.3
+  },
+  "TurnOnSinkFaucet": {
+   "tick": 17408,
+   "ep": 3,
+   "wall": 34.814,
+   "took_s": 10.8
+  },
+  "StartCoffeeMachine": {
+   "tick": 22667,
+   "ep": 4,
+   "wall": 45.332,
+   "took_s": 10.5
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine"
+ ],
+ "falls": 17,
+ "falls_by_task": {
+  "OpenMicrowave": 17
+ },
+ "invalid": 121,
+ "stuck_on": "OpenMicrowave",
+ "sim_s": 300.0,
+ "real_s": 3487.4,
+ "load_s": 13.0,
+ "sim_hz": 43
+}

@@ -1,0 +1,5 @@
+{"body": {"test": "PYTHONPATH=$BODY /root/w/venv/bin/python -m pytest -q test_bets.py test_works.py", "cases": []},
+ "restart": {"test": "EYE=stand-in /root/w/venv/bin/python bench_restart.py $BODY kit/rig | tail -1 | grep 3/3", "cases": []},
+ "drawer": {"cases": [[1, 777, "OpenDrawer,CloseDrawer", 90], [14, 777, "OpenDrawer,CloseDrawer", 90], [16, 777, "OpenDrawer,CloseDrawer", 90], [20, 777, "OpenDrawer,CloseDrawer", 90], [25, 777, "OpenDrawer,CloseDrawer", 90], [38, 777, "OpenDrawer,CloseDrawer", 90]]},
+ "sink": {"cases": [[4, 777, "PickPlaceCounterToSink", 60], [16, 777, "PickPlaceCounterToSink", 60]]},
+ "faucet": {"cases": [[2, 777, "TurnOnSinkFaucet", 40], [4, 777, "TurnOnSinkFaucet", 40]]}}
