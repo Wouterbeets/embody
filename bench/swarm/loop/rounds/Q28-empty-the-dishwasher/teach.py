@@ -15,7 +15,7 @@ READ = " Use what the teacher says, and your own judgement for the rest."
 BAD = {
     "knee": ("lift", "You are losing your balance. Bend your knees a bit more, and go down slower."),
     "edge": ("lift", "Don't scratch the plate. Hold it only by the very edge, with your fingertips."),
-    "waiter": ("put", "Carry it like a waiter: palm up, with your fingers spread under the plate."),
+    "near": ("put", "Don't stretch. Put the plate down close to you, right at the front edge of the counter."),
 }
 TIPS = {**{f"good_{st}": (st, TOLD[st]) for st in stages.ORDER}, **{f"bad_{k}": v for k, v in BAD.items()}}
 
