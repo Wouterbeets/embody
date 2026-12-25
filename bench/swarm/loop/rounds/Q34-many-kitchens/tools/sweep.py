@@ -30,11 +30,11 @@ def door(ix):
     if (here / "door.jsonl").exists():
         return
     time.sleep(20 * i if i < int(opt["--workers"]) else 0)            # scenes need most memory while they load
-    r = subprocess.run([SIM, str(Path(__file__).with_name("reach.py")), task, str(layout), str(style), opt["--scene"], base, str(here), *bodies, *extra], capture_output=True, text=True)
+    r = subprocess.run([SIM, str(Path(__file__).with_name("reach.py")), task, str(layout), str(style), opt["--scene"], base, str(here), *bodies, *extra], stdout=subprocess.PIPE, stderr=open(here / "err", "w"), text=True)
     got = [x for x in r.stdout.splitlines() if x.startswith("{")]
     if got:
         (here / "door.jsonl").write_text("\n".join(got) + "\n")
-    print(*(got or [f"{layout} {style} failed: {r.stderr[-300:]}"]), sep="\n", flush=True)
+    print(*(got or [f"{layout} {style} failed: see {here}/err"]), sep="\n", flush=True)
 
 
 with ThreadPoolExecutor(int(opt["--workers"])) as pool:
