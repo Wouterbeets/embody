@@ -56,3 +56,34 @@ I made practice episodes in `kit/pixels.py` run on to about step 700. Before, no
 
 Weak spots: `Sight` mixes the filter with grasp bookkeeping, and `blurry` is now always true, so the branches for exact sight are dead code to delete first.
 The body ignores `obs['seen']`; trusting it would not have helped in the six cases above.
+
+## With a moved camera, other lights and other tables (`rand-full`): unfinished, no score
+
+Stopped on 25 December 2026, before the new body and the new eye had played a single episode. Best published to compare with later: 19.3% (PyRUA-Dex).
+
+| what | result |
+|---|---|
+| `body_pixels.py` with a first `rand-full` eye, practice seeds 0 to 19 | 4 of the 14 episodes that finished (`practice-full-partial.json`) |
+| `body_full.py` with the present `eye-full.npz` | **never played** |
+| 150 fresh episodes (8000000 to 8000149) | **not run**, seeds untouched |
+
+Take the 4 of 14 as a rough baseline only: six episodes never finished because the machine ran out of memory, shadows were drawn coarser than the benchmark's,
+and the eye's code may have changed under the later episodes.
+
+**What the recordings of those episodes showed**
+- *The eye lost the peg once the hand carried it.* Good marks seen by the wrist camera were not counted, so the last pose was kept. In seed 0 it was 345 mm off
+  while the peg truly went into the hole, and the body would not believe it. Now the eye follows a thing that moves with a hand, trusts the wrist camera past
+  its own fingers, and allows for not knowing exactly where the moved camera stands (`FOLLOW` in `kit/pixels.py`, this task only). Refitted offline on the
+  first 90 looks of each episode, still with the first eye: held peg off by 1.7 to 7.8 mm (median per episode) in 12 of the 14. The peg was never held in
+  seed 10, and seed 3 still failed.
+- *A bad grasp went unnoticed* (tray in seeds 9 and 12, peg in seed 3). The finger joints show it plainly: 109 mm apart around the tray, 63 mm when it is gone;
+  34 mm around the peg, 25 or less in seed 3. `body_full.py` checks this and tries again.
+- *Table height was up to 14 mm off*, so `body_full.py` measures lifting from where the tray stood.
+
+**The present eye** (`eye-full.npz`): 20,000 pictures, 45 + 90 minutes of training. Median mark error 2.6, 3.1 and 3.2 pixels of 640 (moved, right wrist, left wrist
+camera) on kept-aside pictures. After the first 45 minutes it was 3.4, 2.7 and 4.3, on a different kept-aside set.
+
+sha256: `body_full.py` 4fbaa64ee86edf2e, `eye-full.npz` f753667b8bcf6e4c. Not a freeze: nothing has been confirmed with them.
+
+**Next step**, from `kit/`: `python run.py ../bimanual_assembly/body_full.py bimanual_assembly --eyes pixels --full --seeds 0:20` (with nothing else running, it needs about 9 GB).
+Fix what fails, freeze, then `--confirm --full --seeds 8000000:8000150`. The pictures were not kept; `gather --full` makes them again in about an hour.

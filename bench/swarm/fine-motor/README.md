@@ -65,7 +65,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | water_plant | [100](water_plant/PIXELS.md) | 79.3 | 75.3 |
 | bimanual_unlock_ipad | [100](bimanual_unlock_ipad/PIXELS.md#the-harder-setting-rand-full), level with PyRUA-Dex | 99.3 | 32.7 |
 | bimanual_hanoi | unfinished, [practice only](bimanual_hanoi/PIXELS.md) | 95.3 | 33.3 |
-| bimanual_assembly | unfinished, practice only: the unchanged body won 4 of 14; the repaired eye and body are not scored | 19.3 (26.0 before refinement) | 1.3 |
+| bimanual_assembly | unfinished, [practice only](bimanual_assembly/PIXELS.md#with-a-moved-camera-other-lights-and-other-tables-rand-full-unfinished-no-score): the unchanged body won 4 of 14; the repaired eye and body are not scored | 19.3 (26.0 before refinement) | 1.3 |
 | bimanual_microwave_cook | unfinished, [practice only](bimanual_microwave_cook/PIXELS.md#the-harder-setting-rand-full-unfinished-practice-only) | 98.0 | 69.3 |
 | bimanual_photograph | [98.7](bimanual_photograph/PIXELS.md) | 47.3 | 23.3 |
 
