@@ -191,6 +191,7 @@ class High(Jump, Bank):
         super().setup()
         self.load()
         self.level = np.full(self.k, self.START)
+        self.bodies = self.ms[0].body("prop0").id
 
     def reset_state(self, i):
         self.begin(i)
@@ -201,7 +202,7 @@ class High(Jump, Bank):
     settle = RunLong.settle
 
     def reward(self):
-        x = np.stack([d.xpos[1:, 0].min() for d in self.d])
+        x = np.stack([d.xpos[1:self.bodies, 0].min() for d in self.d])                        # the robot without the bar
         hit = self.info[:, 5] > 0
         down = self.fallen() | (self.info[:, 4] > 0) & ~self.landed
         passed = self.landed & (x > 0.1) & ~hit

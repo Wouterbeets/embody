@@ -4,11 +4,12 @@ from pathlib import Path
 import numpy as np
 
 from field import Jump, StandLong
+from g1 import N
 from imagine import Imagination
 from ppo import Policy
 
 HERE = Path(__file__).parent
-JUMP_AT = {"running": -5.0, "high": -4.0}       # m before the line where the jump skill takes over from the run
+THINK_AT = -8.0                                  # m before the line or bar where the robot imagines the rest of its run-up
 
 
 class World(Jump):
@@ -45,11 +46,11 @@ class World(Jump):
 
 class Skills:
     NETS = {"run": "sprint.npz", "spring": "standing.npz", "leap": "running.npz", "over": "high.npz", "catch": "pace.npz"}
-    THINK, FULL = True, True
     ABSORB = 15                     # decisions the jump skill keeps after touching down
 
     def __init__(self, ev, event):
-        self.ev, self.event, self.nets, self.plan = ev, event, {}, None
+        self.ev, self.event, self.plan = ev, event, None
+        self.nets = {k: Policy(HERE / f) for k, f in self.NETS.items() if (HERE / f).exists()}
         self.touched = False
 
     def facts(self):
@@ -58,7 +59,7 @@ class Skills:
         self.touched |= bool(e.info[0, 5])
         x, v = float(e.qpos[0, 0]), float(e.qvel[0, 0])
         return {"up": not bool(e.fallen()[0]), "mark": int(x // 10), "speed": round(v, 2), "x": round(x, 2),
-                "near": self.event in JUMP_AT and x > JUMP_AT[self.event], "airborne": bool(e.air[0]),
+                "thinking_spot": self.event in ("running", "high") and x > THINK_AT, "near": bool(self.plan and x > self.plan["takeover"]), "airborne": bool(e.air[0]),
                 "landed": bool(jump and e.landed[0]), "absorbed": bool(jump and e.landed[0] and e.since[0] >= self.ABSORB),
                 "as_planned": self.as_planned(),
                 "still": bool(np.hypot(*e.qvel[0, :2]) < 0.3)}
@@ -66,7 +67,7 @@ class Skills:
     def as_planned(self):
         """Did the jump come out as imagined: within 30 cm of the distance, or over the bar without touching it?"""
         e, p = self.ev, self.plan
-        if not p or not e.landed[0]:
+        if not p or not e.landed[0] or "expected" not in p:
             return False
         return bool(e.distance()[0] >= p["expected"] - 0.3) if self.event == "running" else not self.touched
 
@@ -75,7 +76,7 @@ class Skills:
         if s["landed"] and not s["absorbed"]:
             return {"absorb": {"act": jump, "within": self.ABSORB + 1, "want": 1, "expect": {"absorbed": True, "up": True}}}
         if s["landed"] or s["mark"] >= 10:
-            if (HERE / self.NETS["catch"]).exists() and not s["still"]:
+            if not s["still"]:
                 return {"catch": {"act": "catch", "within": 90, "want": 1, "expect": {"still": True, "up": True}}}
             return None
         if self.event == "standing" and not s["landed"]:
@@ -86,16 +87,31 @@ class Skills:
         if self.event == "sprint":
             slow = s["speed"] < 4
             return {"start" if slow else "sprint": {"act": "run", "within": 170 if slow else 100, "want": 1, "expect": {"mark": s["mark"] + 1, "up": True}}}
-        return {"run-up": {"act": "run", "within": 400, "want": 1, "expect": {"near": True, "up": True}}}
+        if s["thinking_spot"]:
+            if not self.plan:
+                self.imagine()
+            return {"last strides": {"act": "run", "within": 90, "want": 1, "expect": {"near": True, "up": True}}}
+        return {"run-up": {"act": "run", "within": 400, "want": 1, "expect": {"thinking_spot": True, "up": True}}}
+
+    def imagine(self):
+        """First at the thinking spot, then once more where the jump skill takes over."""
+        if not self.plan:
+            self.head = Imagination(self.event, self.nets["run"], self.nets["leap" if self.event == "running" else "over"], float(self.ev.h[0]))
+            (tempo, takeover, aim), hope = self.head.think(self.ev)
+            self.plan = {"tempo": round(tempo, 2), "takeover": round(takeover, 2), "first_aim": round(aim, 2), "first_expected": hope["expected"]}
+        else:
+            (_, _, aim), hope = self.head.again(self.ev, self.plan["first_aim"])
+            self.ev.aim[:] = aim
+            self.plan |= {"aim": round(aim, 2), **hope}
+            self.head = None
 
     def act(self, skill):
-        if skill not in self.nets:
-            self.nets[skill] = Policy(HERE / self.NETS[skill])
         self.ev.mode, self.ev.lopsided = skill, StandLong.lopsided if skill == "spring" else 1.0
         self.ev.command()
-        if skill in ("leap", "over") and self.plan is None:
-            aim, far, board = Imagination(self.event, self.nets[skill], float(self.ev.h[0]), full=self.FULL).think(self.ev) if self.THINK else (0.0, 0.0, 0.0)
-            self.ev.aim[:], self.plan = aim, {"aim": round(aim, 2), "expected": round(far, 2), "expected_takeoff": round(board, 2)}
-        o = self.ev.obs()
-        net = self.nets[skill]
-        return net(o[:, :len(net.mean)])
+        if skill in ("leap", "over") and "aim" not in self.plan:
+            self.imagine()
+        o, net = self.ev.obs(), self.nets[skill]
+        a = net(o[:, :len(net.mean)])
+        if skill == "run" and self.plan:
+            a[:, N] += self.plan["tempo"]
+        return a
