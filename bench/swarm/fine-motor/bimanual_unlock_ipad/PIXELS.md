@@ -42,10 +42,32 @@ what it was worth. The wrist cameras see the digits large and sharp while the fi
 - The touch run was cut off by a machine shutdown after 76 episodes, all won. The other 74 were played afterwards with the same
   body and eye. No seed was replayed after a loss, because there was none.
 - With 100% either way, these runs cannot show whether touch helps.
-- Not tested: moved cameras, changed lights or table (`rand-full`).
 
 ## Cost
 
 28 minutes to gather, 35 to train, and about 100 s of one CPU core per episode, nearly all of it drawing.
 
     python kit/run.py bimanual_unlock_ipad/body.py bimanual_unlock_ipad --eyes pixels --seeds 6000000:6000150
+
+## The harder setting, `rand-full`
+
+The fixed camera is moved by up to about 70 degrees, and the lights and table top change. **The same body, still unchanged, unlocked
+150 of 150** (seeds 8000000 to 8000149, no touch). PyRUA-Dex scores 99.3 and the best trained policy 32.7. A gap of 0.7 points is within chance,
+so this is level with PyRUA-Dex, not ahead of it, and it is told less than we are, as above.
+
+The eye was trained again for this (`eye-full.npz`: 12,000 pictures, 45 minutes, starting from the normal eye). It is not told where the moved camera
+stands. On 12 practice episodes, all won:
+
+| | position error, median / 95% | angle error, median / 95% |
+|---|---:|---:|
+| tablet | 0.6 / 4.9 mm | 0.2 / 1.7 deg |
+| moved camera | 8.8 / 17.7 mm | 0.3 / 0.5 deg |
+| table height | 3.9 / 36.8 mm | |
+
+- The table height error was measured before the kit's fix for misread table marks (commit 866812b). The 20 practice episodes (20 won) and
+  the 150 above were played with the fix. The body uses the table height only to choose how high to hold the tablet.
+- The body keeps updating the tablet's position until it closes its hand, so a poor first look is corrected on the way.
+- The tablet was off its stand and in the grip at every digit in 20 of 20 episodes, seeds 8000000 to 8000019.
+- Body, eye and kit were hashed (`FROZEN-FULL.sha256`) and pushed before the held-out seeds were played. Touch was not tried here.
+
+    python kit/run.py bimanual_unlock_ipad/body.py bimanual_unlock_ipad --eyes pixels --full --seeds 8000000:8000150

@@ -11,7 +11,8 @@ also checked the hold, the tablet was off the stand and gripped by the thumb and
 | exact poses | 100 | 100 | 6.2 s |
 | camera-like poses (15 Hz, late, biased) | 100 | 100 | 6.7 s |
 
-Best published: DP-C, 52.0. **This is not a like-for-like win.** That policy works from camera images and learned from
+Best policy trained on demonstrations: DP-C, 52.0. The best published method, PyRUA-Dex, scores 100 (see [PIXELS.md](PIXELS.md)).
+**This is not a like-for-like win.** DP-C works from camera images and learned from
 human demonstrations. Ours is handed the pose of the tablet and of every button, and its code was written for this task.
 
 ## The first 600 of 600 was not what it looked like

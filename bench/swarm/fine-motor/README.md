@@ -52,7 +52,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | pinch_tongs |  | 91.3 | 28.7 |
 | fold_glasses |  | 83.3 | 39.3 |
 | water_plant | [100](water_plant/PIXELS.md) | 79.3 | 75.3 |
-| bimanual_unlock_ipad |  | 99.3 | 32.7 |
+| bimanual_unlock_ipad | [100](bimanual_unlock_ipad/PIXELS.md#the-harder-setting-rand-full), level with PyRUA-Dex | 99.3 | 32.7 |
 | bimanual_hanoi |  | 95.3 | 33.3 |
 | bimanual_assembly |  | 19.3 (26.0 before refinement) | 1.3 |
 | bimanual_microwave_cook |  | 98.0 | 69.3 |
