@@ -6,6 +6,10 @@ from pathlib import Path
 
 ARMS, CAP = ("champion", "grasp", "push"), 120.0
 VISITS = [(k, s) for k in (15, 17, 21, 23, 27, 29, 33, 35, 39, 41, 45, 47, 51, 53, 57, 59) for s in (9101, 9102, 9103)]
+if "--void" in sys.argv:                # the folder that void.py wrote: void starts are left out, the next sound seeds take their place
+    sound = {k: json.loads((Path(sys.argv[sys.argv.index("--void") + 1]) / f"k{k}.json").read_text()) for k in dict.fromkeys(k for k, _ in VISITS)}
+    print("void starts:", sum(not v for d in sound.values() for v in d.values()), "\n")
+    VISITS = [(k, int(s)) for k, d in sound.items() for s in [s for s, ok in d.items() if ok][:3]]
 R = {}
 for a in ARMS:
     for k, s in VISITS:
