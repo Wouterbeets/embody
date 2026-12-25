@@ -35,12 +35,12 @@ def pair(id,want,sy=-.46,**k):
     steps=LIFT('l')+[dict(park='high',t=.8),*flip([ready])]+LIFT('r',keep=True)+a+[dict(by=[-.10,-.02,-.13],t=.6),dict(park='high',t=.7)]     # tucked, or its weight topples us in the second pull
     m[0]=dict(m[0],side='l',keep=True)
     return dict(S,id=id,side='l',mirror=True,want=want,hinge='both',stance=[0,sy,0],steps=steps+m)
-new=[pair('cab_edges',.99),one('cab_edge',.98),one('cab_edge_far',.80,X=.30,XF=.30,wide=.32,P=30),one('cab_edge_up',.78,pitch=-1.1),
+new=[pair('cab_edges',.99),one('cab_edge',.98),
      dict(one('cab_ajar',.97),ajar='r',steps=LIFT('r')+behind([0.,-.5,-1.57]))]
 for s in C: s['want']=round(s['want']*.5,3) if 'want' in s else s.get('want')
 C=[{k:v for k,v in s.items() if v is not None} for s in C]
-def inside(id,want,sx=.16,sy=-.42,**k): return dict(S,id=id,side='r',mirror=True,want=want,hinge='l',through='r',stance=[sx,sy,0],steps=LIFT('r')+ins(**k))
-new+=[inside('cab_in',.80),inside('cab_in_far',.60,sx=.20,tx=-.13,ty=.16)]
+def inside(id,want,sx=.16,sy=-.42,**k): return dict(S,id=id,side='r',mirror=True,want=want,hinge='l',stance=[sx,sy,0],steps=LIFT('r')+ins(**k))
+# left out, both practice only: one('cab_edge_far',.80,X=.30,XF=.30,wide=.32,P=30) (fell once) and inside('cab_in',.80) (missed 8 of 8 in whole visits)
 import os
 if os.environ.get('TEST'): new+=eval(os.environ['TEST'])
 d['OpenCabinet']=new+C

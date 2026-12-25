@@ -275,8 +275,6 @@ def mirrored(skill):
     out = dict(skill, side='l' if skill.get('side', 'r') == 'r' else 'r', id=skill['id'] + '_m')
     if skill.get('hinge') in ('l', 'r'):
         out['hinge'] = 'l' if skill['hinge'] == 'r' else 'r'
-    if 'through' in skill:
-        out['through'] = 'l' if skill['through'] == 'r' else 'r'
     if 'ajar' in skill:
         out['ajar'] = 'l' if skill['ajar'] == 'r' else 'r'
     x, y, yaw = skill['stance']

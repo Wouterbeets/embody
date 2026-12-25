@@ -161,7 +161,7 @@ class TaskRung:
         if self.name == "OpenCabinet":
             self.missed[r["id"]] = self.missed.get(r["id"], 0) + 1
             self.done |= set(self.servo.marks)
-            half = self.skill["hinge"] if "through" in self.skill else self.servo.ajar
+            half = self.servo.ajar
             self.half = half if half not in self.done else None
             if any(e and e[0] == "no edge" for e in self.servo.log):        # nothing to press on under these doors: no motion that needs it will do
                 for s in self.pool[self.name]:
@@ -593,7 +593,6 @@ class TaskRung:
                 pool = [s for s in pool if s.get("ajar") in ajar and self.missed.get(s["id"], 0) < 2] or [s for s in pool if "ajar" not in s]
             else:
                 pool = [s for s in pool if "ajar" not in s]
-            pool = [s for s in pool if "through" not in s or s["through"] in self.done]
             if self.done and self.door == "both":           # one of the pair stands open: the other door's own motions
                 return max([s for s in pool if s["hinge"] in "lr" and s["hinge"] not in self.done] or pool, key=self._worth)
             if not all("ajar" in s for s in pool):
