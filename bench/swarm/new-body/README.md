@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 10 gets up and does all eight kitchen tasks (drawer open and closed, faucet, coffee, microwave door and button, cabinet, counter to sink) with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 11 gets up and does all eight kitchen tasks (drawer open and closed, faucet, coffee, microwave door and button, cabinet, counter to sink) with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -174,7 +174,9 @@ All skills merged, with the mend from patch drill 1. Scoring runner, own eye, li
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 13.6 | 10.0 | 12.9 | 12.3 | 19.1 | 9.9 | 42.3 | 14.4 |
 
-This is one visit in a practice kitchen where every skill was tuned. More kitchens are running. Bench 49/49.
+Kitchen 3 also held all eight, in 180.5 s with one fall. Kitchen 32 held six, then stopped at the cabinet: the eye read the door's facing the wrong way round, and the robot searched behind its back for the last 200 s. All three are practice kitchens. Bench 49/49.
+
+**Version 11** (in `body/`) mends that: a half turn is dropped, and a look that finds nothing changes the view and is logged as a miss. It also tells a pair of doors from a single one, and picks things up with the wrist camera before it tries to push them. Bench 49/49. Its kitchen visits, with touch, lidar and wrist cameras on, are running.
 
 ## Patch drill 1: a fresh agent mends a saved failure
 

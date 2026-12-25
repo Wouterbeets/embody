@@ -1,4 +1,19 @@
-# nav-tasks: the body's frame, navigation and the task layer
+# nav-tasks: the body's frame, navigation, the task layer, and the merge of all skills
+
+**25 Dec, 07:40 UTC. All eight tasks in the official order, one visit each, seed 777, scoring runner, simulator's pelvis pose, eye version 2.** All of these kitchens were used for tuning.
+
+| Kitchen | Body | Senses | Held | Drawer opened | closed | Faucet | Coffee | Microwave door | button | Cabinet | Sink | Total | Falls |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | merge-3 and a few lines | tactile, lidar, wrist | **8** | 13.6 s | 10.0 | 11.8 | 9.3 | 35.4 | 10.2 | 42.4 | 15.1 | 148 s | 0 |
+| 3 | merge-2 | lidar | **8** | 12.9 s | 19.8 | 12.2 | 10.6 | 17.6 | 10.6 | 58.8 | 38.1 | 180.5 s | 1 |
+| 34 | merge-3 and a few lines | tactile, lidar, wrist | 4 | 12.3 s | 9.5 | 15.5 | held | missed | - | - | - | stopped at about 130 s | 2 |
+
+Use `merge-4/`. Kitchen 34: a wall keeps the robot 7 to 8 cm beside its stance at the microwave, and the fingers close beside the bar.
+
+**Counter to sink alone, all three senses, one visit each:** 1 (16.1 s), 16 (14.7), 25 (23.9), 38 (17.3; again 17.7) and 43 (30.7, second try) held, no falls. With lidar only the hand closes where the head camera says, 2 to 7 cm off, so the body then pushes first: 4 held in 11.8 s.
+
+Below is the history, oldest first. Its opening section describes the first day's body.
+
 
 Grown from the kit's notes, rig and blank body only. Times are UTC, 24 Dec 2026. 4 CPU cores, no GPU.
 
@@ -212,6 +227,6 @@ A closing of 1 s is not the skill: the drawer was shut from the first moment.
 - Own position estimate: 1.17 ms a tick with other runs going, against 0.82 ms without it.
 - Coffee 28: the flaw in `Works.spot` is left in on purpose, as asked.
 
-**merge-2/ (06:50 UTC, `works.py` and `tasks.py` as frozen).** All eight skills. New since the table: cabinet and microwave merged; pick-up before pushing, with the newest `fetch.py`; the patch of drill 1; `work.found` lists six candidates with place, votes, metres aside and what spoke against each.
+**merge-2/ (frozen 06:37 UTC).** All eight skills. New since the table: cabinet and microwave merged; pick-up before pushing, with the newest `fetch.py`; the patch of drill 1; `work.found` lists six candidates with place, votes, metres aside and what spoke against each.
 Checked on it: unit and restart tests. On code a few lines older: sink alone in 44, 16.8 s, one fall on the way back up after letting go; sink alone in 43 missed twice within 30 s; microwave door in 1 missed in 90 s, one fall (opened to about 0.6 rad twice, then the sweep behind the leaf failed).
 A clash found by the first run of all eight: `TwoHands.aim` was taken for the cabinet's hook. The hook is now `Skill(..., aim=...)`.

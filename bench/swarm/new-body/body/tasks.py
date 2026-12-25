@@ -114,7 +114,8 @@ MOTIONS = {
 
 
 FETCH = {"tasks.fetch": dict(worth=1.0, within=15000)}
-FETCH_FROM = 0                               # after so many misses the thing is picked up instead of swept. At once: a sweep that falls short leaves it by the wall, out of reach
+FETCH_FROM = 0, 1                            # after so many misses the thing is picked up instead of swept, with and without a wrist camera. With it at once: a sweep that
+#                                              falls short leaves the thing by the wall. Without it the hand closes where the eye says, and that is 2 to 7 cm off
 
 
 class Hand:
@@ -186,6 +187,8 @@ class Tasks:
         self.loose, self.others = [], []                         # what lies about, and what did besides the target at the last attempt
         self.left = None                                         # where the last fetch left the thing, (x, depth) in the fixture frame, until the next attempt
         self.nearer = False                                      # it left it nearer the sink: fetch again
+        self.blind = 1                                           # no wrist camera
+        self.inside = 0.15                                       # m from the sink's middle to where a fetched thing is let go; less in a small basin, or it stays on the rim
         self.edge = 0.0                                        # m a wide sink's edge is nearer than that of the smallest, less what the eye may be wrong by
         self.pushed = None                                       # (thing, sink) as they were at the last attempt; the plan itself moves on
 
@@ -212,7 +215,7 @@ class Tasks:
             faces = eye.facing("sink")                           # where there was no floor to lie on it may lie sideways to its task
             if faces is not None:
                 axis = core.wrap(round((faces + math.pi) / (math.pi / 2)) * math.pi / 2)
-                if abs(core.wrap(axis - self.axis)) > 0.1:
+                if 0.1 < abs(core.wrap(axis - self.axis)) < 2.0:          # never with its back to it
                     ctx.tell("task.turned", was=round(self.axis, 2), now=round(axis, 2))
                     p = next(p for p, *_ in eye.find("sink"))
                     self.axis, self.origin = axis, math.sin(axis) * p[0] - math.cos(axis) * p[1]
@@ -281,7 +284,10 @@ class Tasks:
         if self.counter.front is None:
             return []
         target, sink = self.things(ctx, ROUGH)
-        self.edge = max(0.0, (ctx.modules["eye"].width() or 0.0) - SPARE - 0.15) if sink else 0.0
+        wide = ctx.modules["eye"].width() if sink else None
+        self.edge = max(0.0, wide - SPARE - 0.15) if wide else 0.0
+        self.inside = min(0.15, max(0.05, wide - 0.10)) if wide else 0.15
+        self.blind = int(not any(k.startswith("wrist_") for k in ctx.state.get("senses") or {}))
         waited = s.tick - self.since
         if target and sink and waited > 250 and not self.stale:
             self.plan = self._choose(target[0], sink[0])
@@ -303,14 +309,14 @@ class Tasks:
     def _choose(self, target, sink):
         side = 1 if target[0] > sink[0] else 0
         out = 1 if side else -1
-        if self.misses >= FETCH_FROM and (self.last != "tasks.fetch" or self.nearer) and fetch.reachable(target):       # swept in vain: pick it up. In turns, as each finds what the other cannot
+        if self.misses >= FETCH_FROM[self.blind] and (self.last != "tasks.fetch" or self.nearer) and fetch.reachable(target):       # swept in vain: pick it up. In turns, as each finds what the other cannot
             x, side = fetch.stance(target, self._bin(sink, target))
             return {"o": [float(v) for v in target[:2]], "sink": [float(v) for v in sink[:2]], "side": side, "x": float(x), "fetch": True}
-        return {"o": [float(v) for v in target[:2]], "sink": [float(v) for v in sink[:2]], "side": side, "x": float(0.5 * (target[0] + out * 0.11 + sink[0] + out * (0.15 + self.edge)) - out * SHIFT)}
+        return {"o": [float(v) for v in target[:2]], "sink": [float(v) for v in sink[:2]], "side": side, "x": float(0.5 * (target[0] + out * 0.11 + sink[0] + out * 0.15) - out * SHIFT)}
 
     def _bin(self, sink, target):
         """Where a fetched thing is let go: over the basin, on the thing's side and nearer the front, clear of the faucet."""
-        return float(sink[0]) + math.copysign(0.55 * BASIN[0] + self.edge, target[0] - sink[0]), float(sink[1]) - 0.09
+        return float(sink[0]) + math.copysign(self.inside + self.edge, target[0] - sink[0]), float(sink[1]) - 0.09
 
     def _go(self, ctx, s, nav):
         fix = self.fixture()
@@ -384,10 +390,11 @@ class Tasks:
             self.pushed, self.left = (p["o"], p["sink"]), None
             self.others = [q for q in self.loose if math.hypot(q[0] - p["o"][0], q[1] - p["o"][1]) > 0.05]
             if p.get("fetch"):
-                self.hand = fetch.Fetch(self.fixture(), p["o"], self._bin(p["sink"], p["o"]), self.counter.top, p["side"], ctx.spec, nav)
+                self.hand = fetch.Fetch(self.fixture(), p["o"], self._bin(p["sink"], p["o"]), self.counter.top, p["side"], ctx.spec, nav,
+                                        [q for q in self.others if math.hypot(q[0] - p["o"][0], q[1] - p["o"][1]) > 0.10])     # nearer ones may be the thing itself, seen twice
             else:
                 m = MOTIONS[key]
-                self.hand = Hand(nav, self.fixture(), p["side"], self.counter.top, m["make"](np.array(p["o"]), np.array(p["sink"]), self.counter.top, p["side"], **{**m["how"], "stop": m["how"].get("stop", 0.15) + self.edge}))
+                self.hand = Hand(nav, self.fixture(), p["side"], self.counter.top, m["make"](np.array(p["o"]), np.array(p["sink"]), self.counter.top, p["side"], **m["how"]))
             self.last, self.tries, self.over, self.tips, self.homing = key, self.tries + 1, None, 0, False
             local = self.fixture().local
             ctx.tell("task.seen", wide=round(ctx.modules["eye"].width() or 0, 3), corners=[(*(round(float(v), 2) for v in local(q)[:2]), round(float(n), 1)) for q, _, n, _ in ctx.modules["eye"].find("sink_corner")[:8]], objects=[(*(round(float(v), 2) for v in local(q)), round(float(n), 1)) for q, _, n, _ in ctx.modules["eye"].find("object")[:8]])

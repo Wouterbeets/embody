@@ -48,9 +48,13 @@ def level(P, told):
     return float(np.median(z[np.abs(z - 0.5 * (e[k] + e[k + 1])) < 0.004]))
 
 
-def measure(P, near, base, side, radius, pelvis):
-    """The thing nearest to `near` in a cloud of points (x into the fixture, y left) -> Thing, or None. pelvis: where the robot stands."""
+def measure(P, near, base, side, radius, pelvis, avoid=()):
+    """The thing nearest to `near` in a cloud of points (x into the fixture, y left) -> Thing, or None. pelvis: where the robot stands.
+    avoid: where other things stand; what is nearer to one of them than to `near` is theirs."""
     d = np.hypot(P[:, 0] - near[0], P[:, 1] - near[1])
+    for o in avoid:
+        mine = d < np.hypot(P[:, 0] - o[0], P[:, 1] - o[1])
+        P, d = P[mine], d[mine]
     P = P[(d < radius + 0.10) & (P[:, 2] > base + 0.009) & (P[:, 2] < base + 0.30)]
     best = None
     for idx in lumps(P):

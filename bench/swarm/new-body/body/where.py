@@ -175,6 +175,7 @@ class Where:
         self.past = deque(maxlen=HIST)                     # (tick, R, p of the pelvis)
         self.shape = deque(maxlen=60)                      # (tick, link rotations, link places), every STILL ticks
         self.map, self.scan, self.seen, self.lidar_tick, self.floor_known = Patches(), None, None, None, False
+        self.off_floor = 0                                  # ticks its feet have stood where no floor was believed to be
         self.fits = self.lost = 0
         self.lag_acc, self.calm = np.zeros(3), 0
 
@@ -213,6 +214,7 @@ class Where:
             Rl, pl = kin.links(state["motors"]["q"])
             self.shape.append((t, Rl, pl))
             self._feet(state["body"].get("foot_fn") or (0, 0), Rl, pl)
+            self._stands()
             self._rest(imu)
             self.past[-1] = (t, self.R, self.p - self.R.dot(kin.IMU_POS))
         early = self.lidar_tick is not None and t - self.lidar_tick < GAP and self.fits > WARM
@@ -325,6 +327,14 @@ class Where:
                     self._learn(H, r, np.array([[c.sole ** 2]]))
                     self.floor_known = True
 
+    def _stands(self):
+        """Every sole that is down stands far from where the floor is believed to be, for a second on end: the belief is wrong, whatever the map says."""
+        z = [f[2] - kin.ANKLE for f in self.foot if f is not None]
+        if z and self.floor_known:
+            self.off_floor = self.off_floor + STILL if min(map(abs, z)) > 0.06 and max(z) - min(z) < 0.03 else 0
+            if self.off_floor > 500:
+                self._anew()
+
     def _rest(self, imu):
         """Lying still, before any foot is planted: the speed is nought, which also shows what the accelerometer adds of its own."""
         g, a = imu["gyro"], imu["acc"]
@@ -373,8 +383,9 @@ class Where:
             x = self._fit(X, ray, d, B, lag)
             if x is None:
                 self.lost += 1
-                if self.lost < 20:
-                    return
+                if self.lost >= 20:                        # after a fall, perhaps: its own height may have run away meanwhile
+                    self._anew()
+                return
             else:
                 self.lost, self.lidar_tick = 0, tick
                 dR = kin.exp_mat(x[3:])
@@ -384,6 +395,12 @@ class Where:
         self.fits += 1
         self.map.add(X, ray, self._sigma(d))
         self.scan = Scan(tick, O, ray, d)
+
+    def _anew(self):
+        """The map and the frames no longer agree: a fresh map from here, and the floor is looked for again. Place and heading go on from what is believed."""
+        self.map, self.scan, self.floor_known, self.lost, self.fits, self.off_floor = Patches(), None, False, 0, 0, 0
+        self.foot = [None, None]
+        self.P[2, 2] += 1.0
 
     def _sigma(self, d):
         a, b = self.c.range_sigma

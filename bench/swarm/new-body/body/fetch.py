@@ -96,10 +96,11 @@ def tree(spec):
 
 
 class Fetch(Hand):
-    def __init__(self, fixture, place, bin_at, top, side, spec, nav=None):
+    def __init__(self, fixture, place, bin_at, top, side, spec, nav=None, others=()):
         super().__init__(Arms(tree(spec), far=True), "r" if side else "l")
         self.fix, self.nav, self.arm, self.told_of = fixture, nav, side, 0
         self.told, self.bin, self.base = self.into(place), self.into(bin_at), float(top)
+        self.avoid = [self.into(o) for o in others]             # places of other loose things
         self.known, self.measured = {}, {}
         self.other, self.why, self.at, self.stage, self.began = "l" if side else "r", "", None, "out", None
         self.short = False                                   # it was put down on the worktop on purpose
@@ -232,13 +233,13 @@ class Fetch(Hand):
         for view in views:
             P = yield from self._shoot(near, 0.03, view)
             base = level(P, self.base)
-            t = measure(P, near, base, self.side, radius, self.a.meas.p)
+            t = measure(P, near, base, self.side, radius, self.a.meas.p, self.avoid)
             if t is None:
                 self.say("not seen", points=len(P), near=self.back(near))
                 continue
             self.base = self.a.worktop = base
             Q = yield from self._shoot(t.xy, 2 * t.half, OVER)
-            t = measure(np.concatenate((P, Q)), t.xy, base, self.side, 0.08, self.a.meas.p) or t
+            t = measure(np.concatenate((P, Q)), t.xy, base, self.side, 0.08, self.a.meas.p, self.avoid) or t
             self.at = self.back(t.xy)
             self.say("found", at=self.at, moved=np.linalg.norm(t.xy - near), width=t.width, long=2 * t.parts[0][1][1], high=2 * t.half, deep=t.deep, yaw=t.yaw,
                      strain=t.strain, pelvis=self.back(self.a.meas.p), points=t.points, base=base)
@@ -253,7 +254,8 @@ class Fetch(Hand):
         a.pose(self.other, HANG[self.other])
         self._enter("out")
         self.shape(np.zeros(7))
-        yield from self._poses(BEHIND, OUT, FOLD)               # straight to OUT a finger caught under the counter once, and it fell
+        ready = {self.side: FOLD[self.side] + (0.40, 0, 0, 0, 0, 0, 0)}
+        yield from self._poses(BEHIND, OUT, ready)           # elbow kept back: by FOLD, 18 cm before the edge, a finger caught under the counter and it fell, twice
         self._lean(self.told)                                # only now: see _fold
         self.known = {"clear": True}
         yield
