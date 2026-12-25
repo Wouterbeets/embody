@@ -1,0 +1,107 @@
+--- a/bench/swarm/loop/kit/kitchen/play.py
++++ b/bench/swarm/loop/kit/kitchen/play.py
+@@ -18,6 +18,7 @@
+ import sys
+ import tempfile
+ import time
++import zlib
+ from pathlib import Path
+ 
+ HERE = Path(__file__).resolve().parent
+@@ -35,6 +36,7 @@
+ CAP_S, HELD, SPEED = 150.0, 0.8, 0.2        # a held task pays HELD, plus up to SPEED for being quick
+ SLOTS, SPARE = 3, 5                         # visits at once on a 16 GB machine; scenes to fall back on when one can't be built
+ HOLD = 500                                  # ticks a task must stay done
++DIARY = 200 << 20                           # bytes of a body's own log that are kept; the champion writes about 50 kB
+ SCENES = 100_000                            # scene seeds; the runner's own chain uses 777 + 100 x task
+ 
+ 
+@@ -111,6 +113,8 @@
+                         "--tasks", task, "--cap-s", str(cap_s), "--out", str(out)], stdout=log, stderr=log, env=env, preexec_fn=die_with_parent)
+     receipt = Path(out) / "receipt.json"
+     rec = json.loads(receipt.read_text()) if receipt.exists() else None
++    if rec and (Path(out) / "private/start").exists():
++        rec["start"] = (Path(out) / "private/start").read_text()        # what was really built, not only what was asked for
+     if ran.returncode < 0 or killed_for_memory() > shot and (rec is None or rec["reason"] not in ("all_held", "cap")):
+         raise SystemExit(f"the machine stopped the visit (exit {ran.returncode}, memory kills {killed_for_memory() - shot})")
+     return rec
+@@ -138,7 +142,7 @@
+     held = rec["holds"].get(task)
+     at = held and held["tick"] * 0.002
+     out = {"task": task, "score": score_of(at, cap_s), "guards": {"falls": rec["falls"], "invalid": rec["invalid"]}, "held_s": at,
+-           "kitchen": rec["layout"], "scene": rec["seed"], "sim_s": rec["sim_s"], "real_s": rec["real_s"], "load_s": rec["load_s"],
++           "kitchen": rec["layout"], "scene": f"{rec['seed']}:{rec.get('start', '')}", "sim_s": rec["sim_s"], "real_s": rec["real_s"], "load_s": rec["load_s"],
+            "reason": rec["reason"]}
+     # after a scene has loaded, only the body can end a visit early or send something unreadable
+     if rec["reason"] == "servo_died" or rec["reason"].startswith(("error: JSON", "error: Attr", "error: Type", "error: Value", "error: BrokenPipe", "error: Recursion", "error: Overflow")):
+@@ -174,6 +178,22 @@
+     raise SystemExit(f"kitchen {kitchen}, scene {scene}, {task}: no usable scene")
+ 
+ 
++def diary(state):
++    """What the body wrote about itself. The folder was the body's to fill, so only plain files count: a link there would copy a file of the judge's."""
++    got, left = [], DIARY
++    for p in [*sorted((state / "archive").glob("seg-*")), state / "events.jsonl"]:
++        if any(x.is_symlink() for x in (p, p.parent)) or not p.is_file() or p.suffix == ".tmp":
++            continue
++        try:
++            with (gzip.open if p.suffix == ".gz" else open)(p, "rb") as f:
++                text = f.read(left)
++        except (OSError, EOFError, zlib.error):
++            continue                        # a body killed while it was packing leaves half a file
++        got.append(text.decode(errors="replace"))
++        left -= len(text)
++    return "".join(got)
++
++
+ def main(body, family, seed, log=None, cap_s=CAP_S):
+     task, kitchen, scene = pick(family, int(seed))
+     place = slot()      # held until we exit
+@@ -185,10 +205,7 @@
+         if log:
+             with open(log, "w") as f:
+                 f.write(json.dumps({"trial": [family, int(seed)], "receipt": rec}) + "\n")
+-                for seg in sorted((out / "state/archive").glob("seg-*")):
+-                    f.write((gzip.open(seg, "rt") if seg.suffix == ".gz" else open(seg)).read())
+-                live = out / "state/events.jsonl"
+-                f.write(live.read_text() if live.exists() else "")
++                f.write(diary(out / "state"))
+                 f.write(json.dumps({"result": got}) + "\n")
+         if void:                            # for the judge's record only: the log above doesn't have it
+             got["judge"] = {"void_starts": len(void), "why": void}
+--- a/bench/swarm/loop/kit/kitchen/one_task.py
++++ b/bench/swarm/loop/kit/kitchen/one_task.py
+@@ -10,6 +10,7 @@
+ """
+ import ctypes
+ import gc
++import hashlib
+ import os
+ import sys
+ from pathlib import Path
+@@ -18,6 +19,16 @@
+ CHECK = os.environ.get("ONE_TASK_CHECK") == "1"
+ 
+ 
++def built(env, np):
++    """A short name for the scene as it was built: every body and shape, and where the loose objects were put. The same seed gives
++    another scene where object files are missing or RoboCasa is another version. The settled state isn't in it, for that may differ by a hair."""
++    m, h = env.sim.model._model, hashlib.sha256()
++    h.update("\n".join(m.body(b).name for b in range(m.nbody)).encode())
++    for x in (m.body_mass, m.body_pos, m.geom_size, m.geom_friction, *(np.r_[p[0], p[1]] for _, p in sorted(env.object_placements.items()))):
++        h.update((np.round(np.asarray(x, float), 3) + 0.0).tobytes())
++    return h.hexdigest()[:12]
++
++
+ def patch(world, ow):
+     import mujoco
+     import numpy as np
+@@ -92,6 +103,8 @@
+             self.ep += 1            # what the runner reads as "held"
+             return
+         load(self, idx)
++        with open("private/start", "w") as f:
++            f.write(built(self.env, np))
+         spare = self.env.sim._render_context_offscreen      # robosuite's own renderer, never used here, holds a second copy of every texture
+         spare.gl_ctx.make_current()
+         spare.con.free()                                    # only the textures: closing its GL context as well turns our own camera black

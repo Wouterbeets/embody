@@ -1,0 +1,20 @@
+Easy                11 pairs, held 0.95, came out differently 0.12
+TurnOnSinkFaucet     5 pairs, held 0.80, came out differently 0.08
+OpenMicrowave        5 pairs, held 0.80, came out differently 0.08
+TurnOnMicrowave      4 pairs, held 0.62, came out differently 0.30
+OpenCabinet          6 pairs, held 0.25, came out differently 0.21
+
+candidate                          exam  true gain  wins exam and replay   refused most by
+no better                             1     -0.000       5.5%       0.5%   p 94%, gain 84%, TurnOnMicrowave 14%
+no better                             2     -0.002       1.0%       0.0%   p 99%, gain 86%, TurnOnMicrowave 16%
+no better                             5     -0.001       0.0%       0.0%   p 100%, gain 83%, TurnOnMicrowave 15%
+rescues misses everywhere 10%         1     +0.028      21.0%       8.5%   p 79%, gain 52%, TurnOnMicrowave 8%
+rescues misses everywhere 20%         1     +0.057      49.5%      36.5%   p 50%, gain 18%, TurnOnMicrowave 4%
+rescues misses everywhere 30%         1     +0.086      82.0%      74.5%   p 18%, gain 4%, TurnOnMicrowave 2%
+rescues misses everywhere 40%         1     +0.114      95.5%      92.0%   p 4%, TurnOnSinkFaucet 0%, Easy 0%
+rescues misses everywhere 50%         1     +0.143      99.5%      98.0%   TurnOnMicrowave 0%
+rescues misses in TurnOnMi 20%        1     +0.042      33.0%      18.5%   p 66%, gain 36%, TurnOnMicrowave 4%
+rescues misses in TurnOnMi 30%        1     +0.062      59.5%      45.0%   p 39%, gain 16%, OpenMicrowave 4%
+rescues misses in TurnOnMi 40%        1     +0.082      75.0%      65.5%   p 20%, gain 5%, OpenMicrowave 4%
+rescues misses in TurnOnMi 50%        1     +0.103      85.5%      79.5%   p 8%, OpenMicrowave 4%, TurnOnSinkFaucet 3%
+rescues misses in TurnOnMi 70%        1     +0.147      91.0%      85.0%   OpenMicrowave 4%, TurnOnSinkFaucet 3%, Easy 3%
