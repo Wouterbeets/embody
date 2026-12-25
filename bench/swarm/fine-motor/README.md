@@ -5,6 +5,17 @@ When a bet misses, a model reads the counterexample and rewrites the code. The 9
 
 Every bench here is somebody else's, runs in MuJoCo on a CPU, and is scored by its own success rule.
 
+## Where this stopped (25 December 2026)
+
+Work was stopped on purpose, with nothing left running.
+
+- **Normal setting, from camera images: done.** All 11 DexJoCo tasks won 150 of 150 fresh episodes.
+- **Harder setting (`rand-full`), from camera images: 7 of 11 done.** Hammer, bucket, glasses, plant and iPad won 150 of 150; mouse and photograph 148.
+  Tongs, Hanoi, peg and microwave are partial. Their folders say what is left.
+- **Told the positions:** ALOHA 2 of 2 tasks at 100, Adroit 4 of 4 at 99.3 or more, G1 hands 3 of 3 at 99.3 or more, Shadow Hand 4 of 4 measured.
+- **Next, in this order:** confirm tongs, microwave and Hanoi in the harder setting; retrain and score the peg; then drop the help we still get,
+  first the simulator labels and the known object shapes. Until that is done our scores are not like for like with PyRUA-Dex.
+
 ## Read this before comparing numbers
 
 - **No human demonstrations.** The published DexJoCo and ALOHA policies learned from them. We do not open those files.
@@ -49,12 +60,12 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | hammer_nail | [100](hammer_nail/PIXELS.md) | 88.0 | 38.7 |
 | click_mouse | [98.7](click_mouse/PIXELS.md), level with PyRUA-Dex; 100 on 150 new seeds after a fix to the eye | 98.0 | 74.0 |
 | pick_bucket | [100](pick_bucket/PIXELS.md) | 91.3 | 78.7 |
-| pinch_tongs |  | 91.3 | 28.7 |
+| pinch_tongs | unfinished: 69 of the first 72 confirmation episodes at last count, stopped before 150 | 91.3 | 28.7 |
 | fold_glasses | [100](fold_glasses/PIXELS.md) | 83.3 | 39.3 |
 | water_plant | [100](water_plant/PIXELS.md) | 79.3 | 75.3 |
 | bimanual_unlock_ipad | [100](bimanual_unlock_ipad/PIXELS.md#the-harder-setting-rand-full), level with PyRUA-Dex | 99.3 | 32.7 |
 | bimanual_hanoi | unfinished, [practice only](bimanual_hanoi/PIXELS.md) | 95.3 | 33.3 |
-| bimanual_assembly |  | 19.3 (26.0 before refinement) | 1.3 |
+| bimanual_assembly | unfinished, practice only: the unchanged body won 4 of 14; the repaired eye and body are not scored | 19.3 (26.0 before refinement) | 1.3 |
 | bimanual_microwave_cook | unfinished, [practice only](bimanual_microwave_cook/PIXELS.md#the-harder-setting-rand-full-unfinished-practice-only) | 98.0 | 69.3 |
 | bimanual_photograph | [98.7](bimanual_photograph/PIXELS.md) | 47.3 | 23.3 |
 

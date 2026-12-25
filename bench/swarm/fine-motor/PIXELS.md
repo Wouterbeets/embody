@@ -58,7 +58,14 @@ What the kit does for you, and why:
   pinch_tongs, found separately). Fixed in commit 866812b. If you froze an older `kit/pixels.py`, finish on it, say so, and check `table_z` first when an episode is lost.
 - To find such faults, record what the eye read in a failed episode and refit it offline. Twenty episodes refit in 45 seconds, against minutes for playing them.
 
-At two-arm tables the moved camera is the only one that is not on a wrist. Read the "moved camera" line of `check` first.
+**Two-arm tables are harder,** because the moved camera is the only one that is not on a wrist, and an arm often stands in front of it. iPad and photograph went through
+with their bodies unchanged. Hanoi (0 of 12), peg (4 of 14) and microwave (9 of 12) did not. What repaired those in practice, none of it confirmed yet:
+
+- place a resting thing by the median of its looks before the first grasp, not by the mean or the first look;
+- while a thing is held, let the hand say where it is;
+- take a close look with the wrist camera before grasping something the fixed view cannot see.
+
+**Give the body slack where the eye is weakest.** The glasses body broke when the table was read 4 mm too low. Taking the middle of three readings (table, glasses, case) fixed it.
 
 **Still not identical to the published setting:** our eye is trained on simulator labels, and it knows each object's shape and where the fixed cameras stand.
 The published policies had neither. They had 100 human demonstrations, which we did not.
