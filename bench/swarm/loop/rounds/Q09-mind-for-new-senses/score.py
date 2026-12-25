@@ -2,7 +2,7 @@
 """Play bodies on many trials at once and remember every result, so that no trial is played twice.
 
     score.py play  STORE BODY SEED0 N VARIANT[,VARIANT...]
-    score.py final STORE BODY WOKEN_VARIANT             the final scores of one body, see PLAN.md
+    score.py final STORE BODY WOKEN_VARIANT [new|old]   the final scores of one body, see PLAN.md
 """
 import gzip
 import hashlib
@@ -12,6 +12,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -20,6 +21,7 @@ sys.path.insert(0, str(HERE))
 import families  # noqa: E402
 
 OLD = families.play.FAMILIES
+LIMIT = 1800                    # seconds per trial. The minds were told ten minutes, but here many bodies share the processor
 WORKERS = int(os.environ.get("WORKERS", 6))
 
 
@@ -41,17 +43,18 @@ def play(store, body, trials, full=()):
         whole = store / f"{t[0]}-{t[1]}.full.gz"
         if rec.exists() and (t not in full or whole.exists()):
             return json.loads(rec.read_text())
+        start = time.monotonic()
         with tempfile.TemporaryDirectory() as d:
             log = whole if t in full else Path(d) / "log.jsonl"
             try:
-                r = subprocess.run([sys.executable, str(HERE / "families.py"), str(body), t[0], str(t[1]), str(log)], capture_output=True, text=True, timeout=600)
+                r = subprocess.run([sys.executable, str(HERE / "families.py"), str(body), t[0], str(t[1]), str(log)], capture_output=True, text=True, timeout=LIMIT)
             except subprocess.TimeoutExpired:
-                got = {"score": 0., "falls": None, "crash": "slower than 600 s"}
+                got = {"score": 0., "falls": None, "crash": f"slower than {LIMIT} s"}
             else:
                 got = json.loads(r.stdout.splitlines()[-1])         # a broken world must stop everything, not score zero
             if t not in full and log.exists():
                 (store / f"{t[0]}-{t[1]}.jsonl.gz").write_bytes(gzip.compress(log.read_bytes()))
-        got = dict(got, variant=t[0], seed=t[1])
+        got = dict(got, variant=t[0], seed=t[1], wall_s=round(time.monotonic() - start, 1))
         tmp = rec.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps(got))
         tmp.replace(rec)
@@ -82,6 +85,7 @@ if __name__ == "__main__":
     if a[1] == "play":
         got = play(a[2], a[3], [(v, s) for v in a[6].split(",") for s in range(int(a[4]), int(a[4]) + int(a[5]))])
     else:
-        got = play(a[2], a[3], final_trials(a[4]))
+        half = a[5] if len(a) > 5 else ""
+        got = play(a[2], a[3], [t for t in final_trials(a[4]) if not half or (t[0] in OLD) == (half == "old")])
     for v, x in show(got).items():
         print(v, json.dumps(x), flush=True)
