@@ -1,22 +1,21 @@
-"""table.py ROOT : the scored outings side by side, from their receipts (ROOT/k48-strung/receipt.json, ROOT/k48-handover/receipt.json, ...)."""
+"""table.py [ROOT] : the scored outings side by side, from their receipts (default results/, one k<kitchen>-<body>.json each)."""
 import json
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(sys.argv[1])
+ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("results")
 SHORT = dict(PickPlaceCounterToSink="food in sink", TurnOnSinkFaucet="tap", TurnOnMicrowave="microwave on", StartCoffeeMachine="coffee", OpenCabinet="cabinet",
              OpenDrawer="drawer open", CloseDrawer="drawer closed", OpenMicrowave="microwave open")
 got = {}
-for f in ROOT.glob("k*/receipt.json"):
-    k, body = re.fullmatch(r"k(\d+)-(\w+)", f.parent.name).groups()
-    resets = f.parent / "private/clip_resets.jsonl"
-    got[int(k), body] = json.loads(f.read_text()) | dict(put_back=len(resets.read_text().splitlines()) if resets.exists() else 0)
+for f in ROOT.glob("k*.json"):
+    k, body = re.fullmatch(r"k(\d+)-(\w+)", f.stem).groups()
+    got[int(k), body] = json.loads(f.read_text())
 
 print("| Kitchen | Body | Baskets / throws | Jobs held | Not done | Falls | Put back | Ended |\n|---:|---|---:|---:|---|---:|---:|---|")
 for (k, body), r in sorted(got.items(), key=lambda x: (x[0][0], ("strung", "go", "handover").index(x[0][1]))):
     print(f"| {k} | {body} | {r['baskets']} / {r['shots']} | {r['jobs_held']} / {r['jobs']} | {', '.join(SHORT[j] for j in r['missing']) or 'nothing'} | {r['falls']} "
-          f"| {r['put_back']} | {r['reason']}, {r['sim_s']:.0f} s |")
+          f"| {r.get('put_back', 0)} | {r['reason']}, {r['sim_s']:.0f} s |")
 for body in ("strung", "go", "handover"):
     R = [r for (_, b), r in got.items() if b == body]
     if not R: continue
