@@ -410,8 +410,6 @@ class Fitter:
             spot = self.scene.table[1] + self.usual['spot'] + [0, 0, z0]
             (a, deep), b = project(spot, cam), project(spot + [0, 0, .01], cam)[0]
             w = np.where(sure[s] > .3, sure[s], 0) / np.hypot(wide[s], .25)
-            if self.scene.moved:                    # a mark that cannot be in the picture was misread; one behind the camera outweighed all others
-                w = np.where((np.abs(a - GRID / 2) < GRID / 2 + 20).all(-1), w, 0)
             slope = (b - a) / .01
             off = (slope * (where[s] - a)).sum(1) / np.maximum((slope ** 2).sum(1), 1e-9)
             # beside or behind the lens a mark's slope explodes: one such misread outweighed all others, for the whole episode
