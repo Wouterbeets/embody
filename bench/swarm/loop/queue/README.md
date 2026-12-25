@@ -1,6 +1,6 @@
 # Queue
 
-One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15, Q18, Q20 and Q26 need the kitchen files.
+One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](../WORKER.md) first. None of these need a GPU, and only Q13, Q15, Q18, Q20, Q26 and Q29 need the kitchen files.
 
 | Brief | Question | Track |
 |---|---|---|
@@ -32,6 +32,7 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q26](Q26-press-the-button.md) | Can the kitchen body find the microwave's button when its eye is a little off? | kitchen |
 | [Q27](Q27-a-floor-that-isnt-flat.md) | How does a walker do on uneven ground, and on troubles nobody told its builders about? | robo12, version 5 |
 | [Q28](Q28-empty-the-dishwasher.md) | Can it be taught to empty a dishwasher, one sentence at a time? | lowrack, with real contacts |
+| [Q29](Q29-one-kitchen-body.md) | Do three repairs of the same body fit together? | kitchen |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without, and a longer lineage on the winning
 recipe (both need Q21).
