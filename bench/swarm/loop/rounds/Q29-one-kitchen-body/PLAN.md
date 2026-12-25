@@ -35,3 +35,6 @@ and the report gives the result whichever way it falls.
 **Second freeze, 03:42 UTC: `ed9b2f7f774fc326`.** With 30 of the first body's 48 trials in, Q20's thread handed in a better drawer repair (its own rule joined with the live mind's pinch, commit a0b8013). It is taken in here. No result on the 48 scenes led to it.
 It changes `rethink.py`, which acts on OpenDrawer only, `drawer_pinch` in `skills.json`, and in `manip.py` three finger shapes only that motion uses and the way a thumb turned sideways is mirrored; every other shape has that angle at zero.
 So the other seven tasks run the same code with the same numbers, and their 42 trials stand for this body too. OpenDrawer is played again: the six drawer scenes twice and the six of the 48.
+
+**Last freeze, 03:50 UTC: `922fa2c52368034e`, with the stance beside a fridge.** Side by side in kitchens 40 (scenes 1000 and 1177) and 19 (scene 1000): with the stance 3 of 3 held, without it 0 of 2, the rest still running. The change acts on OpenMicrowave only,
+so those six of the 48 are played again, and five scenes the champion was seen to hold (kitchens 13, 20, 28, 34 and 50, scene 1177). The first of these had been queued minutes before this note; none was in.

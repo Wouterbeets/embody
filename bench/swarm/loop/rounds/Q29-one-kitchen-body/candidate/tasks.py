@@ -75,6 +75,9 @@ JUTS, ELBOW = 0.08, 0.32    # m something beside a high button must stand out be
 EARLY = 0.04                # m before its place a microwave's front was felt: not believed the next time (the eye is within 2 cm)
 ASIDE = (0.015, 0.0, 0.0)   # m to the right then, so that the bar goes between thumb and fingers
 SLIP = 0.06                 # m the rays may move a microwave's handle sideways; more is another thing
+SIDESTEP = 0.18             # m a door's stance may give way to a neighbour on the right
+FOLDED = ({"park": [1.2, -0.15, 0.0, -1.04, 0.0, 0.0, 0.0], "t": 0.8}, {"park": [0.3, -0.12, -0.1, -1.04, 0.0, 0.0, 0.0], "t": 0.6},
+          {"park": [-0.5, -0.1, -0.25, -1.0, 0.0, 0.0, 0.0], "t": 0.7})         # the right arm comes up folded, close to the body
 ARM_ROOM, PLAIN = 0.31, -0.14    # m from the pelvis to the outside of the right arm; where the button skill stands when nothing is in the way
 ASTRAY = 0.012              # m a touch may land from where it was aimed; two in a row further off end the attempt
 TIPTOE = 1.40               # m: above this a button needs the skill's `stretch` (K44: at 1.53 the finger was 24 mm low without it)
@@ -150,6 +153,7 @@ class TaskRung:
         self.tried, self.touch = 0, 0.0     # attempts since the last look, learned depth correction
         self.choice, self.blocked = None, {}
         self.half = None                    # cabinet: the door the last hand may have left hanging halfway
+        self.beside_us = None               # m of room to the right of a microwave's handle, once something tall was seen there
         self.missed, self.done = {}, set()  # how often each motion failed here (cabinet, microwave); cabinet: which doors of a pair a hand has pushed wide
         self.top = None                     # worktop height a sweep has felt (pick and place only)
         self.home = 0                       # side of the sink (+1 right, -1 left) the target was laid down on (pick and place only)
@@ -490,6 +494,23 @@ class TaskRung:
         steps = [dict(t, o=[t["o"][0] * k, *t["o"][1:]]) if "o" in t else t for t in s["steps"]]
         return dict(s, stance=[to, y, a * k], steps=steps)
 
+    @staticmethod
+    def _shy(s, edge, high):
+        """A right-handed reach for a door with something tall beside it: stand so that the arm passes, and bring it up folded, or it catches (K19, K40)."""
+        if s["side"] != "r" or [t.get("park") for t in s["steps"][:2]] != ["lift", "high"]:
+            return s
+        x, y, a = s["stance"]
+        first, second = s["steps"][:2]
+        rise = [dict(t, **{k: v for k, v in o.items() if k not in ("park", "t")}) for t, o in zip(FOLDED, (first, second, second))]
+        steps = [*rise, *(dict(t, f=9.0, f_max=12) if "probe" in t else t for t in s["steps"][2:])]      # the forearm leans on the neighbour a little
+        down = next((i for i in range(3, len(steps) - 1) if [t.get("park") for t in steps[i:i + 2]] == ["high", "lift"]), None)
+        if down:                            # and it goes down the way it came
+            steps[down:down + 2] = [dict(FOLDED[2], hand="tucked"), FOLDED[1], FOLDED[0]]
+        if high:                            # stretch for the reach, or the hand ends centimetres low; let go of it when the pull begins
+            n = next(i for i, t in enumerate(steps) if "arc" in t)
+            steps = [dict(t, tall=0.4, lean=[0, 0.04]) if i < n and "park" not in t else dict(t, lean=[0, 0]) if i == n else t for i, t in enumerate(steps)]
+        return dict(s, stance=[max(x - SIDESTEP, min(x, edge - ARM_ROOM)), y, a], steps=steps)
+
     def _feel(self):
         """After a touch: steps to the next place worth pressing, none once the oven runs. The hand is BACK_OFF away from the front, so a start would show."""
         f, log = self.servo.frame, self.servo.log
@@ -747,8 +768,12 @@ class TaskRung:
         if self.scene:                                      # the hand pushes toward the sink
             pool = [s for s in pool if s["side"] == pickplace.hand(self.scene) and all((k in s) == (k in self.scene) for k in ("dip", "drag"))] \
                 or [s for s in pool if s["side"] == pickplace.hand(self.scene) and "dip" not in s and "drag" not in s] or pool
-        edge = self._crowded() if self.name == BUTTON else None
-        if edge is not None:
+        edge = self._crowded() if self.name in (BUTTON, DOOR) else None
+        if self.name == DOOR:                               # the ring does not show it from everywhere: once seen, it stays
+            edge = self.beside_us = self.beside_us if edge is None else edge
+        if edge is not None and self.name == DOOR:
+            pool = [self._shy(s, edge, self.frame.z > TIPTOE) for s in pool]
+        elif edge is not None:
             pool = [self._squeeze(s, edge) for s in pool if s.get("narrow")] or pool
         if self.name == "OpenCabinet":
             doors = self.ctx.eye.leaves(self.frame, HANDLE) if self.ctx.eye and hasattr(self.ctx.eye, "leaves") else {}
