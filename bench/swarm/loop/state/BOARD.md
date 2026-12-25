@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T06:52:22Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T06:53:26Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -201,6 +201,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | hands | confirmed | With perfect joint readings fingertip sensors added nothing, because a finger that stops short of its command already says contact | when joints read imperfectly and the press is light. With finger angles wandering by 0.01 rad the iPad body won 31 of 60 without touch and 60 of 60 with it. Four other bodies gained nothing from touch even then: two because of what they used the joints for, two because they hardly suffered |
 | hands | practice | Measure the arm's lag once and command ahead by lag times speed | near a joint limit or a folded arm, where the arm stops short for another reason; change the hand's slope there instead of pushing harder |
 | hands | practice | Before trusting a camera, work out from your own joint readings whether your arm blocks its view, and lean on the last good look when it does | when the hidden thing really moves while nobody can see it |
+| kitchen | practice | After a drawer has given way once and rolled shut, reaching again from the first aim and staying with it opens more drawers than trusting the eye's new sighting or moving to a neighbour. | a wrong drawer that gives way; it has to stand open with the task still running before it is left |
 | kitchen | practice | If a drawer is open past 36 cm and the task still runs, the body pulled the wrong one, and the next nearest drawer to where it first stood is a good second guess. | kitchen 28, where the second guess was the drawer below the right one |
 | kitchen | practice | On a drawer that rolls freely, feeling for the front with a 5 N push closes a drawer that was already part open, so repeated careful attempts undo each other's progress. | drawers with friction or a latch |
 | kitchen | practice | A mind that gets the picture without the list of failed attempts keeps prescribing the motion that has already failed, but in these scenes it opens as many drawers as a mind with the list. | scenes where the picture alone shows the mistake |
@@ -232,6 +233,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | kitchen | refuted | Pulling more slowly, pressing 2 cm further down or tilting the hand by 0.3 rad makes the hook hold a small round knob better. | not tried together with crouching |
 | kitchen | practice | With perfect sight and a perfectly known body, the champion's arm servo still misses a 15 mm touch at least one time in six. | slower reaches, where the servo has time to settle |
 | kitchen | practice | In kitchen 40 the robot tips at the microwave because its right arm is caught by the fridge beside it, not because the button is high | the finger still needs about 2 cm between the button and the neighbour's side |
+| kitchen | practice | A repair scored on the scenes it was tuned on does much better there than on new scenes with the same handle. | a repair of a cause that is the same everywhere |
 | kitchen | practice | On a drawer, a motion that failed twice without moving anything will not work on a later try, while one that moved the drawer a little usually works when repeated unchanged. | other kinds of handle; what counts as empty needs a hand that feels when the knob slips |
 | kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
 | kitchen | practice | A flat hand can push with only about 21 N at the fingertip, because one wrist motor carries it all | pushes that need sideways force: above 18 N the soles pivot on the floor, and at 25 to 30 N the robot falls |
