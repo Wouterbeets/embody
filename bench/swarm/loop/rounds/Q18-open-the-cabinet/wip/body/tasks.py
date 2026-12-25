@@ -18,7 +18,7 @@ from robot_core import DT, Frame, heading, quat_mat, wrap
 
 SKILLS = Path(__file__).with_name("skills.json")
 KEYS = {"park", "torso", "to", "by", "probe", "arc", "hold", "t", "o", "hand", "ap", "w", "tool", "waist", "lean", "h",
-        "stiff", "need", "wait", "fail", "f", "v", "at", "press", "deg", "turn", "dz", "must", "f_max", "along", "i", "sweep", "side", "dodge", "again", "lag", "slack", "lip", "bar", "hop", "bow", "tall", "keep", "tries", "grip", "shift", "top", "drag", "over", "near", "deep", "mark", "since", "back", "haul", "push"}
+        "stiff", "need", "wait", "fail", "f", "v", "at", "press", "deg", "turn", "dz", "must", "f_max", "along", "i", "sweep", "side", "dodge", "again", "lag", "slack", "lip", "bar", "hop", "bow", "tall", "keep", "tries", "grip", "top", "drag", "over", "near", "deep", "mark", "since", "back", "haul", "push"}
 VERBS = {"park", "to", "by", "probe", "arc", "hold", "sweep", "drag"}
 
 # task -> (eye class, companions that must be near it, prior (x, behind the front, z), needs a closer look above this z)

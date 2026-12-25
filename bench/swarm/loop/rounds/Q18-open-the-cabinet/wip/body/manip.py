@@ -286,7 +286,7 @@ def mirrored(skill):
     out['steps'] = []
     for s in skill['steps']:
         s = dict(s)
-        for k in ('to', 'by', 'probe', 'at', 'arc', 'lean', 'dodge', 'again', 'shift'):
+        for k in ('to', 'by', 'probe', 'at', 'arc', 'lean', 'dodge', 'again'):
             if k in s:
                 s[k] = [-s[k][0]] + list(s[k][1:])
         if 'o' in s:

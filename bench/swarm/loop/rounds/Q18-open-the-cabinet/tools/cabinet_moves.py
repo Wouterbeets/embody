@@ -40,7 +40,7 @@ new=[pair('cab_edges',.99),one('cab_edge',.98),one('cab_edge_far',.80,X=.30,XF=.
 for s in C: s['want']=round(s['want']*.5,3) if 'want' in s else s.get('want')
 C=[{k:v for k,v in s.items() if v is not None} for s in C]
 def inside(id,want,sx=.16,sy=-.42,**k): return dict(S,id=id,side='r',mirror=True,want=want,hinge='l',through='r',stance=[sx,sy,0],steps=LIFT('r')+ins(**k))
-new.append(inside('cab_in',.97))
+new+=[inside('cab_in',.97),inside('cab_in_far',.93,sx=.20,tx=-.13,ty=.16)]
 import os
 if os.environ.get('TEST'): new+=eval(os.environ['TEST'])
 d['OpenCabinet']=new+C
