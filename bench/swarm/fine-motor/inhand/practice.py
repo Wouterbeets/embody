@@ -386,7 +386,7 @@ def main():
             ups += 1
             if ups % 50 == 0:
                 tally.append([float(ql), float(al), float(tm)])
-        if step >= next_exam:
+        if step >= next_exam or step >= a.steps:     # the last step is always examined and saved
             next_exam += 250_000
             net = export(s['a'], mean, std)
             r = exam(test, {k: v.astype(np.float32) for k, v in net.items()})
