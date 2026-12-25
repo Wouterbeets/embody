@@ -28,11 +28,12 @@ def arena(event, height):
         return "".join(stripe(50, s * (LANE + .025), 55, .025) for s in (-1, 1)) + \
                "".join(stripe(x, 0, .025, LANE, "1 .85 .2 1" if x in (0, 100) else ".95 .95 .95 .6") for x in range(0, 101, 10))
     if event == "high":
-        pegs = "".join(f'<geom type="box" pos="0 {s * 1.98} {height - .015 - .005}" size=".02 .03 .005" rgba=".3 .3 .3 1"/>'
-                       f'<geom type="cylinder" pos="0 {s * 2.05} {height / 2 + .1}" size=".02 {height / 2 + .1}" rgba=".3 .3 .3 1"/>' for s in (-1, 1))
-        # the 2 kg bar of the rules: its lower edge is what counts, its top is at `height`
+        pegs = "".join(f'<geom type="box" pos="0 {s * 1.96} {height - .035}" size=".02 .06 .005" rgba=".3 .3 .3 1"/>'
+                       f'<geom type="cylinder" pos="0 {s * 2.06} {height / 2 + .1}" size=".02 {height / 2 + .1}" rgba=".3 .3 .3 1"/>' for s in (-1, 1))
+        # the 2 kg bar of the rules, its top at `height`; as in athletics its round tube ends in flat pieces that lie on the pegs
+        ends = "".join(f'<geom type="box" pos="0 {s * 1.95} 0" size=".015 .05 .015" mass=".02" friction=".6 .005 .0001" rgba=".95 .75 .1 1"/>' for s in (-1, 1))
         return pegs + f'<body name="prop0" pos="0 0 {height - .015}"><freejoint/><geom name="prop0" type="cylinder" euler="1.5707963 0 0" ' \
-                      f'size=".015 2" mass="2" friction=".6 .005 .0001" rgba=".95 .75 .1 1"/></body>'
+                      f'size=".015 1.9" mass="1.96" friction=".6 .005 .0001" rgba=".95 .75 .1 1"/>{ends}</body>'
     marks = "".join(stripe(x / 2, 0, .008, .5, ".95 .95 .95 .8") for x in range(1, 13))
     return stripe(.05, 0, .05, .61, "1 .85 .2 1") + marks
 
