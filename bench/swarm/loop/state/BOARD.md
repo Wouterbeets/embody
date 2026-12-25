@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T02:10:28Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T02:37:22Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -179,23 +179,35 @@ Practice runs: 1. Best five, on practice trials only:
 | hands | practice | A finished grasp measures the camera's bias, so grasp loosely by eye and place precisely by hand | when the object slips in the hand, or its shape is unknown |
 | hands | confirmed | With perfect joint readings fingertip sensors added nothing, because a finger that stops short of its command already says contact | when joints read imperfectly and the press is light. With finger angles wandering by 0.01 rad the iPad body won 31 of 60 without touch and 60 of 60 with it. Four other bodies gained nothing from touch even then: two because of what they used the joints for, two because they hardly suffered |
 | hands | practice | Measure the arm's lag once and command ahead by lag times speed | near a joint limit or a folded arm, where the arm stops short for another reason; change the hand's slope there instead of pushing harder |
+| hands | practice | Before trusting a camera, work out from your own joint readings whether your arm blocks its view, and lean on the last good look when it does | when the hidden thing really moves while nobody can see it |
+| kitchen | practice | If a drawer is open past 36 cm and the task still runs, the body pulled the wrong one, and the next nearest drawer to where it first stood is a good second guess. | kitchen 28, where the second guess was the drawer below the right one |
+| kitchen | practice | On a drawer that rolls freely, feeling for the front with a 5 N push closes a drawer that was already part open, so repeated careful attempts undo each other's progress. | drawers with friction or a latch |
+| kitchen | practice | A mind that gets the picture without the list of failed attempts keeps prescribing the motion that has already failed, but in these scenes it opens as many drawers as a mind with the list. | scenes where the picture alone shows the mistake |
+| kitchen | practice | On repeated drawer pulls, a rule written beforehand from watched failures opens more stuck scenes than a mind asked during the task. | failures the rule has no entry for, such as standing at the wrong cupboard; the mind recognised that from the picture in both trials. The rule was tuned on these same scenes and the mind was not, so the gap will shrink in new ones |
 | kitchen | practice | With the eye's estimate moved 3 cm to the side on purpose, a finger that remembers where it touched in vain finds the button in the same attempt | very small buttons (10 mm high) more than 1 cm from the estimate need about ten touches, more than one attempt has |
 | kitchen | practice | A sweep must touch down behind the middle of an object, or the object squeezes out sideways | things against a wall, where no hand fits behind; for an open pot, go inside and drag by the wall |
 | kitchen | practice | The microwave's start button is hit when the eye is within 1 cm sideways, and missed at 2 cm or more | high microwaves: at 1.51 m the reach tips the robot within 3 seconds, whatever the eye says |
 | kitchen | practice | A cabinet door let go early swings shut, and past a tipping point it opens by itself | measured on two kitchens' doors only |
 | kitchen | practice | Before testing perception, compare the body's camera and fingertip positions with the simulator's in the same posture. | never costs more than a minute |
+| kitchen | practice | When a knob sits at about 0.74 m and the standing hook gets nothing, crouching 6 cm turns pulls of 0 to 1.5 cm into pulls of 2 to 7 cm. | knobs at .76 m and above, which work standing |
 | kitchen | practice | The cabinet task is lost in the pull, not in the eye: doors are let go too early and swing shut, or the second one snaps inward through its stop | kitchen 50, where the first look was once 5 cm short in depth, and its second try ended with the doors at 1.16 and 1.36 rad when 1.41 was needed |
 | kitchen | practice | The eye's direction to a microwave button is right to about 1 cm; its distance is wrong, and seen from an angle a wrong distance comes out as a sideways error | buttons within 20 px of the picture's edge; there the net swaps start and stop (kitchen 16, seven pictures in a row) |
+| kitchen | practice | A hook that rests on a round drawer knob carries 8 to 11 N downward, and that load falls to about zero at the moment the knob slips out, so the hand's own force tells the body how far the drawer came to within about 1 cm. | a pinch grip and a tap lever, whose load does not vanish on failure; pulls that never took any load read as 0 |
+| kitchen | practice | Once a drawer stands 10 cm or more out, hooking the fingers over the top edge of its front opens it fully, where taking the small knob a second time does not. | less than 10 cm of gap, where the hand does not fit; a worktop overhang close above the front |
 | kitchen | practice | Closing a drawer needs no skill; a body that kicks blindly does it in 4 of 9 tries | a body that lies still never closes one, unless the scene starts with it shut |
 | kitchen | practice | A task can be done before the robot moves, so a scene that starts solved must be void | tasks that become true a moment later by themselves; the check only looks at the first tenth of a second |
 | kitchen | practice | In kitchen 13 the "ghost button" 64 cm to the side was the body's own first guess; the real button was seen and refused for being 1.5 cm too low | not seen to break; a second oven in the room would test it |
 | kitchen | practice | Above about 1.4 m the finger ends 2 cm low unless the knees straighten and the weight moves forward before the reach | not tried above 1.54 m |
 | kitchen | practice | Looking again from 60% of the way raises the kitchen champion's score. | not shown either way; the stroke starts 8.5 cm behind the object, so aim errors of 15 mm rarely matter |
+| kitchen | refuted | When the hook slips off a round drawer knob without a neck, a pinch grip opens the drawer. | bar handles and knobs with a neck |
 | kitchen | practice | The same kitchen trial played twice ends the same way 19 times out of 20, but the seconds can differ by a factor of five | a body with any change in it: one early difference gives another run, so two bodies differ by more luck than two copies do |
 | kitchen | practice | A late look only helps a reach if the eye also sees the robot's own fingertip. | with body errors a fifth of the usual size, where the hand-blind late look did as well as the seeing one (47 against 49 of 60) |
+| kitchen | practice | Giving each attempt an outcome the body can feel solves more stuck scenes than any way of choosing the next approach adds on top. | scenes where the first motion never moves anything: there the sense alone repeats the same failure up to 13 times in 150 s |
 | kitchen | refuted | A grasp that clearly wins in a simplified kitchen also wins in the real RoboCasa kitchens | not shown to be worse either; in 24 free kitchens its first try missed in 18 |
+| kitchen | refuted | Pulling more slowly, pressing 2 cm further down or tilting the hand by 0.3 rad makes the hook hold a small round knob better. | not tried together with crouching |
 | kitchen | practice | With perfect sight and a perfectly known body, the champion's arm servo still misses a 15 mm touch at least one time in six. | slower reaches, where the servo has time to settle |
 | kitchen | practice | In kitchen 40 the robot tips at the microwave because its right arm is caught by the fridge beside it, not because the button is high | the finger still needs about 2 cm between the button and the neighbour's side |
+| kitchen | practice | On a drawer, a motion that failed twice without moving anything will not work on a later try, while one that moved the drawer a little usually works when repeated unchanged. | other kinds of handle; what counts as empty needs a hand that feels when the knob slips |
 | kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
 | kitchen | practice | A flat hand can push with only about 21 N at the fingertip, because one wrist motor carries it all | pushes that need sideways force: above 18 N the soles pivot on the floor, and at 25 to 30 N the robot falls |
 | lowrack | refuted | Telling the robot to come in from the side fixes the rolling rack | a hand-tuned motion does work (16 of 30), and starting from it averaged 24 |
