@@ -26,7 +26,7 @@ typedef double complex cplx;
   X(EM_FROM, .10, .012) X(EM_OVER, .06, .008) X(SLOW_V, .15, .03) X(SLOW_TURN, .7, .08) X(KNEE_AT, .08, .012) X(TOUCH, .93, .015) \
   X(SLIP_AT, .25, .04) X(SLIP_UP, 0, 3) X(SLIP_DOWN, .02, .01) X(ICE_MU, .2, .03) X(ICE_V, .55, .06) X(ICE_T, 1, .04) X(ICE_WID, 1, .08) \
   X(AGE, 0, .3) X(TAU, 0, .8) X(AHEAD, 1, .12) X(FORCE, 0, .1) X(MEASURE, 0, 0) X(CATCH, 0, .3) \
-  X(ANCHOR, 0, .02) X(FEEL_SOLE, 0, .01) X(FEEL_STEP, 0, .08) X(UP, 0, .1) X(TILT, 0, .1) X(NORMAL, 0, .1) X(PLANE, 0, .1) X(SLOW_UP, 0, .15) X(SLOW_DOWN, 0, .15) X(SLOW_SIDE, 0, .15)
+  X(ANCHOR, 0, .02) X(FEEL_SOLE, 0, .01) X(FEEL_STEP, 0, .08) X(UP, 0, .1) X(TILT, 0, .1) X(NORMAL, 0, .1) X(PLANE, 0, .1) X(SLOW_UP, 0, .15) X(SLOW_DOWN, 0, .15) X(SLOW_SIDE, 0, .15) X(SEEK, .32, .04) X(STUB, 0, .01)
 enum {
 #define X(n, v, s) n,
   NUMBERS(X)
@@ -53,7 +53,7 @@ enum { INIT, STAND, WALK };
 typedef struct {
   double p[NP];
   /* kept through falls */
-  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice, chase, gx, gy, hill[2], high, rode, spot[2][4]; int jc;          /* rode: height by adding up the climbing speed. spot: last and present footprint: x, y, height, samples */
+  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice, chase, gx, gy, hill[2], high, stub, rode, spot[2][4]; int jc;          /* rode: height by adding up the climbing speed. spot: last and present footprint: x, y, height, samples */
   /* forgotten after a fall */
   double hist[25][2], ir, ip; int nh, mode, st, steps, tgset;
   double ts, zo, em, slow, low, zup, ph, vd, r, fe[3], z0, psi, sp[2], sz0, Tn, yf0, gap, vh[14][2]; cplx tg; int nv, zoset;
@@ -121,7 +121,8 @@ static void think_swing(Think *b, const double *f, cplx tgt, double rise, double
     b->over = 0; double h_ = P_[LIFT];
     z = h_ * b0 - P_[DROP] * pow(s, 8); zv = (h_ * 32 * s * (1 - s) * (1 - 2 * s) - 8 * P_[DROP] * pow(s, 7)) / T; za = h_ * b2;
     z += b->sz0 * (1 - s) * (1 - s) * (1 - s) + rise * s0; zv += rise * s1; za += rise * s2;
-  } else { b->over += DT; z = rise - P_[DROP] - .32 * b->over; zv = -.32; za = 0; }
+  } else { b->over += DT; z = rise - P_[DROP] - P_[SEEK] * b->over; zv = -P_[SEEK]; za = 0; }
+  z += b->stub;
   a[2] = clip(za + P_[SWZ_KP] * (z - f[2]) + P_[SWZ_KD] * (zv - f[5]), -150, 150);
   F[10] = a[0]; F[11] = a[1]; F[12] = a[2];
   double yf = atan2(f[9], f[6]); cplx e = XY(f[0] - g[0], f[1] - g[1]) / turn(ypsi);
@@ -257,6 +258,7 @@ static void think_choose(Think *b, const State *seen, double *u) {
     double rmax = hipx + sqrt(fmax(P_[REACH] * P_[REACH] - zh * zh, .04));
     tgt = foot + XY(clip(dr, -.6, clip(rmax, .45, P_[REACH_MAX])), -sg * lat) * d0;
     rise = P_[UP] * (g[0] * creal(tgt - foot) + g[1] * cimag(tgt - foot));
+    b->stub += DT / .03 * ((s_->c[sw] && b->ph > .2 && b->ph < .6 ? P_[STUB] : b->ph < .7 ? b->stub : 0) - b->stub);          /* a toe that hits something on its way goes over it */
     think_swing(b, ft[sw], tgt, rise, ypsi, b->Tn, sg, uy, F);
     F[st] = 1; F[sw] = 0; F[9] = sw; F[27] = P_[TOE]; F[28] = -P_[HEEL]; F[29] = P_[HALF];
     if ((s_->c[sw] && (b->ph > P_[TOUCH] || (b->ph > .6 && hypot(b->fe[0], b->fe[1]) < .22))) || b->ts > T + .15) { if (b->spot[1][3] >= 30) memcpy(b->spot[0], b->spot[1], sizeof b->spot[0]); else b->spot[0][3] = 0; b->spot[1][3] = 0; b->st = sw; b->steps++; if (P_[ANCHOR] > 0) { double up = g[0] * (ft[sw][0] - s[0]) + g[1] * (ft[sw][1] - s[1]); b->high -= up; ft[st][2] -= up; ft[sw][2] -= up; }          /* the new sole is taken to stand where the slope says, until it lies flat and can be measured */ think_lift(b, ft); }

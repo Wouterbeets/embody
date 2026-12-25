@@ -1,8 +1,8 @@
-"""Evolution strategy (CMA-ES) on whole trials of version 4: evolve.py OUT.json START.json|grown [--pop N --per N --sigma S --gens N ...]
+"""Evolution strategy (CMA-ES) on whole trials of version 5: evolve.py OUT.json START.json|grown [--pop N --per N --sigma S --gens N ...]
 
 Every number in think.h moves except those whose step is zero or that are named in --hold. Every generation draws new trials and plays all
 its bodies on the same ones. A checkpoint is written each generation; the same command continues from it. Search trials are short:
-18 s, faults early, at most 3 falls, physics mode 1, delays drawn as the track draws them.
+18 s, faults early, at most 3 falls, physics mode 7, delays drawn as the track draws them.
 """
 import argparse
 import json
@@ -14,13 +14,13 @@ import numpy as np
 
 import fast
 
-MIX = ("weak_knee", "shove", "payload", "ice", "imu_bias")
+MIX = fast.FAMILIES
 
 
 def value(r, a):
     """What the search climbs: the score, with a cap of its own on progress (a short trial spends more of its time starting), less a price per fall, and less a price for feet that slide,
     effort and quick steps beyond the limits. The guards are means over trials, so the limits are held against means."""
-    v = (np.minimum(a.cap, r[..., fast.UPTIME] * (r[..., fast.PROGRESS] - r[..., fast.SKATED]) / (2.5 * a.seconds)) - a.price * r[..., fast.FALLS]).mean(-1)
+    v = (np.minimum(a.cap, r[..., fast.UPTIME] * (r[..., fast.PROGRESS] - r[..., fast.SKATED]) / (3.5 * a.seconds)) - a.price * r[..., fast.FALLS]).mean(-1)
     for column, limit, price in ((fast.SLIDE, a.slide, 3.), (fast.EFFORT, a.effort, 4.), (fast.STEPS, a.steps, .2)):
         v = v - price * np.maximum(0, r[..., column].mean(-1) - limit)
     return v
@@ -29,10 +29,10 @@ def value(r, a):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("out"), p.add_argument("start"), p.add_argument("--hold", default="")
-    p.add_argument("--pop", type=int, default=36), p.add_argument("--per", type=int, default=10), p.add_argument("--sigma", type=float, default=.5)
-    p.add_argument("--gens", type=int, default=100), p.add_argument("--mode", type=int, default=1), p.add_argument("--seconds", type=float, default=18)
+    p.add_argument("--pop", type=int, default=36), p.add_argument("--per", type=int, default=16), p.add_argument("--sigma", type=float, default=.5)
+    p.add_argument("--gens", type=int, default=100), p.add_argument("--mode", type=int, default=7), p.add_argument("--seconds", type=float, default=18)
     p.add_argument("--price", type=float, default=.04), p.add_argument("--seed0", type=int, default=310000), p.add_argument("--maxfalls", type=int, default=3)
-    p.add_argument("--slide", type=float, default=.40), p.add_argument("--effort", type=float, default=.18), p.add_argument("--steps", type=float, default=5.2)
+    p.add_argument("--slide", type=float, default=.31), p.add_argument("--effort", type=float, default=.175), p.add_argument("--steps", type=float, default=5.2)
     p.add_argument("--cap", type=float, default=9)
     a = p.parse_args()
     ids = np.array([i for i in range(fast.NP) if fast.STEP[i] > 0 and fast.NAMES[i] not in a.hold.split(",")])
@@ -56,7 +56,7 @@ def main():
     cm = min(1 - c1, 2 * (eff - 2 + 1 / eff) / ((n + 2) ** 2 + eff))
     damp, chi = 1 + cs + 2 * max(0, np.sqrt((eff - 1) / (n + 1)) - 1), np.sqrt(n) * (1 - 1 / (4 * n) + 1 / (21 * n * n))
     kw = dict(mode=a.mode, seconds=a.seconds, maxfalls=a.maxfalls)
-    check = [(f, 600000 + i) for f in fast.FAMILIES[:5] for i in range(16)]
+    check = [(f, 600000 + 100 * fast.FAMILIES.index(f) + i) for f in fast.FAMILIES for i in range(12)]
     half = a.pop // 2
     while gen < a.gens:
         start = time.time()

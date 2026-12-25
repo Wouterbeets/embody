@@ -177,6 +177,8 @@ def table(r, trials, hills=True):
     if hills:
         s = np.array([floor(t[1])[0].slope for t in trials])
         cells += " | slope " + " ".join(f"{n} {r[k, SCORE].mean():.3f}/{r[k, FALLS].mean():.2f}" for n, k in (("<1", s < 1), ("1-4", (s >= 1) & (s <= 4)), (">4", s > 4)) if k.any())
+        s = np.array([floor(t[1])[0].edge != 0 and floor(t[1])[0].edge_x < 40 for t in trials])
+        cells += f" | edge {r[s, SCORE].mean():.3f} none {r[~s, SCORE].mean():.3f}" if s.any() else ""
     return f"{r[:, SCORE].mean():.4f} falls {r[:, FALLS].mean():.2f} go {r[:, PROGRESS].mean():.1f} slide {r[:, SLIDE].mean():.3f} effort {r[:, EFFORT].mean():.3f} steps/s {r[:, STEPS].mean():.2f} skated {r[:, SKATED].mean():.1f} | {cells}"
 
 
