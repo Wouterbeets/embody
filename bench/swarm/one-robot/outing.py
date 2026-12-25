@@ -26,20 +26,25 @@ ap.add_argument("--layout", type=int, required=True); ap.add_argument("--style",
 ap.add_argument("--out", required=True); ap.add_argument("--story"); ap.add_argument("--lessons", default="go,withdraw,back,remember,map,later")
 ap.add_argument("--cap-s", type=float, default=900., help="simulated seconds")
 ap.add_argument("--mind", action="store_true", help="a mind plans: letters go to OUT/mind/letter-N.md, its answer is awaited in OUT/mind/plan-N.json (the world stands still meanwhile)")
+ap.add_argument("--kitchen-body", type=Path, help="the body that knows the kitchen skills; default: the kitchen champion")
 ap.add_argument("--say", help="with --mind: what the robot is told, in plain words")
 a = ap.parse_args()
 os.environ.setdefault("MUJOCO_GL", "egl")
 HERE = Path(__file__).resolve().parent
 E, OUT = HERE.parents[2], Path(a.out).resolve()
 H, CHAMPION = E / "bench/kitchen60/harness/fresh60", E / "bench/kitchen60/runs/2-unknown-k54/body"
+KITCHEN = (a.kitchen_body or CHAMPION).resolve()
 STORY = json.loads(Path(a.story).read_text()) if a.story else json.loads((HERE / "stories/hoops_then_dinner.json").read_text())
 shutil.rmtree(OUT / "state", ignore_errors=True)
 for d in ("private", "view/retina", "state/inbox"):
     (OUT / d).mkdir(parents=True, exist_ok=True)
 
-# --- the body: the champion's files, ours on top
+# --- the body: the kitchen body's files, ours on top
 APP = OUT / "body"
-shutil.rmtree(APP, ignore_errors=True); shutil.copytree(CHAMPION, APP, ignore=shutil.ignore_patterns("__pycache__"))
+shutil.rmtree(APP, ignore_errors=True); shutil.copytree(KITCHEN, APP, ignore=shutil.ignore_patterns("__pycache__"))
+for so in CHAMPION.glob("*.so"):            # compiled from the .c files beside them; a body with the same source may come without
+    c = so.name.removeprefix("lib").replace(".so", ".c")
+    if not (APP / so.name).exists() and (APP / c).read_bytes() == (CHAMPION / c).read_bytes(): shutil.copy(so, APP)
 (APP / "motor.py").rename(APP / "kitchen_motor.py")
 for f in [*(HERE / "body").iterdir(), HERE / "swing.py"]:
     if f.is_file(): shutil.copy(f, APP)
