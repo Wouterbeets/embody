@@ -284,7 +284,8 @@ class Meaning:
                 near = near + np.minimum(FAR / 2, 2 * ratio ** 2)
             near[1] += FLIP
             has = self.named[q] >= 0
-            return near + np.where(has[None, None] & (ids[:, None] != self.named[q][None])[None], OTHER, 0.)
+            theirs = np.isin(ids, list(self.hint.values()))                 # numbers that carry the name of something
+            return near + np.where((has[None] | theirs[:, None]) & (ids[:, None] != self.named[q][None]), OTHER, 0.)[None]
 
         start = self.first[:N] - DT * self.first[N:]        # positions at the last understood tick
         big = np.full((2 * N, m), 4 * FAR)
@@ -323,7 +324,8 @@ class Meaning:
                 for i, c in enumerate(ks):
                     cost[c] = total[i].min((0, 1)).min(1)
                     cost[N + c] = total[i].min((0, 1)).min(0)
-            gone = (self.named < 0) & (self.named >= 0).any()
+            nameless = m - np.isin(ids, list(self.hint.values())).sum()
+            gone = (self.named < 0) & (self.named >= 0).any() & (nameless < (self.named < 0).sum())
             spare = np.where(gone, GONE, MISSING)[:, None].repeat(2 * N, 1)
             pick = assign(np.hstack([cost, spare]))
             for _ in range(6):
@@ -436,16 +438,18 @@ class Meaning:
             return pos, vel
         if self.est is None:
             self.est = self.first[:N] - DT * self.first[N:], self.first[N:].copy()
+            self.turn = None
         p, v = self.est
         if self.was == "down" and self.status == "ok":      # somebody stood the robot up, which no speed shows
-            p, v = np.where(no_pos & (np.arange(N) != 5) & (np.arange(N) > 1), STAND, p), np.zeros(N)
+            p, v, self.turn = np.where(no_pos & (np.arange(N) != 5) & (np.arange(N) > 1), STAND, p), np.zeros(N), None
         self.was = self.status
         speed = np.where(no_vel, v, vel)
         turn = speed.copy()
         w, (roll, pitch) = speed[3:6], p[3:5]
         turn[3:5] = rates(roll, pitch, *w)
         turn[5] = (math.sin(roll) * w[1] + math.cos(roll) * w[2]) / math.cos(max(-1.2, min(1.2, pitch)))
-        guess = p + DT * turn
+        guess = p + DT * (turn if self.turn is None else (turn + self.turn) / 2)
+        self.turn = turn
         off = np.where(no_pos, 0., pos - guess)
         off[5] = (off[5] + math.pi) % (2 * math.pi) - math.pi
         both = no_pos & no_vel

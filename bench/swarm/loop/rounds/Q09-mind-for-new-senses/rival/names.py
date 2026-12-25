@@ -7,7 +7,7 @@ TILT = {"attitude", "rpy", "euler", "roll", "pitch", "yaw", "heading", "bank", "
 JOINT = {"joint", "joints", "encoder", "encoders", "leg", "legs", "motor", "motors", "q", "dq", "theta"}
 GOAL = {"goal", "waypoint", "target", "wp", "dest", "destination"}
 FEET = {"contact", "contacts", "foot", "feet", "sole", "ground", "touch"}
-PLACE = {"pos", "position", "p", "odom", "x", "y", "z", "vx", "vy", "vz", "base", "gps", "vel", "velocity"}
+PLACE = {"pos", "position", "p", "v", "odom", "x", "y", "z", "vx", "vy", "vz", "base", "gps", "vel", "velocity"}
 AXES, ANGLES = ("x", "y", "z"), ("roll", "pitch", "yaw")
 
 
