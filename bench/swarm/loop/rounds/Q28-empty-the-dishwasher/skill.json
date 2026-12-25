@@ -1,0 +1,56 @@
+{
+ "name": "empty-the-dishwasher-one-plate",
+ "robot": "G1 with three-finger hands",
+ "stages": {
+  "pull": {
+   "entry": "standing, the rack in, no finger on it",
+   "exit": "on its feet, the rack out by at least 19 cm, every plate in its slot, no finger on the rack",
+   "from": "pull-own-1",
+   "practice_score": 0.989,
+   "motion": {
+    "past": 2.981,
+    "down": 2.673,
+    "pitch": 51.124,
+    "roll": 70.201,
+    "pull": 21.899,
+    "knee": 47.679,
+    "t_down": 2.481,
+    "t_pull": 1.531
+   }
+  },
+  "lift": {
+   "entry": "on its feet, the rack out by at least 19 cm, every plate in its slot, no finger on the rack",
+   "exit": "standing, the plate held by the fingers, its middle at least 0.87 m up, clear of the rack, the other plates in their slots",
+   "from": "lift-own-2",
+   "practice_score": 0.879,
+   "motion": {
+    "depth": 6.198,
+    "pitch": 57.442,
+    "roll": -4.873,
+    "up": 10.568,
+    "back": 7.025,
+    "knee": 34.568,
+    "t_squeeze": 0.587,
+    "t_up": 1.301,
+    "t_rise": 2.037
+   }
+  },
+  "put": {
+   "entry": "standing, the plate held by the fingers, its middle at least 0.87 m up, clear of the rack, the other plates in their slots",
+   "exit": "standing, the plate flat and still on the counter, no finger on it, the other plates in their slots",
+   "from": "put-alone-1",
+   "practice_score": 0.808,
+   "motion": {
+    "roll": -100.0,
+    "reach": 10.0,
+    "height": 3.972,
+    "pitch": -2.301,
+    "t_over": 0.8,
+    "t_lower": 0.586,
+    "t_wait": 0.172,
+    "back": 0.0,
+    "knee": 74.058
+   }
+  }
+ }
+}
