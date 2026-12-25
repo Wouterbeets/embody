@@ -39,8 +39,8 @@ No falls in any of these. These are tuning scenes, so they show that nothing was
 | TurnOnSinkFaucet, champion | 19 s | 20 s | 18 s | 17 s | miss | miss | 4 of 6 |
 
 - **Only the joined body:** the tap in kitchen 46. Nothing in the repairs acts on taps, so count that as chance.
-- **Only the champion:** the object to the sink in kitchen 22. Played again there, the joined body held 6 of 8 plays in all and the champion 5 of 5. Read side by side, the two bodies do the same thing in this task,
-  so chance is the likely cause, though these counts can't rule out a small loss. Four more champion plays and one more of the joined body were planned and not played.
+- **Only the champion:** the object to the sink in kitchen 22. Played again there, the joined body held 6 of 8 plays in all and the champion 7 of 7. Read side by side, the two bodies do the same thing in this task,
+  so chance is the likely cause, though these counts can't rule out a small loss. Two more champion plays and one more of the joined body had no result when this was written.
 - **Falls:** joined 7, champion 5. Two are the joined body's at kitchen 46's microwave door.
 - **Kitchen 46 beats both bodies the same way** in three tasks: a fall in the first two seconds, and it stays down. In the one visit read closely (the champion's CloseDrawer), its hips then lie 20 cm below floor level, so the scene's start may be at fault rather than the body. Without those three, each holds 38 of 45.
 - **The cabinet gained time, not doors:** both open 2 of 6 (38 s against 143 s in kitchen 4). In 7 the robot tips or its motions don't reach; in 22 the finger slips off the door's lower edge after 8 degrees; 46 and 52 were not looked into.
