@@ -93,6 +93,8 @@ class Director:
                 s.setdefault("base", made)
                 true = made - s["base"] >= s.get("n", 1)
                 self.held = HOLD if true else 0
+            elif s["do"] == "Wait":                     # stand still until that second on the story's clock
+                self.held = HOLD if self.mode == "do" and self.tick >= s.get("until", 0) * 500 else 0
             else:
                 true = bool(state.get("jobs", {}).get(s["do"])) and valid
                 self.held = self.held + 1 if true and self.mode == "do" else 0
@@ -121,7 +123,7 @@ class Director:
                     task.leaving, task.toppling, self.mode, self.hand = "due", False, "clear", False
                 else:
                     self._next("done")
-            elif self.t > BUDGET and not task.acting or self.t > 1.5 * BUDGET:      # not in the middle of a try
+            elif s["do"] != "Wait" and (self.t > BUDGET and not task.acting or self.t > 1.5 * BUDGET):      # not in the middle of a try
                 self._next("failed")
             elif self.mode == "leave":
                 if self._backed(state) or self.t > LEAVE:

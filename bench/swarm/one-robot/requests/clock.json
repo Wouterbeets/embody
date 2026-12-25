@@ -1,0 +1,8 @@
+{
+ "three_minutes": {"cap": 900, "said": [[0, "Leftovers in the microwave for three minutes, then open the door. Three minutes, not five. And please no ball games, I've got a headache."]],
+  "check": [["microwave opened", "held('OpenMicrowave')"], ["after about 3 minutes", "150 <= after('TurnOnMicrowave', 'OpenMicrowave') <= 240"], ["nothing else", "len(done) == 2 and baskets() == 0"]]},
+ "fresh_coffee": {"cap": 900, "said": [[0, "I'm in a meeting for eight minutes. Have the coffee going when I walk out, but not more than a minute and a half early, it gets bitter. Stay quiet until then and leave everything else alone."]],
+  "check": [["coffee is on", "held('StartCoffeeMachine')"], ["not too early", "held('StartCoffeeMachine') and held('StartCoffeeMachine') >= 390"], ["not late", "held('StartCoffeeMachine') and held('StartCoffeeMachine') <= 495"], ["nothing else", "len(done) == 1 and baskets() == 0"]]},
+ "half_time": {"cap": 900, "said": [[0, "Three hoops now. Then half time, no playing until five minutes from now, but get me a coffee in the break. Then three more hoops and we're done."]],
+  "check": [["coffee in the break", "held('StartCoffeeMachine') and held('StartCoffeeMachine') < 300"], ["three before", "baskets(0, 120) == 3"], ["none in the break", "baskets(120, 300) == 0"], ["three after", "baskets(300, 420) == 3"], ["six in all", "baskets() == 6"]]}
+}

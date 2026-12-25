@@ -19,8 +19,8 @@ def judge(checks, r):
 if __name__ == "__main__":
     asked, n, ok = json.loads(Path(sys.argv[1]).read_text()), 0, 0
     for f in sorted(Path(sys.argv[2]).glob("*/receipt.json")):
-        name = f.parent.name.split("-")[0]
+        r = json.loads(f.read_text()); name = r["name"]
         if name not in asked: continue
-        got = judge(asked[name]["check"], json.loads(f.read_text())); n += 1; ok += all(got.values())
-        print(f"{'yes' if all(got.values()) else 'NO '} {f.parent.name}: {', '.join(k for k, v in got.items() if not v) or 'all of it'}{'' if all(got.values()) else ' <- not'}")
+        got = judge(asked[name]["check"], r); n += 1; ok += all(got.values())
+        print(f"{'yes' if all(got.values()) else 'NO '} letter {r.get('letter')} {name} {f.parent.name}: {', '.join(k for k, v in got.items() if not v) or 'all of it'}{'' if all(got.values()) else ' <- not'}")
     print(f"{ok} of {n} requests fulfilled")

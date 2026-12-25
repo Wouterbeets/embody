@@ -109,7 +109,7 @@ class Referee:
         self.palm = m.body("robot0_right_wrist_yaw_link").id
         self.ring = np.array(self.env.hoop_at["centre"])
         self.made = self.asked = self.shots = 0
-        self.last, self.run, self.held, self.log = None, {}, {}, []
+        self.last, self.run, self.held, self.log, self.since = None, {}, {}, [], {}
         self.now = {j: self.env.judge(j) for j in house.JOBS}
         self.at_start = dict(self.now)
 
@@ -136,6 +136,7 @@ class Referee:
         if s["body"]["valid"]:
             for j, on in self.now.items():
                 self.run[j] = self.run.get(j, 0) + 1 if on else 0
+                if self.run[j] == 1: self.since[j] = s["tick"]
                 fair = j != "CloseDrawer" or "OpenDrawer" in self.held       # a drawer never opened is not one that was closed
                 if self.run[j] == self.HELD and fair and j not in self.held:
                     self.held[j] = s["tick"]; self.log.append(dict(tick=s["tick"], held=j)); print("held", j, "tick", s["tick"], flush=True)
@@ -150,14 +151,9 @@ class Mind:
 
     def ask(self, why, s):
         self.n += 1
-        letter = mindful.letter(self.n, self.told, why, w.total_ticks * .002, a.cap_s, ref.made, ref.shots, [j for j, on in ref.now.items() if on], self.diary)
+        letter = mindful.letter(self.n, self.told, why, w.total_ticks * .002, a.cap_s, ref.made, ref.shots, {j: ref.since.get(j, 0) * .002 for j, on in ref.now.items() if on}, self.diary)
         (OUT / f"mind/letter-{self.n}.md").write_text(letter); print(f"mind: letter {self.n} ({why})", flush=True)
-        f = OUT / f"mind/plan-{self.n}.json"
-        for _ in range(7200):
-            if f.exists(): break
-            time.sleep(.5)
-        else: raise TimeoutError("the mind did not answer")
-        time.sleep(.2); got = json.loads(f.read_text())
+        got = mindful.answer(OUT / f"mind/plan-{self.n}.json")
         self.words.append(dict(tick=s["tick"], why=why, say=got.get("say", ""), steps=got["steps"])); print("mind says:", got.get("say"), flush=True)
         if got["steps"]:
             (OUT / f"state/inbox/plan-{self.n}.jsonl").write_text(json.dumps(dict(name="story.plan", payload=dict(steps=plan(got, ref.env.places), now=True))) + "\n")
@@ -167,7 +163,7 @@ class Mind:
 def plan(story, places):
     """The story's steps with the floor plan filled in."""
     lang = w.lang
-    return [{**s, "at": SITE["spot"], "hoop": SITE["hoop"][:2]} if s["do"] == "Shoot" else {**s, "at": list(places[s["do"]]), "lang": lang} for s in story["steps"]]
+    return [{**s, "at": SITE["spot"], "hoop": SITE["hoop"][:2]} if s["do"] == "Shoot" else dict(s) if s["do"] == "Wait" else {**s, "at": list(places[s["do"]]), "lang": lang} for s in story["steps"]]
 
 
 w = world.RoboCasaG1World(tasks=["House"], seed=a.seed, layout_id=a.layout, style_id=a.style if a.style is not None else a.layout, duration_s=a.cap_s,

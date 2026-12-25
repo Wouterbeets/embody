@@ -118,6 +118,13 @@ class Story(unittest.TestCase):
         d._next("failed"); self.assertTrue(d.over)
         self.assertEqual([e["payload"]["outcome"] for e in d.events if e["name"] == "story.step"], ["later", "done", "failed"])
 
+    def test_waits_until_a_second_on_the_clock(self):
+        d, _ = self.body(later=True)
+        d.hear({"name": "story.plan", "payload": {"steps": [{"do": "Wait", "until": 200}, {"do": "OpenDrawer", "at": [1., 2., 0.]}]}})
+        s = self.run_ticks(d, 199 * 500)
+        self.assertEqual((s["task"]["name"], s["task"]["success"]), ("Wait", False))
+        self.assertEqual(self.run_ticks(d, 502)["task"]["name"], "OpenDrawer")
+
     def test_baskets_count_from_the_start_of_the_step(self):
         d, _ = self.body()
         self.plan(d, "Shoot", "OpenDrawer")
