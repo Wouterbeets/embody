@@ -24,7 +24,7 @@ Every search and comparison is in [results.txt](results.txt). Clips: [the whole 
 
 - **Tries a sentence saved.** Against silence: the pull works from 48 tries instead of 240, the plate from 96 instead of 480. Against the model's own advice: none on the pull, about 144 on the plate, none on the putting down.
   The plan's own count (480 less what `told` needed to reach the end of `own`) gives 432, 384 and never, but it flatters the sentence, because `own` was also there early.
-- **Advice made the last stage quick to start and then held it back.** All 16 readers, told or not, turned the palm down and set limits that shut out palm up. They stopped at 62. Seven of eight untaught searches found
+- **Advice made the last stage quick to start and then held it back.** All 16 readers, told or not, turned the palm down and set limits that shut out palm up. The limits were lifted after 240 tries, but by then the search had settled, and none crossed over. They stopped at 62. Seven of eight untaught searches found
   palm up, carrying the plate like a waiter, and reached 100. Practised alone, palm down put down at most 4 of the 35 heaviest plates; palm up put down all 35. We had nearly used "palm up, like a waiter" as a bad tip.
 - **Many dropped plates were the fault of the stage before.** In the whole job the same palm-down motions went from about 62 to 82 and 88. Stage three was practised from our hand-made grip, 4.8 cm below the rim. The searches learned
   to grip deeper, mostly 5 to 7 cm, and then heavy plates often stayed in the hand. Our sentence says "well below its rim", which may be why `told` leads by 34 after 96 tries (p = 0.045, not a call).
