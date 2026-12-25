@@ -1,0 +1,41 @@
+{
+ "floor": "fixed",
+ "layout": 36,
+ "style": 36,
+ "seed": 777,
+ "body": "/home/user/embody/bench/kitchen60/runs/2-unknown-k54/body",
+ "body_sha": "3724213addd4b468",
+ "reason": "cap",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet"
+ ],
+ "held": 2,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 6036,
+   "ep": 1,
+   "wall": 12.07,
+   "took_s": 12.1
+  },
+  "CloseDrawer": {
+   "tick": 11064,
+   "ep": 2,
+   "wall": 22.126,
+   "took_s": 10.1
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": "TurnOnSinkFaucet",
+ "sim_s": 600.0,
+ "real_s": 2082.0,
+ "load_s": 10.5,
+ "sim_hz": 144
+}

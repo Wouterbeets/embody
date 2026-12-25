@@ -1,0 +1,43 @@
+{
+ "floor": "fixed",
+ "layout": 36,
+ "style": 36,
+ "seed": 777,
+ "body": "/home/user/embody/bench/swarm/kitchens/knob-mind/body",
+ "body_sha": "b3c07c52044a9e79",
+ "reason": "cap",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet"
+ ],
+ "held": 2,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 6013,
+   "ep": 1,
+   "wall": 12.024,
+   "took_s": 12.0
+  },
+  "CloseDrawer": {
+   "tick": 11357,
+   "ep": 2,
+   "wall": 22.712,
+   "took_s": 10.7
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer"
+ ],
+ "falls": 1,
+ "falls_by_task": {
+  "TurnOnSinkFaucet": 1
+ },
+ "invalid": 31,
+ "stuck_on": "TurnOnSinkFaucet",
+ "sim_s": 600.0,
+ "real_s": 1925.3,
+ "load_s": 10.1,
+ "sim_hz": 156
+}
