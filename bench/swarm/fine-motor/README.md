@@ -67,7 +67,7 @@ Shadow Hand, touch off / 92 touch sensors on. Both ours and theirs know the obje
 | task | ours | published | |
 |---|---:|---:|---|
 | PenRotate | [88.0 / 88.0](HandManipulatePenRotate/REPORT.md) | 27 / 32 | it never reads touch. 80% on 400 practice episodes, so 88 is on the lucky side |
-| BlockRotateXYZ | [94.0 / 93.3](HandManipulateBlockRotateXYZ/REPORT.md) | 92 / 93 | a match, not a win: 91.9 / 93.2 on 1,000 more episodes |
+| BlockRotateXYZ | [94.0 / 93.3](HandManipulateBlockRotateXYZ/REPORT.md) | 92 / 93 | a match, not a win. Over two practice runs and 1,000 new seeds: 91.4 / 93.4 |
 | Egg | 94.0 / 94.7 | 82 / 83 | [inhand/](inhand/) |
 | Block | 49.3 / 64.7 | 30 / 43 | [inhand/](inhand/) |
 
@@ -108,7 +108,9 @@ click_mouse 100 (100), hammer_nail 100 (100), pick_bucket 99.3 (100). This pairi
 - `--eyes covered`: an object within 9 cm of the palm or a fingertip goes unseen.
 - Shadow Hand's success rule treats a rotation and its long way round as different. On BlockRotateXYZ, 20% of 400 starts need a turn of more than 180 degrees to score.
 - Shadow Hand's pen: 8% of 1,000 goals fail even when the goal itself is handed in as the result, so the ceiling is about 92%.
-- **Touch added nothing measurable on any finished bench, with perfect joint readings.** With joints that wander, it rescued one body of five ([rough-joints](rough-joints/REPORT.md)).
+- **Touch pays where the hand learned to turn things, and not where the plan was written.** Our written plans hold or push an object they can see, and touch added nothing measurable
+  to any of them with perfect joint readings. With joints that wander, it rescued one body of five ([rough-joints](rough-joints/REPORT.md)). The Shadow Hand's practised turning reflexes do gain:
+  about 2 points on BlockRotateXYZ (95% interval 0.5 to 3.4, two practice runs each) and 64.7 against 49.3 on Block (one practice run each, second runs under way). Practice is also faster with touch.
 - Several success rules are looser than their names. Say how each win happened.
 
 ## Run it
