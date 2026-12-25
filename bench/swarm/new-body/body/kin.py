@@ -54,15 +54,25 @@ _R0K, _R0KK = _R0 @ _K, _R0 @ _K @ _K
 BODY = [i for i, r in enumerate(ROWS) if "hand" not in r["name"]]        # everything but the fingers
 
 
-def links(q, fingers=False):
-    """-> (R, p): every link in the pelvis frame. Finger rows are left at zero unless asked for."""
+def links(q, fingers=False, only=None):
+    """-> (R, p): every link in the pelvis frame. Finger rows are left at zero unless asked for. `only`: these rows, parents first."""
     a = np.where(_MOTOR >= 0, np.asarray(q, float)[_MOTOR], 0.0)
     L = _R0 + np.sin(a)[:, None, None] * _R0K + (1 - np.cos(a))[:, None, None] * _R0KK
     R, p = np.zeros_like(L), np.zeros_like(_P0)
     R[0] = np.eye(3)
-    for i in (range(1, len(ROWS)) if fingers else BODY[1:]):
+    for i in only or (range(1, len(ROWS)) if fingers else BODY[1:]):
         k = _PARENT[i]
         Rk = R[k]
         R[i] = Rk.dot(L[i])
         p[i] = p[k] + Rk.dot(_P0[i])
     return R, p
+
+
+def chain(*rows):
+    """The rows from the pelvis to these, parents first."""
+    out = set()
+    for i in rows:
+        while i > 0:
+            out.add(i)
+            i = _PARENT[i]
+    return sorted(out)

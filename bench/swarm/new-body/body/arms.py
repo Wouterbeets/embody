@@ -100,8 +100,8 @@ class Pose:
 
 
 class Tree:
-    def __init__(self, path=None):
-        t = json.loads(Path(path or Path(__file__).with_name("g1_tree.json")).read_text())
+    def __init__(self, path=None, table=None):
+        t = table or json.loads(Path(path or Path(__file__).with_name("g1_tree.json")).read_text())
         L = t["links"]
         self.parent = [l["parent"] for l in L]
         self.pos = np.array([l["pos"] for l in L])
@@ -175,7 +175,10 @@ class Line:
 class Arms:
     EVERY = 2                                    # solve on every second tick; the command is held between
 
-    def __init__(self, tree=None, height=0.0, rot_weight=0.35):
+    def __init__(self, tree=None, height=0.0, rot_weight=0.35, far=False):
+        """far: for a hand that works at the edge of its reach (fetch.py). The arm unfolds when it is folded wrongly, does not go overhead,
+        forgets corrections wound up on places it cannot reach, and wide feet do not pull the body aside. Off, nothing changes for others."""
+        self.far = far
         self.tree = tree or Tree()
         self.cmd = self.meas = None
         self.height, self.rot_weight = height, rot_weight
@@ -186,6 +189,8 @@ class Arms:
         self.hi = self.tree.hi - 0.03
         self.lo[12:15], self.hi[12:15] = (-0.9, -0.3, -0.15), (0.9, 0.3, 0.45)
         self.hi[16], self.lo[23] = 1.75, -1.75   # further out the upper arm lies beside the head and flips
+        if far:
+            self.lo[[15, 22]] = -2.0             # higher and the arm comes from overhead, elbow straight, and finds no way back
         self.hi[[18, 25]] = 1.28                 # a straighter elbow has no strength and no way back
         self.reset()
 
@@ -275,6 +280,11 @@ class Arms:
         self.feet = [(np.array((p[0], p[1], p[2])), yaw_mat(y)) for (p, _), y in zip(self.feet, yaws)]     # soles are flat on the floor
         self.Yaw = yaw_mat(a)
         self.sole = 0.5 * sum(p + R @ SOLE for p, R in self.feet)
+        if self.far:                             # feet left wide apart by the last step: stay over the place the body came to
+            half = 0.5 * abs((self.Yaw.T @ (self.feet[0][0] - self.feet[1][0]))[1])
+            room = min(max(half - 0.09, 0.0), 0.12)
+            self.lean = np.array((0.0, min(max(float((self.Yaw.T @ (s.com - self.sole))[1]), -room), room)))
+            self.lean_now = self.lean.copy()
         self.q = np.clip(q[:29], self.tree.lo, self.tree.hi)
         self.p, self.h0 = s.p.copy(), s.p[2]
         self.R = self.Yaw.copy()
@@ -316,7 +326,9 @@ class Arms:
         if miss @ miss > 0.003 ** 2 and self.line[side] is None and not self.firm[side]:
             self.rw[side] = max(self.rw[side] * (1 - 5 * dt), 0.004)
         rw = self.rw[side]
-        rest_gain, damp = (0.02, 4e-4) if self.keep or rw > 0.9 * self.rot_weight else (0.002, 1e-4)      # stretched: every bit of reach goes to the hand
+        wrist = p - R @ tool - s.O[ARM[side][0]]                 # from the shoulder to where the wrist should be
+        near = self.far and wrist @ wrist < 0.40 ** 2            # within easy reach: if it does not get there it is folded wrongly, not too short
+        rest_gain, damp = (0.02, 4e-4) if self.keep or near or rw > 0.9 * self.rot_weight else (0.002, 1e-4)      # stretched: every bit of reach goes to the hand
         e = np.concatenate((np.clip(miss, -0.05, 0.05), np.clip(rw * rot_log(R @ s.R[k].T), -0.1, 0.1)))
         J = self.tree.jac(s, J_ids, tip)
         J[3:] *= rw
@@ -345,6 +357,8 @@ class Arms:
         err = p - (self.meas.O[k] + self.meas.R[k] @ tool)
         if np.abs(self.force[side]).max() < 6.0 and np.linalg.norm(err) < 0.04:
             self.trim[side] = np.clip(self.trim[side] + 3.0 * dt * err, -0.03, 0.03)
+        if self.far and self.line[side] is None and miss @ miss > 0.01 ** 2:
+            self.trim[side] = self.trim[side] * (1 - 6.0 * dt)      # out of reach: a correction wound up here would spoil the next reach
         return q
 
     def _forces(self, tau, s, grav):

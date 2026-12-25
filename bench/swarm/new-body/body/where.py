@@ -22,6 +22,7 @@ import numpy as np
 import kin
 
 G, STILL = 9.81, 5                                         # m/s^2, ticks between updates of the covariance and feet
+GAP, WARM = 145, 20                                         # ticks from one lidar frame to the next that is used, once so many made a map: a frame costs 36 ms
 HIST = 500                                                 # ticks of past poses kept
 
 
@@ -214,7 +215,8 @@ class Where:
             self._feet(state["body"].get("foot_fn") or (0, 0), Rl, pl)
             self._rest(imu)
             self.past[-1] = (t, self.R, self.p - self.R.dot(kin.IMU_POS))
-        got = read_lidar(state["senses"].get("lidar"), self.seen)
+        early = self.lidar_tick is not None and t - self.lidar_tick < GAP and self.fits > WARM
+        got = None if early else read_lidar(state["senses"].get("lidar"), self.seen)
         if got:
             self.seen = state["senses"]["lidar"]["seq"]
             self._lidar(*got)

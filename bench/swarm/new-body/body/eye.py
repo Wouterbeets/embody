@@ -107,6 +107,10 @@ class Eye:
         up, tight = (0.05, 0.035) if name == "object" else (0.0, 0.01)
         return np.array((0, 0, self.table + up)), np.diag((0, 0, 1 / tight ** 2))
 
+    def width(self):
+        """Half the longest side of the sink, or None: these marks carry no sizes."""
+        return None
+
     def facing(self, cls, votes=2.5):
         """Heading (rad, world) in which the best thing of this class faces its user, or None while the sightings are few or disagree."""
         t = max((t for t in self.tracks if t.cls == cls and t.votes >= votes), key=lambda t: t.votes, default=None)

@@ -59,3 +59,8 @@ class Sight:
             n = sum(f[2] for f in mine)
             out = [(sum(f[2] * f[0] for f in mine) / n, min(f[1] for f in mine), n, max(f[3] for f in mine))] + [f for f, y in zip(out, one) if not y]
         return out
+
+    def width(self):
+        """Half the longest side of the sink seen best, in metres as the eye gives it, or None."""
+        t = max(self._things("sink", 1.5), key=lambda t: t.votes, default=None)
+        return None if t is None else float(math.hypot(t.long[0], t.long[1]))

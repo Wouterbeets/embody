@@ -11,6 +11,8 @@ import numpy as np
 import kin
 from where import SOLE, Where
 
+LEGS = kin.chain(*SOLE)
+
 
 class Pose:
     def __init__(self):
@@ -27,7 +29,7 @@ class Pose:
                 self._put(state, *self.seed)
         w = self.last = self.where.tick(state)
         R, p = w["R"], w["pos"]
-        _, at = kin.links(state["motors"]["q"])
+        _, at = kin.links(state["motors"]["q"], only=LEGS)
         l, r = (p + R @ at[k] for k in SOLE)
         return {**state, "body": {**state["body"], "pelvis_pos": p.tolist(), "pelvis_quat": list(map(float, w["quat"])), "pelvis_vel": w["vel"].tolist(),
                                   "pelvis_angvel": list(map(float, state["senses"]["imu"]["gyro"])), "upright": float(R[2, 2]),

@@ -9,6 +9,7 @@ from collections import deque
 
 import numpy as np
 
+import fetch
 import robot_core as core
 from motor import TIER
 from reach import BEND, FLAT, FOLD, PALM, TIP, TUCK, Fixture, arm_pose
@@ -16,6 +17,8 @@ from reach import BEND, FLAT, FOLD, PALM, TIP, TUCK, Fixture, arm_pose
 NAME = "PickPlaceCounterToSink"
 HIGH, BACK, SURE, ROUGH = 0.24, 0.24, 0.045, 0.11       # hand height over the worktop between moves; pelvis behind the front; metres of doubt to act on, and to walk on
 PRESS, SCOOP, STEER, CLOSE, SHIFT = 0.008, 0.25, 0.4, 0.03, 0.04               # metres the lower finger is pressed onto the worktop; rad its edge leads the upper one
+ASTRAY = 0.20                              # metres beside its way where a pushed thing may still lie
+SPARE = 0.14                                # m inside the edge the eye gives where a thing surely falls in; that edge was up to 0.11 m off
 BASIN = (0.27, 0.18)                       # half sizes assumed when nothing measured them
 
 
@@ -106,8 +109,12 @@ def sweep(o, sink, top, side, reach=0.0, beyond=0.0, dip=0.2, stop=0.15):
 
 MOTIONS = {
     "tasks.sweep": dict(worth=1.0, make=sweep, how={}),
-    "tasks.sweep_wide": dict(worth=0.8, make=sweep, how={"beyond": 0.04, "reach": 0.02}),
+    "tasks.sweep_wide": dict(worth=0.8, make=sweep, how={"beyond": 0.04, "reach": 0.02, "stop": 0.09}),
 }
+
+
+FETCH = {"tasks.fetch": dict(worth=1.0, within=15000)}
+FETCH_FROM = 0                               # after so many misses the thing is picked up instead of swept. At once: a sweep that falls short leaves it by the wall, out of reach
 
 
 class Hand:
@@ -176,6 +183,11 @@ class Tasks:
         self.phase, self.axis, self.counter, self.hand, self.last, self.tries, self.misses = "look", None, Counter(), None, None, 0, 0
         self.since, self.stance_at, self.plan, self.looks, self.tips, self.over, self.quiet, self.rev = None, None, None, 0, 0, None, 0, None
         self.spot, self.known, self.sunk, self.stale = None, None, None, False
+        self.loose, self.others = [], []                         # what lies about, and what did besides the target at the last attempt
+        self.left = None                                         # where the last fetch left the thing, (x, depth) in the fixture frame, until the next attempt
+        self.nearer = False                                      # it left it nearer the sink: fetch again
+        self.edge = 0.0                                        # m a wide sink's edge is nearer than that of the smallest, less what the eye may be wrong by
+        self.pushed = None                                       # (thing, sink) as they were at the last attempt; the plan itself moves on
 
     def facts(self, ctx):
         return {"folded": self.phase != "fold"}
@@ -230,18 +242,25 @@ class Tasks:
         sinks = [f for f in local(eye.find("sink")) if 0.1 < f[0][1] < 0.6]
         loose = [f for f in local(eye.find("object")) if -0.05 < f[0][1] < 0.62]
         most = max((f[2] for f in loose), default=0)
-        loose = [f for f in loose if f[2] >= max(5.0, 0.25 * most)]    # a few stray sightings are not a thing
+        loose = [f for f in loose if f[2] >= max(3.0 if self.tries else 5.0, min(8.0, 0.25 * most))]    # a few stray sightings are not a thing; one seen for long says nothing about the others
         sink = sinks[0] if sinks and sinks[0][1] < sure else self.sunk
         self.sunk = sink                                                # it does not move: remembered while a hand or the edge of the picture hides it
         if sink:
             loose = [f for f in loose if abs(f[0][0] - sink[0][0]) < 1.1]    # what stands further off belongs to something else
-            loose = [f for f in loose if not (abs(f[0][0] - sink[0][0]) < BASIN[0] - 0.03 and abs(f[0][1] - sink[0][1]) < BASIN[1])]
-        if self.tries and self.plan:                                    # it was touched: it lies somewhere along the way it was pushed
-            wrong = self.misses >= 2 and self.misses % 4 > 1            # missed twice: perhaps it is the other thing
-            target = (max if wrong else min)(loose, key=lambda f: off_path(f[0][:2], self.plan["o"], self.plan["sink"]), default=None)
+            wide = 0.14 if self.tries else BASIN[0] - 0.03                # basins may be 0.17 m to a side: a thing swept too short lies on the rim (what lies in the sink, sight.py left out)
+            loose = [f for f in loose if not (abs(f[0][0] - sink[0][0]) < wide and abs(f[0][1] - sink[0][1]) < BASIN[1])]
+        if self.tries and self.pushed:                                    # it was touched: it lies somewhere along the way it was pushed
+            stray = lambda f: off_path(f[0][:2], *self.pushed) + (0.10 if any(math.hypot(f[0][0] - q[0], f[0][1] - q[1]) < 0.05 for q in self.others) else 0.0)    # what lay there before is not what was moved
+            wrong = self.misses % 5 > 2                                 # missed three times: perhaps it is the other thing
+            target = (max if wrong else min)(loose, key=stray, default=None)
+            if target and not wrong and self.looks < 3 and off_path(target[0][:2], *self.pushed) > ASTRAY:
+                target = None                                             # that is another thing: look for the one that was touched
         else:
             target = min(loose, key=lambda f: f[0][1], default=None)   # the one to move lies nearer the front than the decoy
-        if target and not self.tries and self.looks < 4 and target[0][1] > (0.40 if len(loose) > 1 else 0.30):
+        self.loose = [f[0][:2] for f in loose]
+        if self.left and not (target and target[1] < sure):            # not seen again yet, but the hand knows where it left it
+            target = (np.array((*self.left, 0.0)), 0.03, 5.0)
+        if target and not self.tries and self.looks < 4 and target[0][1] > 0.40:
             target = None                                              # a single thing this deep may be the decoy: look elsewhere first
         return target if target and target[1] < sure else None, sink
 
@@ -262,6 +281,7 @@ class Tasks:
         if self.counter.front is None:
             return []
         target, sink = self.things(ctx, ROUGH)
+        self.edge = max(0.0, (ctx.modules["eye"].width() or 0.0) - SPARE - 0.15) if sink else 0.0
         waited = s.tick - self.since
         if target and sink and waited > 250 and not self.stale:
             self.plan = self._choose(target[0], sink[0])
@@ -283,7 +303,14 @@ class Tasks:
     def _choose(self, target, sink):
         side = 1 if target[0] > sink[0] else 0
         out = 1 if side else -1
-        return {"o": [float(v) for v in target[:2]], "sink": [float(v) for v in sink[:2]], "side": side, "x": float(0.5 * (target[0] + out * 0.11 + sink[0] + out * 0.15) - out * SHIFT)}
+        if self.misses >= FETCH_FROM and (self.last != "tasks.fetch" or self.nearer) and fetch.reachable(target):       # swept in vain: pick it up. In turns, as each finds what the other cannot
+            x, side = fetch.stance(target, self._bin(sink, target))
+            return {"o": [float(v) for v in target[:2]], "sink": [float(v) for v in sink[:2]], "side": side, "x": float(x), "fetch": True}
+        return {"o": [float(v) for v in target[:2]], "sink": [float(v) for v in sink[:2]], "side": side, "x": float(0.5 * (target[0] + out * 0.11 + sink[0] + out * (0.15 + self.edge)) - out * SHIFT)}
+
+    def _bin(self, sink, target):
+        """Where a fetched thing is let go: over the basin, on the thing's side and nearer the front, clear of the faucet."""
+        return float(sink[0]) + math.copysign(0.55 * BASIN[0] + self.edge, target[0] - sink[0]), float(sink[1]) - 0.09
 
     def _go(self, ctx, s, nav):
         fix = self.fixture()
@@ -335,16 +362,16 @@ class Tasks:
                 fail = "tipping"
             elif h.done and not ctx.good:
                 self.over = self.over or s.tick
-                if s.tick - self.over > 500:
+                if s.tick - self.over > (50 if getattr(h, "nearer", False) and not h.dropped_in else 500):
                     fail = "motion over, nothing in the sink"
             else:
                 self.over = None
         out = []
-        for key, m in MOTIONS.items():
+        for key, m in (FETCH if self.plan.get("fetch") else MOTIONS).items():
             if h and key != self.last:
                 continue
             want = m["worth"] * (0.25 if self.misses and key == self.last and not h else 1.0)
-            p = {"id": key, "tier": TIER["reach"], "want": want, "expect": {"held": True}, "within": 10000, "role": "attempt",
+            p = {"id": key, "tier": TIER["reach"], "want": want, "expect": {"held": True}, "within": m.get("within", 10000), "role": "attempt",
                  "act": lambda c, key=key: self._play(c, key)}
             if fail:
                 p["fail"] = fail
@@ -353,11 +380,17 @@ class Tasks:
 
     def _play(self, ctx, key):
         if self.hand is None:
-            m, p = MOTIONS[key], self.plan
-            segs = m["make"](np.array(p["o"]), np.array(p["sink"]), self.counter.top, p["side"], **m["how"])
-            self.hand = Hand(ctx.modules["nav"], self.fixture(), p["side"], self.counter.top, segs)
-            n = len(segs)
+            p, nav = self.plan, ctx.modules["nav"]
+            self.pushed, self.left = (p["o"], p["sink"]), None
+            self.others = [q for q in self.loose if math.hypot(q[0] - p["o"][0], q[1] - p["o"][1]) > 0.05]
+            if p.get("fetch"):
+                self.hand = fetch.Fetch(self.fixture(), p["o"], self._bin(p["sink"], p["o"]), self.counter.top, p["side"], ctx.spec, nav)
+            else:
+                m = MOTIONS[key]
+                self.hand = Hand(nav, self.fixture(), p["side"], self.counter.top, m["make"](np.array(p["o"]), np.array(p["sink"]), self.counter.top, p["side"], **{**m["how"], "stop": m["how"].get("stop", 0.15) + self.edge}))
             self.last, self.tries, self.over, self.tips, self.homing = key, self.tries + 1, None, 0, False
+            local = self.fixture().local
+            ctx.tell("task.seen", wide=round(ctx.modules["eye"].width() or 0, 3), corners=[(*(round(float(v), 2) for v in local(q)[:2]), round(float(n), 1)) for q, _, n, _ in ctx.modules["eye"].find("sink_corner")[:8]], objects=[(*(round(float(v), 2) for v in local(q)), round(float(n), 1)) for q, _, n, _ in ctx.modules["eye"].find("object")[:8]])
             ctx.tell("task.attempt", motion=key, **{k: p[k] for k in ("o", "sink", "side")})
         h = self.hand
         if not h.todo and not self.homing:
@@ -376,6 +409,8 @@ class Tasks:
     def settled(self, ctx, r):
         s = ctx.s
         if r.get("role") == "attempt":
+            self.nearer = getattr(self.hand, "nearer", False)
+            self.left = tuple(self.hand.at) if self.nearer and r["outcome"] == "missed" else None
             if r["outcome"] == "missed":
                 self.misses += 1
                 self.known = None
@@ -390,7 +425,7 @@ class Tasks:
 
     # ---- what must survive an install: which way the fixture lies, the counter, the count of tries, a hand still out
     def record(self):
-        out = self.hand.side if self.hand and self.phase in ("act", "fold") else self.homeward if self.phase == "return" else None
+        out = getattr(self.hand, "arm", self.hand.side) if self.hand and self.phase in ("act", "fold") else self.homeward if self.phase == "return" else None
         return {"axis": self.axis, "origin": getattr(self, "origin", None), "top": round(self.counter.top, 3), "front": self.counter.front and round(self.counter.front, 3),
                 "source": self.counter.source, "plan": self.plan, "last": self.last, "tries": self.tries, "misses": self.misses, "out": out}
 
@@ -398,6 +433,7 @@ class Tasks:
         self.axis, self.origin, self.last, self.tries, self.misses = r["axis"], r["origin"], r["last"], r["tries"], r["misses"]
         self.counter.top, self.counter.front, self.counter.source = r["top"], r["front"], r["source"]
         self.since, self.homeward, self.plan = 0, r["out"], r.get("plan")
+        self.pushed = (self.plan["o"], self.plan["sink"]) if self.tries and self.plan else None
         self.phase = "return" if r["out"] is not None else "look"
 
     def _return(self, ctx, s, nav):

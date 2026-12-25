@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 9 gets up, opens and closes a drawer, turns on the faucet and starts the coffee machine with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 10 gets up and does all eight kitchen tasks (drawer open and closed, faucet, coffee, microwave door and button, cabinet, counter to sink) with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -165,6 +165,16 @@ Scoring runner, own eye and lidar, seed 777, 90 s for four tasks in a row. Secon
 | 40 | 13.2 | 9.9 | missed | blocked | 1 |
 
 Kitchen 38's drawer, missed by version 7, holds. Kitchen 40's faucet, held by version 7, is lost: the lever is very short and close to the spout, and the hand sweeps past it. In kitchen 50 the drawer to close was already shut. Bench 49/49.
+
+## Version 10: all eight tasks in one kitchen
+
+All skills merged, with the mend from patch drill 1. Scoring runner, own eye, lidar only, seed 777, 300 s. **Kitchen 1 held all eight in 134.6 s, no falls:**
+
+| Drawer open | closed | Faucet | Coffee | Microwave door | button | Cabinet | Counter to sink |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 13.6 | 10.0 | 12.9 | 12.3 | 19.1 | 9.9 | 42.3 | 14.4 |
+
+This is one visit in a practice kitchen where every skill was tuned. More kitchens are running. Bench 49/49.
 
 ## Patch drill 1: a fresh agent mends a saved failure
 

@@ -24,6 +24,10 @@ Read `body/works.py` (the frame), `body/contract.py` (who checks) and `check.py`
 
 **Contract words**, same meaning as in `embody.py`: `expect` must come true (for `hold` ticks in a row), `until` ends the phase, `void` makes it not count, `within` is the time limit in ticks of 2 ms. A phase you leave before its `expect` held is a miss, and a miss ends the try with "phase: reason". `"soft": True` only writes it down, for phases your plan repairs itself.
 
+**Two hands, or arms of your own:** put `ARMS = Steady` in your class and works.py makes that kind of arms for each try; `BOTH = True` brings both arms home; `HOME = {"l": ..., "r": ...}` says where to.
+**To look up:** `lean=-0.48` in the `Skill(...)` line. The waist tips back while the robot looks, from 1.0 to 1.3 m. For the microwave the line is
+`"OpenMicrowave": Skill(microwave.Microwave, "open_microwave", "mw_handle", "r", lean=-0.48)`, for its button `"TurnOnMicrowave": Skill(microwave.Microwave, "press_microwave", "mw_start", "r", lean=-0.48)`.
+
 **Entry:** the body stands with planted feet, balanced, hands beside the hips, at your stance. The place is off by up to about 3 cm.
 **Exit:** set `status`. works.py brings the arm home and checks that the body stands, is balanced and has its hands back. It logs `work.handoff` for entry and exit.
 If your skill needs its own way home (a hand inside a door), do that before you set `status`.

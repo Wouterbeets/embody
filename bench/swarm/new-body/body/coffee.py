@@ -84,9 +84,9 @@ class Coffee(Fixtures):
         self._go(self.at(dx, y, dz), R, speed=0.45)
         yield from self._arrive(2.5, 0.012)
         yield from self._wait(0.08)
-        zero = self.force()[1]
+        zero = min(self.force()[1], 0.0)                     # still settling, the arm may read a pull: its end is not a touch
         self._go(self.at(dx, self.DEEP, dz), R, speed=self.SPEED)
         hit = yield from self._guarded(lambda: self.force()[1] - zero < -self.PRESSED, ticks=8)
         p = self.here()
-        self.say("touch", hit=hit, here=p.round(3).tolist(), push=self.force().round(1).tolist())
+        self.say("touch", hit=hit, here=p.round(3).tolist(), push=self.force().round(1).tolist(), zero=zero)
         return hit, min(p[1], 0.02) - 0.03
