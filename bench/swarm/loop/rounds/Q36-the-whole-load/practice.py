@@ -15,7 +15,7 @@ import moves
 
 FULL = mujoco.mjtState.mjSTATE_INTEGRATION
 PRACTICE = range(100_000, 100_200)
-KEEP = load.HERE / "openings.pkl"
+KEEP, HELD = load.HERE / "openings.pkl", load.HERE / "held.pkl"
 
 
 @functools.lru_cache(6)
@@ -46,7 +46,7 @@ def pulled(job):
     return job, (freeze(w), end, sent, w.out())
 
 
-_open = None
+_open = _held = None
 
 
 def after_pull(seed, i, doubt):
@@ -60,6 +60,16 @@ def after_pull(seed, i, doubt):
         w.d.qpos[a:a + 3] = -2 - k, 0, .2
     mujoco.mj_forward(w.m, w.d)
     return w, copy.deepcopy(end), sent
+
+
+def after_take(seed, kind, doubt=0.):
+    """Just before the put: the thing is in the hand, taken by the best motion known (`takes.json`). None if that take failed."""
+    global _held
+    _held = _held or pickle.loads(HELD.read_bytes())
+    if (seed, kind, doubt) not in _held:
+        return None
+    state, i, taken, end, sent = _held[seed, kind, doubt]
+    return thaw(seed, doubt, state), i, taken, copy.deepcopy(end), sent
 
 
 def pick(kind, seed):
@@ -90,6 +100,32 @@ def take(w, i, p, end, look=None, reflexes=(), hurry=False):
     return {"score": score, "success": good, "fell": w.fell, "broke": w.broke, "spoilt": len(spoilt)}, end, sent
 
 
+def place(trial, i):
+    """The free place on the counter for each of a side's three things: the middle, y toward the working side."""
+    return moves.PLACE[i % 3]
+
+
+def put(w, i, p, taken, spot, end, look=None, reflexes=()):
+    t = w.trial["things"][i]
+    s, (o, c) = w.observe(t["side"]), moves.hand(t["kind"], taken)
+    b, start, near = w.things[i], None, [9.]
+    goal = np.array([w.x0 + spot[0], (1, -1)[t["side"]] * spot[1], load.COUNTER_TOP])
+    others = {k: w.where(k) for k in range(6) if k != i}
+
+    def watch(w):
+        if w.t % 100 == 0:
+            near[0] = min(near[0], float(np.linalg.norm(w.d.xpos[b] - goal)))
+        if look:
+            look(w)
+    start = float(np.linalg.norm(w.d.xpos[b] - goal))
+    end, sent = body.play(w, body.Path(moves.put(t, p, taken, spot, s), s, p["knee"], end, o, c, reflexes), watch)
+    there, spoilt = w.where(i) == "counter", [k for k, v in others.items() if v != w.where(k)]
+    good = there and not spoilt and w.standing() and not w.broke
+    on = w.d.xpos[b][2] > load.COUNTER_TOP - .01
+    score = 0. if w.fell or w.broke else .2 * max(0., 1 - near[0] / start) + .3 * on * (1 - w.upright(i) / 180) + .2 * there + .3 * good
+    return {"score": score, "success": good, "fell": w.fell, "broke": w.broke, "spoilt": len(spoilt), "miss": (w.d.xpos[b] - goal)[:2].round(3).tolist()}, end, sent
+
+
 def play(motion, p, seed):
     """One practice trial: the result."""
     what, kind = motion.split("_")
@@ -97,12 +133,13 @@ def play(motion, p, seed):
     w, end, _ = after_pull(seed, i, 0.)
     if what == "take":
         return take(w, i, {**moves.HAND[motion], **p}, end, hurry=True)[0]
-    raise NotImplementedError
+    w, i, taken, end, _ = after_take(seed, kind)
+    return put(w, i, {**moves.HAND[motion], **p}, taken, place(w.trial, i), end)[0]
 
 
 if __name__ == "__main__":
     from multiprocessing import Pool
-    with Pool(4) as pool:
+    with Pool(3) as pool:
         got = dict(pool.imap_unordered(pulled, [(s, side, d) for s in PRACTICE[:120] for side in (0, 1) for d in (0.,)], 4))
     print(len(got), "openings;", sum(g[3] < .19 for g in got.values()), "racks not out")
     KEEP.write_bytes(pickle.dumps(got))

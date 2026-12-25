@@ -14,11 +14,12 @@ HAND = {
     "pull": dict(past=3, down=2.7, pitch=51, roll=70, pull=22, knee=48, t_down=2.5, t_pull=1.5),
     "take_plate": dict(depth=6, side=0, pitch=62, roll=0, lean=0, up=10, back=10, knee=35, t_squeeze=.6, t_up=1.3, t_rise=2.2, **GRIP),
     "take_bowl": dict(depth=4, side=0, pitch=62, roll=0, lean=20, up=10, back=10, knee=35, t_squeeze=.6, t_up=1.3, t_rise=2.2, **GRIP),
-    "take_cup": dict(depth=5, side=0, pitch=80, roll=0, lean=0, up=12, back=12, knee=35, t_squeeze=.6, t_up=1.3, t_rise=2.2, thumb=40, tip=110, finger=-45, bend=-35),
+    "take_cup": dict(depth=3.5, side=1, pitch=80, roll=0, lean=0, up=12, back=12, knee=35, t_squeeze=.6, t_up=1.3, t_rise=2.2, thumb=50, tip=80, finger=-60, bend=-30),
     "put_plate": dict(roll=-90, height=2, pitch=0, t_over=1.6, t_lower=1., t_wait=.2, back=6, knee=20),
     "put_bowl": dict(roll=-90, height=2, pitch=0, t_over=1.6, t_lower=1., t_wait=.2, back=6, knee=20),
     "put_cup": dict(roll=0, height=1, pitch=70, t_over=1.6, t_lower=1., t_wait=.2, back=0, knee=20),
 }
+PLACE = {0: (.76, .47), 1: (.76, .19), 2: (.70, .0)}                 # outer thing, inner plate, cup
 CARRY, HOME = (.42, .20, 1.02), (.34, .20, 1.0)
 
 
@@ -39,7 +40,7 @@ def take(t, p, at, s):
     y, half = (1, -1)[s["side"]] * at[1] + p["side"] / 100, CUP_H / 2 if t["kind"] == "cup" else t["r"]
     x, z, a = at[0], at[2] + half - p["depth"] / 100, (p["pitch"], p["roll"], p["lean"])
     up, held = z + p["up"] / 100, (70, 0, 0) if t["kind"] == "cup" else (10, 0, 0)
-    return [(1.4, .33, y, .78, 40, p["roll"], 0, 0), (1., x, y, at[2] + half + (.06 if t["kind"] == "cup" else .10), *a, 0), (.9, x, y, z, *a, 0), (p["t_squeeze"], x, y, z, *a, 1),
+    return [(1.4, .33, y, .78, 40, p["roll"], 0, 0), (1., x, y, at[2] + half + .10, *a, 0), (.9, x, y, z, *a, 0), (p["t_squeeze"], x, y, z, *a, 1),
             (p["t_up"], x, y, up, *a, 1), (.8, x - p["back"] / 100, y, up + .02, *a, 1), (p["t_rise"], *CARRY, *held, 1), (.4, *CARRY, *held, 1)]
 
 

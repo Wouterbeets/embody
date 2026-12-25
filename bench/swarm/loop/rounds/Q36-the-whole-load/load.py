@@ -22,7 +22,7 @@ G = mujoco.mjtGeom
 ROW, CRADLE, WIRE = .20, .06, .004                # the row of things behind the bar; two cross wires carry plates and bowls
 HALF_WIDTH, DEPTH = .33, .40
 OUTER, INNER, CUP = .20, .155, .06
-PLATE_T, CUP_H = .006, .09
+PLATE_T, CUP_H = .006, .12
 
 
 def draw(seed):
