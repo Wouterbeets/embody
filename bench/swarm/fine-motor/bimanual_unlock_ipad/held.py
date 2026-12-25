@@ -1,6 +1,6 @@
 """Was the tablet really in the hand while each digit was typed? The benchmark's success rule does not ask.
 
-  python held.py [exact|camera|pixels] [touch] [a:b ...]      uses simulator contacts to judge, never to control
+  python held.py [exact|camera|pixels] [touch] [full] [a:b ...]      uses simulator contacts to judge, never to control
 """
 import gc
 import sys
@@ -16,9 +16,9 @@ from worlds import make  # noqa: E402
 
 
 def episode(job):
-    seed, eyes, touch = job
+    seed, eyes, touch, full = job
     gc.collect()                            # the last episode's model and pictures sit in a reference cycle
-    world = make('bimanual_unlock_ipad', eyes=eyes, touch=touch)
+    world = make('bimanual_unlock_ipad', eyes=eyes, touch=touch, full=full)
     model, data = world.sim()
     pad = {model.geom(i).id for i in range(model.ngeom) if model.geom_bodyid[i] in world.things
            and 'stand' not in model.body(model.geom_bodyid[i]).name}
@@ -48,7 +48,7 @@ if __name__ == '__main__':
     spans = [a.split(':') for a in sys.argv[1:] if ':' in a]
     seeds = [s for a, b in spans for s in range(int(a), int(b))] or [b + i for b in CONFIRM for i in range(50)]
     with get_context('spawn').Pool(4) as pool:
-        rows = pool.map(episode, [(s, eyes, 'touch' in sys.argv) for s in seeds], chunksize=1)
+        rows = pool.map(episode, [(s, eyes, 'touch' in sys.argv, 'full' in sys.argv) for s in seeds], chunksize=1)
     good = sum(w and len(h) == 3 and all(h) for _, w, h in rows)
     print(f'{eyes} touch={"touch" in sys.argv}: unlocked {sum(w for _, w, _ in rows)}/{len(rows)}; '
           f'held off the stand and table by thumb and 2+ fingers at all three digits {good}/{len(rows)}')
