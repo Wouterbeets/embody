@@ -5,6 +5,7 @@
     patchability.py play OUT.json [PART PARTS]  plays what is missing, appends to OUT-trials.jsonl; can be stopped and restarted, or split over machines
     patchability.py table OUT.json              the figures, as markdown
     patchability.py more OUT.json               leads: what carries the main comparison, other measures, and the four-in-a-row bodies
+    patchability.py board OUT.json              one line per body, as proposed for the board
     patchability.py diffs ROOT DIR              every patch as a diff
 
     repair  mean score on the failing case, patched minus unpatched
@@ -210,6 +211,17 @@ def more(out):
         print(f"| {plan['bodies'][name]['body']} {name if name in last else 'untouched'} | " + " | ".join(f"{x:.3f}" for x in got) + f" | {avg(got[:n]):.3f} | {avg(got[n:]):.3f} |")
 
 
+def board(out):
+    """Share and harm stand apart: net alone favours a body that had more to lose, and a weak body is easy to improve."""
+    plan, rows, _ = figures(out)
+    print("| Body | Score before any fault | With the fault | Comes back in 15 minutes | Worst single repair | Harm: mean, worst | Repairs |\n|---|---:|---:|---:|---|---|---:|")
+    for b in sorted({e["body"] for e in plan["bodies"].values()}):
+        rs = [r for r in rows.values() if r["body"] == b and not r["chain"]]
+        avg = lambda k: sum(r[k] for r in rs) / len(rs)
+        low, bad = min(rs, key=lambda r: r["back"]), max(rs, key=lambda r: r["harm"])
+        print(f"| {b} | {avg('plain'):.3f} | {avg('before'):.3f} | {avg('back'):.0%} | {low['back']:.0%} ({low['fault']}) | {avg('harm'):.3f}, {bad['harm']:.3f} ({bad['worst']}) | {len(rs)} |")
+
+
 def diffs(root, dst):
     root, dst = Path(root).resolve(), Path(dst)
     dst.mkdir(parents=True, exist_ok=True)
@@ -225,4 +237,4 @@ def diffs(root, dst):
 
 
 if __name__ == "__main__":
-    {"draw": draw, "play": play, "table": table, "more": more, "diffs": diffs}[sys.argv[1]](*sys.argv[2:])
+    {"draw": draw, "play": play, "table": table, "more": more, "board": board, "diffs": diffs}[sys.argv[1]](*sys.argv[2:])
