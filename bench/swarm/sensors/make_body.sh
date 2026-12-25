@@ -11,7 +11,7 @@ cp "$here/lidar/whereabouts.py" "$1/"
 gcc -O3 -march=x86-64-v3 -ffast-math -shared -fPIC "$here/lidar/lidar_map.c" -o "$1/liblidar_map.so" -lm
 into "$1" "$here/lidar/motor.patch"
 if [ -d "$here/wrist/module" ]; then
-    cp "$here/wrist/module/wrist.py" "$1/"
+    cp "$here/wrist/module/wrist.py" "$here"/wrist/module/*.bin "$1/"
     gcc -O3 -march=x86-64-v3 -ffast-math -fno-finite-math-only -shared -fPIC "$here/wrist/module/wrist_eye.c" -o "$1/libwrist_eye.so" -lm
     into "$1" "$here/wrist/module/motor.patch"
 fi
