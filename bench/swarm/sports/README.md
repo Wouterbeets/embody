@@ -50,6 +50,10 @@ score exists for them, so each needs a written rule, a simple baseline and a lim
 
 | Our event (G1) | Final score, ten unseen seeds | Hand-written baseline |
 |---|---|---|
+| 100 m, lane 1.22 m wide | mean **16.78 s**, best 16.40 s, 10 of 10 finish (note 6) | |
+| Standing long jump | mean **1.69 m**, best 1.76 m, 10 of 10 valid | |
+| Running long jump | mean **2.52 m**, best 2.77 m, 10 of 10 valid (note 6) | |
+| High jump, bar raised 5 cm at a time | mean **1.06 m**, best 1.10 m, no mat (note 6) | |
 | Tennis ball for distance | mean **27.5 m**, best 28.8 m, 10 of 10 legal | 3.3 m, 6 of 10 legal |
 | Tennis ball at targets 3 to 8 m away | **52 of 60** within 25 cm, mean miss 16 cm; the aim is corrected after each miss | |
 | Javelin (300 g), overhand | mean **13.7 m**, best 14.3 m, 10 of 10 legal | no legal throw |
@@ -67,6 +71,10 @@ a moment, so read the batting distances as simulator results.
 Note 5: the robot rehearses in a rougher copy of the simulator while the world waits. The goal and spot distance are scaled by 0.733 to
 the robot's height, the ball is a full size 5. The keeper is told where and when a shot will cross as soon as it is struck, and ends
 every shot on the ground.
+
+Note 6: the robot is 1.3 m tall. In the running long jump and the high jump it rehearses the last strides in a copy of the simulator,
+about 50 s of computing per attempt while the world waits. In the 100 m, impacts turn a joint at up to 2.1 times its no-load speed for a
+moment. The motors cannot drive a joint that fast, but a real one might not survive it. Many high jump landings would damage a real robot.
 
 The javelin was scored on seeds 1010 to 1019, because a withdrawn earlier version had used the first ten.
 
