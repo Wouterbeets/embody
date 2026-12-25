@@ -6,7 +6,7 @@ Don't open `check/`, `kit/robo12rough/unlisted.py` or `tests/test_unlisted.py`. 
 
 ## 1. Prepare
 
-Stop Q21's `grow.py serve` and `watch.py` if they still run on your machine: the port is the same.
+Pack away Q21's bodies and worktrees, and don't open bodies, notes or world code yourself while a wave runs: the recorder can't tell your reading tool from a builder's. Stop Q21's `grow.py serve` and `watch.py` if they still run on your machine: the port is the same.
 
 ```sh
 git fetch origin science

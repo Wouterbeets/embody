@@ -64,4 +64,4 @@ against the third notes: 8 bodies each, because 4 per arm has been too few befor
 
 ## Changes after the start
 
-None yet.
+- **Before the first mind:** the recorder now covers all of `/home` and `/srv`. Q21's did not cover the working clone next to which the builders' shells start, so there a look into it would have left no line.

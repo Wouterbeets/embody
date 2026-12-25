@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve()
 HERE = Path(__file__).resolve()
-SEEN = tuple(f"{p}/" for p in {ROOT, HERE.parents[5], Path.home() / ".claude/projects", Path("/tmp"), Path("/mnt")})
+SEEN = tuple(f"{p}/" for p in {ROOT, HERE.parents[5], Path.home() / ".claude/projects", Path("/tmp"), Path("/mnt"), Path("/home"), Path("/srv")})     # Q21's didn't cover clones in /home
 libc = ctypes.CDLL(None, use_errno=True)
 fd = libc.fanotify_init(0, os.O_RDONLY | os.O_LARGEFILE)
 for m in ["/", *(line.split()[1] for line in Path("/proc/mounts").read_text().splitlines() if line.split()[1].startswith(("/mnt", "/home")))]:
@@ -53,7 +53,7 @@ with (ROOT / "private" / "opens.jsonl").open("a") as out:
             except OSError:
                 path = "?"
             os.close(f)
-            if pid == os.getpid() or not path.startswith(SEEN) or "__pycache__" in path or path.startswith("/tmp/claude-"):
+            if pid == os.getpid() or not path.startswith(SEEN) or "__pycache__" in path or "/.git/" in path or path.startswith("/tmp/claude-"):
                 continue
             if pid not in cache:
                 cache[pid] = who(pid)
