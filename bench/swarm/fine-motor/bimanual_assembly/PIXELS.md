@@ -3,17 +3,17 @@
 | 150 fresh seeds (6000000 to 6000149) | success | median time |
 |---|---:|---:|
 | from images, no touch | 150/150 | 11.4 s |
-| from images, touch | running | |
+| from images, touch | 150/150 | 11.4 s |
 | best published policy, from images (DP-T, `rand-obj`) | 4.7% | |
 
-No bet missed and no errors. `body_pixels.py` (sha256 `9a9112f0...`) and `eye.npz` (`65ce2a69...`) were hashed and pushed before the run and still
+No errors. One bet missed in the 300 episodes: with touch, seed 6000107 gave up its first search for the hole, lined up again and won at 19.3 s. `body_pixels.py` (sha256 `9a9112f0...`) and `eye.npz` (`65ce2a69...`) were hashed and pushed before the run and still
 matched after it. The machine stopped at episode 120; seeds 6000100 to 6000149 were then played from the start of that block, and the 20 already
-played came out step for step the same.
+played came out step for step the same. The touch run stopped the same way and was resumed from seed 6000075; of the 12 played twice, one ended a step earlier.
 
 **The old body scored 0 of 4.** `body.py` decides once, early on, whether its eyes are exact or shaky. Readings from pictures come at half the rate it
 expected, so it saw too few to tell, took them for exact, swung the peg too fast and lost it. I stopped that baseline after four practice episodes, all the same.
 
-**What changed in the body** (`diff body.py body_pixels.py`, about 30 lines, all in how sight is read):
+**What changed in the body** (`diff body.py body_pixels.py`, 22 new lines, all in how sight is read):
 - it always treats sight as shaky, and allows for pictures arriving 4 ticks late, not 3;
 - a resting thing is placed by the median of its last readings, so one bad picture does not move it;
 - in the hand it no longer expects one steady offset for the whole episode, and far-out readings count less.
@@ -28,6 +28,10 @@ recovered once the view cleared. The peg's spin is a guess and is never used.
 
 **What it cost.** 9,000 labelled practice pictures (28 minutes) and 35 minutes of training on 4 CPU cores, starting from the hammer_nail eye.
 I made practice episodes in `kit/pixels.py` run on to about step 700. Before, no picture showed the insertion.
+
+**Touch** added nothing. The wrist force already feels the peg land; 15 of the 150 episodes ended at a different step, all 150 were won either way.
+
+`clip-pixels.mp4` (about twice real speed): scored seed 6000000 through the fixed, right wrist and left wrist cameras, with what the body believes drawn as dots (red peg, green tray).
 
 ## Read this next to the published number
 
