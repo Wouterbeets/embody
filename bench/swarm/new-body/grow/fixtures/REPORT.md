@@ -30,3 +30,38 @@ Measured in my own plain-MuJoCo copy of the kitchens (`work/frozen.py`), not yet
 
 Coffee and faucet now belong to the thread that works in `fixtures-3/`; everything it needs is in `HANDOVER-coffee-faucet.md`.
 `arms.py` is grow/hands' file with three additions: `press` (force at the hand as feed-forward), `give` (softer trunk while pressing), `rest` (null-space posture).
+
+## 25 Dec, 01:52 UTC: both drawer skills finished, in the form of SKILL-FORM.md
+
+Everything here is the JUDGED RUNNER with the REAL EYE, one visit each from the floor, seed 777, unless it says "copy" (frozen kitchens, STAND-IN EYE).
+
+| Version | Task | Kitchens | Held | Notes |
+|---|---|---|---|---|
+| close1 (24 Dec, own module) | close | 1-5, 7-11 | 10 of 10 | tuned there; one fall; 8.9 to 13.5 s |
+| open3 | open | 13-17, 19-23 | 8 of 10 | no falls; missed 20 (round a corner), 22 (cannot be opened) |
+| close4 | close | 13-17, 19-23 | 9 of 10 | after a fix made on 13; missed 22; 21 was over after 1 s |
+| open4 | open | 20, 8 | 2 of 2 | 20 with the turn to the corner; a fall in 8 |
+| v8a, v8b | open | 38, 43, 52, 14, 16, 20 | 5 of 6 | runner with lidar from here on; 38, 43 and 52 were known failures; 43 missed at first (40 s, hand on top of the front) and held after a fix; both runs were stopped early to change the code; 20 opened and slid back |
+| v8d | open | 1, 16, 20, 25, 26, 28, 31, 32, 43, 52 | 9 of 10 | no falls, 12.3 to 24.8 s; missed 25 |
+| v8c, v8f | close | 13, 20, 25, 26, 28, 31, 32, 38, 43 | 9 of 9 | no falls; 38 and 43 were over within 3 s, they start almost shut |
+| v8e | open | 37 (and 25) | 1 of 1 | 25 was stopped at 20 s after it chose the neighbour's drawer |
+| v9a | open | 1, 20, 25, 34, 40 | 5 of 5 | no falls, 12.3 to 16.6 s; newest merged body with `works.diff` |
+| v9b, the delivered file | open | 16, 43 | 2 of 2 | no falls, 20.5 and 20.3 s |
+| v9c | close | 13, 20 | 2 of 2 | a fall in 20 |
+
+- First visits ever, nothing tuned there before: 25 (missed, fixed later), 26, 28, 31, 32, 34, 37, 40 for opening: 7 of 8. The other thread ran 37 and 40 with earlier versions.
+- After v9a one number changed (`deep`, see below). With it: copy, kitchen 16 4 of 4, 14 2 of 2, 43 2 of 4 within 40 s (the misses were still trying), and the short test 6 of 6 in 60 s.
+- Before that change, copy: 18 of 18 free kitchens, one visit each, median 14.3 s, two falls.
+- The old body's rates in the notes for comparison: open 71 %, close 25 %.
+
+What was learned:
+1. **Shallow bars slip whatever the grip.** Slip grows with force times time, so a pinch loses such a bar after 6 to 15 cm. The hand then goes over the front, palm down with bent fingers, and drags the drawer from inside. That needs no friction, but the drawer must stand about 9 cm open.
+2. **A retry must not undo the last one.** A half-open drawer weighs nothing and was pushed shut at every new grip. The way back in is now soft, and each grip closes at another place (`OFFSETS`).
+3. **Knobs** of 3 cm fall between the two fingers unless the hand is 2 cm to its side.
+4. **Corners.** The heading comes from the eye's `front`, the hand is the one away from the corner. A neighbour's drawer is ruled out by distance: the robot is laid 0.65 to 0.8 m from its own.
+5. **A simulator fault that looks like a fall.** See `skill/README.md`, last lines; `work/jolt.py` replays it.
+
+Tuned in kitchens that were closed for practice on 24 Dec at 21:03: 15, 17, 21 and 23 (grip and drag), 45 and 47 (corner, other hand, soft way in, order of the grips). Results there are not fresh.
+
+Weak spots: kitchen 43 needs two or three grips (20 to 48 s in the copy). The first pull on flat strips brings 7 to 18 cm, and below 9 cm the drag misses.
+Next, if anyone goes on: a first grip that brings such bars past 9 cm every time.

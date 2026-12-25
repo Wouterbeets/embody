@@ -1,0 +1,22 @@
+58c58
+< VIEWS = (-0.22, 0.0, 0.0), (-0.15, 0.28, -0.14), (-0.15, -0.28, 0.14), (-0.45, 0.0, 0.0), (0.0, 0.1, -0.05), (0.0, -0.1, 0.05)
+---
+> VIEWS = (-0.22, 0.0, 0.0), (-0.15, 0.28, -0.14), (-0.15, -0.28, 0.14), (-0.1, 0.25, -0.8), (-0.1, -0.25, 0.8), (-0.45, 0.0, 0.0), (0.0, 0.1, -0.05), (0.0, -0.1, 0.05)
+61c61
+< WIDE, VOTES, LOOK, FIRST, SETTLE = 0.50, 1.5, 1500, 100, 250     # m a thing may lie to the side; votes to believe it; ticks for a view, before the first one, before a find counts
+---
+> WIDE, WIDER, VOTES, LOOK, FIRST, SETTLE = 0.50, 0.65, 1.5, 1500, 100, 250     # m a thing may lie to the side, and after the first view (round a corner); votes to believe it; ticks for a view, before the first one, before a find counts
+62a63
+> NEXT = 1.05                                              # m from where it lay to a drawer that is not its own
+91c92
+<             if not (0.2 < ahead < 1.8 and side < WIDE and doubt < (SURE if early else 2 * SURE)):
+---
+>             if not (0.2 < ahead < 1.8 and side < (WIDE if self.phase == "look" and looks < 1 else WIDER) and doubt < (SURE if early else 2 * SURE)):
+94a96,97
+>             if k.plan == "open_drawer" and looks < 6 and self.tries < 3 and math.hypot(ahead, side) > NEXT:
+>                 continue                                                  # it was laid down 0.65 to 0.8 m from the one to open: this is a neighbour
+117c120,121
+<             turn = int(np.sign(left)) if abs(left) > ASIDE and f[:2] @ (-n, c) * np.sign(left) < -0.7 else 0
+---
+>             out = f[:2] @ (-n, c)                                          # a drawer pulled open comes to the robot's line and still looks sideways
+>             turn = -int(np.sign(out)) if abs(out) > 0.7 and (self.turn or abs(left) > ASIDE and out * left < 0) else 0
