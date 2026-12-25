@@ -85,5 +85,5 @@ static const double GAIT[NP] = {
   [AHEAD] = 1.015377568246787,
   [FORCE] = 0.21399999963928404,
   [MEASURE] = 1.0,
-  [ESCAPE] = 0.0,
+  [CATCH] = 2.5,
 };

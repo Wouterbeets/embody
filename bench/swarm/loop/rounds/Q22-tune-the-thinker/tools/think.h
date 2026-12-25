@@ -25,7 +25,7 @@ typedef double complex cplx;
   X(SINK_K, .6, .08) X(SINK_FROM, .60, .03) X(SINK_MAX, .06, .008) X(REACH, .785, .003) X(REACH_MAX, .80, .02) \
   X(EM_FROM, .10, .012) X(EM_OVER, .06, .008) X(SLOW_V, .15, .03) X(SLOW_TURN, .7, .08) X(KNEE_AT, .08, .012) X(TOUCH, .93, .015) \
   X(SLIP_AT, .25, .04) X(SLIP_UP, 0, 3) X(SLIP_DOWN, .02, .01) X(ICE_MU, .2, .03) X(ICE_V, .55, .06) X(ICE_T, 1, .04) X(ICE_WID, 1, .08) \
-  X(AGE, 0, .3) X(TAU, 0, .8) X(AHEAD, 1, .12) X(FORCE, 0, .1) X(MEASURE, 0, 0) X(ESCAPE, 0, 0)
+  X(AGE, 0, .3) X(TAU, 0, .8) X(AHEAD, 1, .12) X(FORCE, 0, .1) X(MEASURE, 0, 0) X(CATCH, 0, .3)
 enum {
 #define X(n, v, s) n,
   NUMBERS(X)
@@ -52,7 +52,7 @@ enum { INIT, STAND, WALK };
 typedef struct {
   double p[NP];
   /* kept through falls */
-  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice; int jc;
+  double off[2], bx, kg[2], kn[2], weak, mt, over, slip, ice, chase, gx, gy; int jc;
   /* forgotten after a fall */
   double hist[25][2], ir, ip; int nh, mode, st, steps, tgset;
   double ts, zo, em, slow, low, zup, ph, vd, r, fe[3], z0, psi, sp[2], sz0, Tn, yf0, gap, vh[14][2]; cplx tg; int nv, zoset;
@@ -96,11 +96,13 @@ static void think_lift(Think *b, double ft[2][18]) {
   const double *f = ft[1 - b->st];
   b->ts = 0; b->sp[0] = f[0]; b->sp[1] = f[1]; b->sz0 = f[2]; b->tgset = 0; b->ph = 0; b->Tn = b->p[T0] * (1 + (b->p[ICE_T] - 1) * b->ice); b->yf0 = atan2(f[9], f[6]); b->nv = 0;
 }
-static void think_steer(Think *b, double e) {
+static void think_steer(Think *b, double e, double far) {
   const double *P_ = b->p;
   double weak = clip((.72 - fmin(b->kn[0], b->kn[1])) / .12, 0, 1);
   b->weak += (weak - b->weak) * DT / .3; weak = b->weak; b->zup = .03 * weak;
   double v = (P_[VMAX] + (P_[VWEAK] - P_[VMAX]) * weak) * clip(P_[ST_BASE] - P_[ST_ANGLE] * fabs(e), P_[ST_LEAST], 1) * (1 - P_[SLOW_V] * b->slow) * (1 + (P_[ICE_V] - 1) * b->ice);
+  /* a waypoint that takes longer than CATCH seconds is being circled: walk no faster than the arc to it allows */
+  if (P_[CATCH] > 0 && b->chase > P_[CATCH]) { double bend = 2 * (fabs(e) < M_PI / 2 ? fabs(sin(e)) : 1) / fmax(far, .3) + 1e-6; v = fmin(v, fmax(.5, .8 * fmin(P_[TURN_MAX] / bend, sqrt(P_[TURN_LAT] / bend)))); }
   double rm = fmin(P_[TURN_MAX], P_[TURN_LAT] / fmax(v, .5)), k = clip(b->steps / 6., 0, 1);
   double rd = clip(P_[TURN_K] * e, -rm, rm) * k * (1 - P_[SLOW_TURN] * b->slow);
   b->r += clip(rd - b->r, -P_[TURN_ACC] * DT, P_[TURN_ACC] * DT);
@@ -175,7 +177,8 @@ static void think_choose(Think *b, const State *seen, double *u) {
   memcpy(ft, O_ + 10, sizeof ft);
   if (b->mode == INIT) { b->mode = STAND; b->ts = 0; b->z0 = s_->z; b->psi = yaw; b->st = 0; }
   b->ts += DT;
-  if (b->mode == WALK) think_steer(b, wrap(atan2(s_->goal[1] - s_->y, s_->goal[0] - s_->x) - b->psi));
+  if (s_->goal[0] != b->gx || s_->goal[1] != b->gy) { b->gx = s_->goal[0]; b->gy = s_->goal[1]; b->chase = 0; }
+  if (b->mode == WALK) b->chase += DT, think_steer(b, wrap(atan2(s_->goal[1] - s_->y, s_->goal[0] - s_->x) - b->psi), hypot(s_->goal[0] - s_->x, s_->goal[1] - s_->y));
   else b->r = 0;
   b->psi += b->r * DT;
   int st = b->st, sw; double zc = com[2], om = sqrt(9.81 / zc), T = T_, E = exp(om * T), vx, vy, zr = 0, ps = b->psi, sg = st == 0 ? 1 : -1;
