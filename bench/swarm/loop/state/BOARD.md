@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T01:44:15Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T02:03:47Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -196,11 +196,15 @@ Practice runs: 1. Best five, on practice trials only:
 | lowrack | refuted | Telling the robot to come in from the side fixes the rolling rack | a hand-tuned motion does work (16 of 30), and starting from it averaged 24 |
 | lowrack | practice | Showing only the arm does not get the legs out of a bad posture | one of five reached 46 of 100, still with straight knees |
 | lowrack | practice | Partial credit for the closest approach rewards swinging past the target instead of holding it | matters less once a search starts near a pose that can hold |
+| lowrack | practice | A search over hand positions, solved by the whole body, can follow a spoken sentence that a search over joint angles could not | on the easier rack the untaught search also ends at 86; the joint-angle body was not run again side by side |
 | lowrack | practice | The G1 can reach a low rack with locked knees and a 90-degree bend, without tipping over | needs the ankle balance reflex; a plain PD stand falls within a second even upright |
 | lowrack | practice | One sentence naming a hidden body limit beats the model's own advice | the pooled test over rack and handle did not pass (+11.5, p = 0.072) |
 | lowrack | practice | A model that reads its own logs can find a hidden rule by itself | told against logs was not called: +10.5, p = 0.036 where 0.025 was needed |
+| lowrack | refuted | A lesson card with the taught motion beats the sentence alone when the rack has moved | a head start at 240 episodes is possible, but was not the question asked first |
 | lowrack | practice | Turning leg advice into a start, limits and rewards gets a key-pose search out of the locked-knee bend | the advice need not come from a teacher; a model given only the task did as well (36) |
+| method | practice | A false sentence is worse than silence | 43 against 0 successes gives p = 0.077, so this is a lead and not a call |
 | method | practice | A push of the same size without meaning does not replace the sentence | no difference on the rack, where the sentence itself did not help |
+| method | refuted | Two more corrections make a taught robot better | the tip that hurt was ours; other corrections may help |
 | robo12 | practice | Fast gaits can be found from nothing in 8 minutes on one core | under payload (0.45 against 0.71) and with a weak knee (0.38 against 0.67), because no fault was in the search |
 | robo12 | practice | Measuring the delay gains the planning walker nothing inside the range it was built for, and a lot outside it | a body whose gait was tuned against a fixed guess can fall apart at no delay (0.58 to 0.16), so there the measurement may matter inside the range too |
 | robo12 | practice | One 2 ms Runge-Kutta step per tick is good enough to search with, and an Euler step is not | always rescore finalists in the exact physics; falls under payload were rarer in the cheap one |
