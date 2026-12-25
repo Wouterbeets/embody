@@ -36,11 +36,61 @@ class Kitchen(unittest.TestCase):
         answers = [None, dict(rec, holds={"OpenCabinet": {"tick": 500}}), dict(rec, holds={"OpenCabinet": {"tick": 5000}})]
         said = io.StringIO()
         with tempfile.TemporaryDirectory() as body, mock.patch.object(play, "visit", side_effect=answers) as visit, \
+                mock.patch.object(play, "unsound", side_effect=[None, [], []]), \
                 contextlib.redirect_stdout(said):
             play.main(body, "OpenCabinet", 3)
         scenes = [c.args[3] for c in visit.call_args_list]
         self.assertEqual([s - scenes[0] for s in scenes], [0, play.SCENES, 2 * play.SCENES])
         self.assertEqual(json.loads(said.getvalue())["held_s"], 10)
+
+    def played(self, checks, seed=3, visits=None):
+        """main() with a stand-in checker -> what it printed, the (kitchen, scene) each check and each visit was given, and the log"""
+        rec = dict(falls=0, invalid=0, layout=50, seed=1, sim_s=1, real_s=1, load_s=1, reason="done", holds={"OpenCabinet": {"tick": 5000}})
+        said = io.StringIO()
+        with tempfile.TemporaryDirectory() as body, mock.patch.object(play, "visit", side_effect=visits or [rec]) as visit, \
+                mock.patch.object(play, "unsound", side_effect=checks) as check, contextlib.redirect_stdout(said):
+            log = Path(body) / "log"
+            play.main(body, "OpenCabinet", seed, log)
+            text = log.read_text()
+        return json.loads(said.getvalue()), [c.args[1:] for c in check.call_args_list], [c.args[2:4] for c in visit.call_args_list], text
+
+    def test_an_unsound_start_is_replaced_before_any_body_plays(self):
+        got, checked, played, log = self.played([["hole"], ["overlap"], []])
+        self.assertEqual([s - checked[0][1] for _, s in checked], [0, play.SCENES, 2 * play.SCENES])
+        self.assertEqual(played, [checked[2]])
+        self.assertEqual(got["judge"]["void_starts"], 2)
+        self.assertEqual(got["judge"]["why"][0], [*checked[0], "hole"])
+        self.assertNotIn("void", log)
+
+    def test_a_sound_first_scene_plays_as_before_and_leaves_no_remark(self):
+        got, checked, played, _ = self.played([[]])
+        self.assertEqual(played, [play.pick("OpenCabinet", 3)[1:]])
+        self.assertNotIn("judge", got)
+
+    def test_a_kitchen_with_only_unsound_starts_gives_way_to_the_next_of_its_pool(self):
+        for seed, pool in ((3, play.PRACTICE), (1_000_000 + 15, play.EXAM)):
+            for last in range(len(pool)):                   # the end of the pool wraps round to its start
+                kitchen = play.pick("OpenCabinet", seed + last)[1]
+                _, checked, played, _ = self.played([["hole"]] * play.SPARE + [[]], seed + last)
+                self.assertEqual({k for k, _ in checked[:-1]}, {kitchen})
+                self.assertEqual(played, [(pool[(pool.index(kitchen) + 1) % len(pool)], checked[0][1])])
+
+    def test_a_broken_check_stops_the_trial(self):
+        with mock.patch.object(play.subprocess, "run") as run:
+            for code, said in ((1, ""), (-9, ""), (0, ""), (1, '{"kitchen": 1, "why": []}')):
+                run.return_value = mock.Mock(returncode=code, stdout=said, stderr="")
+                with self.assertRaises(SystemExit):
+                    play.unsound("OpenDrawer", 13, 777)
+            run.return_value = mock.Mock(returncode=0, stdout='noise\n{"kitchen": 13, "why": ["hole"]}\n', stderr="")
+            self.assertEqual(play.unsound("OpenDrawer", 13, 777), ["hole"])
+            run.return_value.stdout = '{"kitchen": 13, "unbuildable": "x"}'
+            self.assertIsNone(play.unsound("OpenDrawer", 13, 777))
+        with self.assertRaises(SystemExit):
+            play.unsound("OpenDrawer", 6, 777)
+
+    def test_a_scene_only_the_visit_can_build_stops_the_trial(self):
+        with self.assertRaises(SystemExit):
+            self.played([None])
 
     def test_a_killed_runner_is_the_machines_failure_not_an_unusable_scene(self):
         with tempfile.TemporaryDirectory() as out, mock.patch.object(play.subprocess, "run") as run:

@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 EMBODY = Path(os.environ.get("EMBODY", "/home/user/embody"))
 SIM = Path(os.environ.get("SIM", "/home/user/sim"))
 RUNNER = HERE / "one_task.py"
+STARTS = HERE / "starts.py"
 
 TASKS = ("OpenDrawer", "CloseDrawer", "TurnOnSinkFaucet", "StartCoffeeMachine", "OpenMicrowave", "TurnOnMicrowave", "OpenCabinet",
          "PickPlaceCounterToSink")
@@ -115,6 +116,19 @@ def visit(body, task, kitchen, scene, out, cap_s, runner=RUNNER):
     return rec
 
 
+def unsound(task, kitchen, scene):
+    """What is wrong with a scene's start, from starts.py: a list, empty for a sound start, None when the scene can't be built. No body takes part, so both get the same answer.
+    A check that breaks is the machine's failure: guessing would give two bodies different worlds."""
+    if kitchen in HELD_OUT:
+        raise SystemExit(f"kitchen {kitchen} is held out")
+    env = dict(os.environ, MUJOCO_GL="egl", EMBODY=str(EMBODY))
+    ran = subprocess.run([str(SIM / "venv/bin/python"), str(STARTS), "--child", str(scene), str(kitchen), task], capture_output=True, text=True, env=env, preexec_fn=die_with_parent)
+    said = [json.loads(line) for line in ran.stdout.splitlines() if line.startswith('{"kitchen"')]
+    if ran.returncode or len(said) != 1:
+        raise SystemExit(f"the check of the start broke (exit {ran.returncode}): {ran.stderr[-300:]}")
+    return None if "unbuildable" in said[0] else said[0]["why"]
+
+
 def given(rec):
     """Done before any body could have moved: held from the first tenth of a second. Kitchen 50 can start with the drawer to close already shut."""
     return any(h["tick"] <= HOLD + 50 for h in rec["holds"].values())
@@ -134,20 +148,39 @@ def result(rec, task, cap_s):
     return out
 
 
+def usable(body, task, kitchen, scene, pool, tmp, cap_s):
+    """Play the first usable scene -> its receipt and the starts passed over. A scene is void when its start is unsound, when it can't be built, or when the task is done from the start.
+    After SPARE void scenes, some of them unsound, the next kitchen of the same pool takes over. All of this follows from the seed, so two bodies meet the same scene."""
+    void, out = [], Path(tmp) / "visit"
+    for kitchen in pool[(first := pool.index(kitchen)):] + pool[:first]:
+        before = len(void)
+        for spare in range(SPARE):
+            here = scene + spare * SCENES
+            why = unsound(task, kitchen, here)
+            if why:
+                void.append([kitchen, here, *why])
+                continue
+            shutil.rmtree(out, ignore_errors=True)
+            out.mkdir()
+            rec = visit(body, task, kitchen, here, out, cap_s)
+            if rec and why is None:
+                raise SystemExit(f"kitchen {kitchen}, scene {here}: the check could not build the scene and the visit could")
+            if rec and not given(rec):
+                return rec, void
+        if len(void) == before:
+            break
+    if (out / "world.log").exists():
+        sys.stderr.write((out / "world.log").read_text()[-1500:])
+    raise SystemExit(f"kitchen {kitchen}, scene {scene}, {task}: no usable scene")
+
+
 def main(body, family, seed, log=None, cap_s=CAP_S):
     task, kitchen, scene = pick(family, int(seed))
     place = slot()      # held until we exit
     with tempfile.TemporaryDirectory(prefix="kitchen-") as tmp:
         made = ready(body, tmp)
-        for spare in range(SPARE):          # a scene without room for the task, or already done, is void: both bodies then get the same next one
-            out = Path(tmp) / f"visit{spare}"
-            out.mkdir()
-            rec = visit(made, task, kitchen, scene + spare * SCENES, out, float(cap_s))
-            if rec and not given(rec):
-                break
-        else:
-            sys.stderr.write((out / "world.log").read_text()[-1500:])
-            raise SystemExit(f"kitchen {kitchen}, scene {scene}, {task}: no usable scene")
+        rec, void = usable(made, task, kitchen, scene, PRACTICE if int(seed) < 1_000_000 else EXAM, tmp, float(cap_s))
+        out = Path(tmp) / "visit"
         got = result(rec, task, float(cap_s))
         if log:
             with open(log, "w") as f:
@@ -157,6 +190,8 @@ def main(body, family, seed, log=None, cap_s=CAP_S):
                 live = out / "state/events.jsonl"
                 f.write(live.read_text() if live.exists() else "")
                 f.write(json.dumps({"result": got}) + "\n")
+        if void:                            # for the judge's record only: the log above doesn't have it
+            got["judge"] = {"void_starts": len(void), "why": void}
         print(json.dumps(got))
 
 
