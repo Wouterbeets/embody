@@ -48,3 +48,35 @@ The body stays as frozen. It predates the patchability rule, so these are the pl
 - **A slower or later camera:** `deaf = 22` ticks (0.44 s), how long looks are ignored after touching the food. It must stay longer than one look interval plus the delay.
 - **A noisier eye:** .15 rad for an odd door look, and .03 m for a food height that cannot be real. Too tight and the body ignores the truth.
 - After any patch, rerun practice seeds 7, 11 to 14 and 16. The unchanged body lost those.
+
+## The harder setting, `rand-full`: unfinished, practice only
+
+Stopped on 2026-12-25 before the confirm. **There is no held-out score here**, so nothing to hold against the published 98.0 (PyRUA-Dex) or 69.3 (best trained policy).
+All of it is practice, from images, without touch, `--every 15` ([practice-full.json](practice-full.json)):
+
+| body and eye | practice seeds | won |
+|---|---|---:|
+| `body_pixels.py` unchanged, first `eye-full.npz` | 0 to 11 | 9 of 12 |
+| `body_full.py`, same eye | the 6 losses among the unchanged body's first runs (0, 5, 6, 90004, 90010, 90011) and 2 slow wins (7, 90002) | 6 of 8 |
+| `body_full.py`, retrained eye | the same 8 | 8 of 8 |
+| `body_full.py`, retrained eye | 12 to 19, not used for the fix | 7 of 8 |
+
+The unchanged body also won 9 of 12 in `check` (seeds 90000 to 90011, a look every 6 ticks, before the kit's table height fix). 90004, 90010 and 90011 come from there.
+
+**Why it lost.** Every loss of the unchanged body was the same: the moved camera often has an arm between it and the food, so the food was never seen
+well enough to grasp, and the body waited for a better look until time ran out. The microwave, door and table stayed within a few millimetres.
+
+**The change.** `body_full.py` adds one reflex: before each grasp the right hand holds its own wrist camera over the food, and only looks from there count.
+The eye had never seen food from above, so 6,000 pictures from that angle were added to the first 12,000 (`gaze.py` plays them) and it trained 30 minutes more, after a first 45 that started from `eye.npz`.
+
+**The one loss left, seed 19.** The food's position was known to about 5 mm and the pinch still missed four times, after the first one nudged the food. So it is not the position.
+The cause was not found. The food's direction, which sets how the hand turns, was not checked and is the first thing to look at.
+
+**Next steps**
+
+1. Record seed 19 and compare `along` with the food's true direction; patch the pinch if that is not it.
+2. Play 20 new practice seeds, from 20 up. Rerun 0, 5, 6, 7, 90002, 90004, 90010 and 90011.
+3. Hash `body_full.py`, `body_pixels.py`, `body.py`, `eye-full.npz` and the kit, push, then score once. Seeds 8000000 to 8000149 have not been played by this task:
+   `python run.py ../bimanual_microwave_cook/body_full.py bimanual_microwave_cook --eyes pixels --full --every 15 --seeds 8000000:8000150`
+
+The practice pictures were not kept in the repository. The two `gather` commands (in `gaze.py` and in [the brief](../PIXELS.md)) make them again in about 40 minutes.

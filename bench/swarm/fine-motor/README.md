@@ -55,7 +55,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | bimanual_unlock_ipad | [100](bimanual_unlock_ipad/PIXELS.md#the-harder-setting-rand-full), level with PyRUA-Dex | 99.3 | 32.7 |
 | bimanual_hanoi | unfinished, [practice only](bimanual_hanoi/PIXELS.md) | 95.3 | 33.3 |
 | bimanual_assembly |  | 19.3 (26.0 before refinement) | 1.3 |
-| bimanual_microwave_cook |  | 98.0 | 69.3 |
+| bimanual_microwave_cook | unfinished, [practice only](bimanual_microwave_cook/PIXELS.md#the-harder-setting-rand-full-unfinished-practice-only) | 98.0 | 69.3 |
 | bimanual_photograph | [98.7](bimanual_photograph/PIXELS.md) | 47.3 | 23.3 |
 
 The same three tasks with a Unitree G1 and its own Dex3-1 hand, standing on a 16 cm step: hammer_nail 100, click_mouse 100, pick_bucket 99.3
