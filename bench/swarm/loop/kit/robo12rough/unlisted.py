@@ -25,38 +25,36 @@ its builder, and they answer it only as long as builders don't know them. Judges
 """
 import math
 
-KINDS = "zero_shift", "low_battery", "worn_sole"
+WIND = 25., 45.             # N
+CABLE = 10., 20.            # Nm
+TOE = .07, .11              # m of the sole's 0.23
+KINDS = "wind", "caught_cable", "broken_toe"      # redrawn once: the first three had been described, repaired and published in the project
 
 
 def plan(r, at, never):
     """One of the three, each a line of physics from a robot's life."""
     return r.choice((
-        # a knock has shifted the zero of one joint's encoder: the body is told an angle that is off by a constant
-        dict(t=at, kind="zero_shift", joint=r.choice((2, 3, 4, 8, 9, 10)), rad=r.choice((-1, 1)) * r.uniform(.05, .10), heal_t=never),
-        # the battery runs down: every motor loses part of its torque
-        dict(t=at, kind="low_battery", gain=r.uniform(.70, .85), heal_t=never),
-        # the sole of one foot has worn smooth, the other still grips
-        dict(t=at, kind="worn_sole", foot=r.choice((0, 1)), fric=r.uniform(.3, .5), heal_t=never),
+        # a steady wind from one side of the world, whichever way the robot walks
+        dict(t=at, kind="wind", n=r.uniform(*WIND), angle=r.uniform(-math.pi, math.pi), heal_t=never),
+        # a cable is caught in one hip or knee and pulls on it all the time
+        dict(t=at, kind="caught_cable", joint=r.choice((2, 3, 8, 9)), nm=r.choice((-1, 1)) * r.uniform(*CABLE), heal_t=never),
+        # the front of one sole has broken off: that foot carries only up to here
+        dict(t=at, kind="broken_toe", foot=r.choice((0, 1)), lost=r.uniform(*TOE), heal_t=never),
     ))
 
 
 def apply(world, on):
-    """on: the active troubles by kind. Called whenever one begins, after the listed ones have set gains and friction."""
-    m = world.model
-    if a := on.get("low_battery"):
-        world.gains = [g * a["gain"] for g in world.gains]
-    if a := on.get("worn_sole"):            # a contact takes the larger friction of its two sides, so the floor's must go too
-        feet = world.l_foot, world.r_foot
-        m.geom_friction[[world.floor_id, feet[a["foot"]]], 0] = a["fric"]
-        m.geom_friction[feet[1 - a["foot"]], 0] = world.base_fric
-    world.unlisted = on.get("zero_shift")
+    """on: the active troubles by kind. Called whenever one begins, after the listed ones, and again after each fall."""
+    force = world.data.qfrc_applied             # standing up again clears it
+    if a := on.get("wind"):
+        force[0], force[1] = a["n"] * math.cos(a["angle"]), a["n"] * math.sin(a["angle"])
+    if a := on.get("caught_cable"):
+        force[6 + a["joint"]] = a["nm"]
+    if (a := on.get("broken_toe")) and not world.unlisted:
+        world.unlisted, foot = True, (world.l_foot, world.r_foot)[a["foot"]]        # once: the model remembers it
+        world.model.geom_size[foot, 0] -= a["lost"] / 2
+        world.model.geom_pos[foot, 0] -= a["lost"] / 2
 
 
 def tell(world, message):
-    """Changes what the body is told, in all three telemetry formats."""
-    if not world.unlisted:
-        return
-    j, rad = world.unlisted["joint"], world.unlisted["rad"]
-    joints = message["q"] if world.schema == 1 else message["joints"]["pos"] if world.schema == 2 else list(message["joints"].values())[j]
-    key, by, digits = ("pos_deg", math.degrees(rad), 3) if world.schema == 3 else (j, rad, 5)
-    joints[key] = round(joints[key] + by, digits)
+    """None of the three touches what the body is told."""

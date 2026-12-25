@@ -110,21 +110,27 @@ def draw(nonce, families, n):
             for f in families for i in range(n)]
 
 
-def drift(spec, earlier, latest):
-    """What promotion after promotion gave away. Each may cost a family a little, so the sum since the track began has the same limit."""
+def since_first(spec, first, latest):
+    """What promotion after promotion gave away. Each may cost a family a little, so against the first champion the same limits hold again.
+
+    Both play the same trials. Adding up what the replays measured would not do: a promotion keeps the luck that let it through.
+    """
+    a, b = ({(t["family"], t["seed"]): t for t in x} for x in (first, latest))
+    if set(a) != set(b):
+        raise ValueError("the first champion must play the candidate's own trials")
     against = []
     for f in spec["families"]:
-        total = sum(v["by_family"][f] for v in (*earlier, latest))
-        if total < -spec["family_loss"]:
-            against.append(f"{f} would be {-total:.4f} worse than when the track began (limit {spec['family_loss']})")
+        loss = statistics.fmean(a[x]["score"] - b[x]["score"] for x in sorted(a) if x[0] == f)
+        if loss > spec["family_loss"]:
+            against.append(f"{f} is {loss:.4f} worse than the track's first champion (limit {spec['family_loss']})")
     for n, limit in spec.get("guards", {}).items():
-        total = sum(v["guards"][n]["harm"] for v in (*earlier, latest))
-        if total > limit:
-            against.append(f"guard {n} would be {total:.4f} higher than when the track began (limit {limit})")
+        harm = statistics.fmean(b[x]["guards"][n] - a[x]["guards"][n] for x in sorted(a))
+        if harm > limit:
+            against.append(f"guard {n} is {harm:.4f} higher than the track's first champion's (limit {limit})")
     return against
 
 
-RULE = "".join(map(inspect.getsource, (exam_alpha, sign_flip_p, decide, draw, drift)))      # as it runs here, for the fingerprint
+RULE = "".join(map(inspect.getsource, (exam_alpha, sign_flip_p, decide, draw, since_first)))      # as it runs here, for the fingerprint
 
 
 # ------------------------------------------------------------- the records ---
@@ -485,12 +491,15 @@ def machine():
     return hashlib.sha256("\n".join(about).encode()).hexdigest()[:16]
 
 
-def score_both(spec, track, exam, drawn, d, workers):
-    """Both sealed bodies on the same trials, resuming whatever was finished. Returns the two score lists."""
+def score_both(spec, track, exam, drawn, d, workers, pairs=(("champion", "candidate"), ("candidate", "champion"))):
+    """Sealed bodies on the same trials, resuming whatever was finished. Returns their score lists.
+
+    pairs: who plays, and who shows that a trial can be played here when that body fails in it. All are keys of `exam`.
+    """
     got, trials = [], drawn["trials"]
     if [tuple(t) for t in trials] != draw(drawn["nonce"], spec["families"], len(trials) // len(spec["families"])):
         raise SystemExit(f"the trials in {d} are not the ones that were drawn")
-    for who, other in (("champion", "candidate"), ("candidate", "champion")):
+    for who, other in pairs:
         path, body = d / f"{who}.json", HOME / track / "bodies" / exam[who][:16]
         if digest_of(body) != exam[who]:
             raise SystemExit(f"the sealed {who} was changed after the freeze")
@@ -508,7 +517,7 @@ def score_both(spec, track, exam, drawn, d, workers):
             broken = [t for t in scored if failed(t)]
             if broken:                          # zeros here would give the crown away, or refuse it. What is finished stays
                 raise SystemExit(f"{len(broken)} trials of the {who} failed on this machine, so nothing is judged yet: {broken[0]['error']}")
-            if all("error" in t for t in scored) and (who == "champion" or not witness(trials[0])):
+            if all("error" in t for t in scored) and (who == pairs[0][0] or not witness(trials[0])):
                 shutil.rmtree(d / "trials" / who, ignore_errors=True)
                 raise SystemExit(f"no body can play on this machine, so nothing is judged: {scored[0]['error']}")
             if any(t.get("cage", "full") != "full" for t in scored):
@@ -519,9 +528,9 @@ def score_both(spec, track, exam, drawn, d, workers):
         if sorted((t["family"], t["seed"]) for t in got[-1]) != sorted(tuple(t) for t in trials):
             raise SystemExit(f"{path} does not hold exactly the frozen trials")
     there = {(t["family"], t["seed"]): t["scene"] for t in got[0] if "scene" in t}
-    apart = [k for t in got[1] if "scene" in t and there.get(k := (t["family"], t["seed"]), t["scene"]) != t["scene"]]
+    apart = [k for t in got[-1] if "scene" in t and there.get(k := (t["family"], t["seed"]), t["scene"]) != t["scene"]]
     if apart:                                   # one machine couldn't build a scene and took the spare one
-        for who in ("champion", "candidate"):
+        for who, _ in pairs:
             for f, s in apart:
                 (d / "trials" / who / f"{f}-{s}.json").unlink(missing_ok=True)
             (d / f"{who}.json").unlink(missing_ok=True)
@@ -552,9 +561,12 @@ def cmd_judge(a):
         except FileExistsError:
             pass
         settle(path)
-        again = decide(spec, *score_both(spec, track, exam, read(path), path.parent, a.workers), None)
-        won = [read(p) for p in sorted((HOME / track / "exams").glob("*/verdict.json")) if p.parent.name != eid]    # another judge may be done
-        again["against"] += drift(spec, [w.get("replay") or w for w in won if w["promote"]], again)
+        lists = score_both(spec, track, exam, read(path), path.parent, a.workers)
+        again = decide(spec, *lists, None)
+        if again["promote"] and exam["reign"] > 0:      # only a winner is worth the first champion's time
+            known = dict(exam, first=reigns(track)[0]["sha"])
+            pairs = ("candidate", "champion"), ("first", "candidate")
+            again["against"] += since_first(spec, score_both(spec, track, known, read(path), path.parent, a.workers, pairs)[1], lists[1])
         again["promote"] = not again["against"]
         v.update(promote=again["promote"], against=[f"replay: {x}" for x in again["against"]], replay=again)
     v.update(id=eid, track=track, candidate_sha=exam["candidate"], note=exam["note"], at=stamp())

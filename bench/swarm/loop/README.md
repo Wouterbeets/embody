@@ -27,8 +27,9 @@ what it learned either way, and starts the next round from there.
    of trials gets worse than its limit; no guard, such as falls, rises above its limit. Guards compare with the
    reigning champion; a ceiling, such as how much feet may slide, never moves, so harm can't creep up reign by reign.
 5. **A winner must win again.** Both bodies replay 150 more fresh trials, drawn only after the exam was won. The gain, the families and
-   the guards must all hold again. So must the running total: what all promotions since the track began cost a
-   family or a guard, summed over their replays, stays within the limit for a single one, so small losses can't pile up.
+   the guards must all hold again. From the second promotion on, the track's first champion then
+   plays the same trials too, and no family or guard may be worse than it by more than the limit for a single promotion, so small losses
+   can't pile up. Adding up earlier replays instead can be fooled: each promotion keeps the luck that let it through.
    The replay itself is there for rare disasters: a body that is a little better almost always and loses everything in 2% of its trials
    passes a 60-trial exam 30% of the time, and exam plus replay 6% (simulated, for its first exam). A track can ask for a longer one
    (`"replay": 300`), which pays where scores are high and one lost trial outweighs many small gains.

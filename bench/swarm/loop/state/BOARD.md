@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T06:53:59Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T07:08:58Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -108,6 +108,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 
 | Track | Status | Claim | Breaks when |
 |---|---|---|---|
+| all | practice | Adding up what each promotion's replay measured does not stop small losses from piling up; playing the first champion again does. | candidates differ at random instead of always selling the same family; then both rules let at most 0.1% through |
 | all | practice | Compare pictures and states byte for byte before trusting a faster simulator | never |
 | all | practice | A walk that is blocked must count as a miss, or the body repeats it forever and never tries anything else | when the block is short, such as a door still swinging; allow one retry |
 | all | refuted | A body that shares a process with its world can win any exam without moving | with kit/cage.py, where the same bodies score 0 and champion scores stay identical on 52 of 52 trials |
@@ -123,6 +124,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | all | inherited | Look again late in a reach | with 0.30 s of camera delay it is worse than no look, and it stops paying when body errors fall below about 0.6 of those assumed |
 | all | practice | When a policy falls on one body and not on its twin, print the first contact between limbs before proposing a cause | falls with no unusual contact, where balance or motor limits are the place to look |
 | all | practice | With known frame times, using every camera frame during a reach hits as often as a late look and takes 0.4 s less. | when the frame times are wrong and the camera is slow (29 of 60 at 0.3 s, no better than one early look) |
+| all | practice | On long exams the judge must tell a machine's failure from a body's, by letting the other body try the same trial on the same machine. | both bodies fail the same trial for different reasons |
 | all | practice | Without frame stamps, estimate the camera delay from the moving hand; assuming a wrong one throws the late look away. | when frames are already stamped (nothing left to estimate), and on small errors for an eye that looks all the way (45 to 45) |
 | all | inherited | The model belongs in the slow loop: it writes the reflex, it does not drive | in a single stationary task with no surprises, a plain agent did as well or better (pendulum ladder: 7 links against 5) |
 | all | practice | Showing the policy a mirrored body in the second half of each stride about halves the practice needed to run at 5 m/s | tasks with no stride (stand) or with a handed action (throwing, catching). One seed per arm, and neither run went to the end, so the final level may be equal |
@@ -148,6 +150,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | all | practice | Compile the same source file into the search loop and into the body, and practice gains survive the move to the real kit | for parts the loop leaves out; here the reader of new telemetry formats, whose family scored lowest in the kit |
 | all | refuted | A late look with 0.3 s camera delay is worse than none. | a shorter reach, where frames from 60% of the way can no longer arrive before the touch |
 | all | inherited | Compare with the strongest simple rival, not with the weakest champion | when no rival exists yet: then say the gain is against a weak baseline |
+| all | practice | A hidden test stays hidden only if whoever writes new briefs checks them against it. | hidden troubles are redrawn for every exam |
 | all | practice | The first explanation of a rare failure is usually wrong, and only a test that could refute it settles the matter | failures that repeat on demand; there one trace is often enough |
 | dishwasher | practice | Advice gives a fast start and can keep the search from a better way | seen after the fact on one stage; in the whole job the gap was gone, because the grip had changed |
 | dishwasher | practice | A failure in one stage may be the fault of the grip handed over by the stage before | no test changed only the grip |
@@ -182,6 +185,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | g1-floor | refuted | Slowing the commands down when loaded feet slide does not halve the falls, and it costs score | the brake was rebuilt from the card's text in Q05's sweep tool; the first version's code was not kept, so another gate may do better |
 | g1-floor | practice | The same G1 body scores differently on another kind of processor | the walkers, which compile without -march=native, are identical everywhere tried (48 of 48) |
 | g1-floor | practice | Slowing down when loaded feet slide halves the falls but does not raise the score | a trial where the robot lies helpless for most of the time scored 0.04 unbraked and 0.27 braked, so the mean hides rescues |
+| g1-floor | practice | The G1's slippery family is too noisy for its own limit: 43 trials can't see a loss of 0.02. | about 200 slippery trials, which bring the error to 0.01 |
 | g1-floor | practice | Swaying with planted feet earns up to 0.58 on a walking command, because the score looks at the pelvis' speed at each moment | against the champion, which gets 0.88 to 0.96 on the same runs, so no exam is in danger |
 | g1-floor-v2 | practice | A fast loop survives late senses if the body measures the delay and counts its own torque that is still on the way | at gain 40 when the delay is misjudged by 6 ms (0.3 to 0.5 lost); at gain 12 a 10 ms error cost about 0.01; a delay that jitters is untested |
 | g1-floor-v2 | practice | Fast damping on the measured turn rate rings as soon as the senses are 8 ms late | with instant senses, where the same loop is worth +0.025 |
@@ -200,6 +204,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | hands | practice | A finished grasp measures the camera's bias, so grasp loosely by eye and place precisely by hand | when the object slips in the hand, or its shape is unknown |
 | hands | confirmed | With perfect joint readings fingertip sensors added nothing, because a finger that stops short of its command already says contact | when joints read imperfectly and the press is light. With finger angles wandering by 0.01 rad the iPad body won 31 of 60 without touch and 60 of 60 with it. Four other bodies gained nothing from touch even then: two because of what they used the joints for, two because they hardly suffered |
 | hands | practice | Measure the arm's lag once and command ahead by lag times speed | near a joint limit or a folded arm, where the arm stops short for another reason; change the hand's slope there instead of pushing harder |
+| hands | practice | The first look from far away is the worst one, so keep updating the grasp target while the hand approaches | when the hand covers the object on the way in, so that later looks are worse than earlier ones |
 | hands | practice | Before trusting a camera, work out from your own joint readings whether your arm blocks its view, and lean on the last good look when it does | when the hidden thing really moves while nobody can see it |
 | kitchen | practice | After a drawer has given way once and rolled shut, reaching again from the first aim and staying with it opens more drawers than trusting the eye's new sighting or moving to a neighbour. | a wrong drawer that gives way; it has to stand open with the task still running before it is left |
 | kitchen | practice | If a drawer is open past 36 cm and the task still runs, the body pulled the wrong one, and the next nearest drawer to where it first stood is a good second guess. | kitchen 28, where the second guess was the drawer below the right one |
@@ -286,6 +291,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | After an unknown telemetry format the reference walker is limp to the end of the trial, every time | with any reader for the new format |
 | robo12 | practice | Searching the gait numbers again with the delays in the search finds a slow walker, not a fast one that copes | one search of 12,800 short trials from one starting point; a longer one, or one that starts from a slower gait, may do better |
 | robo12 | practice | The ice family of robo12, versions 1 to 3, changes nothing: no walker has ever met a slippery floor | in g1-floor, where the friction of all geoms is lowered; there slippery really is slippery |
+| robo12 | practice | Under robo12-v5 no body found on the score without walking comes near the champion. | longer searches on the rough ground itself; these had 8 minutes each on level ground |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
 | robo12 | practice | A trouble that reaches the robot can still be no trouble, so size it with two different walkers before it enters a test | a trouble that costs one kind of walker nothing can still be useful, if it costs another kind a lot |
 | robo12 | refuted | On robo12-v2 a body that skates on fast, sliding taps beats every walker | under robo12-v3, where progress made while sliding faster than 0.8 m/s doesn't count: the skater drops to 0.01 on an ice trial |
