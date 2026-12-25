@@ -9,10 +9,12 @@ Touch saved 0.4 s per episode (median, same seeds) and there was no success left
 The touch run was interrupted after 85 seeds, all won, and the remaining 65 were run later with the same frozen files. No seed was scored twice.
 Part 1 therefore survives only as its printed log, part 2 as the usual JSON.
 
-Best published for `rand-obj`: 84.0 (pi0.5, from images). The score is fairer than our pose tiers but **still not the same setting**:
+Best published for `rand-obj` that we know of: **99.3** ([PyRUA-Dex](https://arxiv.org/pdf/2611.33144), 3 x 50 episodes), programs written by coding agents, from
+images, with no demonstrations and no camera calibration. So this score is level with the best, not ahead of it. An earlier version of this page named
+84.0 (pi0.5, the best in the original benchmark paper) as the best published. **It is not the same setting** either:
 
 - The eye was trained on 9,000 practice pictures labelled by the simulator. It knows each object's shape and where the fixed cameras stand.
-  The published policies had neither. They had 100 human demonstrations, which we did not use.
+  PyRUA-Dex is given neither; it finds objects with a pretrained segmentation model (SAM 3). The benchmark paper's policies learned from 100 human demonstrations.
 - The body was written with the scene's dimensions to hand and knows the handle's hinge.
 - `rand-full`, which also moves the cameras and changes light and table, was not tried and this eye would not handle it.
 

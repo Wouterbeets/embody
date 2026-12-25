@@ -10,7 +10,8 @@ and all four base corners 15 cm up. Seeds 1000000+, 2000000+ and 3000000+ were r
 | camera tier | no | **100.0** (150/150) | 7.5 s |
 | camera tier | yes | **100.0** (150/150) | 7.1 s |
 
-Best published: 84.0 (pi0.5), then DP-T 83.3. **This is not a like-for-like win.** Those policies work from camera images.
+Best published: 99.3 ([PyRUA-Dex](https://arxiv.org/pdf/2611.33144), agent-written programs). Best trained policy in the benchmark paper: 84.0 (pi0.5).
+**This is not a like-for-like win.** Those work from camera images; our image scores are in [PIXELS.md](PIXELS.md).
 This body is told where the box, bucket and handle are, and was written with the scene's dimensions to hand. The camera tier adds
 delay and error to those poses but is still not vision. No errors in 600 episodes. With 150 of 150, the true rate could still be about 98%.
 
