@@ -4,8 +4,8 @@ Grasp: a C-grip. Index and middle finger press one side of the disc and the thum
 so the post runs up past the edge of the palm. HANDS comes from solving that geometry offline from the
 hand's own link sizes. The left hand is the right hand mirrored.
 
-Unlike body.py this one can work with the disc out of sight: while the fingers feel something it believes the disc is
-where the hand has it, and a sighting that disagrees must do so for a while before it counts.
+Unlike body.py this one can work with the discs out of sight. It finds the board once, from the known start layout. After that
+a disc is on its first post, in the hand (the fingers feel it), or on post C, and sight only overrules that belief.
 """
 import numpy as np
 from scipy.spatial.transform import Rotation as R
@@ -17,7 +17,10 @@ FLOOR, HALF, POST_TOP = 0.036, 0.02475, 0.216   # above the base's origin
 JOBS = [('R', 'medium', 'B', 1), ('L', 'small', 'A', 2)]   # arm, disc, from, discs already on C
 FORCE = 5.0                         # thumb newtons asked for
 USUAL = {'medium': (-0.005, -0.003, 0.007), 'small': (-0.004, 0.001, 0.006)}    # where a disc settles in the hand, metres, from practice
-DOUBT = 15                          # ticks a sighting must contradict the grip before the disc counts as lost
+FAR = 0.04                          # metres between a sighting and our belief that count as a contradiction
+DOUBT = 15                          # ticks a contradiction must last before sight wins
+BOARD_ON_TABLE = 1.0                # weight of the table's height, next to the board's own reading, in the board's height
+LAYOUT = ('base', 'large', 'medium', 'small')
 YAW = {'R': 0.0, 'L': 0.45}         # the left arm goes weak over post A, so up there it turns the disc about the post
 SPREAD = 0.006                      # open fingers clear by more than the open thumb: sit off centre
 
@@ -88,32 +91,58 @@ class Body:
         self.arms = {s: Arm(s, obs[s]) for s in 'RL'}
         self.job, self.newtons, self.frames, self.near_once = 0, FORCE, [], False
         self.held, self.firm, self.where = {}, 0, None
-        self.disc, self.sight, self.doubt = {}, {}, 0
-        self.last = self.at = None
+        self.disc, self.doubt, self.place = {}, 0, {k: 'start' for k in START}
+        self.at = None
         self.fresh(obs)
 
     # ---- what is where -------------------------------------------------
     def fresh(self, obs):
-        """All four objects start in a known arrangement, so averaging them gives the base and each tracker's bias."""
-        seen = {k.replace('hanoi_', '').replace('disk_', ''): v[0] for k, v in obs['things'].items()}
-        if not self.job and not self.held and not self.near_once:
-            self.frames.append(np.array([seen[k] for k in ('base', 'large', 'medium', 'small')]))
-            mean = np.mean(self.frames, 0)
-            layout = np.array([[0, 0, 0]] + [[0, POST[START[k]], FLOOR + HALF] for k in ('large', 'medium', 'small')])
-            self.base = (mean - layout).mean(0)
-            self.bias = dict(zip(('base', 'large', 'medium', 'small'), mean - layout - self.base))
-        for k in ('large', 'medium', 'small'):
-            if obs.get('seen', {}).get('hanoi_disk_' + k, True) or k not in self.disc:
-                self.sight[k] = self.disc[k] = seen[k] - self.bias[k]
-            else:
-                self.sight[k] = None
-        if self.job < len(JOBS) and self.firm > 8:
-            side, name, _, _ = JOBS[self.job]
-            felt = self.in_hand(obs[side], side, name)
-            wrong = self.sight[name] is not None and np.linalg.norm(self.sight[name] - felt) > 0.04
-            self.doubt = self.doubt + 1 if wrong else 0
-            if self.sight[name] is None or 0 < self.doubt < DOUBT:
-                self.sight[name], self.disc[name] = None, felt
+        """Find the board while nothing has moved, then say where each disc is: on its first post, in the hand, or on post C.
+        Purpose: one belief per disc that holds while it is out of sight. Sight only overrules it (see `doubts`)."""
+        ok = lambda k: obs.get('seen', {}).get(k, True)
+        seen = {k.replace('hanoi_', '').replace('disk_', ''): v[0] for k, v in obs['things'].items() if ok(k)}
+        if not self.near_once:                  # the start layout is known, so everything in sight says where the board is
+            votes = [seen[k] - self.start_spot(k) for k in LAYOUT if k in seen]
+            if votes:
+                self.frames.append(np.mean(votes, 0))
+            if self.frames:
+                self.base = np.mean(self.frames, 0)
+                self.base[2] = (self.base[2] + BOARD_ON_TABLE * obs['table_z']) / (1 + BOARD_ON_TABLE)
+            else:                               # nothing in sight yet: take the unsure readings
+                self.base = np.mean([v[0] - self.start_spot(k.replace('hanoi_', '').replace('disk_', '')) for k, v in obs['things'].items()
+                                     if 'hanoi' in k], 0)
+        if self.job < len(JOBS):
+            side, name, src, under = JOBS[self.job]
+            if self.place[name] != 'hand' and self.firm > 8:
+                self.place[name] = 'hand'
+            elif self.place[name] == 'hand' and self.firm == 0:     # let go, or slipped: it falls down the post it is over
+                gap = self.disc[name] - self.spot('C', POST_TOP)
+                self.place[name] = 'C' if np.linalg.norm(gap[:2]) < 0.02 and gap[2] < 0 else 'start'
+            self.disc[name] = self.believed(obs, side, name, under)
+            self.doubts(seen.get(name), name, under)
+
+    def believed(self, obs, side, name, under):
+        if self.place[name] == 'hand':
+            return self.in_hand(obs[side], side, name)
+        if self.place[name] == 'C':
+            return self.spot('C', FLOOR + HALF + 2 * HALF * under)
+        return self.base + self.start_spot(name)
+
+    def doubts(self, sight, name, under):
+        """A disc seen more than FAR from where we believe it, for DOUBT ticks, is where it is seen. Then name the nearest known place."""
+        wrong = sight is not None and np.linalg.norm(sight - self.disc[name]) > FAR
+        self.doubt = self.doubt + 1 if wrong else 0
+        if self.doubt >= DOUBT:
+            near = lambda p: np.linalg.norm(sight - p) < FAR
+            if near(self.base + self.start_spot(name)):
+                self.place[name], self.firm = 'start', 0
+            elif near(self.spot('C', FLOOR + HALF + 2 * HALF * under)):
+                self.place[name], self.firm = 'C', 0
+            self.disc[name] = sight
+
+    def start_spot(self, name):
+        """Where a thing starts, from the board's origin."""
+        return np.array([0, 0, 0.]) if name == 'base' else np.array([0, POST[START[name]], FLOOR + HALF])
 
     def in_hand(self, o, side, name):
         c = np.array(HANDS[name]['centre']) * ([1, 1, 1] if side == 'R' else [1, -1, 1])
@@ -132,9 +161,8 @@ class Body:
         if self.job >= len(JOBS):
             return {'subject': 'hands', 'job': self.job, 'stage': 'done'}
         if self.at == 'retreat' and np.linalg.norm(self.off) > 0.12:
-            self.job, self.last, self.firm, self.at = self.job + 1, None, 0, None
-            if self.job >= len(JOBS):
-                return self.sense(obs)
+            self.job, self.firm, self.at = self.job + 1, 0, None
+            return self.sense(obs)
         side, name, src, under = JOBS[self.job]
         h, o, arm = HANDS[name], obs[side], self.arms[side]
         disc = self.disc[name]
@@ -143,8 +171,6 @@ class Body:
         c = np.array(h['centre']) * ([1, 1, 1] if side == 'R' else [1, -1, 1])
         off = in_hand - c
         self.holding = self.at in ('lift', 'carry', 'lower', 'jiggle')      # one bad frame must not open the hand
-        still = self.last is not None and np.linalg.norm(o['pos'] - self.last) < 0.03 * DT
-        self.last = o['pos'].copy()
         around = bool(np.linalg.norm(off) < (0.045 if self.firm else 0.025))
         lag = np.abs(o['fingers'] - arm.f)
         th, fi = lag[13:].max(), lag[:12].max()
@@ -155,9 +181,8 @@ class Body:
             grip = th > 0.06 and fi > 0.06
         squeezing = bool(np.allclose(arm.f, self.shut(side, name, self.newtons), atol=1e-3))
         self.firm = min(20, self.firm + 1) if squeezing and grip and around else max(0, self.firm - 3)
-        if squeezing and grip and around and still and self.sight[name] is not None:
-            old = self.held.get(name, self.usual(side, name))
-            self.held[name] = old + 0.2 * (off - old)
+        if squeezing and grip and self.place[name] == 'start':
+            self.held[name] = off       # the disc is still on its post, so the pick says how it sits in the hand; an error in the board's place cancels at post C
         self.off = off
         z = disc[2] - self.base[2]
         seat = FLOOR + HALF + 2 * HALF * under
