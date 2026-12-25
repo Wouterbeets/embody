@@ -2,7 +2,7 @@
 """Is the start of a scene sound? No body and no camera.
 
     starts.py SEED KITCHEN [TASK...]        one JSON line per scene, practice kitchens only
-    starts.py --count SEED KITCHEN...       exam kitchens allowed: prints how many starts are unsound and nothing else
+    starts.py --count SEED[,TASK...] KITCHEN...       exam kitchens allowed: prints how many starts are unsound and nothing else
 
 A start is unsound when the robot overlaps furniture, sinks while lying limp for a second, finds no open place to lie, or lies within REACH metres
 (along open floor) of a place that has no floor. In kitchen 46 the floor ends 0.4 m from the start, in an open doorway, and a body that stands up steps through it.
@@ -105,12 +105,12 @@ def scan(seed, kitchen, tasks, style=None):
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args[0] == "--count":
-        seed, bad, n, broken = args[1], 0, 0, 0
+        (seed, *only), bad, n, broken = args[1].split(","), 0, 0, 0
         for k in args[2:]:
             assert int(k) not in HELD_OUT, "held out"
-            r = subprocess.run([sys.executable, __file__, "--child", seed, k], capture_output=True, text=True)
+            r = subprocess.run([sys.executable, __file__, "--child", seed, k, *only], capture_output=True, text=True)
             got = [json.loads(x) for x in r.stdout.splitlines() if x.startswith('{"kitchen"')]
-            n, bad, broken = n + len(got), bad + sum(not x["sound"] for x in got), broken + len(TASKS) - len(got)
+            n, bad, broken = n + len(got), bad + sum(not x["sound"] for x in got), broken + len(only or TASKS) - len(got)
         print(f"{bad} of {n} starts unsound, {broken} scenes did not load")
     else:
         child = args[0] == "--child"

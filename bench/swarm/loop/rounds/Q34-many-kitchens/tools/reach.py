@@ -110,11 +110,12 @@ def play(name, source, motion, wait):
     if not a.eye:
         world.RoboCasaG1World._render_retina = lambda self: None
     bodies = [m.body(i).name for i in range(m.nbody)]; root = m.body_rootid; me = root[w.mmap["pelvis_body_id"]]
-    rows, events, held, start, fell, done = [], [], 0, w.total_ticks, w.fall_count, 0
-    while w.total_ticks - start < a.sim_s * 500 and done < a.tries:
+    rows, events, held, start, fell, done, over = [], [], 0, w.total_ticks, w.fall_count, 0, 0
+    while w.total_ticks - start < a.sim_s * 500 and over < 600:                # a task done with the last try still has to stay done for a second
         seen = len(events)
         s = tick(body, events.append)
         done += sum("result" in e and e["result"]["role"] == "attempt" for e in events[seen:])
+        over += done >= a.tries
         if s["tick"] % 50 == 0:
             touch = set()
             for c in range(d.ncon):
