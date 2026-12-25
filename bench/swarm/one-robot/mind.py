@@ -9,8 +9,10 @@ REPERTOIRE = dict(
 
 
 # What practice minds missed in the first letter: how long things take, a way to wait, what the outcomes mean, what cannot be undone.
-TAKES = dict(Shoot="about 10 s to get there, then 9 s per basket", PickPlaceCounterToSink="25 to 85 s", TurnOnSinkFaucet="about 30 s", TurnOnMicrowave="25 to 55 s", StartCoffeeMachine="25 to 40 s",
-             OpenCabinet="45 to 70 s", OpenDrawer="20 to 80 s", CloseDrawer="5 to 75 s", OpenMicrowave="45 to 85 s", Wait="as long as you say")
+TAKES = dict(Shoot="about 10 s to get there, then 9 s per basket; \"n\" counts from this step on; nearly every throw goes in", PickPlaceCounterToSink="25 to 85 s, two tries in three work",
+             TurnOnSinkFaucet="about 30 s, six tries in ten work", TurnOnMicrowave="25 to 55 s, nearly always works", StartCoffeeMachine="25 to 40 s, nine tries in ten work",
+             OpenCabinet="45 to 70 s, half the tries work", OpenDrawer="20 to 80 s, three tries in four work", CloseDrawer="5 to 75 s, six tries in ten work",
+             OpenMicrowave="45 to 85 s, six tries in ten work", Wait="as long as you say")
 WAIT = "stand still; \"until\" is the time in seconds, on the clock of this letter, at which the next step begins"
 
 
@@ -35,7 +37,8 @@ What the person said, and when:
 **Now it is {t:.0f} s**, and the outing ends at {cap:.0f} s. You are awake because: {why}.
 Baskets made: {made} of {shots} throws. True right now: {', '.join(f'{j} (since {s:.0f} s)' if s > 2 else f'{j} (from the start)' for j, s in true.items()) or 'nothing yet'}.
 
-What your body can do, and how long it takes when it works. It walks to each place by itself. A try that does not work costs about 90 s; trying again often helps.
+What your body can do, and how long it takes when it works. It walks to each place by itself, and a machine starts or stops at the end of its step.
+A try that does not work costs about 90 s; trying again often helps.
 """ + "\n".join(f"- {k}: {v} [{TAKES[k]}]" for k, v in {**REPERTOIRE, "Wait": WAIT}.items()) + """
 
 It has no other skills. A tap, a coffee machine and an open cabinet cannot be turned off or closed again, and neither can the microwave door.
@@ -43,7 +46,7 @@ It has no other skills. A tap, a coffee machine and an open cabinet cannot be tu
 What happened so far:
 """ + ("\n".join(line(e) for e in diary) or "- nothing, you just got up") + f"""
 
-You sleep while the body works. You are woken when a step does not work, when the plan is finished and when the person speaks, and time stands still while you think.
+You sleep while the body works. You are woken when a step does not work, when the plan is finished and when the person speaks, and time stands still while you think. What you "say" is spoken at once; it may be empty.
 A step that is cut off by the person speaking is dropped: list it again if you still want it.
 
 Answer with JSON in plan-{n}.json: {{"say": "what you tell the person", "steps": [{{"do": "Shoot", "n": 5}}, {{"do": "Wait", "until": 200}}, ...]}}

@@ -62,6 +62,7 @@ class Kitchen:
                 self.shots += 1
                 if self.rng.random() > MISS: k += 1; self.made += 1; self.log.append(dict(tick=round(self.t * 500), basket=self.made))
             return "done"
+        if j not in OUTINGS and (j != "Wait" or self.version == 1): return "failed"             # no such skill
         if j == "Wait": return "done" if self.go(max(0., float(s.get("until", 0)) - self.t)) else None
         if j in self.now: return "done" if self.go(1.) else None
         pool = OUTINGS[j]["first"] + OUTINGS[j]["again"]
