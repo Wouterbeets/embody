@@ -31,3 +31,7 @@ with any joined body when this was written; 52 only for the button. The champion
 **Correction, 03:16 UTC, no trial of the frozen body on the 48 scenes seen yet.** This page first said that the stance was dropped for opening "1 door in 5 tries". That counted kitchen 40 only, and not its last play, which held in 43 s with the stance.
 Counted in full, versions with the stance held 4 of 10 plays in kitchens 19 and 40, and the body without it 1 of 2. That does not show the stance to be worse. The frozen body stays as it is, without it; both are now played side by side in those kitchens,
 and the report gives the result whichever way it falls.
+
+**Second freeze, 03:42 UTC: `ed9b2f7f774fc326`.** With 30 of the first body's 48 trials in, Q20's thread handed in a better drawer repair (its own rule joined with the live mind's pinch, commit a0b8013). It is taken in here. No result on the 48 scenes led to it.
+It changes `rethink.py`, which acts on OpenDrawer only, `drawer_pinch` in `skills.json`, and in `manip.py` three finger shapes only that motion uses and the way a thumb turned sideways is mirrored; every other shape has that angle at zero.
+So the other seven tasks run the same code with the same numbers, and their 42 trials stand for this body too. OpenDrawer is played again: the six drawer scenes twice and the six of the 48.
