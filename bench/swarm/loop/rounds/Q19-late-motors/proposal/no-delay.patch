@@ -1,0 +1,40 @@
+diff --git a/bench/swarm/loop/kit/robo12late/play.py b/bench/swarm/loop/kit/robo12late/play.py
+index 0c4a6c3..ad65550 100644
+--- a/bench/swarm/loop/kit/robo12late/play.py
++++ b/bench/swarm/loop/kit/robo12late/play.py
+@@ -19,17 +19,22 @@ import play  # noqa: E402
+ MOTOR_MS = 2., 8.       # time constant with which torque follows a command
+ SENSE_TICKS = 1, 4      # age of what the body sees, in ticks of 2 ms
+ ICE = .4, .6            # friction. Version 3 names .2 to .35, but no walker so far stays up below .45, with or without delays
++NO_DELAY = "no_delay"   # the family that catches a body which needs its delay to be there
+ PACE = 2.5              # m/s along the route for full marks
+ 
+ 
+ def draw(family, seed):
+     """A generator of its own, so the route, the faults and the noise stay those of version 3."""
++    if family == NO_DELAY:
++        return 0., 0
+     r = random.Random(f"late:{family}:{seed}")
+     return r.uniform(*MOTOR_MS), r.randint(*SENSE_TICKS)
+ 
+ 
+ def plan(family, r):
+-    """Version 3's faults, on ice that a walker can learn to cross."""
++    """Version 3's faults, on ice that a walker can learn to cross. Without delays the shoves come, because a body that only just stands falls then."""
++    if family == NO_DELAY:
++        return version3_plan("shove", r)
+     events = version3_plan(family, r)
+     for e in events:
+         if e["kind"] == "ice":
+diff --git a/bench/swarm/loop/kit/robo12late/track-v4.json b/bench/swarm/loop/kit/robo12late/track-v4.json
+index 1b46680..2b9afae 100644
+--- a/bench/swarm/loop/kit/robo12late/track-v4.json
++++ b/bench/swarm/loop/kit/robo12late/track-v4.json
+@@ -1,6 +1,6 @@
+ {
+  "about": "robo12-v3 with a real robot's delays: torque follows a command with a time constant of 2 to 8 ms and every reading is 2 to 8 ms old. Each trial draws both, and the body isn't told. Full marks need 2.5 m/s instead of 2. Ice now reaches the feet, with a friction of 0.4 to 0.6; in versions 1 to 3 it changed nothing. The other families, the guards and the ceilings are version 3's.",
+- "families": ["weak_knee", "shove", "payload", "ice", "imu_bias", "new_firmware"],
++ "families": ["weak_knee", "shove", "payload", "ice", "imu_bias", "new_firmware", "no_delay"],
+  "run": ["{python}", "{kit}/robo12late/play.py", "{body}", "{family}", "{seed}", "{log}"],
+  "trials_per_family": 20,
+  "min_gain": 0.03,

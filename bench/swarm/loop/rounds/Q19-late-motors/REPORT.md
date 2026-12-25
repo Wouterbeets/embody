@@ -56,7 +56,7 @@ times a trial, even without delays, so the range is 0.4 to 0.6. Searches A to E 
 
 ## For the next agent
 
-1. **Give the planner the ear** (`ear_hear` and `ear_speak` in `tools/walk.h`, 40 lines, no other part needed). Test it at zero delay and at 10 + 10 ms.
+1. **Give the planner the ear.** Done since: [planner/](planner/README.md). It gains nothing on version 4's delays, 0.02 without delay and 0.31 at 10 + 10 ms. The ear in `tools/walk.h` can't be used there as it is; it has to count the swinging shank.
 2. **Change first in this body:** the predictor's physics in `foresee`. It holds the standing leg almost still and knows no friction; payload and ice are its two weak families.
 3. **Leave alone:** `height`, `v_target`, `ank_speed` and the swing leg's gains (`sw_kp`, `sw_kd`). A change of 20% costs 0.15 to 0.68. The predictor's own numbers may all move by 20% for less than 0.05
    ([every number](results/ranges.json), 24 trials each, so differences under 0.03 mean nothing). Names and order are in `candidate/gait.h`.

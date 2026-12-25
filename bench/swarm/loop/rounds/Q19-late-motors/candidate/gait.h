@@ -1,4 +1,4 @@
-/* Written by tools/export.py: every number that isn't zero, with its name in tools/names.py. Units and safe ranges are in the report.
+/* Written by tools/export.py: every number that isn't zero, with its name in tools/names.py. How far each may move is in results/ranges.json.
    Keep all digits: rounded to six, a trial with delays goes another way. */
 static const double GAIT[NP] = {
   [0] = 146.97163173785637,       /* step_ticks */
