@@ -208,6 +208,11 @@ class Hand:
         'clamp':  (0.0, 0.55, 0.6, -0.60, -0.70, -0.60, -0.70),
         'pinch':  (0.0, 0.7, 0.8, -0.80, -0.90, -0.80, -0.90),     # shuts past the thinnest bar, so it still squeezes one of 6 mm
         'power':  (0.0, 0.7, 0.9, -1.2, -1.5, -1.2, -1.5),
+        # Thumb swung over to stand against the index finger alone: a knob slips through the gap between the two fingers. The index
+        # stays straight, at its stop, over the knob while the thumb comes up from below; curling first it only climbs onto the knob.
+        'claw1':  (-0.32, -0.45, 0.2, 0.0, 0.0, 0.0, 0.0),
+        'under1': (-0.32, 1.0, 0.8, 0.0, 0.0, 0.0, 0.0),
+        'clamp1': (-0.32, 1.0, 0.9, -0.40, -0.60, -0.40, -0.60),
     }
     KP, KD, LEASH = 6.0, 0.25, 0.35
 
@@ -216,8 +221,8 @@ class Hand:
         """Position command leashed to the measured finger: torque can never exceed KP*stiff*LEASH."""
         s, tgt = SIGN[side], cls.SHAPES[shape]
         worst = 0.0
-        for j, v in zip(HAND[side], tgt):
-            want = s * v * (1.0 - aperture)
+        for i, (j, v) in enumerate(zip(HAND[side], tgt)):
+            want = (s if i else 1.0) * v * (1.0 - aperture)       # thumb0 turns about the palm's normal, which the mirror keeps
             err = want - q[j]
             worst = max(worst, abs(err))
             out_q[j] = q[j] + max(-cls.LEASH, min(cls.LEASH, err))

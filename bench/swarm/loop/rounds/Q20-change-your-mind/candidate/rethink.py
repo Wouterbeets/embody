@@ -99,9 +99,15 @@ class Rethink:
             self.goal = self.place = Frame(frame.x + dx, frame.y + dy, frame.z, frame.yaw)
         elif self.keep:
             self.goal = frame
+        elif drawer and self._gave() and self.was < FAR:
+            self.goal = self.first              # it gave way from here once, and the hand that felt for it since has rolled it shut: old sightings of it ajar mislead
         if self.mode != "sense":
             self._react(n)
         return self.goal
+
+    def _gave(self):
+        """Has this target ever come along? Then it is a drawer that opens, and the aim was right."""
+        return any(t["target"] == self.nth and t["word"] in ("short", "part") for t in self.tries)
 
     def _alike(self, n):
         """Attempts on this target since the last progress that ended the same way as n, with the same motion and aim (left or right hand)."""
@@ -136,7 +142,7 @@ class Rethink:
         self.struck = {m: "never had a grip" for m in {base(t["id"]) for t in self.tries} if self._hopeless(m)}
         self.aims += 1
         aims = AIMS[self.task]
-        if self.aims < 4 or self.task != "OpenDrawer":
+        if self.aims < 4 or self.task != "OpenDrawer" or self._gave():     # one that gave way is not left for a neighbour, unless it opens and was not it
             *aim, self.low = aims[self.aims % len(aims)]
             self.aim = tuple(aim)
             self._say("aim", aim=self.aim, crouch=self.low)
