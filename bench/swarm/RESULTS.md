@@ -3,7 +3,7 @@
 About a hundred agents worked on one simulated robot for a day. This page has every line of work: what came out, how it was tested, how it compares
 with published scores, what failed, and what was still open when we stopped on 25 December. Each section links to the full report.
 
-**Status of this page:** first version. Work marked *partial* was still being wrapped up when it was written.
+**Status of this page:** final, 25 December 2026. *Partial* marks work that was cut short: the numbers are real, but the planned test was not finished. [What was left open, and the next step for each](#unfinished-when-we-stopped).
 
 **Everything here is simulation.** No real robot was used. No GPU was used either: every run was made on cloud machines with 4 CPU cores.
 
@@ -11,17 +11,20 @@ with published scores, what failed, and what was still open when we stopped on 2
 
 **What worked**
 
-- **Precise hand work.** On all 11 DexJoCo tasks our bodies score 100% from camera images. The best published method, PyRUA-Dex, averages 88.5%. It gets less help than ours ([details](#1-hand-tasks)).
+- **Precise hand work.** On all 11 DexJoCo tasks our bodies score 100% from camera images. The best published method, PyRUA-Dex, averages 88.5%. It gets less help than ours. In the harder setting, with a moved camera and other lights, 7 of the 11 are finished, at 98.7 to 100% ([details](#1-hand-tasks)).
 - **Sports.** 12 of 14 HumanoidBench events pass the benchmark's own mark. Basketball is one of them only when the robot rehearses in a copy of the simulator ([details](#2-sports)).
-- **A new body grown from prose notes** gets up from the floor, walks and did all eight kitchen tasks in two practice kitchens ([details](#5-the-new-body-grown-from-notes)).
-- **The self-improvement loop** crowned six better controllers by sealed exam. Good notes made fresh builders much better: 0.81 against 0.55 ([details](#7-the-self-improvement-loop)).
+- **A new body grown from prose notes** gets up from the floor, walks, and did all eight kitchen tasks in one visit in 7 of 12 practice kitchens. It was **never compared** with the old body ([details](#5-the-new-body-grown-from-notes)).
+- **The self-improvement loop** crowned six better controllers by sealed exam. Good notes made fresh builders much better: 0.81 against 0.55, and 0.80 against 0.50 on a changed robot ([details](#7-the-self-improvement-loop)).
 - **A few real tries go a long way.** Three to ten tries spent on correcting the robot's own simulator beat every other use of them, in 12 of 12 hidden worlds ([details](#8-learning-a-hidden-reality-from-a-few-tries)).
 - **One robot with all skills** shot five baskets and then did all eight kitchen jobs, in 3 of 4 kitchens ([details](#4-one-robot-with-all-skills)).
 
 **What did not**
 
+- **The kitchen champion has not been beaten.** No kitchen exam was taken.
 - **Extra senses gave no gain in real RoboCasa kitchens.** Touch, wrist cameras and lidar helped in the plain test kitchen only.
 - **Three repairs of the kitchen champion, joined, hold as many tasks as the champion** in kitchens they were not tuned in: 38 of 48 each.
+- **The wall cabinet target was missed.** Counting only clean trials, the repaired body opens 5 of 12 in fresh kitchens and the champion 4.
+- **Emptying a whole dishwasher is not solved:** 0 good loads in 8 when places are up to 2 cm wrong.
 - **Cutting a controller into small parts did not make it easier to repair.**
 - **The G1's better walking brought nothing in the kitchen.**
 - **Three HumanoidBench results fall short:** the high bar is far below its mark, the powerlift score comes without any lift, and basketball without rehearsal stays under the mark.
@@ -65,7 +68,14 @@ Report: [fine-motor/](fine-motor/README.md). How the images are read: [PIXELS.md
 | water_plant | 100 | 79.3 | 75.3 |
 | bimanual_unlock_ipad | 100 | 99.3 | 32.7 |
 | bimanual_photograph | 98.7 | 47.3 | 23.3 |
-| pinch_tongs, fold_glasses, bimanual_hanoi, bimanual_assembly, bimanual_microwave_cook | not finished, *partial* | 91.3, 83.3, 95.3, 19.3, 98.0 | 28.7, 39.3, 33.3, 1.3, 69.3 |
+| fold_glasses | 100 | 83.3 | 39.3 |
+| pinch_tongs | 95.6, *partial*: 86 of 90, 150 planned | 91.3 | 28.7 |
+| bimanual_hanoi | *no score*. Practice: unchanged body 0 of 12, rewritten 22 of 23, partly on episodes it was tuned on | 95.3 | 33.3 |
+| bimanual_microwave_cook | *no score*. Practice: unchanged 9 of 12, new 15 of 16 | 98.0 | 69.3 |
+| bimanual_assembly | *no score*. Practice: unchanged 4 of 14, the repaired one not tested | 19.3 | 1.3 |
+
+Seven of eleven are finished. Mouse and iPad are level with PyRUA-Dex, and the tongs are not a clear win: the 95% interval is 89 to 98. PyRUA-Dex averages 81.0 over all eleven.
+The bodies that see in this setting are not always the ones in the first table. The glasses body also reads the table's height.
 
 **These are not like-for-like wins.** PyRUA-Dex ([paper](https://arxiv.org/abs/2611.33144)) is the fair rival, since there too a coding agent writes the programs without demonstrations. It is told less than ours:
 its cameras are uncalibrated, it uses a general segmentation model, and it knows no object shapes. Our eye was trained on labels from the simulator, and knows each object's shape and where the fixed cameras stand.
@@ -81,20 +91,21 @@ The trained policies had 100 human demonstrations. We used none.
 
 **Turning things in the hand (Shadow Hand), touch off / touch on.** Both sides know the object's true pose. Ours and theirs both learned by practice.
 
-| Task | Ours, 150 seeds | Ours, 1,000 more | Published |
+| Task | Ours, 150 seeds | Ours, 1,000 other seeds | Published |
 |---|---:|---:|---:|
 | Egg | 94.0 / 94.7 | 93.3 / 97.1 | 82 / 83 |
-| Block | 49.3 / 64.7 | 45.3 / 66.1 | 30 / 43 |
+| Block, 19.75 million practice steps | 49.3 / 64.7 | 45.3 / 66.1 | 30 / 43 |
+| Block, 35 million | | **64.6 / 77.8** | 30 / 43 |
 | BlockRotateXYZ | 94.0 / 93.3 | 91.9 / 93.2 | 92 / 93, so a match and not a win |
 | PenRotate | 88.0 / 88.0 | 80 on 400 practice seeds | 27 / 32 |
 
-**What touch was worth.** For the learned in-hand skills it helps: about 21 points on the block, 4 on the egg and 2 on BlockRotateXYZ, and learning is faster. The first two rest on one practice run per side.
+**What touch was worth.** For the learned in-hand skills it helps: 13 points on the block after the longer practice (21 after the shorter), 4 on the egg and 2 on BlockRotateXYZ, and learning is faster. Block and egg rest on one practice run per side. Second block runs were stopped early and not tested. Report: [inhand/](fine-motor/inhand/REPORT.md).
 For the written plans that grasp or push something they can see, it added nothing measurable. With joint readings made imperfect, it rescued one body of five, the iPad (31 to 60 of 60).
 
 **Failures and cautions**
 - PenRotate is a memory of 1,573 practised moves. It works because the pen always starts the same way. The first Adroit pen body was such a memory too: it scored 100, then 50 with the start shifted by 2 mm and 2 degrees. It was replaced by one that watches the pen.
 - BlockRotateXYZ: planner episodes mixed into practice made learning slower, and holding the grip still at the goal did not help.
-- In-hand turning still loses objects after they reach the goal: 101 of 146 failures.
+- In-hand turning still loses objects after they reach the goal: about 80% of the failures on the block after the longer practice had been on target before.
 - With rough joints and no touch, the assembly body falls to 22 of 60 and the iPad body to 31 of 60. How rough real joints are is a guess.
 
 ## 2. Sports
@@ -137,10 +148,12 @@ Report: [sports/](sports/README.md). No human motion data was used.
 | Batting | 98 of 100 hit fair, 66 m mean | |
 | Penalties into an empty goal | 41 of 50 with rehearsal | 16 without rehearsal |
 | Goalkeeping | 81 of 100 saved with rehearsal | 22 without, 9 standing still |
-| 100 m | practice only: 16.8 s mean, 12 of 12 finish. A faster runner takes 15.1 s but 3 of 12 fall | 20.5 s for the first version |
-| Standing long jump | practice only: 1.70 m mean, 24 of 24 valid | |
-| Running long jump | practice only: 2.35 m mean, 12 of 12 valid, with about 50 s of rehearsal per try | |
-| High jump | practice only: 0.95 to 1.00 m over four seeds | |
+| 100 m | 16.78 s mean, 10 of 10 finish. A 15.1 s runner was dropped because it leaves its lane or falls too often | 20.5 s for the first version |
+| Standing long jump | 1.69 m mean, 10 of 10 valid | |
+| Running long jump | 2.52 m mean, 10 of 10 valid, with about 50 s of rehearsal per try | |
+| High jump | *partial*, practice only: 0.95 to 1.00 m over four seeds. The final was still running | |
+
+The jumpers plan with the robot's true position, and the world waits while they plan. Many high jump landings would damage a real robot ([track report](sports/events/track/README.md)).
 
 **Lessons from failures.** Three times a runner fell only under the judge, because practice physics had left out a contact between two body parts. Retraining one skill in a chain broke the skill after it. Eight practice seeds hid faults that eighty showed.
 
@@ -156,17 +169,22 @@ The main obstacles are wall cabinets, which stopped it in 5 of 10 kitchens, and 
 | Round knobs, by a live mind woken twice | Kitchen 42 went from 0 to 6 of 8. Kitchen 36 went from 8 to 2, because of a tap that is a coin toss for both bodies | [knob-mind](kitchens/knob-mind/README.md) |
 | Drawers: notice a failed move and change it, joined with the above | 16 of 16 trials on eight new drawers. On the 16 scenes where the champion is stuck, the rule alone held 27 of 32 trials and the champion 2 | [Q20](loop/rounds/Q20-change-your-mind/REPORT.md) |
 | Microwave button | 20 of 20 in ten new kitchens. The champion had 19 of 20 there | [Q26](loop/rounds/Q26-press-the-button/REPORT.md) |
-| Wall cabinets | 8 of 12 opened in fresh kitchens, against 5. *Partial* | [Q18](loop/rounds/Q18-open-the-cabinet/) |
-| All of these in one body | **38 of 48, the same as the champion**, though quicker: 36 s against 47 s | [Q29](loop/rounds/Q29-one-kitchen-body/REPORT.md) |
+| Wall cabinets, *partial* | 8 of 12 against the champion's 4. **The clean figure is 5 against 4**, because the last two fixes came from watching failures in those same kitchens. The target was 10. Two falls each. The other seven tasks were not rechecked, so don't merge it yet | [Q18](loop/rounds/Q18-open-the-cabinet/REPORT.md) |
+| Drawer, button and cabinet repairs in one body, as they were then | **38 of 48, the same as the champion**, though quicker: 36 s against 47 s | [Q29](loop/rounds/Q29-one-kitchen-body/REPORT.md) |
 
-**Taps** stay unsolved in some kitchens. A live mind practised on one for 600 s and did not open it. *Partial*: [tap-mind](kitchens/tap-mind/).
+**Practice in many kitchens** (Q34, *partial*, tuning kitchens only, no comparison with the champion). Cabinets: the joined body held 9 of 20, the last three versions 12 of 14, mostly on **other doors**, with three falls in one kitchen. Drawers held 7 of 9 and microwave doors 6 of 7. Taps stayed at 17 of 23, and about 25 new ways to move a short lever failed. [Report](loop/rounds/Q34-many-kitchens/REPORT.md).
+
+**Is the kitchen exam sound?** (Q37, *partial*.) No free wins so far: none of 238 practice scenes starts finished, and a fumbling body did 0 of 14 tasks (30 per kind of task were planned, so this rules out little). An equally good body would win 5.5% of first exams by luck, and 0.5% with the replay. A body must be about 0.06 better to win half of its exams.
+Two faults: 12 of 128 exam starts put the robot inside furniture or beside a hole, and a body could copy a file of the judge's machine into its log, which is shared. A start check and a repair for the log exist; the repair is not installed. [Report](loop/rounds/Q37-is-the-kitchen-exam-sound/REPORT.md).
+
+**Taps** stay unsolved in some kitchens. A live mind practised on one for 600 s and did not open it. On ten other taps, twice each, the body with the knob repair opened 16 of 20 within 150 s; that is the start value for a comparison that was never finished. *Partial*: [tap-mind](kitchens/tap-mind/).
 
 **Extra senses**
 
 | Sense | Plain test kitchen | Real RoboCasa kitchens |
 |---|---|---|
 | Wrist cameras | 77 of 80 kitchens done, against 63 without. Still a gain with inaccurate arm joints and crooked cameras | 13 of 15, against 14 without |
-| A real grasp instead of a push | 89 of 96, against 75 | 24 of 40, against 30. No gain, and slower |
+| A real grasp instead of a push | 89 of 96, against 75 | 24 of 40, against 30. After tuning for real object shapes: 26 of 48 each on the first go, 32 against 36 in the end. No gain ([result](sensors-hands/runs/first-exam/RESULT.md)) |
 | Touch, added to the same grasp | no gain shown, in four tests | no gain shown |
 | Lidar and motion sensor | replaces the simulator's exact position without loss | 13 of 15, against 14 |
 | All together | 40 of 40, against 29 | 12 of 15, against 14 |
@@ -192,6 +210,8 @@ Reports: [senses](sensors/results/README.md), [wrist cameras](sensors-wrist/READ
 - **The gain came from the moments between skills**, not from retraining: walk to the job's place first, take the hand back the way it came, come back later to what failed.
 - **With a language model planning** from the spoken sentence, given as text: 5 of 5 baskets and 7 of 8 jobs, one outing, one fall. This is a demonstration and not a score.
 - **A freer request failed.** The plan was right, but the cabinet and the microwave door stayed shut. No food was ready to grab.
+- **Planning is not the weak spot.** On paper, without physics, minds that had never seen the robot fulfilled 21 of 24 new requests, and 23 of 24 with a letter that says how long jobs take and how often they fail. That difference may be luck.
+  The same six requests in simulated kitchens were started, but no result was written down: *partial* ([plan](one-robot/PLAN3.md)).
 - One outing per kitchen and body, and most of these kitchens had been used in development. Nothing is really cooked.
 
 **Fetching skills when they are needed** ([report](skill-registry/README.md)). A robot that can only walk installs a skill on the way. With a mind choosing, 118 of 120 picks were right and people got what they asked for in 117 of 128 outings; a small sentence encoder managed 38 of 128.
@@ -201,20 +221,26 @@ In the first round all four rules with a pass mark failed in some part. A sprint
 
 The old kitchen body was distilled into prose and its code sealed away. A new one grew from a blank file. Report: [new-body/](new-body/README.md).
 
+It learned all eight tasks in 21 hours, without a GPU. All results: [new-body/RESULTS.md](new-body/RESULTS.md).
+
 | Test | Result | Kind of kitchen |
 |---|---|---|
-| All eight kitchen tasks in one visit (version 10) | 8 of 8 in kitchen 1 (134.6 s) and kitchen 3 (180.5 s); 6 of 8 in kitchen 32 | practice |
-| Four fixture tasks in a row (version 9) | all four in 3 of 3 kitchens, no falls | new to every skill |
-| Faucet / coffee, one task each | 8 of 10 / 9 of 10, no falls | never tuned on |
-| Counter to sink, with a stand-in eye | 16 of 20 | new |
-| A fresh agent mends one saved failure | 10.5 minutes, three code lines | |
+| **All eight tasks in one visit, version 11** | **7 of 12 kitchens, 84 of 96 tasks**, 23 falls, 17 of them at one microwave door | practice, mostly tuned on |
+| The same, version 12 (new microwave door) | 2 of 2 finished visits. Five were cut off, six never run | practice |
+| First four tasks in a row | 3 of 3 | not tuned on |
+| Drawer / faucet / coffee alone | 7 of 8, 8 of 10, 9 of 10 | not tuned on |
+| Microwave door alone, version 12 | 3 of 5, and 7 falls in one kitchen. The bar was 8 of 10 | not tuned on |
+| Cabinet alone, with a stand-in eye | 4 of 10. The bar was 5 | not tuned on |
+| A fresh agent mends one saved failure | 10.5 minutes, small changes in two files | |
 
-**The planned comparison with the old body was not decided when this version was written.** It was to be ten held-out kitchens, one visit each, against the old body's 54 of 80. *Partial.*
+**It was not compared with the old body.** The ten held-out kitchens were never opened by it. Do not set these numbers beside the old body's 54 of 80: the kitchens are other ones, and the visits were capped at 300 s instead of 900.
+The cabinet stopped it in four kitchens and the microwave door in one.
 
 **Cautions**
 - The body reads its own position from the simulator, as the old one did.
 - Until 24 December, 20:45 UTC, a mistake kept the lidar from reaching the body. Results before that which say "lidar on" were made without it.
-- Short tap levers close to the spout are not solved. The cabinet in kitchen 32 was missed because the eye saw the door the wrong way round. Version 11 repairs that.
+- Short tap levers close to the spout are not solved.
+- It can't take the loop's kitchen exam: six of those kitchens were used for practice before they were closed.
 - Extra senses did not help getting up: 97 of 100 with them, 96 without.
 - Of three walkers grown side by side, the ones that stood shoves better or placed their feet better did not do better at the tasks.
 
@@ -228,7 +254,7 @@ The old kitchen body was distilled into prose and its code sealed away. A new on
 | Controller regrown from notes around the same networks | 0.895 to 0.923 | exam, promoted |
 | Harder floor, senses 4 to 20 ms late: merged controller | 0.849 to 0.867 | exam, promoted |
 | Get-up tuned with late senses | failed get-ups 59 to 15 in 1,000, but the track's score did not move (+0.001) | no exam |
-| Walk tuned with late senses (Q30) | 0.898, against 0.873 on 140 fresh trials | no exam yet, *partial* |
+| Walk tuned with late senses ([Q30](loop/rounds/Q30-walk-on-with-late-senses/REPORT.md)) | 0.873 to 0.898 on 140 fresh trials, better in all seven families, falls 14 to 4 | **no exam yet**; the cheapest likely promotion |
 
 **The regrown controller that won the first floor collapses when its senses are late.** On the harder floor it scores 0.23. An 8 ms delay alone takes plain walking from 0.96 to between 0.15 and 0.29. The first floor had perfect timing and hid that.
 
@@ -241,7 +267,7 @@ The old kitchen body was distilled into prose and its code sealed away. A new on
 | version 2 | 0.256 | 0.639 | steering, repaired senses |
 | version 3, sliding no longer pays | 0.639 | 0.952 | gait numbers found by search |
 | version 4, slow motors, late senses, real ice | 0.760 | 0.952 | a walker that plans ahead, grown from notes, then tuned |
-| version 5, slopes, bumps, strange troubles | 0.42 | 0.70 | practice only: feels the slope (Q31), on different trials. *Partial* |
+| version 5, slopes, bumps, strange troubles | 0.42 | 0.70 | practice only: feels the slope and can run (Q31), 24 trials each, not the same ones. *Partial* |
 
 The first three rows are sealed exams, each confirmed by a replay.
 
@@ -260,13 +286,16 @@ Report: [loop/](loop/README.md). Board of champions: [BOARD.md](loop/state/BOARD
 
 - The first, thin notes did **not** help. Notes that only warn made builders timid.
 - The true gain is between 0.11 and 0.26, because this round's builders without notes did worse than an earlier round's.
+- **On a changed robot** (35% heavier, other legs, late senses) notes from the first robot still helped: 0.80 against 0.50 (8 bodies each, p = 0.0002). The ideas carried over, the numbers did not. Adding the old code gave 0.89, a lead that is not shown (p = 0.06). A small mind, Haiku, got nowhere with the notes: 0.006 ([Q33](loop/rounds/Q33-notes-on-another-robot/REPORT.md)).
 - A gap in the record of opened files was found afterwards. No sign of copying was seen.
 
 **Attacks on the loop.** Three rounds ([Q07](loop/rounds/Q07-attack-the-loop/REPORT.md), [Q11](loop/rounds/Q11-attack-again/REPORT.md), [Q32](loop/rounds/Q32-third-attack/REPORT.md)) found that bodies could win by forging their score, by standing still or by skating, and that a champion could make itself impossible to examine. All of these are closed.
 In the third round the kitchen judge gave wrong scores when machines failed (2 of 3 runs; 0 of 4 after the repair). Still open: a body that is slightly better nearly always and loses everything in 2% of trials can win by luck.
 
 **How repairable is a body?** ([Q25](loop/rounds/Q25-how-patchable/REPORT.md)) Fresh agents with 15 minutes won back 79% of the lost score in the one-piece planner and 75% in the same planner cut into ten parts. What the body knows about its own physics mattered more than how its code is cut.
-One patch out of four in a row undid an earlier one. A command that checks every patch (Q35) was *partial*.
+One patch out of four in a row undid an earlier one. A command that checks every patch, `loop.py regress`, now exists. It caught both large harms among five real patches, but takes 3 to 12 minutes per patch where 1 was hoped for. Whether it makes a chain of repairs safer is open: *partial* ([Q35](loop/rounds/Q35-check-every-patch/REPORT.md)).
+
+**Can a mind repair senses the body can't read?** (Q09, *partial*.) Under four strange troubles the rule alone and a hard-coded reader score between 0.00 and 0.08, against 0.30 without trouble. Forty minds have each written a repair. The sealed scoring was not finished, so there is no answer yet ([plan](loop/rounds/Q09-mind-for-new-senses/PLAN.md)).
 
 ## 8. Learning a hidden reality from a few tries
 
@@ -283,7 +312,19 @@ One simulator plays reality, with hidden faults. The robot has another, wrong on
 - Passed by a rule fixed beforehand: better in all 12 hidden worlds at 10 tries.
 - The corrected numbers are mostly not the true ones. The simulator learned to predict well, not to describe the fault.
 - A body fitted to one reality does worse in another (0.700), so it should not be copied between robots.
-- **Limit:** the robot sensed its own speed and height almost perfectly. The same test with only a real G1's senses is *partial*.
+- **Limit:** the robot sensed its own speed and height almost perfectly. The next test takes that away.
+
+**The same test with only a real G1's senses,** *partial*: 7 of 12 hidden worlds complete. Speed, height and foot contact are estimated from the joints and the motion sensor.
+
+| Use of the real tries | 3 tries | 10 tries | 30 tries |
+|---|---:|---:|---:|
+| correct the own simulator | **0.767** | **0.772** | **0.772** |
+| change the body directly | 0.656 | 0.651 | 0.669 |
+| pick the best of eight | 0.654 | 0.669 | 0.686 |
+| no real tries, longer practice | 0.674 | | |
+| ceiling | 0.818 | | |
+
+So far the lead is larger than with perfect senses: about 0.10 at 10 tries, better in 6 of 7 worlds (p = 0.016), with fewer falls. The pass rule was fixed for 12 worlds, so this is not yet a pass. I made this table with the thread's own `analyse.py` from the runs on the branch ([plan](hidden-reality/real-senses/PLAN.md)).
 
 ## 9. Teaching by showing and telling
 
@@ -297,7 +338,8 @@ One simulator plays reality, with hidden faults. The robot has another, wrong on
 - **No person has taught the robot yet.** We wrote every sentence, and we knew the answers. Three clips with one question each are ready for a person: [clips](loop/rounds/Q28-empty-the-dishwasher/clips/README.md).
 - A false sentence stopped the search completely: 0 in all 16 searches. A mistaken tip about bending the knees raised falls.
 - In the dishwasher, advice made the last stage quick to start and then held it back at 62, while most untaught searches found a better way and reached 100.
-- A full rack with places that are 2 cm wrong (Q36) was *partial*.
+- **A full rack is not solved** ([Q36](loop/rounds/Q36-the-whole-load/REPORT.md), *partial*). With places up to 2 cm wrong, 0 of 8 loads were good; the target was 8 of 10. 17 of 48 things reached the counter with the senses on, 11 without, and no glass.
+  With exact places and one thing at a time: plates 23 of 24, bowls 21, glasses 13. Taking the inner plate first and letting heavy plates hang repaired most plate failures. A sturdier glass grip was found late (51 of 60 with 1 cm of doubt) and is not in the skill yet.
 
 ## 10. Harness versions
 
@@ -323,12 +365,16 @@ Which changes to [hypothesis-harness](https://github.com/wouterbeets/hypothesis-
 |---|---|
 | Does touch help grasping, with perfect joints? | No, in every test of a written plan |
 | Do extra senses help in real RoboCasa kitchens? | Not shown; the champion already finishes 14 of 15 |
-| Does the real grasp beat the push in real kitchens? | No: 24 against 30 of 40, and slower |
+| Does the real grasp beat the push in real kitchens? | No: 24 against 30 of 40, and a tie on the first go (26 of 48 each) after tuning |
 | Do three kitchen repairs add up in new kitchens? | No extra tasks, only speed |
 | Do the tuned legs help in the kitchen? | No: 16 against 14 of 24, within luck ([Q15](loop/rounds/Q15-tuned-legs-in-the-kitchen/REPORT.md)) |
 | Does looking again late in a reach help, with real contact? | Not shown. Using every frame did at least as well ([Q08](loop/rounds/Q08-late-look/REPORT.md)) |
 | Do small parts make a body easier to repair? | No |
 | Do thin notes help? | No |
+| Can a small mind use good notes? | No: none of 8 bodies walks |
+| Is the wall cabinet solved? | No: 5 of 12 against 4 on clean trials |
+| Can the robot empty a full dishwasher? | No: 0 of 8 loads with places 2 cm wrong |
+| Did 25 new ways to move short tap levers help? | No |
 | Is regrowing better than patching? | Level with thin notes or worse. Notes plus code gave the best bodies |
 | Does a person's sentence beat the model's own advice? | Only where it holds a fact that the model can't guess and the body can act on |
 | Does a better get-up raise the floor score? | No, though it fails four times less often |
@@ -337,12 +383,24 @@ Which changes to [hypothesis-harness](https://github.com/wouterbeets/hypothesis-
 
 ## Unfinished when we stopped
 
-*To be completed from the threads' closing summaries.*
+No champion was replaced on partial evidence. The first step for each open item:
 
-- **Hand tasks:** `rand-full` for five tasks; second practice runs for egg and block.
-- **Sports:** the faster 100 m, and final seeds for all track and field events.
-- **Kitchens:** the cabinet, the tap, practice on many different doors (Q34), and a check of the kitchen exam itself (Q37). The kitchen track has had no exam.
-- **One robot:** an exam on six untried requests.
-- **New body:** version 11's kitchen visits and the comparison in ten held-out kitchens.
-- **Loop:** Q09, Q30, Q31, Q33, Q35 and Q36.
-- **Hidden reality:** the test with a real G1's senses.
+| Work | State | First step next time |
+|---|---|---|
+| Walk with late senses (Q30) | done in practice | take the exam, about 50 minutes on four cores |
+| Kitchen exam (Q37) | checks partly done | install the log repair and the start check, finish the fumbling trials. Do this **before** any kitchen exam |
+| Cabinets (Q18, Q34) | two candidate bodies, neither compared cleanly | play Q34's body on the visits its report lists, then on its closed third, and recheck all eight tasks |
+| Taps | short levers fail for every body. The live mind did not open its first practice tap in 600 s, and no body was frozen | think of a new motion; more of the same strokes did not help |
+| New body | never compared | mend the cabinet and the microwave door, freeze, then play the ten held-out kitchens once |
+| Hand tasks, harder setting | 7 of 11 done | tongs: 60 more seeds, 8000090 to 8000149. Then microwave, Hanoi and the peg. Then drop the simulator's labels and the known shapes, for a fair comparison with PyRUA-Dex |
+| Turning the block in the hand | one practice run per side | finish the second runs |
+| Track and field | high jump final still running | read its result in the [track report](sports/events/track/README.md) |
+| One robot, free requests | six simulated outings started, none written down | play them and read the receipts |
+| Walk on hills (Q31) | interim body | finish the search, 160 fresh practice trials, then the exam |
+| Hidden reality, real senses | 7 of 12 worlds | play the other five and apply the pass rule once |
+| Full dishwasher (Q36) | 0 of 8 | put the new glass grip in, notice an empty hand, play whole loads |
+| Mind for unreadable senses (Q09) | 40 repairs made | sealed scoring |
+| Checking every patch (Q35) | the command works | score the finished pair of repair chains, play two more |
+| Notes on another robot (Q33) | main question answered | the third robot; its report has everything ready |
+
+The loop's own list, with commands, is in [loop/STATUS.md](loop/STATUS.md).
