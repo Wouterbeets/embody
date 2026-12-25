@@ -8,6 +8,7 @@ import math
 import os
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
@@ -42,6 +43,7 @@ robot = {b for b in range(m.nbody) if m.body(b).name.startswith(("robot0_", "gri
 cam, gid = mujoco.MjvCamera(), np.array([-1], np.int32)
 hoop = np.array([*site["hoop"][:2], 1.2])
 font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", H // 24) if Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf").exists() else ImageFont.load_default()
+small = font.font_variant(size=H // 32) if hasattr(font, "font_variant") else font
 SAY = dict(Shoot="Shoot 5 hoops", PickPlaceCounterToSink="Put the food in the sink", TurnOnSinkFaucet="Turn on the tap", TurnOnMicrowave="Start the microwave", StartCoffeeMachine="Start the coffee",
            OpenCabinet="Open the cabinet", OpenDrawer="Open the drawer", CloseDrawer="Close the drawer", OpenMicrowave="Open the microwave")
 
@@ -86,6 +88,12 @@ def label(img, k):
     dr.text((h // 3, H - h + h // 4), SAY.get(doing, "Getting up" if t < 2000 else ""), font=font, fill="white")
     r = f"baskets {made}   jobs {len(held)}/{rec['jobs']}   {t * .002:.0f} s"
     dr.text((W - h // 3 - dr.textlength(r, font=font), H - h + h // 4), r, font=font, fill="white")
+    words = next((w for w in reversed(rec.get("mind") or []) if w["tick"] <= t + 20), None)
+    if words:                               # a mind was asked: what it was told, and what it last said
+        rows = [("white", f"\u201c{rec['story']}\u201d")] if rec.get("story") else []
+        rows += [("#ffd479", x) for x in textwrap.wrap("Robot: " + words["say"], int(W / small.getlength("n") * 1.12))]
+        dr.rectangle([0, 0, W, h // 3 + len(rows) * H // 24], fill=(0, 0, 0, 170))
+        for i, (c, x) in enumerate(rows): dr.text((h // 3, h // 6 + i * H // 24), x, font=small, fill=c)
     return im, doing
 
 
@@ -102,5 +110,9 @@ if a.stills:
         im.save(f"{a.stills[1]}/{float(s):06.1f}.jpg", quality=88)
 if a.video:
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "25", "-i", "-", "-c:v", "libx264", "-crf", "24", "-pix_fmt", "yuv420p", a.video], stdin=subprocess.PIPE)
-    for k in range(int(a.t0 * 25), min(len(Q), int(min(a.to, 1e6) * 25)), a.speed): ff.stdin.write(np.asarray(frame(k)).tobytes())
+    for k in range(int(a.t0 * 25), min(len(Q), int(min(a.to, 1e6) * 25)), a.speed):
+        last = np.asarray(frame(k)).tobytes(); ff.stdin.write(last)
+    if a.to * 25 >= len(Q):
+        last = np.asarray(frame(len(Q) - 1)).tobytes()
+        for _ in range(75): ff.stdin.write(last)            # the last picture stands for 3 s
     ff.stdin.close(); ff.wait()

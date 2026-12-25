@@ -1,0 +1,429 @@
+{
+ "layout": 9,
+ "seed": 1001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "d377ac9c056d34ae",
+ "reason": "the mind is satisfied",
+ "baskets": 5,
+ "baskets_wanted": 5,
+ "shots": 5,
+ "jobs_held": 7,
+ "jobs": 8,
+ "missing": [
+  "OpenCabinet"
+ ],
+ "whole_story": false,
+ "falls": 1,
+ "falls_in": {
+  "OpenMicrowave": 1
+ },
+ "invalid": 8,
+ "sim_s": 889.0,
+ "real_s": 4591,
+ "hz": 97,
+ "log": [
+  {
+   "tick": 7925,
+   "basket": 1
+  },
+  {
+   "tick": 13361,
+   "basket": 2
+  },
+  {
+   "tick": 18314,
+   "basket": 3
+  },
+  {
+   "tick": 23656,
+   "basket": 4
+  },
+  {
+   "tick": 26440,
+   "basket": 5
+  },
+  {
+   "tick": 42769,
+   "held": "TurnOnMicrowave"
+  },
+  {
+   "tick": 64323,
+   "held": "PickPlaceCounterToSink"
+  },
+  {
+   "tick": 125019,
+   "held": "StartCoffeeMachine"
+  },
+  {
+   "tick": 199029,
+   "held": "OpenDrawer"
+  },
+  {
+   "tick": 307924,
+   "held": "TurnOnSinkFaucet"
+  },
+  {
+   "tick": 382212,
+   "held": "OpenMicrowave"
+  },
+  {
+   "tick": 398455,
+   "held": "CloseDrawer"
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 26440,
+   "do": "Shoot",
+   "outcome": "done",
+   "took_s": 50.9
+  },
+  {
+   "what": "story.start",
+   "tick": 26440,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 44607,
+   "do": "TurnOnMicrowave",
+   "outcome": "done",
+   "took_s": 36.3
+  },
+  {
+   "what": "story.start",
+   "tick": 44607,
+   "do": "PickPlaceCounterToSink"
+  },
+  {
+   "what": "story.step",
+   "tick": 65075,
+   "do": "PickPlaceCounterToSink",
+   "outcome": "done",
+   "took_s": 40.9
+  },
+  {
+   "what": "story.start",
+   "tick": 65075,
+   "do": "TurnOnSinkFaucet"
+  },
+  {
+   "what": "story.step",
+   "tick": 110076,
+   "do": "TurnOnSinkFaucet",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 110076,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.start",
+   "tick": 110500,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.step",
+   "tick": 126500,
+   "do": "StartCoffeeMachine",
+   "outcome": "done",
+   "took_s": 32.0
+  },
+  {
+   "what": "story.start",
+   "tick": 126500,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 171501,
+   "do": "OpenCabinet",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 171501,
+   "do": "OpenDrawer"
+  },
+  {
+   "what": "story.start",
+   "tick": 172000,
+   "do": "OpenDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 199781,
+   "do": "OpenDrawer",
+   "outcome": "done",
+   "took_s": 55.6
+  },
+  {
+   "what": "story.start",
+   "tick": 199781,
+   "do": "CloseDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 244782,
+   "do": "CloseDrawer",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 244782,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.start",
+   "tick": 245000,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 290001,
+   "do": "OpenMicrowave",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 290001,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.start",
+   "tick": 290500,
+   "do": "TurnOnSinkFaucet"
+  },
+  {
+   "what": "story.step",
+   "tick": 309752,
+   "do": "TurnOnSinkFaucet",
+   "outcome": "done",
+   "took_s": 38.5
+  },
+  {
+   "what": "story.start",
+   "tick": 309752,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 354753,
+   "do": "OpenCabinet",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 354753,
+   "do": "CloseDrawer"
+  },
+  {
+   "what": "story.start",
+   "tick": 355000,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 382564,
+   "do": "OpenMicrowave",
+   "outcome": "done",
+   "took_s": 55.1
+  },
+  {
+   "what": "story.start",
+   "tick": 382564,
+   "do": "CloseDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 399207,
+   "do": "CloseDrawer",
+   "outcome": "done",
+   "took_s": 33.3
+  },
+  {
+   "what": "story.end",
+   "tick": 399207
+  },
+  {
+   "what": "story.start",
+   "tick": 399500,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 444501,
+   "do": "OpenCabinet",
+   "outcome": "failed",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.end",
+   "tick": 444501
+  }
+ ],
+ "mind": [
+  {
+   "tick": 600,
+   "why": "you have just been spoken to",
+   "say": "Five hoops first, then dinner. I'll get the meal going in the microwave, wash the food, put the coffee on and get out what you need for the table, and open the microwave last, when the meal has had its time.",
+   "steps": [
+    {
+     "do": "Shoot",
+     "n": 5
+    },
+    {
+     "do": "TurnOnMicrowave"
+    },
+    {
+     "do": "PickPlaceCounterToSink"
+    },
+    {
+     "do": "TurnOnSinkFaucet"
+    },
+    {
+     "do": "StartCoffeeMachine"
+    },
+    {
+     "do": "OpenCabinet"
+    },
+    {
+     "do": "OpenDrawer"
+    },
+    {
+     "do": "CloseDrawer"
+    },
+    {
+     "do": "OpenMicrowave"
+    }
+   ]
+  },
+  {
+   "tick": 110076,
+   "why": "TurnOnSinkFaucet did not work",
+   "say": "The food is in the sink but I couldn't get the tap on yet. I'll carry on with the rest of dinner and come back to the tap at the end.",
+   "steps": [
+    {
+     "do": "StartCoffeeMachine"
+    },
+    {
+     "do": "OpenCabinet"
+    },
+    {
+     "do": "OpenDrawer"
+    },
+    {
+     "do": "CloseDrawer"
+    },
+    {
+     "do": "OpenMicrowave"
+    },
+    {
+     "do": "TurnOnSinkFaucet"
+    }
+   ]
+  },
+  {
+   "tick": 171501,
+   "why": "OpenCabinet did not work",
+   "say": "The coffee is on. The cabinet won't open yet, so I'm leaving it. I'll do the drawer and take the meal out of the heat first, then have another go at the cabinet and the tap.",
+   "steps": [
+    {
+     "do": "OpenDrawer"
+    },
+    {
+     "do": "CloseDrawer"
+    },
+    {
+     "do": "OpenMicrowave"
+    },
+    {
+     "do": "OpenCabinet"
+    },
+    {
+     "do": "TurnOnSinkFaucet"
+    }
+   ]
+  },
+  {
+   "tick": 244782,
+   "why": "CloseDrawer did not work",
+   "say": "The drawer is open but it won't shut. Leaving it for now: the meal has been in the microwave long enough, so that comes first, then the cabinet, the tap, and one more push at the drawer.",
+   "steps": [
+    {
+     "do": "OpenMicrowave"
+    },
+    {
+     "do": "OpenCabinet"
+    },
+    {
+     "do": "TurnOnSinkFaucet"
+    },
+    {
+     "do": "CloseDrawer"
+    }
+   ]
+  },
+  {
+   "tick": 290001,
+   "why": "OpenMicrowave did not work",
+   "say": "The microwave door is putting up a fight. I'm moving on to the tap and the cabinet, then I'll try the drawer and the microwave door again with the time that's left.",
+   "steps": [
+    {
+     "do": "TurnOnSinkFaucet"
+    },
+    {
+     "do": "OpenCabinet"
+    },
+    {
+     "do": "CloseDrawer"
+    },
+    {
+     "do": "OpenMicrowave"
+    }
+   ]
+  },
+  {
+   "tick": 354753,
+   "why": "OpenCabinet did not work",
+   "say": "The tap is running over the food now. The cabinet stays shut, I'm giving up on that one. About three minutes left: the meal matters most, so I'm going back to the microwave door, and then I'll close the drawer.",
+   "steps": [
+    {
+     "do": "OpenMicrowave"
+    },
+    {
+     "do": "CloseDrawer"
+    }
+   ]
+  },
+  {
+   "tick": 399207,
+   "why": "every step of the plan is done",
+   "say": "Dinner is ready: five hoops, the food washed under the tap, coffee on, the meal hot and the microwave open. There's time for one more try at the cabinet, so I'll do that.",
+   "steps": [
+    {
+     "do": "OpenCabinet"
+    }
+   ]
+  },
+  {
+   "tick": 444501,
+   "why": "OpenCabinet did not work",
+   "say": "That is dinner. The cabinet would not open for me, so you will have to get the plates yourself.",
+   "steps": []
+  }
+ ],
+ "story": "Could you please just shoot 5 hoops and then cook some dinner?"
+}

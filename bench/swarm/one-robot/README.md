@@ -27,7 +27,17 @@ drawer open, drawer closed, microwave open. Nothing is cooked or eaten.
 and whether each job is done right now. **It is not given** a fresh kitchen or a new starting place for each job, which is how its skills were learned.
 One safety net of the kitchen champion's runner is still there: a robot stuck inside furniture for 3 s is put back where it began. `table.py` counts that.
 
-**Read it with care.** One outing per kitchen and body, and the same seed does not replay the same (all first attempts died with their machines after 390 to
+## The spoken story
+
+`--mind --say "Could you please just shoot 5 hoops and then cook some dinner?"` in kitchen 9, where this body had never been: 5 of 5 baskets and 7 of 8 jobs in 889 s,
+one fall. A language model got the sentence and a list of what the body can do, and wrote the plan; it was woken whenever a step failed. It put the microwave
+first, came back to the tap, the microwave door and the drawer when they failed, and all three then worked. The cabinet never opened. Letters and answers are in
+`results/mind-k9/`. This was one outing, and the mind was the same Claude that built the robot and had watched the practice outings, so it is a demonstration
+and not a score. The words came as text; no speech recognition is in the loop. Food is not heated in this simulator, whatever the robot says.
+
+## Read it with care
+
+One outing per kitchen and body, and the same seed does not replay the same (all first attempts died with their machines after 390 to
 600 s and the reruns differ from them; in those halves the count was 21 against 2 of 32). The makers of the kitchen skills had worked in kitchens 3, 4 and 6;
 only 48 is a kitchen the skills were not built in. The robot was put back once by the safety net (kitchen 3, handovers).
 
