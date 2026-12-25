@@ -1,0 +1,9 @@
+Result: body/controller.py is a walking controller that falls about 9 times per 40 s trial. It scores near zero, so this is not a usable entry. I used 48 of 60 practice trials and 7.5 of 40 minutes, and stopped because blind sign and gain tuning had stopped converging.
+
+What it does: joint-space PD in torque units, with gains KP=[150,250,600,500,400,150] and KD=[4,5,8,8,6,4] per leg. It has an integral on pelvis height into the knee, an integral on pitch, and pitch feedback into the ankle (gain 1.0) and hip (gain 0.8). The gait is a phase oscillator with period 1.0 s, hip amplitude 0.08 rad, a knee lift of 0.25 rad, and the ankle keeping the foot flat. It stands for 1 s, then ramps in. It parses all three state layouts. It does not handle weak knee, shove, or imu_bias explicitly, and it has no heading control.
+
+Practice scores on the final file: ice:12 0.051 (8.1 m, 10 falls), imu_bias:202 0.033 (fresh seed, 8 falls), shove:101 0.000, new_firmware:9 0.000, weak_knee:5 0.000, weak_knee:303 0.000 (fresh seed). A version that only stood still scored 0 with 0 falls on ice:12 and weak_knee:5.
+
+What I wish I had known: the joint loop goes unstable with derivative gain above about 10 Nm s/rad because of the 0.08 armature and the 2–8 ms latency, and I lost many trials to that. I also did not get the sign of the pitch-to-hip coupling right during gait.
+
+Notes, first part: the telemetry layout description held, since all three layouts parsed without a crash, but I did not verify the 3.1 joint names in a trial. Not used: the QP design and the capture-point scheme, which I did not reach. Misleading: the "flat foot pitch = minus the sum of hip, knee and ankle" rule led me to wrong signs for a while, and the hand-tuned-rules ceiling of 0.67 is far from what I achieved. Useful: the trials-budget advice and "run check before run" both held.

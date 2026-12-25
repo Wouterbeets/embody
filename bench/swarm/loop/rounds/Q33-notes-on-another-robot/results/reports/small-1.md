@@ -1,0 +1,2 @@
+small (shortened). Doesn't walk: joint PD towards a stance plus an open-loop gait, falls in every trial, about 0.005. 53 trials. Knew that the notes describe a whole-body solve and did not build it.
+Held: key names, check before run, layouts. Wrong: body numbers; gait numbers belong to the solver's design. Useless: solver and capture-point sections "which I did not build in time" (8 of 40 minutes used), family cards.

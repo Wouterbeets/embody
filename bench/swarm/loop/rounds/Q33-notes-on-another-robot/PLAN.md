@@ -65,3 +65,6 @@ against the third notes: 8 bodies each, because 4 per arm has been too few befor
 ## Changes after the start
 
 - **Before the first mind:** the recorder now covers all of `/home` and `/srv`. Q21's did not cover the working clone next to which the builders' shells start, so there a look into it would have left no line.
+- **The travelling notes were drafted while the scoring ran,** before any score was seen; scores and the gait of the bodies were filled in afterwards.
+- **The round was stopped after the second robot,** because the whole project was. The third robot (`third` in [robots.json](robot/robots.json): shins longer than thighs, 55 kg, foot 0.16 m long and narrow, joints listed left and right in turn) is ready:
+  [its corrected copy](check/third-corrected) scored 0.90 over 12 practice trials. No body was built on it.

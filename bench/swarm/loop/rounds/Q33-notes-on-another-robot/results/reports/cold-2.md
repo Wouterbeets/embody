@@ -1,0 +1,2 @@
+cold (shortened). Commanded 1.5 m/s; stance leg holds height and trunk, foot placement controls speed; learns tilt bias from the flat stance foot; slows on ice (slip). Own estimate 0.60-0.65. 60 trials, 15 minutes. No family run twice on the final code.
+Wish: without arms, body yaw limits speed, too much hip-yaw torque spins the stance foot. Feet passing close collide. new_firmware changes the format. Test more seeds and fewer parameters.
