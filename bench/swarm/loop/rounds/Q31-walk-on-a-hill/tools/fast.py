@@ -81,7 +81,7 @@ def route(seed):
     return out
 
 
-@lru_cache(400)
+@lru_cache(130)          # 17 MB each
 def floor(seed, relief=None):
     """The floor of a seed and the robot's model on it, built by the kit's own code."""
     g = rough.ground.Ground(seed, route(seed), *(relief or ()))
@@ -107,7 +107,7 @@ def ages(seed, sense, jitter, stutter, ticks):
     return out
 
 
-@lru_cache(2000)
+@lru_cache(130)
 def trial(family, seed, squeeze=1., delays=None, relief=None, events=None):
     """A trial as the kit draws it; squeeze < 1 brings the faults forward for shorter search trials.
     delays: (time constant of the motors in ms, age of the senses in ticks) instead of the drawn ones, without jitter if a third number is 0.
@@ -121,6 +121,7 @@ def trial(family, seed, squeeze=1., delays=None, relief=None, events=None):
         t.route[i][0], t.route[i][1] = p
     if relief is not False:
         g, m = floor(seed, relief)
+        t.keep = g, m          # the numbers below point into these two
         t.model, t.z, t.nx, t.ny, t.low[0], t.low[1] = m._address, g.z.ctypes.data, *g.n, *g.low
     stutter, n = None, 0
     for e in rough.troubles(family, seed) if events is None else events:
@@ -162,7 +163,8 @@ def run(params, trials, mode=0, threads=os.cpu_count(), trace=False, seconds=40,
     """Every row of params on every (family, seed): array [params, trials, 14], and the traces if asked."""
     params = np.ascontiguousarray(np.atleast_2d(params), float)
     k, n = len(params), len(trials)
-    ts = (Trial * n)(*[trial(*t, seconds / 40, d, relief, events) for t, d in zip(trials, delays if isinstance(delays, list) else [delays] * n)])
+    each = [trial(*t, seconds / 40, d, relief, events) for t, d in zip(trials, delays if isinstance(delays, list) else [delays] * n)]          # keeps the floors alive while they are walked on
+    ts = (Trial * n)(*each)
     ti, pi = np.tile(np.arange(n, dtype=np.int32), k), np.repeat(np.arange(k, dtype=np.int32), n)
     out, tr = np.zeros((k * n, 14)), np.zeros((k * n, 400, 12)) if trace else None
     ptr = lambda a: None if a is None else a.ctypes.data_as(ctypes.c_void_p)
