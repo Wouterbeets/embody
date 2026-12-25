@@ -1,0 +1,190 @@
+{
+ "layout": 3,
+ "seed": 1001,
+ "lessons": "go",
+ "body_sha": "c6abe365974676e5",
+ "reason": "story_over",
+ "baskets": 5,
+ "baskets_wanted": 5,
+ "shots": 5,
+ "jobs_held": 7,
+ "jobs": 8,
+ "missing": [
+  "PickPlaceCounterToSink"
+ ],
+ "whole_story": false,
+ "falls": 1,
+ "falls_in": {
+  "OpenCabinet": 1
+ },
+ "invalid": 8,
+ "sim_s": 473.7,
+ "real_s": 1725,
+ "hz": 137,
+ "log": [
+  {
+   "tick": 8403,
+   "basket": 1
+  },
+  {
+   "tick": 11392,
+   "basket": 2
+  },
+  {
+   "tick": 16764,
+   "basket": 3
+  },
+  {
+   "tick": 22114,
+   "basket": 4
+  },
+  {
+   "tick": 27547,
+   "basket": 5
+  },
+  {
+   "tick": 86178,
+   "held": "TurnOnSinkFaucet"
+  },
+  {
+   "tick": 101059,
+   "held": "TurnOnMicrowave"
+  },
+  {
+   "tick": 115129,
+   "held": "StartCoffeeMachine"
+  },
+  {
+   "tick": 149309,
+   "held": "OpenCabinet"
+  },
+  {
+   "tick": 175207,
+   "held": "OpenDrawer"
+  },
+  {
+   "tick": 213552,
+   "held": "CloseDrawer"
+  },
+  {
+   "tick": 236845,
+   "held": "OpenMicrowave"
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 27547,
+   "do": "Shoot",
+   "outcome": "done",
+   "took_s": 53.1
+  },
+  {
+   "what": "story.start",
+   "tick": 27547,
+   "do": "PickPlaceCounterToSink"
+  },
+  {
+   "what": "story.step",
+   "tick": 72548,
+   "do": "PickPlaceCounterToSink",
+   "outcome": "failed",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 72548,
+   "do": "TurnOnSinkFaucet"
+  },
+  {
+   "what": "story.step",
+   "tick": 86179,
+   "do": "TurnOnSinkFaucet",
+   "outcome": "done",
+   "took_s": 27.3
+  },
+  {
+   "what": "story.start",
+   "tick": 86179,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 101060,
+   "do": "TurnOnMicrowave",
+   "outcome": "done",
+   "took_s": 29.8
+  },
+  {
+   "what": "story.start",
+   "tick": 101060,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.step",
+   "tick": 115130,
+   "do": "StartCoffeeMachine",
+   "outcome": "done",
+   "took_s": 28.1
+  },
+  {
+   "what": "story.start",
+   "tick": 115130,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 149310,
+   "do": "OpenCabinet",
+   "outcome": "done",
+   "took_s": 68.4
+  },
+  {
+   "what": "story.start",
+   "tick": 149310,
+   "do": "OpenDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 175208,
+   "do": "OpenDrawer",
+   "outcome": "done",
+   "took_s": 51.8
+  },
+  {
+   "what": "story.start",
+   "tick": 175208,
+   "do": "CloseDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 213553,
+   "do": "CloseDrawer",
+   "outcome": "done",
+   "took_s": 76.7
+  },
+  {
+   "what": "story.start",
+   "tick": 213553,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 236846,
+   "do": "OpenMicrowave",
+   "outcome": "done",
+   "took_s": 46.6
+  },
+  {
+   "what": "story.end",
+   "tick": 236846
+  }
+ ],
+ "mind": null,
+ "put_back": 0
+}

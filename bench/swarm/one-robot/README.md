@@ -7,7 +7,18 @@ Every skill that fits the 43-motor G1 in one body, in one world: "Could you plea
 | Body | Baskets | Kitchen jobs held | Falls | Whole stories |
 |---|---:|---:|---:|---:|
 | Skills called one after the other | 20 of 20 throws | 6 of 32 | 0 | 0 of 4 |
-| With handover lessons | 20 of 20 throws | 26 of 32 | 5 | 0 of 4 |
+| Only the lesson "walk to the job's place first" (added later, see the plan) | 20 of 20 throws | 16 of 32 | 1 | 0 of 4 |
+| With all six handover lessons | 20 of 20 throws | 26 of 32 | 5 | 0 of 4 |
+
+What went wrong between skills, in the order the lessons take it away:
+1. **Every skill assumes it starts in front of its own furniture.** Called from elsewhere, it works on whatever is in front of it. Walking there first is the
+   biggest single lesson, and still a coin toss: 7, 1, 3 and 5 jobs of 8.
+2. **A finished job leaves the body in a pose the next one never saw.** In kitchen 4 the walking-only body turned on the tap and then never got away from the
+   sink: every later job was blocked three times and failed. Taking the hand back the way it came and stepping straight back before turning is what the
+   other body does there (7 of 8).
+3. **A failed job is not a reason to stop, nor to insist.** Of the 26 jobs, 5 were held only after they had been put off once.
+
+The six lessons were found by watching practice outings and are written as rules in `body/director.py`; nothing was retrained.
 
 "Dinner" is the kitchen champion's eight jobs in one kitchen, one after the other: food into the sink, tap on, microwave on, coffee on, cabinet open,
 drawer open, drawer closed, microwave open. Nothing is cooked or eaten.
