@@ -6,11 +6,11 @@ The same frozen body as in [REPORT.md](REPORT.md), not one line changed. It is n
 | fresh scenes, frozen first (`FROZEN-pixels.sha256`) | success | median win |
 |---|---:|---:|
 | from images, no touch, seeds 6000000 to 6000149 | 150/150 | 14.8 s |
-| from images, touch, the first 24 of the same scenes | 24/24 | 14.7 s | |
+| from images, touch, the first 24 of the same scenes | 24/24 | 14.7 s |
 | best published, from the same cameras (pi0.5) | 72.0% | |
 
 No errors. 150 of 150 puts the true rate above about 97.5% (95% confidence).
-With nothing left to fail, touch can only save time here, and the run was kept short for that reason: 0.0 s faster per scene (median, same scenes).
+With nothing left to fail, touch could only save time here, so that run was kept short. It saved none: the median difference on the same scenes is under 0.1 s.
 
 **What still differs from the published policies**
 
