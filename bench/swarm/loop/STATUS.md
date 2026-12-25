@@ -33,7 +33,7 @@ Every claim with its evidence and the case where it breaks is a card in [state/l
 | Round | State when stopped | First step next time |
 |---|---|---|
 | [Q30](rounds/Q30-walk-on-with-late-senses) G1 walk with late senses | done in practice: 0.898 against the champion's 0.873 on 140 fresh trials, better in all seven families. **No exam taken** | `loop.py freeze g1-floor-v2 rounds/Q30-walk-on-with-late-senses/candidate`, then `judge` |
-| [Q31](rounds/Q31-walk-on-a-hill) walk on hills | an interim body: 0.70 on 24 practice trials, the champion about 0.42 on 24 others | finish the search, 160 fresh practice trials, then the first exam on `robo12-v5` |
+| [Q31](rounds/Q31-walk-on-a-hill) walk on hills | better in practice: 0.730 against the champion's 0.457 on the same 160 fresh trials, 151 of them better, falls 0.45 against 1.30 per trial. **No exam taken** | `loop.py freeze robo12-v5 rounds/Q31-walk-on-a-hill/candidate`, then `judge` (about 30 minutes, plus an hour for the replay); then search its numbers on hills |
 | [Q18](rounds/Q18-open-the-cabinet) wall cabinets | 8 of 12 fresh kitchens, champion 4 of 12; two fixes came from failures in those kitchens, so the clean figure is 5 | play unseen scenes and the other seven tasks before merging |
 | [Q34](rounds/Q34-many-kitchens) many kitchens | a better cabinet motion, tuning kitchens only; not compared with the champion | play `wip/body` on the visits its report lists, then the closed third |
 | [Q35](rounds/Q35-check-every-patch) check every patch | `loop.py regress` works and is merged; whether it makes repairs safer is open | score the pair of chains, play two more |
@@ -45,6 +45,6 @@ Every claim with its evidence and the case where it breaks is a card in [state/l
 ## To pick it up again
 
 1. Read [README.md](README.md), then [WORKER.md](WORKER.md). `LOOP_HOME=$PWD/state python3 loop.py board` rebuilds the board from the records in this folder. Exams need root on Linux and `mujoco` 4.2.0.
-2. Start with Q30's exam: it is the cheapest likely promotion, about 50 minutes on four cores plus the replay.
+2. Start with the exams of Q30 (about 50 minutes on four cores, plus the replay) and Q31. Both beat their champion clearly in practice.
 3. Kitchens 6, 12, 18 ... 60 are held out and must never be tuned on. The sixteen exam kitchens are closed for practice; [SEEN.md](state/kitchen/SEEN.md) says who has seen what.
 4. Whoever builds walkers for `robo12-v5` must not open `kit/robo12rough/unlisted.py`, its test, or `patches/3-*` in Q32.

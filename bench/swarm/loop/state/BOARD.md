@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T09:25:50Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T09:44:14Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -294,7 +294,9 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | After a slip or a fall a fast walker can circle one waypoint for more than ten seconds; slowing down only once a waypoint takes too long repairs that at no cost | the limit of 2.5 s fits waypoints 3 to 6 m apart at 2.5 m/s; it was found on four trials of the standard practice set |
 | robo12 | practice | A builder who has met only one of the two new telemetry layouts ships a body that fails on the other | a body that matches unknown fields by name and by closeness to the last known state read both |
 | robo12 | practice | Eight trials per family can show a family loss of 0.1 that isn't there | in families where nobody falls, such as payload for the plain walker: there 8 trials agree to three digits |
+| robo12 | practice | Two cheap signals give a walker the slope under it to about a degree: the lie of a loaded flat sole, and the height between two footprints | footprint heights taken at touchdown are useless (error 2.4 degrees), because the sole isn't flat yet; a tilted sensor biases the sole's lie until it is corrected |
 | robo12 | practice | With a weak knee, whether the walker survives standing up depends on which leg carries the first step | under a payload or a tilt bias the first leg makes no difference |
+| robo12 | practice | On slopes up to 8 degrees, putting the foot down at the right height is what pays; tilting the sole or the friction limits with the ground doesn't | tested at 2.3 m/s with friction mostly near 1; on steeper or icier slopes the friction limits may start to matter |
 | robo12 | refuted | The fourth repair in a row on one body costs more than the first. | with other authors in between, or after many more patches |
 | robo12 | practice | Letting every gait number depend on the measured delay is no better than one set of gait numbers | the search had twice as many numbers and the same number of trials, so it may only be unfinished |
 | robo12 | practice | The reference gait can reach 2 m/s without a new form, if its gait and steering numbers are evolved together on whole trials | with 5 ms of motor lag it scores 0.48 (the old gait 0.26), and with 10 ms 0.05 |
@@ -316,8 +318,10 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | Moving the seen state forward through the commands already under way lets an untouched gait walk with 4 to 16 ms of delay | without measuring the delay it falls apart where the guess is wrong: with no delay at all 0.22 instead of 0.77 |
 | robo12 | practice | Price a guard against the reigning body's own value plus the allowed rise, not only against the ceiling | only tested for sliding, starting from an already fast gait |
 | robo12 | practice | A search that only climbs the score drifts into sliding feet, and a price on sliding brings the same speed without it | the two runs also differ in length and trial count, so not all of the difference is the price |
+| robo12 | practice | For searching, a sole tested against a height field at 12 points replaces the engine's contact solver and is about six times faster, with the same scores | single trials differ a lot, only means agree; other body parts pass through the ground |
 | robo12 | practice | Renamed, nested, reordered and rescaled telemetry can be read by a rule that never looks at a name | when a field is missing (12 of 12 fell), angles come as a quaternion (6 of 12), or units change under the same names |
 | robo12 | practice | Four plausible fixes made walking worse | each was tried on one gait only |
+| robo12 | practice | A planner that lets go of the ground early, so that both feet fly for part of a step, runs faster than its walk can, with less effort | above about 3.5 m/s asked, the hips saturate again and the foot lands 0.2 m short; the first run fell when asked for 3 m/s until its numbers were searched |
 | robo12 | practice | Telling the steered walker it is 0.3 m/s faster removes most falls and also raises the score | not tested on the other three families |
 | robo12 | practice | Removing a sudden false tilt with the gyro is worth more than first measured | as in gyro-finds-tilt-bias: slow bias, bias that begins while down, a biased gyro; none of these was tested |
 | robo12 | practice | After an unknown telemetry format the reference walker is limp to the end of the trial, every time | with any reader for the new format |
@@ -325,6 +329,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | The ice family of robo12, versions 1 to 3, changes nothing: no walker has ever met a slippery floor | in g1-floor, where the friction of all geoms is lowered; there slippery really is slippery |
 | robo12 | practice | Under robo12-v5 no body found on the score without walking comes near the champion. | longer searches on the rough ground itself; these had 8 minutes each on level ground |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
+| robo12 | practice | A new gait is found faster on level ground without troubles than on the full test, and carries over to hills | one run of each, from related starts; without the cut the level gait scored 0.729 with twice the falls |
 | robo12 | practice | A trouble that reaches the robot can still be no trouble, so size it with two different walkers before it enters a test | a trouble that costs one kind of walker nothing can still be useful, if it costs another kind a lot |
 | robo12 | refuted | On robo12-v2 a body that skates on fast, sliding taps beats every walker | under robo12-v3, where progress made while sliding faster than 0.8 m/s doesn't count: the skater drops to 0.01 on an ice trial |
 | robo12 | practice | A search on robo12-v2 finds skating, not walking | when progress on sliding feet doesn't count, which robo12-v3 is meant to ensure |
