@@ -19,7 +19,7 @@ MINDBOX = HERE.parents[1] / "kit" / "mindbox.py"
 
 def launch(run, variant, resume=0):
     env = dict(os.environ, PYTHONPATH=os.environ["HH"], Q09_RUN=str(run), Q09_VARIANT=variant, Q09_RESUME=str(resume))
-    cmd = [sys.executable, "-m", "hh", "run", str(HERE / "world.py"), "--dir", str(run), "--no-sandbox", "--timeout", "7000", "--max-wakes", str(3 - max(0, resume - 1)), "--json",
+    cmd = [sys.executable, "-m", "hh", "run", str(HERE / "world.py"), "--dir", str(run), "--no-sandbox", "--timeout", "20000", "--max-wakes", str(3 - max(0, resume - 1)), "--json",
            "--", "python3", str(MINDBOX), "serve"]
     # hh writes what it says to files next to the run, not inside: the variant's name must stay out of the mind's sight
     log = open(run.parent / f"{run.name}.log", "a")
