@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T01:24:15Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T01:44:15Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -202,6 +202,7 @@ Practice runs: 1. Best five, on practice trials only:
 | lowrack | practice | Turning leg advice into a start, limits and rewards gets a key-pose search out of the locked-knee bend | the advice need not come from a teacher; a model given only the task did as well (36) |
 | method | practice | A push of the same size without meaning does not replace the sentence | no difference on the rack, where the sentence itself did not help |
 | robo12 | practice | Fast gaits can be found from nothing in 8 minutes on one core | under payload (0.45 against 0.71) and with a weak knee (0.38 against 0.67), because no fault was in the search |
+| robo12 | practice | Measuring the delay gains the planning walker nothing inside the range it was built for, and a lot outside it | a body whose gait was tuned against a fixed guess can fall apart at no delay (0.58 to 0.16), so there the measurement may matter inside the range too |
 | robo12 | practice | One 2 ms Runge-Kutta step per tick is good enough to search with, and an Euler step is not | always rescore finalists in the exact physics; falls under payload were rarer in the cheap one |
 | robo12 | practice | Walking straight for a second after circling a waypoint doesn't cure circling | a walker that circles without having fallen, seen once in 120 trials in Q12, may still be helped |
 | robo12 | practice | A builder who has met only one of the two new telemetry layouts ships a body that fails on the other | a body that matches unknown fields by name and by closeness to the last known state read both |
@@ -212,7 +213,7 @@ Practice runs: 1. Best five, on practice trials only:
 | robo12 | practice | Under robo12-v3 the score alone still pays for tapping and sliding, and only the guards on sliding and effort stop it | guards compare with the reigning champion, so ten promotions could add ten times the limit |
 | robo12 | practice | A sudden false tilt can be removed by comparing the tilt sensor with the integrated gyro | when the bias creeps in slowly, begins while the robot is down, or the gyro is biased too |
 | robo12 | practice | Lowering only the floor's friction changes nothing in MuJoCo, so the ice of versions 1 to 3 was ordinary floor | a floor geom with a higher priority than the feet decides alone; then lowering it is enough |
-| robo12 | practice | A walker can measure its own total delay to 0.4 ms within one second, from how a lifted foot answers its ankle motors | readings taken while the ankle leans on its stop must be left out, or the fit explains 20% of the motion instead of 99% |
+| robo12 | practice | A walker can measure its own total delay to 0.4 ms within one second, from how a lifted foot answers its ankle motors | readings taken while the ankle leans on its stop must be left out, or the fit explains 20% of the motion instead of 99%. The ankle alone is not enough on every gait: on the planner it heard 4 to 5 ms too little until the swinging shank was counted (full row of the mass matrix), then 0.4 ms off on 120 trials |
 | robo12 | practice | A predictor needs the measured delay to be safe where the delay is smaller than it guesses | beyond 16 ms in total nothing walks: at 10 + 10 ms every body scored under 0.1 |
 | robo12 | confirmed | Repaired senses and tighter, slower turns add up: merged they gain as much as both did alone, and a little more | senses matter in two families only, new_firmware and imu_bias; in the other four the whole gain is turning |
 | robo12 | practice | A model-based walker built from the interface alone reaches 1.6 m/s with few falls in 60 trials | payload: 6 falls in 12 trials, most after 25 s |

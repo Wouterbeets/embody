@@ -30,6 +30,7 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q24](Q24-stand-up-with-late-senses.md) | Can the G1 get up with late, jittery senses? | g1-floor-v2 |
 | [Q25](Q25-how-patchable.md) | How fast can a fresh agent repair a body it has never seen, without breaking it? | robo12 |
 | [Q26](Q26-press-the-button.md) | Can the kitchen body find the microwave's button when its eye is a little off? | kitchen |
+| [Q27](Q27-a-floor-that-isnt-flat.md) | How does a walker do on uneven ground, and on troubles nobody told its builders about? | robo12, version 5 |
 
 Waiting on an answer first: cheaper minds with notes against stronger minds without, and a longer lineage on the winning
 recipe (both need Q21).
