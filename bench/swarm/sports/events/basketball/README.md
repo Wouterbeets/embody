@@ -71,7 +71,7 @@ to 3. No throw goes in, not even in rehearsal, because the hands change the rele
 
 Lesson: a chain of learned skills breaks downstream when one link is retrained. Rebank the end states and retrain what follows.
 
-| final, with hands | frozen after h6 (`h1hand/result.json`) | seeds 1000 to 1009: **10 of 10 baskets, mean 1318.7**, no falls. 6 to 194 rehearsed throws each |
+| final, with hands | frozen after h6 (`h1hand/result_rehearsal.json`, made at commit `3207b29`) | seeds 1000 to 1009: **10 of 10 baskets, mean 1318.7**, no falls. 6 to 194 rehearsed throws each |
 
 Allow for luck in that 10 of 10: on dev seeds the same version scored 78 of 80. The final `h1` score was made at commit
 `68f7b80`; the current code scores 40 of 40, mean 1329.6, with that robot on dev seeds 100 to 139.

@@ -88,6 +88,8 @@ class Skills:
         a, b = self.body[self.now], self.body["shoot"]
         b.last[:], b.prev[:], b.t[:], b.phase[:] = a.last, a.last, 0, 0
         self.chance = float(self.pick.chance(b.obs())[0])
+        if np.linalg.norm(b.qvel[0, :2]) > 0.2:                    # still arriving: the chance was only learned standing still
+            self.chance = 0.0
         self.sure = bool(self.chance >= self.pick.good[int(np.interp(self.t, [self.shoot_at, 400, LAST], [97, 85, 40]))])
 
     def facts(self):
