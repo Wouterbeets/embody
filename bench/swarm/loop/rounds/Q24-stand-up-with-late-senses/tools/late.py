@@ -1,6 +1,6 @@
 """The second G1 floor on every core at once: scenarios from the kit's own world, played by late.c with the Q17 controller.
 
-    late.py check BODY      the same trials here and in the kit
+    late.py check BODY [JSON]       the same trials here and in the kit
 """
 from __future__ import annotations
 
@@ -188,13 +188,13 @@ def scenarios(todo):
         return p.starmap(Scenario, todo, chunksize=4)
 
 
-def check(body):
+def check(body, params="{}"):
     pool, todo = Pool(), [(f, s) for f in FAMILIES for s in (11, 12)]
     nets = [Net(Path(body) / "nets", n).struct() for n in ("getup", "walk")]
     with ThreadPoolExecutor(WORKERS) as ex:
         kit = list(ex.map(lambda t: json.loads(subprocess.run([sys.executable, floor.__file__, str(body), t[0], str(t[1])], capture_output=True, text=True, check=True).stdout), todo))
     start = time.time()
-    here = pool.map([(*nets, {}, s, 22.) for s in scenarios(todo)])
+    here = pool.map([(*nets, json.loads(params), s, 22.) for s in scenarios(todo)])
     took = time.time() - start
     for (f, s), k, r in zip(todo, kit, here):
         g = k["guards"]
