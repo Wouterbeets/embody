@@ -1,0 +1,65 @@
+"""The motions: paths built from what the body believes, with named numbers that a search or a sentence can set. cm, degrees, seconds.
+
+    pull          standing                         -> rack out, hand off it, hand at the chest
+    take_<kind>   hand at the chest, empty         -> standing, the thing in the hand
+    put_<kind>    standing, the thing in the hand  -> the thing at its place on the counter, hand at the chest
+"""
+import math
+
+import body
+from load import BOWL_H, CUP_H, PLATE_T
+
+GRIP = dict(thumb=80, tip=130, finger=-40, bend=-10)
+HAND = {
+    "pull": dict(past=3, down=2.7, pitch=51, roll=70, pull=22, knee=48, t_down=2.5, t_pull=1.5),
+    "take_plate": dict(depth=6, side=0, pitch=62, roll=0, lean=0, up=10, back=10, knee=35, t_squeeze=.6, t_up=1.3, t_rise=2.2, **GRIP),
+    "take_bowl": dict(depth=4, side=0, pitch=62, roll=0, lean=20, up=10, back=10, knee=35, t_squeeze=.6, t_up=1.3, t_rise=2.2, **GRIP),
+    "take_cup": dict(depth=5, side=0, pitch=80, roll=0, lean=0, up=12, back=12, knee=35, t_squeeze=.6, t_up=1.3, t_rise=2.2, thumb=40, tip=110, finger=-45, bend=-35),
+    "put_plate": dict(roll=-90, height=2, pitch=0, t_over=1.6, t_lower=1., t_wait=.2, back=6, knee=20),
+    "put_bowl": dict(roll=-90, height=2, pitch=0, t_over=1.6, t_lower=1., t_wait=.2, back=6, knee=20),
+    "put_cup": dict(roll=0, height=1, pitch=70, t_over=1.6, t_lower=1., t_wait=.2, back=0, knee=20),
+}
+CARRY, HOME = (.42, .20, 1.02), (.34, .20, 1.0)
+
+
+def hand(kind, p):
+    """The hand's open and shut shapes for a thing."""
+    return body.OPEN_ROUND if kind == "cup" else body.OPEN_THIN, (0, p["thumb"], p["tip"], p["finger"], p["bend"], p["finger"], p["bend"])
+
+
+def pull(p, s):
+    x, y, z = s["bar"][0] + p["past"] / 100, .05, s["bar"][2] - p["down"] / 100
+    end, a = x - p["pull"] / 100, (p["pitch"], p["roll"], 0)
+    return [(.7 * p["t_down"], x, y, z + .12, *a, 0), (.3 * p["t_down"], x, y, z, *a, 0), (.4, x, y, z, *a, 1), (p["t_pull"], end, y, z, *a, 1), (.3, end, y, z, *a, 0),
+            (.6, end, y, z + .16, *a, 0), (1.4, *HOME, 10, 0, 0, 0)]
+
+
+def take(t, p, at, s):
+    """`t` says kind, size and side; `at` is where its middle is believed to be."""
+    y, half = (1, -1)[s["side"]] * at[1] + p["side"] / 100, CUP_H / 2 if t["kind"] == "cup" else t["r"]
+    x, z, a = at[0], at[2] + half - p["depth"] / 100, (p["pitch"], p["roll"], p["lean"])
+    up, held = z + p["up"] / 100, (70, 0, 0) if t["kind"] == "cup" else (10, 0, 0)
+    return [(1.4, .33, y, .78, 40, p["roll"], 0, 0), (1., x, y, at[2] + half + (.06 if t["kind"] == "cup" else .10), *a, 0), (.9, x, y, z, *a, 0), (p["t_squeeze"], x, y, z, *a, 1),
+            (p["t_up"], x, y, up, *a, 1), (.8, x - p["back"] / 100, y, up + .02, *a, 1), (p["t_rise"], *CARRY, *held, 1), (.4, *CARRY, *held, 1)]
+
+
+def put(t, p, taken, place, s):
+    """`taken` holds the numbers it was taken with; `place` is where its middle should go."""
+    a, top, flat = (p["pitch"], p["roll"], 0), s["counter"][2], t["kind"] != "cup"
+    x, y, z = place[0], place[1], top + p["height"] / 100
+    if flat:                                                        # its middle lies beyond the pinch, down in the rack, turned by the grip's pitch
+        x -= (t["r"] - taken["depth"] / 100) * math.sin(math.radians(taken["pitch"]))
+        z += PLATE_T if t["kind"] == "plate" else BOWL_H
+    else:
+        z += CUP_H - taken["depth"] / 100
+    clear, out = .075, x - p["back"] / 100
+    return [(1.2, CARRY[0] + .03, CARRY[1], 1.07, 5 if flat else p["pitch"], p["roll"], 0, 1), (p["t_over"], x, y, z + clear, *a, 1), (p["t_lower"], x, y, z, *a, 1),
+            (.05 + p["t_wait"], x, y, z, *a, 1), (.5, x, y, z, *a, 0), (1., out, y, z + (0 if flat else .13), *a, 0), (1.2, *HOME, 10, 0, 0, 0), (.3, *HOME, 10, 0, 0, 0)]
+
+#          name        low  high unit
+SHARED = [("side", -4, 3, 1), ("pitch", 25, 88, 8), ("roll", -50, 50, 10), ("lean", -40, 50, 8), ("up", 4, 20, 3), ("back", 0, 20, 3), ("knee", 5, 80, 8),
+          ("t_squeeze", .3, 1.4, .15), ("t_up", .7, 2.5, .25), ("t_rise", 1.4, 3.5, .3), ("thumb", 20, 140, 12), ("tip", 40, 190, 15), ("finger", -95, 0, 10), ("bend", -95, 30, 10)]
+PUTS = [("height", -2, 6, .7), ("pitch", -20, 30, 5), ("t_over", 1., 2.8, .2), ("t_lower", .5, 2., .2), ("t_wait", 0, 1., .15), ("back", 0, 14, 2), ("knee", 0, 60, 8)]
+KNOBS = {"take_plate": [("depth", 3, 9, 1)] + SHARED, "take_bowl": [("depth", 2, 7, 1)] + SHARED, "take_cup": [("depth", 2, 9, 1)] + SHARED,
+         "put_plate": [("roll", -120, 120, 12)] + PUTS, "put_bowl": [("roll", -120, 120, 12)] + PUTS,
+         "put_cup": [("roll", -60, 60, 10)] + [k if k[0] != "pitch" else ("pitch", 20, 88, 8) for k in PUTS]}

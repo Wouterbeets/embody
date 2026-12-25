@@ -1,0 +1,108 @@
+"""Practice for one motion at a time, each from the state that the motion before really leaves.
+
+    opening(motion, seed)     a world in which the rack was pulled, everything that comes earlier is gone, and (for a put) the thing was really taken
+"""
+import copy
+import functools
+import pickle
+
+import mujoco
+import numpy as np
+
+import body
+import load
+import moves
+
+FULL = mujoco.mjtState.mjSTATE_INTEGRATION
+PRACTICE = range(100_000, 100_200)
+KEEP = load.HERE / "openings.pkl"
+
+
+@functools.lru_cache(6)
+def world(seed, doubt):
+    return load.Load(seed, doubt)
+
+
+def freeze(w):
+    s = np.empty(mujoco.mj_stateSize(w.m, FULL))
+    mujoco.mj_getState(w.m, w.d, s, FULL)
+    return s, w.t
+
+
+def thaw(seed, doubt, state):
+    w = copy.copy(world(seed, doubt))
+    w.d.warning.number[:] = 0
+    mujoco.mj_setState(w.m, w.d, state[0], FULL)
+    mujoco.mj_forward(w.m, w.d)
+    w.t, w.ticks, w.fell, w.broke, w.why = state[1], state[1] + 8000, False, False, ""
+    return w
+
+
+def pulled(job):
+    seed, side, doubt = job
+    w = load.Load(seed, doubt)
+    s, p = w.observe(side), moves.HAND["pull"]
+    end, sent = body.play(w, body.Path(moves.pull(p, s), s, p["knee"], None, shut=(0, 60, 100, -20, 0, -20, 0)))
+    return job, (freeze(w), end, sent, w.out())
+
+
+_open = None
+
+
+def after_pull(seed, i, doubt):
+    """Just before thing `i` is taken; the things of its side that go first are already gone."""
+    global _open
+    _open = _open or pickle.loads(KEEP.read_bytes())
+    state, end, sent, _ = _open[seed, i // 3, doubt]
+    w = thaw(seed, doubt, state)
+    for k in range(i // 3 * 3, i):
+        a = w.m.joint(f"thing{k}").qposadr[0]
+        w.d.qpos[a:a + 3] = -2 - k, 0, .2
+    mujoco.mj_forward(w.m, w.d)
+    return w, copy.deepcopy(end), sent
+
+
+def pick(kind, seed):
+    """Which thing of this kind a practice trial uses, or None."""
+    n = [i for i, t in enumerate(load.draw(seed)["things"]) if t["kind"] == kind]
+    return n[seed % len(n)] if n else None
+
+
+def take(w, i, p, end, look=None, reflexes=(), hurry=False):
+    t = w.trial["things"][i]
+    s = w.observe(t["side"])
+    o, c = moves.hand(t["kind"], p)
+    z0, racked, best = w.d.xpos[w.things[i]][2], [k for k in range(6) if k != i and w.where(k) == "rack"], [0.]
+    seen = [0]
+
+    def watch(w):
+        if w.t % 100 == 0 and w.touching(w.things[i], w.links[t["side"]]):
+            best[0] = max(best[0], min(1., (w.d.xpos[w.things[i]][2] - z0) / .45))
+            seen[0] = w.t
+        if look:
+            look(w)
+        return hurry and path.leg >= 5 and w.t - seen[0] > 200      # a search needn't watch an empty hand stand up
+    path = body.Path(moves.take(t, p, s["things"][i], s), s, p["knee"], end, o, c, reflexes)
+    end, sent = body.play(w, path, watch)
+    held, spoilt = w.where(i) == "held" and w.d.xpos[w.things[i]][2] > .85, [k for k in racked if w.where(k) != "rack"]
+    good = held and not spoilt and w.standing() and not w.broke
+    score = 0. if w.fell or w.broke else .3 * best[0] + .4 * held + .3 * good
+    return {"score": score, "success": good, "fell": w.fell, "broke": w.broke, "spoilt": len(spoilt)}, end, sent
+
+
+def play(motion, p, seed):
+    """One practice trial: the result."""
+    what, kind = motion.split("_")
+    i = pick(kind, seed)
+    w, end, _ = after_pull(seed, i, 0.)
+    if what == "take":
+        return take(w, i, {**moves.HAND[motion], **p}, end, hurry=True)[0]
+    raise NotImplementedError
+
+
+if __name__ == "__main__":
+    from multiprocessing import Pool
+    with Pool(4) as pool:
+        got = dict(pool.imap_unordered(pulled, [(s, side, d) for s in PRACTICE[:120] for side in (0, 1) for d in (0.,)], 4))
+    print(len(got), "openings;", sum(g[3] < .19 for g in got.values()), "racks not out")
+    KEEP.write_bytes(pickle.dumps(got))
