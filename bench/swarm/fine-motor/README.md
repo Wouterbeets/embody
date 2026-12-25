@@ -41,8 +41,15 @@ the eye learned from simulator labels and knows each object's shape. Every score
 The same three tasks with a Unitree G1 and its own Dex3-1 hand, standing on a 16 cm step: hammer_nail 100, click_mouse 100, pick_bucket 99.3
 ([report](g1_hands/REPORT.md)). No published number exists for that robot.
 
-Shadow Hand, touch off / 92 touch sensors on, from state, reinforcement learning ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8275974/), convergence level):
-Egg 82 / 83, BlockRotateXYZ 92 / 93, PenRotate 27 / 32, Block 30 / 43. These are read at the last step of the episode.
+Shadow Hand, touch off / 92 touch sensors on. Both ours and theirs know the object's true pose; theirs is reinforcement learning
+([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8275974/), convergence level). Scored at the last step of the episode.
+
+| task | ours | published | |
+|---|---:|---:|---|
+| PenRotate | [88.0 / 88.0](HandManipulatePenRotate/REPORT.md) | 27 / 32 | it never reads touch. 80% on 400 practice episodes, so 88 is on the lucky side |
+| BlockRotateXYZ | [94.0 / 93.3](HandManipulateBlockRotateXYZ/REPORT.md) | 92 / 93 | a match, not a win: 91.9 / 93.2 on 1,000 more episodes |
+| Egg | 94.0 / 94.7 | 82 / 83 | [inhand/](inhand/) |
+| Block | 49.3 / still to come | 30 / 43 | [inhand/](inhand/) |
 
 ALOHA, from camera images, 3 x 50 episodes ([ACT paper](https://arxiv.org/abs/2304.13705), Table I). Scripted demos / human demos:
 

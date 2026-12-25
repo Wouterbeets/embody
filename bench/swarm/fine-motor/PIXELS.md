@@ -36,6 +36,28 @@ Do not put `eye.npz` files or pictures from another task's folder to work withou
 | bimanual_microwave_cook | one fixed camera; the door closes to within 0.57 degrees, so feel it shut |
 | bimanual_photograph | shutter and camera body are one part, so its small marks help each other |
 
+## The harder setting: `rand-full`
+
+The benchmark moves one camera (`front` at one-arm tables, `back` at two-arm tables) by up to about 70 degrees, and changes the lights and the table top.
+The other cameras stay where they were. Published scores halve there. The body still stays as it is; add `--full` to every command:
+
+    python pixels.py gather TASK ../TASK/body.py --full        # 12,000 pictures, 23 minutes
+    python pixels.py learn TASK 45 ../TASK/eye.npz --full      # starts from your normal eye, writes eye-full.npz
+    python pixels.py check TASK ../TASK/body.py --full         # also says how far off the moved camera was placed
+    python run.py ../TASK/body.py TASK --eyes pixels --full --seeds 0:20
+
+Confirm on `--confirm --full --seeds 8000000:8000150`. Run one command at a time: each already uses every core, and two together run out of memory.
+
+What the kit does for you, and why:
+
+- **It is never told where the moved camera stands.** It works that out from the arm (joint readings say where each link is), the table, and the things
+  the fixed cameras can place. On hammer_nail the typical error is 8 mm.
+- **It distrusts a view its own arm blocks.** Hidden behind the arm, the nail was still reported with confidence, up to 4 cm off. That lost both failed practice episodes.
+  Marks more than 8 cm behind the arm now count a tenth, and a thing stays where it was unless something clearly shows it moved.
+- To find such faults, record what the eye read in a failed episode and refit it offline. Twenty episodes refit in 45 seconds, against minutes for playing them.
+
+At two-arm tables the moved camera is the only one that is not on a wrist. Read the "moved camera" line of `check` first.
+
 **Still not identical to the published setting:** our eye is trained on simulator labels, and it knows each object's shape and where the fixed cameras stand.
 The published policies had neither. They had 100 human demonstrations, which we did not.
 
