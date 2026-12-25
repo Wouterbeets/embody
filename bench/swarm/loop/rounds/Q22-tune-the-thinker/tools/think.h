@@ -4,6 +4,7 @@
 #undef I
 #include "wbc.h"
 #include "foresee.h"
+#include "hear.h"
 #define DT .002
 #define RAD (M_PI / 180)
 typedef double complex cplx;
@@ -55,7 +56,7 @@ typedef struct {
   /* forgotten after a fall */
   double hist[25][2], ir, ip; int nh, mode, st, steps, tgset;
   double ts, zo, em, slow, low, zup, ph, vd, r, fe[3], z0, psi, sp[2], sz0, Tn, yf0, gap, vh[14][2]; cplx tg; int nv, zoset;
-  double u[12]; Said said;
+  double u[12]; Said said; Hear ear;
 } Think;
 
 static double clip(double x, double a, double b) { return x < a ? a : x > b ? b : x; }
@@ -67,9 +68,9 @@ static void think_reset(Think *b) {
   b->em = b->slow = b->low = b->zup = b->ph = b->vd = b->r = 0; b->fe[0] = b->fe[1] = b->fe[2] = 0; b->nv = 0;
 }
 static void think_init(Think *b, const double *p) {
-  memset(b, 0, sizeof *b); memcpy(b->p, p, sizeof b->p); b->bx = .04; b->kg[0] = b->kg[1] = b->kn[0] = b->kn[1] = 1; b->mt = 31; wbc_forget(); think_reset(b);
+  memset(b, 0, sizeof *b); memcpy(b->p, p, sizeof b->p); b->bx = .04; b->kg[0] = b->kg[1] = b->kn[0] = b->kn[1] = 1; b->mt = 31; wbc_forget(); think_reset(b); hear_init(&b->ear, p[AGE], p[TAU]);
 }
-static void think_rest(Think *b) { think_reset(b); memset(b->u, 0, sizeof b->u); memset(b->said.m, 0, sizeof b->said.m); memset(b->said.last, 0, sizeof b->said.last); b->said.t++; }
+static void think_rest(Think *b) { think_reset(b); memset(b->u, 0, sizeof b->u); memset(b->said.m, 0, sizeof b->said.m); memset(b->said.last, 0, sizeof b->said.last); b->said.t++; spoke(&b->ear, NULL); }
 
 /* a tilt that jumps while the gyro stays calm is the sensor's fault, not the body's */
 static void think_tilt(Think *b, State *s) {
@@ -160,6 +161,8 @@ static void think_choose(Think *b, const State *seen, double *u) {
   double trunk[7] = {b->mt, 0, .20, 1.1, 1.0, .35, .06};
   wbc_update(S_, trunk, O_);
   think_slip(b, s_->c, O_ + 10);
+  hear(&b->ear, s_->q, s_->c);
+  if (P_[MEASURE] == 1) { b->p[AGE] = b->ear.age; b->p[TAU] = b->ear.tau; }          /* 1: predict over the measured delay, not over a guess */
   double T_ = P_[T0] * (1 + (P_[ICE_T] - 1) * b->ice), WID_ = P_[WID] * (1 + (P_[ICE_WID] - 1) * b->ice);
   if (P_[AGE] > 0 || P_[TAU] > 0) {
     double gain[12]; for (int j = 0; j < 12; j++) gain[j] = 1;
@@ -240,5 +243,5 @@ static void think_choose(Think *b, const State *seen, double *u) {
   for (int j = 0; j < 12; j++) u[j] = b->u[j] = clip(X[j] / LIM[j] * (j == 3 ? b->kg[0] : j == 9 ? b->kg[1] : 1), -1, 1);
 }
 static void think_act(Think *b, const State *seen, double *u) {
-  think_choose(b, seen, u); say(&b->said, u, fmax(0, b->p[TAU]), b->p[FORCE]);
+  think_choose(b, seen, u); say(&b->said, u, fmax(0, b->p[TAU]), b->p[FORCE]); spoke(&b->ear, u);
 }

@@ -18,9 +18,9 @@ MIX = ("weak_knee", "shove", "payload", "ice", "imu_bias")
 
 
 def value(r, a):
-    """What the search climbs: the score without its cap on progress, less a price per fall, and less a price for feet that slide,
+    """What the search climbs: the score, with a cap of its own on progress (a short trial spends more of its time starting), less a price per fall, and less a price for feet that slide,
     effort and quick steps beyond the limits. The guards are means over trials, so the limits are held against means."""
-    v = (r[..., fast.UPTIME] * (r[..., fast.PROGRESS] - r[..., fast.SKATED]) / (2.5 * a.seconds) - a.price * r[..., fast.FALLS]).mean(-1)
+    v = (np.minimum(a.cap, r[..., fast.UPTIME] * (r[..., fast.PROGRESS] - r[..., fast.SKATED]) / (2.5 * a.seconds)) - a.price * r[..., fast.FALLS]).mean(-1)
     for column, limit, price in ((fast.SLIDE, a.slide, 3.), (fast.EFFORT, a.effort, 4.), (fast.STEPS, a.steps, .2)):
         v = v - price * np.maximum(0, r[..., column].mean(-1) - limit)
     return v
@@ -33,6 +33,7 @@ def main():
     p.add_argument("--gens", type=int, default=100), p.add_argument("--mode", type=int, default=1), p.add_argument("--seconds", type=float, default=18)
     p.add_argument("--price", type=float, default=.04), p.add_argument("--seed0", type=int, default=310000), p.add_argument("--maxfalls", type=int, default=3)
     p.add_argument("--slide", type=float, default=.40), p.add_argument("--effort", type=float, default=.18), p.add_argument("--steps", type=float, default=5.2)
+    p.add_argument("--cap", type=float, default=9)
     a = p.parse_args()
     ids = np.array([i for i in range(fast.NP) if fast.STEP[i] > 0 and fast.NAMES[i] not in a.hold.split(",")])
     scale, n = fast.STEP[ids], len(ids)
