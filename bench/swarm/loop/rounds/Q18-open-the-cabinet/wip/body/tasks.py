@@ -18,7 +18,7 @@ from robot_core import DT, Frame, heading, quat_mat, wrap
 
 SKILLS = Path(__file__).with_name("skills.json")
 KEYS = {"park", "torso", "to", "by", "probe", "arc", "hold", "t", "o", "hand", "ap", "w", "tool", "waist", "lean", "h",
-        "stiff", "need", "wait", "fail", "f", "v", "at", "press", "deg", "turn", "dz", "must", "f_max", "along", "i", "sweep", "side", "dodge", "again", "lag", "slack", "lip", "bar", "hop", "bow", "tall", "keep", "tries", "grip", "shift", "top", "drag", "over", "deep", "mark", "since", "back", "haul", "push"}
+        "stiff", "need", "wait", "fail", "f", "v", "at", "press", "deg", "turn", "dz", "must", "f_max", "along", "i", "sweep", "side", "dodge", "again", "lag", "slack", "lip", "bar", "hop", "bow", "tall", "keep", "tries", "grip", "shift", "top", "drag", "over", "near", "deep", "mark", "since", "back", "haul", "push"}
 VERBS = {"park", "to", "by", "probe", "arc", "hold", "sweep", "drag"}
 
 # task -> (eye class, companions that must be near it, prior (x, behind the front, z), needs a closer look above this z)
@@ -160,6 +160,10 @@ class TaskRung:
         if self.name == "OpenCabinet":
             self.missed[r["id"]] = self.missed.get(r["id"], 0) + 1
             self.done |= set(self.servo.marks)
+            if any(e and e[0] == "no edge" for e in self.servo.log):        # nothing to press on under these doors: no motion that needs it will do
+                for s in self.pool[self.name]:
+                    if any("drag" in x for x in s["steps"]):
+                        self.missed[s["id"]] = self.missed.get(s["id"], 0) + 2
             if self.door == "both" and len(self.done) > 1 or self.door != "both":
                 self.done = set()                               # all pushed, yet not open: start over
         dry = self.servo.empty and not self.held_it     # no hand has had this handle yet, so it is not where we think: look again
@@ -334,6 +338,8 @@ class TaskRung:
                 continue                                    # companions exist, but not beside this one
             if closing and not self.settle_for and self._shut(t, yaw):
                 continue
+            if spun and not self.near and abs(side) > WIDEST + 0.05 and not self._partner(t):
+                continue                                    # too far from our middle for a single door, and no pair either: the neighbour's handle
             c = abs(side) + 0.3 * abs(ahead - reach) + 2.0 * min(t["doubt"], 0.2) + 1.5 * max(0.0, dz - 0.05)
             if c < cost:
                 best, cost = t, c
@@ -350,6 +356,10 @@ class TaskRung:
             dx, dy = f.turn_out({"l": HANDLE, "r": -HANDLE, None: 0.0}[side], 0.0)
             f = Frame(f.x + dx, f.y + dy, f.z, f.yaw)
         return f, best["doubt"]
+
+    def _partner(self, t):
+        """Is there a second handle right beside this one, as in the middle of a two-door cabinet?"""
+        return any(0.05 < math.hypot(o["x"] - t["x"], o["y"] - t["y"]) < PAIR and abs(o["z"] - t["z"]) < 0.08 for o in self.ctx.eye.find("door", votes=3.0))
 
     def _dip_side(self, got):
         """Which rim of the basin to sweep again now (+1 right, -1 left, 0 none): first where the last sweep went over the rim, then the other
@@ -580,6 +590,7 @@ class TaskRung:
                 pool = [s for s in pool if s.get("ajar") in ajar and self.missed.get(s["id"], 0) < 2] or [s for s in pool if "ajar" not in s]
             else:
                 pool = [s for s in pool if "ajar" not in s]
+            pool = [s for s in pool if "through" not in s or s["through"] in self.done]
             if self.done and self.door == "both":           # one of the pair stands open: the other door's own motions
                 return max([s for s in pool if s["hinge"] in "lr" and s["hinge"] not in self.done] or pool, key=self._worth)
             if not all("ajar" in s for s in pool):

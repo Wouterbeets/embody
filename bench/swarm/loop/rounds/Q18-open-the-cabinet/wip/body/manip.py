@@ -24,6 +24,8 @@ PASSED = 0.015                              # m a probe may swing back from its 
 SHUT = 0.015                                # rad short of fully clamped; on air every finger ends within 0.01
 PULLED = 0.5                                # share of a pull after which the grip is checked again
 ASTRAY = 0.09                               # m the hand may trail its reference, for 0.6 s at most
+OFF_EDGE = 0.065                             # m from where a door's lower edge should be: what the finger met there is something else
+THICK = 0.03                                 # m from a cabinet door's front to its back
 SPRUNG = 0.03                               # m a finger pressing up under a door may rise before it has clearly slipped off the edge
 ENOUGH = 11.0                               # degrees of opening that leave room for the fingers behind the door
 K_YIELD = 500.0                             # N/m, how far the reference gives way per newton of excess
@@ -273,6 +275,8 @@ def mirrored(skill):
     out = dict(skill, side='l' if skill.get('side', 'r') == 'r' else 'r', id=skill['id'] + '_m')
     if skill.get('hinge') in ('l', 'r'):
         out['hinge'] = 'l' if skill['hinge'] == 'r' else 'r'
+    if 'through' in skill:
+        out['through'] = 'l' if skill['through'] == 'r' else 'r'
     if 'ajar' in skill:
         out['ajar'] = 'l' if skill['ajar'] == 'r' else 'r'
     x, y, yaw = skill['stance']
@@ -312,7 +316,7 @@ class ManipServo:
                                                                hinge is): the finger already under it presses up with N and pulls by friction, for t at most. Off the edge
                                                                it goes back under, `tries` times; from the step marked `grip` if the door never moved
          hold  {"hold": s}
-       Shared keys: deep (`by`: no further behind the front than this), over (`by`: end this far above the edge last pressed on), mark (reached only once this door, 'l' or 'r', stands open), top (`to`: never higher than this above the floor, m), keep (on a step that hands over to the other `side`: the first hand holds on instead of parking), slack (a hand this many m behind ends the step where it is), lip (a probe stopped this many m early gives the skill up), dodge [dx,dy,dz] (a probe stopped more than `bar` m early tries again that far aside; with `hop` it first backs up so many m), hand, ap, w (6 weights), tool, waist, lean [x,y] (CoM shift), bow (trunk pitch at the hips, rad), tall (knees straightened by, rad), tilt, twist, elbow (limits of waist pitch, waist yaw, elbow, rad), stay (no pull toward the rest posture), h, stiff, need (max tip error to finish), along (cap force only along `by`, end when stuck 2 s).
+       Shared keys: near (`probe`: the height it should meet something at; if not, this skill does not fit here), deep (`by`: no further behind the front than this), over (`by`: end this far above the edge last pressed on), mark (reached only once this door, 'l' or 'r', stands open), top (`to`: never higher than this above the floor, m), keep (on a step that hands over to the other `side`: the first hand holds on instead of parking), slack (a hand this many m behind ends the step where it is), lip (a probe stopped this many m early gives the skill up), dodge [dx,dy,dz] (a probe stopped more than `bar` m early tries again that far aside; with `hop` it first backs up so many m), hand, ap, w (6 weights), tool, waist, lean [x,y] (CoM shift), bow (trunk pitch at the hips, rad), tall (knees straightened by, rad), tilt, twist, elbow (limits of waist pitch, waist yaw, elbow, rad), stay (no pull toward the rest posture), h, stiff, need (max tip error to finish), along (cap force only along `by`, end when stuck 2 s).
     """
     KP_ARM, KD_ARM, KP_WAIST, KD_WAIST = 5.0, 2.2, 5.0, 2.0
     KI, INT_MAX, ARM_SLEW, FF_WAIST = 0.5, 0.06, 2.0, 1.0
@@ -468,7 +472,8 @@ class ManipServo:
         if self.m0 is None:                                     # the probe before this step stands on it already
             self.m0, self.edge = s.get('since') or list(meas), meas[2]
             self.integ, self.lead, self.haul, self.slide, self.drawn = [0.0] * 3, 0.015, 0.0, self.p0[0], self.p0[1]
-        self.opened = math.degrees(math.asin(clamp((self.m0[1] - meas[1]) / abs(s['drag']), 0.0, 0.95)))
+        start = min(self.m0[1], self.offset[1] + THICK)             # deeper than the door is thick the finger only rubs on the cabinet's floor
+        self.opened = math.degrees(math.asin(clamp((start - meas[1]) / abs(s['drag']), 0.0, 0.95)))
         self.lead = clamp(self.lead + DT * clamp(0.02 * (s['push'] - firm), -0.06, 0.06), 0.0, 0.08)
         self.loose = self.loose + 1 if firm < 0.25 * s['push'] and self.lead > 0.05 else 0
         if self.loose > 50 or meas[2] > self.edge + SPRUNG:
@@ -493,7 +498,7 @@ class ManipServo:
         once, and on. One that never moved is taken from the step marked `grip` again."""
         self.log.append((word, self.i, round(self.opened, 1), [round(c, 3) for c in meas]))
         steps, self.empty, self.goon = self.skill['steps'], self.opened < 4, True
-        if self.regrips >= s.get('tries', 0) or self.opened > ENOUGH:
+        if self.regrips >= (s.get('tries', 0) if self.opened > 4 else 2) or self.opened > ENOUGH:
             self.jam = self.opened <= ENOUGH
             return True
         self.regrips += 1
@@ -570,6 +575,10 @@ class ManipServo:
                     self.skill = dict(self.skill, steps=steps[:self.i + 1] + aside + [again] + rest)
                     self.integ = [0.0, 0.0, 0.0]
                     self._next(state)
+                    return
+                if abs(touch[2] - self.offset[2] - s.get('near', touch[2] - self.offset[2])) > OFF_EDGE:       # something stands under the door
+                    self.log.append(('no edge', self.i, round(touch[2], 3)))
+                    self.jam = True
                     return
                 if short > s.get('lip', 9.9):            # a worktop lip in front of the gap this motion needs: another one must do it
                     self.log.append(('lip', self.i, round(short, 3)))
