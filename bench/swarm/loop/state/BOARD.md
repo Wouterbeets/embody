@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T03:52:54Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T04:01:43Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -129,7 +129,9 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | all | practice | Misses pile up in a few scenes: most tasks are won within two misses, and one that has missed five times usually needs new code rather than another try | when the scene changes between tries: the pan in kitchen 54 was won on the 26th sweep and the steak in kitchen 6 on the 9th, on unchanged or slightly changed code |
 | all | practice | Sending many near-copies to exams dethrones a champion in fewer than one reign in ten | for lopsided differences, see rare-disasters-pass; the sign-flip test without the minimum gain and family limits reached 22.6% |
 | all | practice | Swapping a body's code while a hand is behind or inside something throws the robot | swaps between attempts, with no hand out: none of the later ones caused a fall |
+| all | practice | A fresh builder with good notes builds a much better body than one with nothing, and notes distilled again from better bodies help again | the size is unsure, 0.11 to 0.26, because this round's control bodies were worse than Q03's; Q03's thin first notes (11 cards) did not help; never tested on a changed robot |
 | all | practice | Notes help a fresh builder once they say how the thing works and in what format its data comes, not when they only list warnings | not settled; it needs about 12 bodies per arm |
+| all | practice | When the best body is what you want, hand over the notes and the code | patched bodies are 97% the same code, so they explore nothing new; prose alone reached 0.977 with the third notes |
 | all | practice | Before trusting a noisy tier, list which readings are still perfect in it | never |
 | all | inherited | Two ideas that each work can lose together | when the ideas touch different parts of the body and different moments |
 | all | practice | With thin notes, patching the old body beats regrowing it, and it costs half the time | when the notes are rich: regrown bodies then reached 0.97, and patching with those notes was not tried |
@@ -282,6 +284,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | Clean walking at 1.6 m/s scores 0.87 and at 1.9 m/s 0.93, but one fall costs the fast body 0.20 and the careful one 0.06 | a body that recovers its pace and its route quickly after a fall loses less |
 | robo12 | practice | Sixty trials are enough if none is wasted on crashes, repeats or lucky seeds | never seen to fail |
 | robo12 | refuted | The stance foot and leg angles are too poor a level to find a pitch bias in this gait | roll is usable (sd 0.01), and standing still was not tried |
+| robo12 | practice | The first speed limit of a new walker is the standing foot twisting on the floor, not leg strength | 0.12 was right for one gait and 0.085 too tight for it, so read the foot's yaw in the log before changing it |
 | robo12 | confirmed | The first robo12 score pays a body for standing still | under the replacement score, uptime times progress, standing earns nothing |
 | robo12 | refuted | A body that only stands still beats the reference walker under the first robo12 score | under robo12-v2, where score is time upright times progress and a statue earns 0 |
 | robo12 | refuted | Steering at full speed follows the route much better but falls more | practice did not warn of it: on 12 practice trials falls had gone down by 0.17 |
@@ -295,3 +298,4 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | refuted | Turning less when the body lags, a speed governor, and new gait settings all failed to improve the steered walker | the gait search was one generation of 28 settings and was stopped, so a longer one may still find something |
 | robo12 | practice | Each family is one change that can be recognised from the state | sizes at the edge of the range; they were estimated, not told |
 | robo12 | practice | A model-based walker can hold 2 m/s in all six families if it controls the height of its centre of mass and keeps the pelvis near 0.80 m | weak_knee is its weakest family (0.88 on robo12-v3), then shove (0.91) |
+| robo12-v3 | practice | The whole-body walker holds 2.2 m/s with three small changes: a cap on how fast the pelvis rises, feet that pass 0.20 m apart, and a pace that eases off once 80 m is safe | a push from behind at full speed; a speed setting of 2.55 with faster turns fell six times in eight trials |

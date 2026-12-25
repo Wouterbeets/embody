@@ -36,6 +36,4 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q30](Q30-walk-on-with-late-senses.md) | Does tuning the G1's walk pay when its senses are late? | g1-floor-v2 |
 | [Q31](Q31-walk-on-a-hill.md) | Can the planner feel the slope under its feet and use it? | robo12-v5 |
 | [Q32](Q32-third-attack.md) | What is still broken in the loop after six promotions? | the loop itself |
-
-Waiting on an answer first: cheaper minds with notes against stronger minds without, and a longer lineage on the winning
-recipe (both need Q21).
+| [Q33](Q33-notes-on-another-robot.md) | Do notes from one robot help on another, and can they replace a stronger mind? | a changed robo12 |
