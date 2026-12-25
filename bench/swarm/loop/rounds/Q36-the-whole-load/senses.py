@@ -2,6 +2,7 @@
 metres ahead, toward the working side, up), hold the clock (`path.wait`) or move it on. Touch is in newtons on: palm, thumb 1, thumb 2, middle 0, middle 1, index 0,
 index 1. The palm and the fingers sit on the outer side of a thing, the thumb on the inner side.
 
+    Arrive   wait until the arm has caught up with its plan before going down on a thing, and before closing
     Rim      on the way down: one side lands on the rim, so go back up a little, move toward that side, and come down again
     Centre   while closing: only one side feels the thing, so move toward that side until both do
     Settle   while lowering: stop when the counter carries the thing, and go on down, at most 3 cm, while it doesn't yet
@@ -10,11 +11,29 @@ Each has an off switch: put its name in `OFF`.
 """
 import os
 
-OFF = set(os.environ.get("SENSES_OFF", "").split())
+OFF = set(os.environ.get("SENSES_OFF", "arrive centre").split())        # these two did not help so far
 
 
 def sides(s):
     return float(s["touch"][1] + s["touch"][2]), float(s["touch"][0] + s["touch"][3:].sum())
+
+
+class Arrive:
+    """The arm lags behind its plan by a centimetre or two. Entry: the end of the way over a thing, or of the way down to it. Exit: the hand is within `NEAR` of its plan, or `LONG` has passed."""
+    LEGS, NEAR, LONG = (1, 2), .006, .8                             # legs, m, s
+
+    def __init__(self):
+        self.waited = dict.fromkeys(self.LEGS, 0.)
+
+    def __call__(self, path, s):
+        k = path.leg
+        if k not in self.LEGS or path.clock < path.legs[k + 1] - .015 or self.waited[k] >= self.LONG:
+            return
+        off = path.at(s) - path.want[1:4] - path.shift
+        if abs(off[:2]).max() > self.NEAR or (k == 2 and abs(off[2]) > self.NEAR):
+            self.waited[k] += .01
+            path.wait = True
+        path.notes["waited_s"] = round(sum(self.waited.values()), 2)
 
 
 class Rim:
@@ -85,7 +104,8 @@ def for_pull(on):
 
 
 def for_take(on, t):
-    return [r() for n, r in (("rim", Rim), ("centre", Centre)) if on and n not in OFF]
+    """Backing up from a rim is for plates only: with bowls and glasses a push on the way down is no rim, and the reflex did harm."""
+    return [r() for n, r in (("arrive", Arrive), ("rim", Rim), ("centre", Centre)) if on and n not in OFF and (n != "rim" or t["kind"] == "plate")]
 
 
 def for_put(on, t):

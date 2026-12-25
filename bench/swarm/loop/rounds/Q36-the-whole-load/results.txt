@@ -1,0 +1,25 @@
+Q36 raw counts. Practice seeds only. Successes; errors in cm (ahead, outward, up): where the thing is believed to be, less where it is.
+
+One thing at a time, take and put, 24 trials (paired.py)
+  plate doubt 0: 23   bowl doubt 0: 21   glass doubt 0: 13
+  plate doubt 2: 19   bowl doubt 2: 17   glass doubt 2: 2
+  plate doubt 2, one sense on: rim 20 (gained 2, lost 1), centre 17 (gained 0, lost 2), settle 19 (0, 0)
+
+Take only, one error at a time, no senses, of 12
+          exact  +1x +2x +3x  -1x -2x -3x  +1y +2y  -1y -2y  +1z +2z  -1z -2z
+  plate     12   12  12  12   12  11  12   12   9   10   0   12  10   12  12
+  bowl      11   10   9   6   10   9   8   11   9   12   3   11   9   11  11
+  glass     10    9   8   0    0   0   0    9   3    2   0    0   0    0   0
+
+Sideways errors, of 12       0   -3  -2  -1  +1  +2  +3
+  plate, no senses          12    0   0  10  12   9   8
+  plate, rim                12    0  11  12  10   8   8
+  plate, rim and arrive     12    0  11  12  11   8   8
+  bowl, no senses           11    0   3  12  11   9   6
+  bowl, rim (3 corrections)  6    0   0   4  10   0   0
+
+Outer plates, places exact, same grip: outer first 1 of 9, inner first 7 of 9
+Five heavy plates: held level 0 of 5, fingers 40 or 65 degrees down 5 of 5
+
+Whole loads (empty.py): see loads-exact.json, loads-senses-off.json, loads-senses-on.json
+The glass and plate rows were measured before the settings were rounded to three decimals for skill.json.
