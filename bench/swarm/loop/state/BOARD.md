@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T08:54:46Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T09:05:27Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -233,6 +233,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | kitchen | practice | When a knob sits at about 0.74 m and the standing hook gets nothing, crouching 6 cm turns pulls of 0 to 1.5 cm into pulls of 2 to 7 cm. | knobs at .76 m and above, which work standing |
 | kitchen | practice | Damping the hand against its wanted speed, not against zero, cuts its sway about the path | much more damping than this chatters; the other tasks were tuned with the old gains, so only skills marked steady use it |
 | kitchen | practice | The cabinet task is lost in the pull, not in the eye: doors are let go too early and swing shut, or the second one snaps inward through its stop | kitchen 50, where the first look was once 5 cm short in depth, and its second try ended with the doors at 1.16 and 1.36 rad when 1.41 was needed |
+| kitchen | practice | For a wall cabinet, set the pulling hand by the handle and close to it, not by a fixed height at the door's lower edge | doors with no gap below them (tall stacks), and an arm that catches on a tall neighbour |
 | kitchen | practice | The eye's direction to a microwave button is right to about 1 cm; its distance is wrong, and seen from an angle a wrong distance comes out as a sideways error | buttons within 20 px of the picture's edge; there the net swaps start and stop (kitchen 16, seven pictures in a row) |
 | kitchen | practice | A hook that rests on a round drawer knob carries 8 to 11 N downward, and that load falls to about zero at the moment the knob slips out, so the hand's own force tells the body how far the drawer came to within about 1 cm. | a pinch grip and a tap lever, whose load does not vanish on failure; pulls that never took any load read as 0 |
 | kitchen | practice | Once a drawer stands 10 cm or more out, hooking the fingers over the top edge of its front opens it fully, where taking the small knob a second time does not. | less than 10 cm of gap, where the hand does not fit; a worktop overhang close above the front |
@@ -341,6 +342,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | A jump in reported tilt that the gyros did not feel is sensor error and can be removed within 0.1 s | a foot that is not flat (heel up, on its edge) reads as an offset |
 | robo12 | practice | When the walking frame turns, its turning rate must be taken off the gyro reading, or the gait brakes the turn it was asked for | untested alone at 0.5 rad/s, where the error is smaller |
 | robo12 | practice | An unknown telemetry format makes the reference walker go limp for the rest of the trial | never: it has no reader for formats 2 and 3 |
+| robo12 | practice | The right walking height follows from leg lengths and the ankle's stop: the lowest pelvis height at which the flat-footed shin leans 3 to 5 degrees less than the ankle allows | bodies that lift the heel early walk lower; never used to design a body for a third robot |
 | robo12 | practice | A knee that gives too little can be found and compensated within a few steps | the knee cannot give more than its limit: above 1.2 m/s the boosted knee saturates |
 | robo12 | refuted | Turning less when the body lags, a speed governor, and new gait settings all failed to improve the steered walker | the gait search was one generation of 28 settings and was stopped, so a longer one may still find something |
 | robo12 | practice | Each family is one change that can be recognised from the state | sizes at the edge of the range; they were estimated, not told |

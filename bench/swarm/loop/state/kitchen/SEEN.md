@@ -7,6 +7,7 @@ The exam kitchens were closed on 2026-12-24, 21:05 UTC. What happened before tha
 | kitchen champion (`3e9b927f`) | none | 15 to 59, one task each, as the rival in the touch-grasp test | it is champion 0 |
 | champion with the new grasp (`f0d1ba20` in the kitchens' own numbering) | none; frozen first | all sixteen, sink task only, scene 4242 | yes |
 | champion with sense modules (`98556c0a` in the kitchens' own numbering) | none | 15, 17, 21, 23, 27, 29, sink task only, scene 777 | yes |
+| champion with the grasp tuned for real object shapes, and two rivals (`sensors-hands`, 25 December) | none; frozen first | all sixteen, sink task only, scenes 9101 to 9103; a tie, logs closed and unread | yes |
 | all-skills body (`one-robot`) | none | none | yes |
 | new body, grown skill by skill | drawers 15, 17, 21, 23, 45, 47; faucet 15, 17, 21, 23; sink and walking 15 | 27, 29, 33, 35, 39, 41, 51 | no: compare it with the champion in the ten held-out kitchens instead |
 

@@ -9,6 +9,7 @@ what it learned either way, and starts the next round from there.
               +-------- patch the champion, or regrow a body from the cards <---+
 ```
 
+- [STATUS.md](STATUS.md): where it stood when it was stopped, and how to go on.
 - [BOARD.md](state/BOARD.md): champions, exams, best practice runs, lessons. Rebuilt from the records, never edited.
 - [queue/](queue/): experiments, each sized for one 4-core machine and one agent.
 - [WORKER.md](WORKER.md): what an agent does with a brief.
