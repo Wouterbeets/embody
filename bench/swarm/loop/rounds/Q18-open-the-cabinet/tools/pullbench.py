@@ -8,7 +8,7 @@ Then every JOBS_DIR/*.json {"id", "body", "kitchen", "s", "wait", "choice", "out
 pickplace.py and skills.json taken from that job's body. `wait` ticks of quiet standing first give another sample of the same reach.
 OUT/ID.json gets the door angles and touches every 50 ticks; the body never sees them. A practice tool: scores come from whole trials.
 """
-import argparse, importlib, json, os, subprocess, sys, time, traceback
+import argparse, importlib, json, math, os, subprocess, sys, time, traceback
 from pathlib import Path
 os.environ.update(MUJOCO_GL="egl", LP_NUM_THREADS="0", PYTHONDONTWRITEBYTECODE="1")     # a renderer without threads survives a fork
 sys.dont_write_bytecode = True
@@ -91,6 +91,9 @@ def play(job):
     if job.get("choice"): new.choice = next(x for x in new.pool[a.task] if x["id"] == job["choice"])
     m, d, f = w.env.sim.model._model, w.env.sim.data._data, w.env.fxtr
     J = [i for i in range(m.njnt) if m.joint(i).name in f.door_joint_names]; hx = [d.xanchor[i][:2].copy() for i in J]
+    for i, deg in zip(J, job.get("ajar", ())):               # [left, right] degrees: practise the second door alone
+        d.qpos[m.jnt_qposadr[i]] = math.copysign(math.radians(deg), m.jnt_range[i][0] + m.jnt_range[i][1]) if deg else 0.0
+    if job.get("ajar"): mujoco.mj_forward(m, d); new.done = {x for x, deg in zip("lr", job["ajar"]) if deg}
     if job.get("physics"):
         for i in J:
             v = m.jnt_dofadr[i]; print(m.joint(i).name, "damping", m.dof_damping[v], "frictionloss", m.dof_frictionloss[v], "stiffness", m.jnt_stiffness[i], "spring", m.qpos_spring[m.jnt_qposadr[i]], "armature", m.dof_armature[v], "I", m.body_inertia[m.jnt_bodyid[i]], "mass", m.body_mass[m.jnt_bodyid[i]], "range", m.jnt_range[i])
