@@ -74,7 +74,7 @@ The click_mouse work fixed the same fault in `kit/pixels.py` first (commit 86681
 **How well it sees** (12 `check` episodes, median and 95th percentile): fixed half 1.7 and 4.2 mm, 1.2 and 4.9 deg; moved camera placed to 8.8 and 47.7 mm; table 1.8 mm median.
 The eye trained for 45 minutes on 12,000 pictures from 474 practice episodes, starting from `eye.npz`. The differences from the published setting listed above hold here too.
 
-**Next step.** Check out the frozen files and score the missing seeds, about 1.5 hours on 4 cores, then add the rows to `results/pixels-full-confirm-PARTIAL.json`:
+**Next step.** `kit/pixels.py` has changed since, so check out commit 8515a2cc, which holds the frozen files, and score the missing seeds, about 1.5 hours on 4 cores, then add the rows to `results/pixels-full-confirm-PARTIAL.json`:
 
     python ../kit/run.py body.py pinch_tongs --confirm --eyes pixels --full --seeds 8000090:8000150 --out rest.json
 
