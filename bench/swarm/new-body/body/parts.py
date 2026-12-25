@@ -1,6 +1,7 @@
 """Plugs in what others grew. A part that is missing leaves its place empty; a part that is present but broken fails loudly.
 
 getup.py  class GetUp(): tick(state) -> command, done(state)          walk.py  class Walk(): tick(state, vel) -> command
+getup_b.py, if there, is another network for the same: it takes over from one that does not get up, see nav.Recover.
 Either may offer reset(). Files sit beside this one, weights with them.
 """
 import importlib
@@ -21,7 +22,7 @@ def load(name, cls):
 
 
 def build(ctx):
-    for name, cls in (("getup", "GetUp"), ("walk", "Walk")):
+    for name, cls in (("getup", "GetUp"), ("getup_b", "GetUp"), ("walk", "Walk")):
         ctx.parts.setdefault(name, None)
         if ctx.parts[name] is None:
             ctx.parts[name] = load(name, cls)

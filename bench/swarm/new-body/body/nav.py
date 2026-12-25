@@ -17,6 +17,7 @@ from stance import Stance
 
 CYCLE = 345                      # ticks of one gait cycle; a walk part may say otherwise with `cycle`
 FAR, NEAR = 0.7, 0.35            # m/s
+SWAP = 1500                       # ticks one network gets before the other takes over
 UP_TICKS, UP_MARGIN = 100, -0.40  # 0.2 s of unbroken calm, whatever the margin: the grown getup part holds a stand that long
 CALM = 0.35                      # m/s of the centre of mass at which planted feet can take over from stepping ones
 MAX_TURN, STALL, PRESS, SETTLE = 0.9, 2000, 600, 100
@@ -204,7 +205,8 @@ class Recover:
     """Owns the body from the fall until 0.2 s of unbroken calm. The getup part does the work."""
 
     def __init__(self, ctx):
-        self.part, self.need, self.calm, self.last = ctx.parts.get("getup"), True, 0, None
+        self.part, self.need, self.calm, self.last, self.now, self.since = ctx.parts.get("getup"), True, 0, None, None, 0
+        self.parts = [p for p in (self.part, ctx.parts.get("getup_b")) if p is not None]
 
     def scene(self):
         self.need, self.calm = True, 0
@@ -223,10 +225,14 @@ class Recover:
         return [{"id": "recover.getup", "tier": TIER["recover"], "want": 1.0, "expect": {"up": True}, "within": 5000, "act": self.act}]
 
     def act(self, ctx):
-        if (self.last is None or ctx.s.tick - self.last > 2) and hasattr(self.part, "reset"):
-            self.part.reset()
+        if self.last is None or ctx.s.tick - self.last > 2:
+            self.since, self.now = ctx.s.tick, None
         self.last = ctx.s.tick
-        return self.part.tick(ctx.state)
+        part = self.parts[(ctx.s.tick - self.since) // SWAP % len(self.parts)]
+        if part is not self.now:                                          # wedged, the same network only fails the same way again
+            self.now = part
+            getattr(part, "reset", lambda: None)()
+        return part.tick(ctx.state)
 
     def record(self):
         return {"need": self.need}

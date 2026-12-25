@@ -27,9 +27,6 @@ class Sight:
 
     def observe(self, ctx):
         self.eye.tick(ctx.state)
-        if ctx.s.tick % 500 == 0:                                         # for reading a visit afterwards
-            ctx.tell("eye.raw", tick=ctx.s.tick, cloud=len(self.eye.cloud), kept=[(t.kind, np.round(t.room, 3).tolist(), round(t.doubt, 3), round(t.votes, 1))
-                                                                                 for t in list(self.eye.things) if t.kind in ("lever", "coffee_button")][:6])
 
     def _things(self, cls, votes):
         return [t for t in list(self.eye.things) if t.kind == KIND.get(cls, cls) and t.votes >= votes]

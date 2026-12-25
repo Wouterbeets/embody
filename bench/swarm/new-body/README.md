@@ -6,7 +6,7 @@ The second regrowth of the G1 kitchen body. The previous body (`bench/kitchen60`
 - `blank/`: the blank starting body.
 - `rig/`: plain-floor simulator, CPU training batch and the fixed bench.
 
-- `body/`: the new body so far. Version 8 gets up, opens and closes a drawer, turns on the faucet and starts the coffee machine with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
+- `body/`: the new body so far. Version 9 gets up, opens and closes a drawer, turns on the faucet and starts the coffee machine with its own trained eye, and sweeps a loose thing into the sink. Earlier versions are in this folder's history.
 - `grow/`: each grown part with its trainer and report. Weights in use are in `body/`.
 
 ## Result so far, 24 December 2026
@@ -166,7 +166,20 @@ Scoring runner, own eye and lidar, seed 777, 90 s for four tasks in a row. Secon
 
 Kitchen 38's drawer, missed by version 7, holds. Kitchen 40's faucet, held by version 7, is lost: the lever is very short and close to the spout, and the hand sweeps past it. In kitchen 50 the drawer to close was already shut. Bench 49/49.
 
-## Faucet and coffee, third version (not yet in the body)
+## Version 9: all four fixture tasks in a row
+
+The finished drawer skill, faucet and coffee version 3, retries that change hand or distance, and two getup networks that take turns. Scoring runner, own eye and lidar, seed 777, one visit each:
+
+| Kitchen | Open drawer | Close drawer | Faucet | Coffee | All four by | Falls |
+|---|---:|---:|---:|---:|---:|---:|
+| 25 | 12.7 | 10.9 | 11.9 | 10.8 | 46.3 s | 0 |
+| 32 | 12.3 | 1.0 | 12.0 | 13.4 | 38.7 s | 0 |
+| 34 | 12.3 | 9.5 | 15.5 | 16.3 | 53.5 s | 0 |
+| 43 | 20.3 | 1.0 | 12.0 | 10.6 | 43.8 s | 0 |
+
+**These are not fresh kitchens:** each skill had been tested in them alone, and the drawer was fixed on 25 and 43. A closing in 1.0 s says nothing about the skill: the drawer was shut from the start. The body reads its own position from the simulator, as the previous body did. Two earlier starts of 25 and 32 were cut off by lack of memory and run again. Bench 49/49.
+
+## Faucet and coffee, third version
 
 Ten kitchens chosen beforehand and never tuned on (25, 26, 28, 31, 32, 34, 37, 38, 43, 44), one visit each with one task, own eye and lidar in the scoring runner, seed 777, 45 s: **faucet 8 of 10, coffee 9 of 10, no falls.** Both missed kitchen 28; the faucet also missed 37. Short levers close to the spout (14, 28, 40) are still open. Details in [the grower's report](grow/fixtures-3/REPORT.md), code in `grow/fixtures-3/v3/`.
 

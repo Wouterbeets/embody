@@ -1,0 +1,4 @@
+{"starts_from": "../trainer/checkpoint.pt (round 1), twelve critic inputs added with zero weights", "decisions_M": 64.7, "of_which_round2_M": 29.7, "wall_minutes": 332, "of_which_round2_min": 138, "cores": 4,
+ "stages": [{"id": "h", "minutes": "194-244", "lr": 2e-4, "note": "cut off by an interruption, resumed"}, {"id": "i", "minutes": "244-313", "lr": 2e-4}, {"id": "j", "minutes": "313-332", "lr": 7e-5, "entropy_target": -34}],
+ "new_in_training": {"arms": "half the time waist and arms follow someone else's random targets at 1.5 rad/s, new ones every 0.5-3 s; those joints then carry no pose, stillness or trunk-tilt cost", "shoves": "while walking, every 3-5 s; 45% land within 63 degrees of straight from behind; up to 850 N"},
+ "reward_terms": "trainer/env.py, dict 'terms' in Env.step", "bench_from_floor": {"getup": "12/12", "counter": "8/8", "push": "8/8", "walk": "9/9", "mean_walk_err": 0.009}}

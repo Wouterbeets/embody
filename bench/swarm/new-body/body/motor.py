@@ -13,6 +13,7 @@ import numpy as np
 
 import bets
 import robot_core as core
+from pose import Pose
 
 TIER = {"recover": 3.0, "reach": 2.5, "look": 2.2, "walk": 2.0, "stand": 1.0}
 
@@ -34,7 +35,7 @@ class Body:
         self.spec = core.Spec(core.SPEC_PATHS)
         self.ctx, self.reader = Context(self.spec), core.Body()
         self.loop, self.facts, self.frozen, self.faults = bets.BetLoop(self), {}, False, 0
-        self.benched, self.scene_id = {}, None
+        self.benched, self.scene_id, self.pose = {}, None, Pose()
         if modules is None:
             import parts
             modules = parts.build(self.ctx)
@@ -116,6 +117,10 @@ class Body:
 
     def tick(self, state):
         """-> (step, command or None). A command is always complete."""
+        state = self.pose.tick(state)
+        if self.pose.last and state.get("tick", 0) % 500 == 0:
+            w = self.pose.last
+            self.ctx.tell("body.pose", at=[round(float(x), 3) for x in (*w["pos"], w["yaw"])], doubt=[round(w["sigma_xy"], 4), round(w["sigma_yaw"], 4)], lidar=w["lidar"])
         self.observe(state)
         step = self.loop.tick(state, self.propose)
         self.after_step(step)
@@ -128,7 +133,7 @@ class Body:
     # ---- what must survive an install
     def record(self):
         mods = {n: self._call(n, fn, default=None) for n, fn in self._each("record")}
-        return {"scene": self.scene_id, "trust": self.loop.record(), "modules": {n: r for n, r in mods.items() if r is not None}}
+        return {"scene": self.scene_id, "trust": self.loop.record(), "pose": self.pose.record(), "modules": {n: r for n, r in mods.items() if r is not None}}
 
     def restore(self, saved, tail=(), state=None):
         """Trust always returns. Module records return only into the scene they came from."""
@@ -139,6 +144,7 @@ class Body:
         same = scene[:2] == [state.get("ep", 0), state.get("task", {}).get("name", "")] and state.get("tick", 0) >= scene[2]
         if same:
             self.scene_id = tuple(scene)
+            self.pose.restore(saved.get("pose"))
             for name, fn in self._each("restore"):
                 if name in saved.get("modules", {}):
                     try:

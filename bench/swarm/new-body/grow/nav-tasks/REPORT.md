@@ -48,9 +48,9 @@ Not mine: `getup.*`, `walk.*` and `gait.py` are copied from `body-v1/`; their tr
 ## Reproduce
 
 ```bash
-python bench_tasks.py --body body --seeds 70-79 --seconds 60 --sensors /mnt/project-files/swarm/sensors --jobs 4
-python /mnt/project-files/swarm/new-body/kit/rig/bench_loco.py --body body --jobs 4
-python bench_restart.py body /mnt/project-files/swarm/new-body/kit/rig
+python bench_tasks.py --body body --seeds 70-79 --seconds 60 --sensors sensors --jobs 4
+python new-body/kit/rig/bench_loco.py --body body --jobs 4
+python bench_restart.py body new-body/kit/rig
 ```
 
 Raw results are in `results/`; `results/v1_code.md5` fingerprints the code that made them.
@@ -111,7 +111,9 @@ Same code elsewhere: plain practice kitchen (seeds 20-31, 60-69, 98) 20 of 23, n
 `works.py` brings skills that work on fixed things into the bet loop: look, walk to the stance, run the plan, hold, and try again with a small change. Skills come from `fixtures.py`, `arms.py` and `hands.py`, copied unchanged from `grow/fixtures/work/body-real/`. A new skill is one line in `works.SKILL`.
 `sight.py` puts the trained eye (`retina.py` and `eye.npz`, copied unchanged from `grow/eye/`) behind the same questions as the stand-in: find, facing, forget. Benches with a stand-in set `EYE=stand-in`.
 
-Scoring runner (`visit_senses.py --senses lidar`), **real eye**, seed 777, position from the state dict:
+**Correction (20:59):** the scoring runner gave the body a wrong path to its lidar files until about 20:45. Every scoring-runner result before that, mine too, was made with the camera alone. My own bench (`bench_rooms.py`) did have lidar.
+
+Scoring runner, **real eye, camera only** (see the correction), seed 777, position from the state dict:
 | Visit | Result |
 |---|---|
 | Rooms 1 and 3, open drawer alone | held in 13.1 and 15.2 s, first try, no falls |
@@ -123,3 +125,58 @@ Sink task with the **real eye**, my own bench (`bench_rooms.py --eye real`, ever
 - The eye marks one sink several times: marks within 45 cm are averaged. It takes the bottom of the basin for an object: things more than 3 cm under the worktop are left out.
 - The counter's edge is measured only in the strip the sink lies in; in room 43 a side counter had been taken for it. Room 43 still fails: it misses, then falls.
 - Same code, plain kitchen seeds 20-31, 60-65 with the stand-in: 16 of 18, no falls (missed bottle 22, banana 61). Restarts 3 of 3.
+
+## Merging all skills into one body (from 20:20 UTC)
+
+**Retries.** A try that fails leaves its reason, numbers, hand and stance behind (event `work.miss`). `Skill.choose(past)` decides the next one: another way, the other hand, or further back. A stance not reached after 4 s without progress counts as a miss too.
+In room 38 the robot now goes round to the other hand after 6 s; before, it stood 18 s at a stance 11 cm off.
+
+**Contracts.** Each phase (look, go, act, hold, home) is a bet with its promise written as data in `works.PHASES`; skills can add their own (`contract.py`, form in `SKILL-FORM.md`). Hand-overs are measured and logged (`work.handoff`).
+`check.py` runs every skill's short test and the saved failures in `cases.json`.
+
+**Standing without starting.** In room 1 the robot stood on its place for up to 18 s. The walk keeps stepping on the spot while it is steered, and both feet were loaded in only 7 of 473 ticks. `goto.py` now stops steering for a moment, and the walk's clock comes to rest on both feet. Room 1, both drawers: 36 s before, 23 s after.
+
+### Scoring runner with lidar and the real eye, seed 777, 24 Dec 21:00 on
+Real eye, from lying on the floor to the 500-tick hold. "Position" is where the pelvis place comes from. The code changed between rows; all of them are one run each.
+
+| Clock | Room | Tasks in a row | Held | Seconds each | Falls | Position |
+|---|---|---|---|---|---|---|
+| 21:10 | 1 | open, close drawer | 2 of 2 | 13.9, 9.5 | 0 | state |
+| 21:10 | 14 | open, close drawer | 2 of 2 | 21.1, 10.0 | 0 | state |
+| 21:10 | 38 | open, close drawer | 2 of 2 | 23.5, 23.3 | 1 | state |
+| 21:18 | 49 | open, close, faucet v1 | 3 of 3 | 13.6, 12.1, 14.2 | 0 | state |
+| 21:20 | 40 | open, close, faucet v1 | 2 of 3 | 13.8, 10.3, missed in 56 | 1 | state |
+| 21:25 | 4, 16 | counter to sink | 2 of 2 | 11.9, 11.0 | 0 | state |
+| 21:30 | 20 | open, close, faucet, coffee | **4 of 4** | 16.6, 17.7, 14.9, 42.8 | 1 | state |
+| 21:33 | 16 | open, close, faucet, coffee | **4 of 4** | 20.7, 10.1, 17.8, 12.9 | 0 | state |
+| 21:45 | 26 | open, close, faucet, coffee | **4 of 4** | 12.3, 9.2, 16.6, 10.3 | 0 | state |
+| 21:42 | 2 | faucet, coffee | 2 of 2 | 12.6, 10.9 | 0 | state |
+| 21:45 | 25, 31 | counter to sink | 2 of 2 | 11.2, 11.6 | 0 | state |
+| 21:50 | 44 | counter to sink | **0 of 1** | two sweeps in 60 s | 0 | state |
+| 21:55 | 38 | open, close, ... | 1, then stopped | the pause cut it off at 50 s, stuck at close | 1 | state |
+| 21:58 | 2; 4 | faucet; counter to sink | 2 of 2 | 11.8; 12.1 | 0 | own estimate |
+| 01:23 | 1 | open, close drawer | 2 of 2 | 17.6, 13.2 | 0 | own estimate |
+| 01:23 | 38 | close, open, faucet, coffee | **4 of 4** | 2.3, 38.6, 12.0, 13.6 | 0 | state |
+| 01:30 | 40 | faucet, coffee | **0 of 2** | faucet missed in 80 s, so coffee was never tried | 1 | state |
+| 01:33 | 44 | counter to sink | **0 of 1** | two sweeps in 60 s | 0 | state |
+| 01:38 | 38 | open, close drawer | 2 of 2 | 23.5, 12.0 | 0 | state |
+| 01:40 | 50 | open, close, faucet, coffee | **4 of 4** | 14.1, 1.0, 19.6, 12.1 | 0 | own estimate |
+
+Closing in 38 failed because of a rule of mine from 21:20 (an open drawer stands out by 8 cm); this one is open by 3 cm. The rule is gone. 
+Three closings say little about the closing skill: at 01:23 in 38 (2.3 s) the robot shut the drawer with its body while getting up, in 50 (1.0 s) it was shut from the first moment, probably the same way, and at 01:38 in 38 the hand shut it on its way in, before the push.
+Room 40's lever leaves the finger about 6 mm on each side; the faucet's grower lists it as an open failure.
+
+**Own position estimate** (`pose.py`, `where.py`): used as soon as the state line has an IMU (`--senses lidar,imu`); with `--senses lidar` the body still reads the simulator's pelvis pose. Four visits so far (rooms 1, 2, 4 and 50), all held.
+
+`bench_loco.py` on this body: 49 of 49, median up 1.45 s. Restarts 3 of 3.
+
+### Rooms closed since 21:03
+Closed to practice: 15, 17, 21, 23, 27, 29, 33, 35, 39, 41, 45, 47, 51, 53, 57, 59, besides the ten held out from the start. They are out of `cases.json`, and `visit.sh` refuses them. Results in them are **not** fresh for this body, because these parts were shaped there:
+
+| Room | What was changed because of it |
+|---|---|
+| 13, 14, 15, 20 (sink) | facing taken from the sink, idle after a miss, near enough after four stops |
+| 41, 43 (sink) | edge measured only in the strip the sink lies in |
+| 15, 21, 23, 47 (drawers) | read while building the retries; 47: other ways and other hand after a miss; 20 and 21: turning to a drawer round the corner |
+| 45 (drawers) | dragging tries logged; one more visit at 21:01, before the note arrived, held both drawers in 29 s. Standing without starting was reported there and solved with rooms 1, 2 and 4 |
+| 17, 19, 23, 25-29, 31-35 (sink), 17, 19 (drawers) | only run, nothing changed because of them, as far as I noted |

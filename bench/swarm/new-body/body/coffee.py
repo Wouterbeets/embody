@@ -1,7 +1,8 @@
 """The coffee machine's start button: small, on an upright face, right of or left of whatever else sticks out there.
 
 A stretched index finger dabs at the place given, then over, under and beside it. Only with the hand away again can a press be known to have
-worked, so three dabs go to one look. The place may be 2 to 3 cm wrong.
+worked, so after the first dab three go to one look. The place may be 2 to 3 cm wrong, and the machine may have other things that look like the button:
+`also` lists them as (right, up) of the place, and each gets its turn before any place is searched more widely.
 
 Entry: both feet planted at STANCE, hands beside the hips. Exit: the hand 19 cm before the machine; the frame brings the arm home.
 """
@@ -17,7 +18,7 @@ class Coffee(Fixtures):
         "dab": {"expect": {"touched": True}, "until": {"dabbed": True}, "void": {"down": True}, "within": 12000, "soft": True},
         "look": {"expect": {"success": True}, "until": {"looked": True}, "void": {"down": True}, "within": 2000, "soft": True},
     }
-    ASIDE, HEIGHTS = (0.0, 0.026, -0.026, 0.0), (0.0, 0.024, -0.024)      # m: where the dabs go, right of and above the place given
+    ASIDE, HEIGHTS = (0.0, 0.026, -0.026, 0.0), (0.0, 0.024, -0.024)      # m: where the dabs go, right of and above a place
     PRESSED, SPEED, DEEP = 7.0, 0.2, 0.05               # N that count as a touch, m/s in, m behind the face it may go
     # From beside the hip to above a worktop whose edge is 16 cm ahead of the pelvis, found by random search: the hand folds in and passes behind.
     RISE = np.array(((0.84, 0.43, 0.8, 0.23, -1.02, -0.75, -0.77), (0.57, 0.94, 1.2, -0.24, -1.1, -0.62, -1.14), (-0.5, 0.4, 0, -1.0, 0, 0, 0)))
@@ -52,21 +53,23 @@ class Coffee(Fixtures):
             while a.moving(self.side): yield
         a.lean = np.array((0.02, 0.0))
 
-    def _press(self):
+    def _press(self, also=()):
         a, R = self.a, self._pointing()
         self.point = (0.215, 0.0, 0.028)                     # the index finger's tip
         self.shape(np.array((0, 0, 0, 1.5, 1.65, 0, 0)) * (-1 if self.side == "l" else 1))     # the middle finger would meet what is beside the button
         yield from self._rise()
         yield from self._show(up=True)
         y = -0.07
-        for dx in self.ASIDE:
+        places = [(x + aside, z, self.HEIGHTS) for aside in self.ASIDE for x, z in ((0.0, 0.0), *also)]
+        first = (*places[0][:2], self.HEIGHTS[:1])           # most often the first dab is the right one: each one more is a risk for nothing
+        for dx, up, heights in [first, (*first[:2], self.HEIGHTS[1:]), *places[1:]]:
             self._in("dab")
-            for dz in self.HEIGHTS:
-                hit, y = yield from self._dab(R, dx, y, dz)
+            for dz in heights:
+                hit, y = yield from self._dab(R, dx, y, up + dz)
                 self.known["touched"] |= hit
             yield from self._show(dabbed=True)
             self._in("look")
-            self._go(self.at(dx, y - 0.19, 0.02), R, speed=0.7)
+            self._go(self.at(dx, y - 0.19, up + 0.02), R, speed=0.7)
             for _ in range(700):
                 if self.success(): return True
                 if not a.moving(self.side) and np.linalg.norm(a.lag(self.side)) < 0.02: break
