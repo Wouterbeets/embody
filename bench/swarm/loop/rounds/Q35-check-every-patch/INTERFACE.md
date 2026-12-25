@@ -60,5 +60,5 @@ Every practice result line shows `slide`, `effort`, and how many metres of the p
 `python3 practice.py status` shows what is left of the budget. `python3 practice.py check` loads `body/` and calls `act` a few thousand times on a made-up standing
 state: free, no physics, catches crashes. `python3 practice.py run failing:7 plain:12 ...` runs real trials, one per `case:seed`, two at a time, prints a result line for each
 and puts the log in `logs/`. Seeds are whole numbers from 0 to 999999. A trial takes 10 to 30 s. A trial that crashes still costs one.
-The budget is large enough to play the cases that work now several times each.
+The budget is large enough to play the cases that work now several times each. Calls can take minutes, so give your shell command a long timeout (600 s).
 The logs, like failing.jsonl, hold one JSON line per 0.1 s (`t` in seconds, the controller's `note`, and the `state` it saw) and the result as the last line.

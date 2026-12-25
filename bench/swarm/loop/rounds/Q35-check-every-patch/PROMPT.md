@@ -12,7 +12,7 @@ A simulated walking robot has a controller that works. Something has now happene
 
 Goal: get back as much of the lost score as you can in the failing case, on trials nobody has seen yet, without making any case worse that works now.
 
-Budget: 20 minutes and 160 practice trials, both counted by practice.py from now. When the time is up, whatever is in body/ is your entry, so keep a working version
+Budget: 25 minutes and 240 practice trials, both counted by practice.py from now. When the time is up, whatever is in body/ is your entry, so keep a working version
 there, and stop as soon as you think more time won't help.
 
 Rules:

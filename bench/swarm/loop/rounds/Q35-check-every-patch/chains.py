@@ -22,8 +22,8 @@ loop = q25.loop
 
 BODY = "rhythm"
 q25.HERE, q25.faults = HERE, faults
-q25.TRIALS, q25.MINUTES, q25.SEED_LIMIT = 160, 20, 1_000_000
-q25.CHAIN = q25.CHAIN.replace("15 new minutes and 20 new trials", "20 new minutes and 160 new trials")
+q25.TRIALS, q25.MINUTES, q25.SEED_LIMIT = 240, 25, 1_000_000
+q25.CHAIN = q25.CHAIN.replace("15 new minutes and 20 new trials", "25 new minutes and 240 new trials")
 q25.SPEC["run"] = ["{python}", str(HERE / "faults.py"), "{body}", "{family}", "{seed}", "{log}"]
 q25.SPEC["families"] = ["plain"]
 
@@ -50,7 +50,7 @@ class Server(q25.Server):
         stage = q25.stage_of(self.root, who)
         r, key = loop.read(q25.record(self.root, who)), (who, stage)
         if self.minutes(who, stage) >= q25.MINUTES or (self.root / "private" / f"{who}.end-{stage}").exists():
-            yield "time is up: body/ as it was at 20 minutes is your entry"
+            yield "time is up: body/ as it was at 25 minutes is your entry"
             return
         if self.used.get(key, 0) >= q25.TRIALS:
             yield "no trials left"

@@ -23,7 +23,7 @@ disasters. It was made before the command played a single real trial.
   Sizes were chosen on seeds 700 to 702 and 801 to 804 so that the untouched body loses clearly. None is an encoder.
 - **Arms:** three chains `with` the command and three `without`, in pairs that share the order of faults and the first failing logs, played side by side.
   Orders: 1. knee, wind, load, leg. 2. load, leg, wind, knee. 3. leg, knee, load, wind.
-- **Same budget:** 20 minutes and 160 trials per repair in both arms. The command's trials, the parent's too, count. So this asks whether the command helps an agent who could have played the same checks by hand.
+- **Same budget:** 25 minutes and 240 trials per repair in both arms. The command's trials, the parent's too, count. So this asks whether the command helps an agent who could have played the same checks by hand.
 - **Repairers:** fresh agents (Opus 5.6, medium), told nothing about the other arm.
 - **Scoring:** seeds drawn after the last repair; 8 trials per cell; every entry against the entry before it, in every case that worked and every earlier fault. Nothing is scored while anyone practises.
 
