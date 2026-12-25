@@ -46,7 +46,7 @@ The other cameras stay where they were. On average the best trained policy falls
     python pixels.py check TASK ../TASK/body.py --full         # also says how far off the moved camera was placed
     python run.py ../TASK/body.py TASK --eyes pixels --full --seeds 0:20
 
-Confirm on `--confirm --full --seeds 8000000:8000150`. Run one command at a time: each already uses every core, and two together run out of memory.
+Confirm on `--confirm --full --seeds 8000000:8000150`. Play it in blocks of 25 seeds, each with its own `--out`: `run.py` writes only at the end, and machines do stop. Run one command at a time: each already uses every core, and two together run out of memory.
 
 What the kit does for you, and why:
 
