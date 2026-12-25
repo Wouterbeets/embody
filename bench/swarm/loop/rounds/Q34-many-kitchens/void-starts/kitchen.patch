@@ -1,0 +1,153 @@
+--- a/bench/swarm/loop/kit/kitchen/play.py
++++ b/bench/swarm/loop/kit/kitchen/play.py
+@@ -24,6 +24,7 @@
+ EMBODY = Path(os.environ.get("EMBODY", "/home/user/embody"))
+ SIM = Path(os.environ.get("SIM", "/home/user/sim"))
+ RUNNER = HERE / "one_task.py"
++STARTS = HERE / "starts.py"
+ 
+ TASKS = ("OpenDrawer", "CloseDrawer", "TurnOnSinkFaucet", "StartCoffeeMachine", "OpenMicrowave", "TurnOnMicrowave", "OpenCabinet",
+          "PickPlaceCounterToSink")
+@@ -115,6 +116,19 @@
+     return rec
+ 
+ 
++def unsound(task, kitchen, scene):
++    """What is wrong with a scene's start, from starts.py: a list, empty for a sound start, None when the scene can't be built. No body takes part, so both get the same answer.
++    A check that breaks is the machine's failure: guessing would give two bodies different worlds."""
++    if kitchen in HELD_OUT:
++        raise SystemExit(f"kitchen {kitchen} is held out")
++    env = dict(os.environ, MUJOCO_GL="egl", EMBODY=str(EMBODY))
++    ran = subprocess.run([str(SIM / "venv/bin/python"), str(STARTS), "--child", str(scene), str(kitchen), task], capture_output=True, text=True, env=env, preexec_fn=die_with_parent)
++    said = [json.loads(line) for line in ran.stdout.splitlines() if line.startswith('{"kitchen"')]
++    if ran.returncode or len(said) != 1:
++        raise SystemExit(f"the check of the start broke (exit {ran.returncode}): {ran.stderr[-300:]}")
++    return None if "unbuildable" in said[0] else said[0]["why"]
++
++
+ def given(rec):
+     """Done before any body could have moved: held from the first tenth of a second. Kitchen 50 can start with the drawer to close already shut."""
+     return any(h["tick"] <= HOLD + 50 for h in rec["holds"].values())
+@@ -134,20 +148,39 @@
+     return out
+ 
+ 
++def usable(body, task, kitchen, scene, pool, tmp, cap_s):
++    """Play the first usable scene -> its receipt and the starts passed over. A scene is void when its start is unsound, when it can't be built, or when the task is done from the start.
++    After SPARE void scenes, some of them unsound, the next kitchen of the same pool takes over. All of this follows from the seed, so two bodies meet the same scene."""
++    void, out = [], Path(tmp) / "visit"
++    for kitchen in pool[(first := pool.index(kitchen)):] + pool[:first]:
++        before = len(void)
++        for spare in range(SPARE):
++            here = scene + spare * SCENES
++            why = unsound(task, kitchen, here)
++            if why:
++                void.append([kitchen, here, *why])
++                continue
++            shutil.rmtree(out, ignore_errors=True)
++            out.mkdir()
++            rec = visit(body, task, kitchen, here, out, cap_s)
++            if rec and why is None:
++                raise SystemExit(f"kitchen {kitchen}, scene {here}: the check could not build the scene and the visit could")
++            if rec and not given(rec):
++                return rec, void
++        if len(void) == before:
++            break
++    if (out / "world.log").exists():
++        sys.stderr.write((out / "world.log").read_text()[-1500:])
++    raise SystemExit(f"kitchen {kitchen}, scene {scene}, {task}: no usable scene")
++
++
+ def main(body, family, seed, log=None, cap_s=CAP_S):
+     task, kitchen, scene = pick(family, int(seed))
+     place = slot()      # held until we exit
+     with tempfile.TemporaryDirectory(prefix="kitchen-") as tmp:
+         made = ready(body, tmp)
+-        for spare in range(SPARE):          # a scene without room for the task, or already done, is void: both bodies then get the same next one
+-            out = Path(tmp) / f"visit{spare}"
+-            out.mkdir()
+-            rec = visit(made, task, kitchen, scene + spare * SCENES, out, float(cap_s))
+-            if rec and not given(rec):
+-                break
+-        else:
+-            sys.stderr.write((out / "world.log").read_text()[-1500:])
+-            raise SystemExit(f"kitchen {kitchen}, scene {scene}, {task}: no usable scene")
++        rec, void = usable(made, task, kitchen, scene, PRACTICE if int(seed) < 1_000_000 else EXAM, tmp, float(cap_s))
++        out = Path(tmp) / "visit"
+         got = result(rec, task, float(cap_s))
+         if log:
+             with open(log, "w") as f:
+@@ -157,6 +190,8 @@
+                 live = out / "state/events.jsonl"
+                 f.write(live.read_text() if live.exists() else "")
+                 f.write(json.dumps({"result": got}) + "\n")
++        if void:                            # for the judge's record only: the log above doesn't have it
++            got["judge"] = {"void_starts": len(void), "why": void}
+         print(json.dumps(got))
+ 
+ 
+--- a/bench/swarm/loop/kit/kitchen/test_play.py
++++ b/bench/swarm/loop/kit/kitchen/test_play.py
+@@ -36,12 +36,62 @@
+         answers = [None, dict(rec, holds={"OpenCabinet": {"tick": 500}}), dict(rec, holds={"OpenCabinet": {"tick": 5000}})]
+         said = io.StringIO()
+         with tempfile.TemporaryDirectory() as body, mock.patch.object(play, "visit", side_effect=answers) as visit, \
++                mock.patch.object(play, "unsound", side_effect=[None, [], []]), \
+                 contextlib.redirect_stdout(said):
+             play.main(body, "OpenCabinet", 3)
+         scenes = [c.args[3] for c in visit.call_args_list]
+         self.assertEqual([s - scenes[0] for s in scenes], [0, play.SCENES, 2 * play.SCENES])
+         self.assertEqual(json.loads(said.getvalue())["held_s"], 10)
+ 
++    def played(self, checks, seed=3, visits=None):
++        """main() with a stand-in checker -> what it printed, the (kitchen, scene) each check and each visit was given, and the log"""
++        rec = dict(falls=0, invalid=0, layout=50, seed=1, sim_s=1, real_s=1, load_s=1, reason="done", holds={"OpenCabinet": {"tick": 5000}})
++        said = io.StringIO()
++        with tempfile.TemporaryDirectory() as body, mock.patch.object(play, "visit", side_effect=visits or [rec]) as visit, \
++                mock.patch.object(play, "unsound", side_effect=checks) as check, contextlib.redirect_stdout(said):
++            log = Path(body) / "log"
++            play.main(body, "OpenCabinet", seed, log)
++            text = log.read_text()
++        return json.loads(said.getvalue()), [c.args[1:] for c in check.call_args_list], [c.args[2:4] for c in visit.call_args_list], text
++
++    def test_an_unsound_start_is_replaced_before_any_body_plays(self):
++        got, checked, played, log = self.played([["hole"], ["overlap"], []])
++        self.assertEqual([s - checked[0][1] for _, s in checked], [0, play.SCENES, 2 * play.SCENES])
++        self.assertEqual(played, [checked[2]])
++        self.assertEqual(got["judge"]["void_starts"], 2)
++        self.assertEqual(got["judge"]["why"][0], [*checked[0], "hole"])
++        self.assertNotIn("void", log)
++
++    def test_a_sound_first_scene_plays_as_before_and_leaves_no_remark(self):
++        got, checked, played, _ = self.played([[]])
++        self.assertEqual(played, [play.pick("OpenCabinet", 3)[1:]])
++        self.assertNotIn("judge", got)
++
++    def test_a_kitchen_with_only_unsound_starts_gives_way_to_the_next_of_its_pool(self):
++        for seed, pool in ((3, play.PRACTICE), (1_000_000 + 15, play.EXAM)):
++            for last in range(len(pool)):                   # the end of the pool wraps round to its start
++                kitchen = play.pick("OpenCabinet", seed + last)[1]
++                _, checked, played, _ = self.played([["hole"]] * play.SPARE + [[]], seed + last)
++                self.assertEqual({k for k, _ in checked[:-1]}, {kitchen})
++                self.assertEqual(played, [(pool[(pool.index(kitchen) + 1) % len(pool)], checked[0][1])])
++
++    def test_a_broken_check_stops_the_trial(self):
++        with mock.patch.object(play.subprocess, "run") as run:
++            for code, said in ((1, ""), (-9, ""), (0, ""), (1, '{"kitchen": 1, "why": []}')):
++                run.return_value = mock.Mock(returncode=code, stdout=said, stderr="")
++                with self.assertRaises(SystemExit):
++                    play.unsound("OpenDrawer", 13, 777)
++            run.return_value = mock.Mock(returncode=0, stdout='noise\n{"kitchen": 13, "why": ["hole"]}\n', stderr="")
++            self.assertEqual(play.unsound("OpenDrawer", 13, 777), ["hole"])
++            run.return_value.stdout = '{"kitchen": 13, "unbuildable": "x"}'
++            self.assertIsNone(play.unsound("OpenDrawer", 13, 777))
++        with self.assertRaises(SystemExit):
++            play.unsound("OpenDrawer", 6, 777)
++
++    def test_a_scene_only_the_visit_can_build_stops_the_trial(self):
++        with self.assertRaises(SystemExit):
++            self.played([None])
++
+     def test_a_killed_runner_is_the_machines_failure_not_an_unusable_scene(self):
+         with tempfile.TemporaryDirectory() as out, mock.patch.object(play.subprocess, "run") as run:
+             run.return_value.returncode = -9
