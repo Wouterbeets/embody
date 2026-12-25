@@ -15,15 +15,22 @@ own experience only). That is the same family of method as the published numbers
 Around it, written by hand (`../inhand/feel.py`, `body.py`): the block's 24 symmetries are folded away, fingertips are placed relative to the
 block, the quaternion's sign is kept (20% of starts need more than 180 degrees), and every rung closer to the goal is a bet.
 
-**The bets do not raise the score here.** There is only one reflex per version, so a missed bet has nowhere else to go.
-They say what failed: about one "closer" bet in 20 is missed, and the block leaves the goal after arriving about 0.4 times an episode.
+**The bets do not raise the score here.** With one reflex a missed bet has nowhere else to go, so I also gave the body two reflexes from
+two practice seeds: no gain (table below). The bets do say what failed: about one "closer" bet in 20 is missed.
 
-**What touch was worth** (one practice run each, same recipe, second runs under way)
-- Final score: +1.3 points on 1,000 paired seeds, 95% interval -0.9 to +3.5. No clear gain.
-- Learning speed: touch was ahead in practice almost all the way: 39% against 27% at 2M steps, 67 against 53 at 4M, 78 against 71 at 6M.
-- Setting the touch readings to zero in the touch reflex drops it from 93.2% to 85.5%. It uses them, but a hand that never had them does as well.
+**What touch was worth: about 2 points, and faster learning.** Two practice runs each, same recipe, same 1,000 new seeds:
 
-The two runs are not perfectly matched: the no-touch one was interrupted once more and its last save is at 13.75M steps, not 14M.
+| reflex | practice seed 0 | practice seed 1 | both, behind bets |
+|---|---:|---:|---:|
+| no touch | 91.3% | 91.5% | 90.3% |
+| touch | 92.7% | 94.0% | 93.9% |
+
+- Touch minus no touch: +2.0 points, 95% interval 0.5 to 3.4 over episodes. Both touch runs beat both others, but with only two runs each
+  the luck of practice itself is not well measured.
+- In practice, touch was ahead early in both pairs: 39 and 29% against 27 and 23% at 2M steps, 67 and 62% against 53 and 53% at 4M.
+- Setting the touch readings to zero in the seed 0 touch reflex drops it from 93.2% to 85.5%, so it does use them.
+
+The runs are not perfectly matched: no-touch seed 0 and touch seed 1 were each interrupted once more, and their last saves are at 13.75M steps, not 14M.
 The camera tier is not wired for the Shadow Hand worlds, so there are two confirmations here and not four.
 
 **Failures that remain** (19 in the two confirmations): 11 reached the goal and lost it again, 8 never got there. 8 of the 19 ended off the hand.
