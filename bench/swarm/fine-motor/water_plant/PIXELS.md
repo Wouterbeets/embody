@@ -7,14 +7,17 @@ The same body as in [REPORT.md](REPORT.md), not one line changed, played from th
 |---|---:|---|
 | **this body, camera images, no touch** | 150 | **100** |
 | this body, camera images, touch | 150 | 100 |
-| best published, camera images (pi0.5) | 150 | 88.7 |
+| PyRUA-Dex, best published, told less than ours | 150 | 92.0 |
+| best policy trained on demonstrations, camera images (pi0.5) | 150 | 88.7 |
+
+**Best published method:** [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026) scores 92.0 here, and 79.3 in the harder `rand-full` setting (best trained policy there: 75.3). A coding agent writes its programs, without demonstrations. It is told less than we are: uncalibrated cameras, no object shapes, no simulator labels.
 
 No errors in either run, and no missed bets without touch. The median win takes 8.9 s of the 20 s allowed. 150 of 150 puts the true rate above about 97.5% (95% confidence).
 Body, eye and kit were frozen together (`FROZEN-PIXELS.sha256`, pushed first) and run once per setup on seeds 6000000 to 6000149, in three blocks of 50.
 The machine restarted during the second block with touch; that block was run again from its start. The 8 episodes it had finished were all wins.
 
 **Not identical to the published setting.** Our eye was trained on simulator labels, and it knows each object's shape and where the fixed cameras stand.
-The published policies had neither. They had 100 human demonstrations, which we did not use. Moved cameras, changed lights and new table tops (`rand-full`) are untested.
+The trained policies had neither. They had 100 human demonstrations, which we did not use. Moved cameras, changed lights and new table tops (`rand-full`) are untested.
 
 ## The eye
 

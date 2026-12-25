@@ -1,7 +1,9 @@
 # Unlock an iPad from the camera images
 
 **The frozen body, unchanged, unlocked 150 of 150 held-out tablets from the benchmark's own pictures** (seeds 6000000 to
-6000149, no touch). Best published: DP-C, 52.0. Median time 6.7 s. With touch, on the same seeds: also 150 of 150.
+6000149, no touch). Best policy trained on demonstrations: DP-C, 52.0. Median time 6.7 s. With touch, on the same seeds: also 150 of 150.
+
+**Best published method:** [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026) scores 100 here, and 99.3 in the harder `rand-full` setting (best trained policy there: 32.7). A coding agent writes its programs, without demonstrations. It is told less than we are: uncalibrated cameras, no object shapes, no simulator labels.
 
 | | no touch | touch |
 |---|---:|---:|
@@ -9,7 +11,7 @@
 | **from images** (seeds from 6000000) | **100** | **100** |
 
 **Closer to the published setting, not the same.** Our eye learned from 9,000 simulator pictures with exact labels, and it
-knows the tablet's shape and where the fixed camera stands. The published policies had neither. They learned from 100 human
+knows the tablet's shape and where the fixed camera stands. The trained policies had neither. They learned from 100 human
 demonstrations, which we did not use. Our body's code was also written for this one task.
 
 ## What the eye sees

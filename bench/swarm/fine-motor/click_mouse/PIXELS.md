@@ -4,7 +4,10 @@
 |---|---:|---:|
 | from images, no touch | 100 | 3.9 s |
 | from images, touch | 100 | 3.9 s |
-| best published policy, from images (GR00T N1.5, `rand-obj`) | 85.3 | |
+| PyRUA-Dex, best published, told less than ours | 98.7 | |
+| best policy trained on demonstrations, from images (GR00T N1.5, `rand-obj`) | 85.3 | |
+
+**Best published method:** [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026) scores 98.7 here, and 98.0 in the harder `rand-full` setting (best trained policy there: 74.0). A coding agent writes its programs, without demonstrations. It is told less than we are: uncalibrated cameras, no object shapes, no simulator labels.
 
 `body.py` is the file frozen for the earlier scores. It, the eye and the kit files were hashed and pushed before the run
 (`FROZEN-pixels.txt`) and still matched after it. No errors. Every win in both runs came after a deliberate press from above.
@@ -19,7 +22,7 @@ Error over 12 practice episodes, median and 95th percentile: mouse 0.6 and 1.5 m
 ## Read this next to the published number
 
 - Same cameras, picture size and placement range. Not the same recipe: our labels come from the simulator, and the eye knows
-  the objects' shapes and where the cameras stand. The published policies had neither, but learned from 100 human demonstrations, which we did not use.
+  the objects' shapes and where the cameras stand. The trained policies had neither, but learned from 100 human demonstrations, which we did not use.
 - The published scores are 3 x 50 episodes on their own seeds. Ours are 150 on seeds picked here.
 - The success rule is loose: any 1 mm nudge of the button on the pad counts (see [REPORT.md](REPORT.md)).
 - Lighting, table texture and camera position stay at the `rand-obj` setting. None of them was varied, so expect trouble if they change.

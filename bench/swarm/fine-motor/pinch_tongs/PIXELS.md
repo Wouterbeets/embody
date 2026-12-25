@@ -1,7 +1,9 @@
 # pinch_tongs from the camera images
 
 **150 of 150 won** on held-out seeds 6000000 to 6000149, run once, with body and eye frozen and pushed first (`FROZEN-PIXELS.sha256`).
-Best published on this task: 57.3 (DP-C). Median win: 10.5 s of the 20 s allowed.
+Best policy trained on demonstrations: 57.3 (DP-C). Median win: 10.5 s of the 20 s allowed.
+
+**Best published method:** [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026) scores 100 here, and 91.3 in the harder `rand-full` setting (best trained policy there: 28.7). A coding agent writes its programs, without demonstrations. It is told less than we are: uncalibrated cameras, no object shapes, no simulator labels.
 
 The body is `body.py`, unchanged from the pose tiers. All it knew about the scene (both tongs poses and the table height) came from the
 benchmark's four pictures: front, left, right and wrist. The finger and arm joint readings are the robot's own.
@@ -15,10 +17,10 @@ only the log (`results/pixels-confirm-touch-part1.log`). In between, `../kit/pix
 practice pictures, training, and a new `--every` option left at its old value), so those two no longer match `FROZEN-PIXELS.sha256`. Body and eye do.
 
 ## Still not identical to the published setting
-- The eye was trained on simulator labels: 9,000 pictures from 450 practice episodes played by our own body. The published policies had no such labels.
+- The eye was trained on simulator labels: 9,000 pictures from 450 practice episodes played by our own body. The trained policies had no such labels.
 - It knows the shape of the tongs and where the fixed cameras stand.
 - It takes a set of pictures every 6 ticks and gets the answer 4 ticks later, on simulated time. On this machine one set takes about a second, nearly all of it drawing.
-- The published policies had 100 human demonstrations. We used none.
+- The trained policies had 100 human demonstrations. We used none.
 
 ## How well it sees
 Trained for 35 minutes on 4 CPU cores, starting from the weights of the hammer task's eye (`../hammer_nail/eye.npz`).

@@ -7,12 +7,15 @@ The same frozen body as in [REPORT.md](REPORT.md), not one line changed. It is n
 |---|---:|---:|
 | from images, no touch, seeds 6000000 to 6000149 | 150/150 | 14.8 s |
 | from images, touch, the first 24 of the same scenes | 24/24 | 14.7 s |
-| best published, from the same cameras (pi0.5) | 72.0% | |
+| PyRUA-Dex, best published, told less than ours | 88.0% | |
+| best policy trained on demonstrations, from the same cameras (pi0.5) | 72.0% | |
+
+**Best published method:** [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026) scores 88.0 here, and 83.3 in the harder `rand-full` setting (best trained policy there: 39.3). A coding agent writes its programs, without demonstrations. It is told less than we are: uncalibrated cameras, no object shapes, no simulator labels.
 
 No errors. 150 of 150 puts the true rate above about 97.5% (95% confidence).
 With nothing left to fail, touch could only save time here, so that run was kept short. It saved none: the median difference on the same scenes is under 0.1 s.
 
-**What still differs from the published policies**
+**What still differs from the trained policies**
 
 - They learned from 100 human demonstrations and had no labels. We used no demonstrations, but our eye learned from the simulator's true poses
   in 9,000 practice pictures. Training started from the hammer_nail eye, not from nothing.

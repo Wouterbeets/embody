@@ -7,7 +7,10 @@ Every board, disc and table reading comes out of those pictures through `kit/pix
 |---|---:|---|
 | **this body, camera images, no touch** | 150 | **100** |
 | this body, camera images, touch | | running |
-| best published, camera images (DP-T) | 150 | 24.7 |
+| PyRUA-Dex, best published, told less than ours | 150 | 99.3 |
+| best policy trained on demonstrations, camera images (DP-T) | 150 | 24.7 |
+
+**Best published method:** [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026) scores 99.3 here, and 95.3 in the harder `rand-full` setting (best trained policy there: 33.3). A coding agent writes its programs, without demonstrations. It is told less than we are: uncalibrated cameras, no object shapes, no simulator labels.
 
 No errors and no missed bets. The median win takes 13.7 s of the 30 s allowed. 150 of 150 puts the true rate above about 97.5% (95% confidence).
 Body and eye were frozen and pushed first, then run once on seeds 6000000 to 6000149, in five runs of 30.
@@ -16,7 +19,7 @@ Body and eye were frozen and pushed first, then run once on seeds 6000000 to 600
 - `eye.npz`: `cb85d07466b306c73cba04a06fc157ac1d0d0cea2e59aa5d670788fe9fa4f763`
 
 **Not identical to the published setting.** Our eye was trained on simulator labels, and it knows each object's shape and where the fixed cameras stand.
-The published policies had neither. They had 100 human demonstrations, which we did not use. Moved cameras, changed lights and new table tops (`rand-full`) are untested.
+The trained policies had neither. They had 100 human demonstrations, which we did not use. Moved cameras, changed lights and new table tops (`rand-full`) are untested.
 
 ## The first eye failed: 0 of 8
 

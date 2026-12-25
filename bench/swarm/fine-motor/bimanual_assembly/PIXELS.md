@@ -4,7 +4,10 @@
 |---|---:|---:|
 | from images, no touch | 150/150 | 11.4 s |
 | from images, touch | 150/150 | 11.4 s |
-| best published policy, from images (DP-T, `rand-obj`) | 4.7% | |
+| PyRUA-Dex, best published, told less than ours | 34.0% | |
+| best policy trained on demonstrations, from images (DP-T, `rand-obj`) | 4.7% | |
+
+**Best published method:** [PyRUA-Dex](https://arxiv.org/abs/2611.33144) (November 2026) scores 34.0 here, and 19.3 (26.0 before its last refinement) in the harder `rand-full` setting (best trained policy there: 1.3). A coding agent writes its programs, without demonstrations. It is told less than we are: uncalibrated cameras, no object shapes, no simulator labels.
 
 No errors. One bet missed in the 300 episodes: with touch, seed 6000107 gave up its first search for the hole, lined up again and won at 19.3 s. `body_pixels.py` (sha256 `9a9112f0...`) and `eye.npz` (`65ce2a69...`) were hashed and pushed before the run and still
 matched after it. The machine stopped at episode 120; seeds 6000100 to 6000149 were then played from the start of that block, and the 20 already
@@ -36,7 +39,7 @@ I made practice episodes in `kit/pixels.py` run on to about step 700. Before, no
 ## Read this next to the published number
 
 - Same cameras, picture size and placement range. Not the same recipe: our labels come from the simulator, and the eye knows the objects' shapes and
-  where the cameras stand. The published policies had neither, but learned from human demonstrations, which we did not use.
+  where the cameras stand. The trained policies had neither, but learned from human demonstrations, which we did not use.
 - The published scores are 3 x 50 episodes on their own seeds. Ours are 150 on seeds picked here.
 - Lighting, textures and camera position stay at the `rand-obj` setting. None was varied, so expect trouble if they change.
 
