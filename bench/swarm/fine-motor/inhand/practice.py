@@ -100,6 +100,17 @@ class Practice:
         self.state[who], self.sens[who], self.t[who] = self.start[k], self.start_sens[k], 0
         self.goal[who] = self.new_goals(self.pose()[who])
 
+    def bank(self, size=20000):
+        """Remember moments when an object sat on its goal, so that keeping it there can be practised from there."""
+        on = np.flatnonzero(won(self.pose(), self.goal) & (self.rng.random(self.n) < .1))
+        self.kept = getattr(self, 'kept', [])
+        self.kept += [(self.state[i].copy(), self.sens[i].copy(), self.goal[i].copy()) for i in on]
+        self.kept = self.kept[-size:]
+
+    def reset_to_kept(self, who):
+        for i in who:
+            self.state[i], self.sens[i], self.goal[i] = self.kept[self.rng.integers(len(self.kept))]
+
     def pose(self):
         return self.state[:, 1 + self.obj:8 + self.obj].copy()
 
@@ -290,6 +301,7 @@ def main():
     ap.add_argument('--plain', action='store_true', help='pay the undiscounted drop. Same as the discounted potential plus a small '
                     'running cost on distance. With gamma .93 the block needs it: median turn left went 1.5 -> 1.9 without')
     ap.add_argument('--tight', type=float, default=1., help='share of the tolerances that pays in practice; exams keep the real ones')
+    ap.add_argument('--keep', type=float, default=0., help='share of episodes that start with the object already on its goal')
     ap.add_argument('--tau', type=float, default=.005)
     ap.add_argument('--memory', type=int, default=15000, help='episodes kept')
     ap.add_argument('--threads', type=int, default=4)
@@ -359,6 +371,8 @@ def main():
             m2 = m2 + (delta * (both - mean)).sum(0)
             std = np.sqrt(m2 / count + 1e-4)
         fell = w.step(act)
+        if a.keep:
+            w.bank()
         step += N
         x = w.view()
         over = fell | (w.t >= T) | ((step - done_steps) // N >= first) & (first > 0)
@@ -371,6 +385,8 @@ def main():
                 if i < N // 10 and w.t[i] >= 1:
                     recent.append(bool(won(P[i, w.t[i]], w.goal[i]) and not fell[i]))
             w.reset(e)
+            if a.keep and len(w.kept) > 200:
+                w.reset_to_kept(e[rng.random(len(e)) < a.keep])
             x[e] = w.view(e)
         if a.plans and (step // N) % 400 == 1:
             read_plans(a.plans, seen, shown, w)

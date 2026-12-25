@@ -69,7 +69,7 @@ Shadow Hand, touch off / 92 touch sensors on. Both ours and theirs know the obje
 | PenRotate | [88.0 / 88.0](HandManipulatePenRotate/REPORT.md) | 27 / 32 | it never reads touch. 80% on 400 practice episodes, so 88 is on the lucky side |
 | BlockRotateXYZ | [94.0 / 93.3](HandManipulateBlockRotateXYZ/REPORT.md) | 92 / 93 | a match, not a win: 91.9 / 93.2 on 1,000 more episodes |
 | Egg | 94.0 / 94.7 | 82 / 83 | [inhand/](inhand/) |
-| Block | 49.3 / still to come | 30 / 43 | [inhand/](inhand/) |
+| Block | 49.3 / 64.7 | 30 / 43 | [inhand/](inhand/) |
 
 ALOHA, from camera images, 3 x 50 episodes ([ACT paper](https://arxiv.org/abs/2304.13705), Table I). Scripted demos / human demos:
 
