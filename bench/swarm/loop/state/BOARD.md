@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T02:58:58Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T03:20:13Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -174,6 +174,11 @@ Practice runs: 1. Best five, on practice trials only:
 | g1-floor-v2 | practice | A fast loop survives late senses if the body measures the delay and counts its own torque that is still on the way | at gain 40 when the delay is misjudged by 6 ms (0.3 to 0.5 lost); at gain 12 a 10 ms error cost about 0.01; a delay that jitters is untested |
 | g1-floor-v2 | practice | Fast damping on the measured turn rate rings as soon as the senses are 8 ms late | with instant senses, where the same loop is worth +0.025 |
 | g1-floor-v2 | refuted | Predicting the network's inputs forward, learning the wobble along the stride, or an own controller for exact spots improves on simple following | small practice sets; a retrained network could use the prediction |
+| g1-floor-v2 | practice | A walking network tuned without the loaded hands in its trials loses there | a separate set of 30 practice trials showed only -0.006 against the champion's walking with the same get-up |
+| g1-floor-v2 | practice | Let walking take over 0.08 s after the body first stands | chosen on those same get-ups; 0.06 to 0.12 s is flat |
+| g1-floor-v2 | practice | A sensing delay that wobbles by up to 6 ms around its mean costs nothing, even for a loop that counts its own torque in flight | a waist gain well above 14, or a wrong mean: at gain 40 a constant error of 6 ms cost 0.3 to 0.5 |
+| g1-floor-v2 | refuted | Relaxing and starting again after 3 to 4 s helps a get-up that is stuck | a get-up network that gets stuck more often than this one |
+| g1-floor-v2 | practice | A get-up network tuned with instant senses has to be tuned again with late, noisy ones | the track's score does not notice: +0.001 on 140 trials, because commands start at 6 s or later |
 | g1-floor-v2 | practice | About 140 paired trials see a gain of 0.01 on the second G1 floor, unless one body has a rare failure | for bodies that fail in different places |
 | g1-floor-v2 | practice | When something else holds the arms, writing the true arm targets into the walking network's memory of its last action keeps it walking well | the 0.094 includes the merge's other parts; only one arm pose was tested |
 | hands | practice | Letting go is the expensive mistake, so ask for repeated proof before believing the object was dropped | when a real drop must be answered at once, such as an object rolling off the table |
@@ -230,6 +235,7 @@ Practice runs: 1. Best five, on practice trials only:
 | robo12 | practice | Measuring the delay gains the planning walker nothing inside the range it was built for, and a lot outside it | a body whose gait was tuned against a fixed guess can fall apart at no delay (0.58 to 0.16), so there the measurement may matter inside the range too |
 | robo12 | practice | One 2 ms Runge-Kutta step per tick is good enough to search with, and an Euler step is not | always rescore finalists in the exact physics; falls under payload were rarer in the cheap one |
 | robo12 | practice | Walking straight for a second after circling a waypoint doesn't cure circling | a walker that circles without having fallen, seen once in 120 trials in Q12, may still be helped |
+| robo12 | practice | After a slip or a fall a fast walker can circle one waypoint for more than ten seconds; slowing down only once a waypoint takes too long repairs that at no cost | the limit of 2.5 s fits waypoints 3 to 6 m apart at 2.5 m/s; it was found on four trials of the standard practice set |
 | robo12 | practice | A builder who has met only one of the two new telemetry layouts ships a body that fails on the other | a body that matches unknown fields by name and by closeness to the last known state read both |
 | robo12 | practice | Eight trials per family can show a family loss of 0.1 that isn't there | in families where nobody falls, such as payload for the plain walker: there 8 trials agree to three digits |
 | robo12 | practice | With a weak knee, whether the walker survives standing up depends on which leg carries the first step | under a payload or a tilt bias the first leg makes no difference |
@@ -244,7 +250,10 @@ Practice runs: 1. Best five, on practice trials only:
 | robo12 | practice | A model-based walker built from the interface alone reaches 1.6 m/s with few falls in 60 trials | payload: 6 falls in 12 trials, most after 25 s |
 | robo12 | practice | At 2 m/s the walker's worst trials are endless circles around a waypoint, not falls | no cure was tried in this round |
 | robo12 | practice | A phase-driven gait with short quick steps walks at 1.6 to 1.9 m/s without any model of the robot | launching or turning hard in the first 1.5 s after standing up |
+| robo12 | practice | With slow motors and late senses a walker that plans with a model of its mass beats a rhythm with tuned gains, before and after tuning | the rhythm was ahead on version 3, without delays (0.962 against 0.940), and the planner needs its mass matrix and a solver (under 1 ms a tick) |
+| robo12 | practice | The numbers of a walker that plans, chosen by hand from notes, leave a fifth of the score on the table; an evolution strategy over whole trials finds it | most of the gain is pace (2.0 to 2.5 m/s of progress), so on a track that pays less for pace the gain is smaller; the weak knee gained least (0.72 to 0.82) |
 | robo12 | practice | Moving the seen state forward through the commands already under way lets an untouched gait walk with 4 to 16 ms of delay | without measuring the delay it falls apart where the guess is wrong: with no delay at all 0.22 instead of 0.77 |
+| robo12 | practice | Price a guard against the reigning body's own value plus the allowed rise, not only against the ceiling | only tested for sliding, starting from an already fast gait |
 | robo12 | practice | A search that only climbs the score drifts into sliding feet, and a price on sliding brings the same speed without it | the two runs also differ in length and trial count, so not all of the difference is the price |
 | robo12 | practice | Renamed, nested, reordered and rescaled telemetry can be read by a rule that never looks at a name | when a field is missing (12 of 12 fell), angles come as a quaternion (6 of 12), or units change under the same names |
 | robo12 | practice | Four plausible fixes made walking worse | each was tried on one gait only |
@@ -256,6 +265,7 @@ Practice runs: 1. Best five, on practice trials only:
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
 | robo12 | refuted | On robo12-v2 a body that skates on fast, sliding taps beats every walker | under robo12-v3, where progress made while sliding faster than 0.8 m/s doesn't count: the skater drops to 0.01 on an ice trial |
 | robo12 | practice | A search on robo12-v2 finds skating, not walking | when progress on sliding feet doesn't count, which robo12-v3 is meant to ensure |
+| robo12 | practice | A reflex that slows down on ice pays on very slippery ice and costs score on mild ice | 18 s trials, 40 or fewer per number; the search kept the detector but removed the slowing (pace 1.1 of normal on ice) and kept a lower trusted friction (0.31 instead of 0.49) |
 | robo12 | practice | Slowing further while the waypoint is more than 0.5 rad off to the side cuts the falls left in turns without costing progress | it does nothing for falls caused by a biased tilt sensor |
 | robo12 | practice | Giving the walker's motors a lag of 5 ms hurts the champion more than the skaters | at 20 ms, where nothing found so far stays up |
 | robo12 | practice | Making the steered walker believe it is 0.3 m/s faster than it is slows it down and removes most falls at the same score | correcting in proportion to speed above 1.3 m/s, at gain 1.0, makes it fall all the time (76 falls), because it fights the gait's own rhythm |
