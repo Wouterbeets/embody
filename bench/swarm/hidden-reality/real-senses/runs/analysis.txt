@@ -1,0 +1,48 @@
+9 complete realities
+
+| Body | Score | Falls | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| calibrate 3 | 0.749 | 1% | 0.76 | 0.81 | 0.79 | 0.84 | 0.72 | 0.72 | 0.79 | 0.66 | 0.67 |
+| calibrate 10 | 0.756 | 0% | 0.79 | 0.81 | 0.80 | 0.84 | 0.73 | 0.74 | 0.75 | 0.67 | 0.67 |
+| calibrate 30 | 0.750 | 1% | 0.79 | 0.81 | 0.81 | 0.85 | 0.73 | 0.72 | 0.74 | 0.63 | 0.67 |
+| ceiling | 0.813 | 0% | 0.78 | 0.82 | 0.82 | 0.86 | 0.84 | 0.78 | 0.86 | 0.75 | 0.81 |
+| direct 3 | 0.634 | 7% | 0.64 | 0.76 | 0.68 | 0.81 | 0.76 | 0.48 | 0.78 | 0.35 | 0.45 |
+| direct 10 | 0.626 | 9% | 0.64 | 0.74 | 0.69 | 0.80 | 0.77 | 0.46 | 0.78 | 0.31 | 0.44 |
+| direct 30 | 0.639 | 10% | 0.67 | 0.76 | 0.68 | 0.80 | 0.77 | 0.44 | 0.81 | 0.29 | 0.52 |
+| untouched | 0.391 | 46% | 0.22 | 0.65 | 0.61 | 0.41 | 0.26 | 0.16 | 0.47 | 0.67 | 0.07 |
+| randomised | 0.626 | 12% | 0.64 | 0.76 | 0.68 | 0.80 | 0.76 | 0.46 | 0.78 | 0.29 | 0.45 |
+| randomised, longer | 0.631 | 14% | 0.69 | 0.76 | 0.70 | 0.81 | 0.77 | 0.52 | 0.77 | 0.19 | 0.46 |
+| pick 3 | 0.626 | 10% | 0.68 | 0.73 | 0.59 | 0.79 | 0.76 | 0.52 | 0.79 | 0.29 | 0.48 |
+| pick 10 | 0.622 | 9% | 0.67 | 0.73 | 0.71 | 0.77 | 0.71 | 0.47 | 0.81 | 0.20 | 0.52 |
+| pick 30 | 0.669 | 3% | 0.68 | 0.73 | 0.73 | 0.78 | 0.76 | 0.47 | 0.81 | 0.46 | 0.60 |
+
+At 10 tries, calibrate minus:
+  randomised, longer   +0.125 (se 0.054, p 0.0137, better in 7 of 9), falls -14 points  ok
+  direct 10            +0.130 (se 0.046, p 0.0098, better in 7 of 9), falls -9 points  ok
+  pick 10              +0.134 (se 0.052, p 0.0059, better in 8 of 9), falls -9 points  ok
+  share of the gap to the ceiling closed: 69% of 0.182
+
+At 3 tries, calibrate minus:
+  randomised, longer   +0.119 (se 0.052, p 0.0117, better in 8 of 9), falls -12 points  ok
+  direct 3             +0.116 (se 0.039, p 0.0078, better in 8 of 9), falls -6 points  ok
+  pick 3               +0.124 (se 0.043, p 0.0078, better in 7 of 9), falls -9 points  ok
+  share of the gap to the ceiling closed: 65% of 0.182
+
+At 30 tries, calibrate minus:
+  randomised, longer   +0.120 (se 0.049, p 0.0137, better in 7 of 9), falls -13 points  ok
+  direct 30            +0.112 (se 0.044, p 0.0176, better in 7 of 9), falls -9 points  ok
+  pick 30              +0.081 (se 0.032, p 0.0156, better in 7 of 9), falls -2 points  ok
+  share of the gap to the ceiling closed: 66% of 0.182
+
+PASS RULE AT 10 TRIES: passed
+
+Falls while learning, mean per reality in the first 3, 10, 30 tries:
+  calibrate  [0.2, 0.3, 0.3]
+  direct     [0.4, 1.2, 3.2]
+  pick       [0.4, 1.2, 2.2]
+
+Bets, before each batch: predicted score and falls against what the robot sensed
+  up to try  1: score 0.75 -> 0.53 (mean miss 0.26), falls 0.02 -> 0.22
+  up to try  3: score 0.70 -> 0.67 (mean miss 0.07), falls 0.05 -> 0.00
+  up to try 10: score 0.73 -> 0.72 (mean miss 0.06), falls 0.02 -> 0.02
+  up to try 30: score 0.74 -> 0.74 (mean miss 0.03), falls 0.03 -> 0.00
