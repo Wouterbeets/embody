@@ -60,7 +60,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 | hammer_nail | [100](hammer_nail/PIXELS.md) | 88.0 | 38.7 |
 | click_mouse | [98.7](click_mouse/PIXELS.md), level with PyRUA-Dex; 100 on 150 new seeds after a fix to the eye | 98.0 | 74.0 |
 | pick_bucket | [100](pick_bucket/PIXELS.md) | 91.3 | 78.7 |
-| pinch_tongs | unfinished: 69 of the first 72 confirmation episodes at last count, stopped before 150 | 91.3 | 28.7 |
+| pinch_tongs | [95.6, partial](pinch_tongs/PIXELS.md): 86 of 90, stopped before 150 | 91.3 | 28.7 |
 | fold_glasses | [100](fold_glasses/PIXELS.md) | 83.3 | 39.3 |
 | water_plant | [100](water_plant/PIXELS.md) | 79.3 | 75.3 |
 | bimanual_unlock_ipad | [100](bimanual_unlock_ipad/PIXELS.md#the-harder-setting-rand-full), level with PyRUA-Dex | 99.3 | 32.7 |

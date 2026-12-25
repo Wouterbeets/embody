@@ -49,3 +49,34 @@ but there was nothing left to fix, so the unchanged body was the one frozen. It 
 The seed sets differ between the two columns. `feel.json` was fitted to the simulator's true opening on seeds 5000 to 5059.
 
 The JSONs say `dev` because the seeds were passed by hand.
+
+## With a moved camera, other lights and other table tops (`rand-full`): 86 of 90, PARTIAL
+
+**Unfinished.** 150 held-out episodes were planned (seeds 8000000 to 8000149). The run was stopped after 90 because the project was being wrapped up, not because of the score.
+Body, eye and kit were frozen and pushed first (`FROZEN-FULL.sha256`). The body is the same file as before; only the eye is new (`eye-full.npz`).
+
+| `rand-full`, from images, no touch | success |
+|---|---:|
+| ours, first 90 of 150 (seeds 8000000 to 8000089) | 95.6 (95% interval 89 to 98) |
+| PyRUA-Dex, best published | 91.3 |
+| best policy trained on demonstrations (DP-C) | 28.7 |
+
+With 90 episodes this is not a clear win over PyRUA-Dex. Median win 10.8 s, no errors. The four losses are seeds 8000032, 8000034, 8000055 and 8000081; their causes were not looked into.
+All four first missed the same bet, opening the tongs in the air (tick 252 to 306), and none recovered in time.
+
+**Practice.** `check` won 11 of 12 and seeds 0 to 19 won 20 of 20, both before the table fix below. The loss (seed 90006) was the body's, not the eye's: poses were
+a few millimetres off, the tongs rolled in the grip, were set down, and the second grasp got stuck.
+Replaying seed 4 and the 12 check seeds with a first version of the table fix gave 12 of 13, with the same loss.
+
+**The table fault.** In seed 4 one misread table mark behind the wrist camera moved the table height by 13 cm for the rest of the episode, and `check` showed errors up to 40 cm.
+The click_mouse work fixed the same fault in `kit/pixels.py` first (commit 866812b5), and that fix is what was frozen. On the recorded looks of seed 4 it brings the worst error from 128 mm to 6 mm.
+
+**How well it sees** (12 `check` episodes, median and 95th percentile): fixed half 1.7 and 4.2 mm, 1.2 and 4.9 deg; moved camera placed to 8.8 and 47.7 mm; table 1.8 mm median.
+The eye trained for 45 minutes on 12,000 pictures from 474 practice episodes, starting from `eye.npz`. The differences from the published setting listed above hold here too.
+
+**Next step.** Check out the frozen files and score the missing seeds, about 1.5 hours on 4 cores, then add the rows to `results/pixels-full-confirm-PARTIAL.json`:
+
+    python ../kit/run.py body.py pinch_tongs --confirm --eyes pixels --full --seeds 8000090:8000150 --out rest.json
+
+After that, record the four losses and see whether they are the roll and stuck regrasp seen in practice. If so, the regrasp is the reflex to patch, scored on new seeds.
+`rand-full` with touch was not run.
