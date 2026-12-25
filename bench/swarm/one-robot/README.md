@@ -27,6 +27,20 @@ drawer open, drawer closed, microwave open. Nothing is cooked or eaten.
 and whether each job is done right now. **It is not given** a fresh kitchen or a new starting place for each job, which is how its skills were learned.
 One safety net of the kitchen champion's runner is still there: a robot stuck inside furniture for 3 s is put back where it began. `table.py` counts that.
 
+## Better skills under the same lessons
+
+Same director, lessons and throw; only the kitchen body under them changed, from the champion to the one with repaired button, drawer, cabinet and microwave
+door ([PLAN2.md](PLAN2.md), receipts in `results2/`, `python3 table.py results2`). Four other kitchens, one outing per body:
+
+| Kitchen body | Baskets | Kitchen jobs held | Cabinet | Drawer opened | Falls | Whole stories |
+|---|---:|---:|---:|---:|---:|---:|
+| Champion | 20 of 20 throws | 22 of 32 | 1 of 4 | 2 of 4 | 0 | 1 of 4 |
+| Repaired | 20 of 20 throws | 28 of 32 | 4 of 4 | 4 of 4 | 0 | 3 of 4 |
+
+The plan calls a gap under about five jobs a tie; this one is six, and five of the six are the cabinet and the drawer's opening, which is what was repaired. In
+kitchens 2, 32 and 55 the repaired body did everything: five baskets and all eight jobs, in 336 to 657 s. In kitchen 14 both struggled (4 and 2 jobs) and ran
+out of time. On single jobs the two bodies had scored the same (38 of 48 each), so a long story shows a difference that short trials did not.
+
 ## The spoken story
 
 `--mind --say "Could you please just shoot 5 hoops and then cook some dinner?"` in kitchen 9, where this body had never been: 5 of 5 baskets and 7 of 8 jobs in 889 s,

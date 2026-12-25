@@ -1,0 +1,223 @@
+{
+ "layout": 14,
+ "seed": 1001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "d377ac9c056d34ae",
+ "reason": "cap",
+ "baskets": 5,
+ "baskets_wanted": 5,
+ "shots": 5,
+ "jobs_held": 2,
+ "jobs": 8,
+ "missing": [
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenCabinet",
+  "OpenDrawer",
+  "CloseDrawer",
+  "OpenMicrowave"
+ ],
+ "whole_story": false,
+ "falls": 0,
+ "falls_in": {},
+ "invalid": 0,
+ "sim_s": 900.0,
+ "real_s": 3916,
+ "hz": 115,
+ "log": [
+  {
+   "tick": 11455,
+   "basket": 1
+  },
+  {
+   "tick": 17452,
+   "basket": 2
+  },
+  {
+   "tick": 20163,
+   "basket": 3
+  },
+  {
+   "tick": 22955,
+   "basket": 4
+  },
+  {
+   "tick": 25679,
+   "basket": 5
+  },
+  {
+   "tick": 63390,
+   "held": "PickPlaceCounterToSink"
+  },
+  {
+   "tick": 123999,
+   "held": "TurnOnMicrowave"
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 25679,
+   "do": "Shoot",
+   "outcome": "done",
+   "took_s": 49.4
+  },
+  {
+   "what": "story.start",
+   "tick": 25679,
+   "do": "PickPlaceCounterToSink"
+  },
+  {
+   "what": "story.blocked",
+   "tick": 29580,
+   "do": "PickPlaceCounterToSink",
+   "times": 1
+  },
+  {
+   "what": "story.blocked",
+   "tick": 33863,
+   "do": "PickPlaceCounterToSink",
+   "times": 2
+  },
+  {
+   "what": "story.blocked",
+   "tick": 35864,
+   "do": "PickPlaceCounterToSink",
+   "times": 3
+  },
+  {
+   "what": "story.step",
+   "tick": 64142,
+   "do": "PickPlaceCounterToSink",
+   "outcome": "done",
+   "took_s": 76.9
+  },
+  {
+   "what": "story.start",
+   "tick": 64142,
+   "do": "TurnOnSinkFaucet"
+  },
+  {
+   "what": "story.step",
+   "tick": 109143,
+   "do": "TurnOnSinkFaucet",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 109143,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 125873,
+   "do": "TurnOnMicrowave",
+   "outcome": "done",
+   "took_s": 33.5
+  },
+  {
+   "what": "story.start",
+   "tick": 125873,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.step",
+   "tick": 177234,
+   "do": "StartCoffeeMachine",
+   "outcome": "later",
+   "took_s": 102.7
+  },
+  {
+   "what": "story.start",
+   "tick": 177234,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 222235,
+   "do": "OpenCabinet",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 222235,
+   "do": "OpenDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 273113,
+   "do": "OpenDrawer",
+   "outcome": "later",
+   "took_s": 101.8
+  },
+  {
+   "what": "story.start",
+   "tick": 273113,
+   "do": "CloseDrawer"
+  },
+  {
+   "what": "story.step",
+   "tick": 274890,
+   "do": "CloseDrawer",
+   "outcome": "done",
+   "took_s": 3.6
+  },
+  {
+   "what": "story.start",
+   "tick": 274890,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 328063,
+   "do": "OpenMicrowave",
+   "outcome": "later",
+   "took_s": 106.3
+  },
+  {
+   "what": "story.start",
+   "tick": 328063,
+   "do": "TurnOnSinkFaucet"
+  },
+  {
+   "what": "story.step",
+   "tick": 375822,
+   "do": "TurnOnSinkFaucet",
+   "outcome": "failed",
+   "took_s": 95.5
+  },
+  {
+   "what": "story.start",
+   "tick": 375822,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.step",
+   "tick": 420823,
+   "do": "StartCoffeeMachine",
+   "outcome": "failed",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 420823,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.blocked",
+   "tick": 423456,
+   "do": "OpenCabinet",
+   "times": 1
+  }
+ ],
+ "story": "Could you please shoot five hoops, and then cook some dinner?",
+ "mind": null,
+ "put_back": 0
+}
