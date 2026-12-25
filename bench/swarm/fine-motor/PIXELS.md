@@ -55,7 +55,7 @@ What the kit does for you, and why:
 - **It distrusts a view its own arm blocks.** Hidden behind the arm, the nail was still reported with confidence, up to 4 cm off. That lost both failed practice episodes.
   Marks more than 8 cm behind the arm now count a tenth, and a thing stays where it was unless something clearly shows it moved.
 - **It skips table marks beside or behind a lens.** One misread mark there could move the table height by 5 to 48 cm for a whole episode (click_mouse and
-  pinch_tongs, found separately). Fixed on 25 December at 06:50 UTC. If you froze an older `kit/pixels.py`, finish on it, say so, and check `table_z` first when an episode is lost.
+  pinch_tongs, found separately). Fixed in commit 866812b. If you froze an older `kit/pixels.py`, finish on it, say so, and check `table_z` first when an episode is lost.
 - To find such faults, record what the eye read in a failed episode and refit it offline. Twenty episodes refit in 45 seconds, against minutes for playing them.
 
 At two-arm tables the moved camera is the only one that is not on a wrist. Read the "moved camera" line of `check` first.
