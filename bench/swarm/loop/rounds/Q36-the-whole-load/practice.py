@@ -56,7 +56,8 @@ def after_pull(seed, i, doubt):
     _open = _open or pickle.loads(KEEP.read_bytes())
     state, end, sent, _ = _open[seed, i // 3, doubt]
     w = thaw(seed, doubt, state)
-    for k in range(i // 3 * 3, i):
+    line = load.order(w.trial, i // 3)
+    for k in line[:line.index(i)]:
         a = w.m.joint(f"thing{k}").qposadr[0]
         w.d.qpos[a:a + 3] = -2 - k, 0, .2
     mujoco.mj_forward(w.m, w.d)

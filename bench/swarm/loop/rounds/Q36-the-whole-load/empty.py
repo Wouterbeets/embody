@@ -43,7 +43,7 @@ def run(seed, doubt=0., H=None, sense=True, look=None, tries=2):
             log.append({"what": "pull", "out": round(w.out(), 3), "t": round(w.t * load.DT, 1)})
         else:
             end = body.switch(end, sent, side)
-        for i in range(3 * side, 3 * side + 3):
+        for i in load.order(w.trial, side):
             t = {k: w.trial["things"][i][k] for k in ("kind", "side", "r")}          # what the eyes know of it: not its weight
             o, c = moves.hand(t["kind"], H[f"take_{t['kind']}"])
             for n in range(tries):

@@ -40,6 +40,12 @@ def draw(seed):
     return {"things": things, "bar": r.uniform(.49, .55), "floor": r.uniform(.22, .28), "friction": r.uniform(.6, 1.0), "rail": r.uniform(8., 16.)}
 
 
+def order(trial, side):
+    """Which thing first. The thumb reaches over two plates that stand together, so the inner one goes first: its fingers fit between them. A bowl has room."""
+    a = 3 * side
+    return (a, a + 1, a + 2) if trial["things"][a]["kind"] == "bowl" else (a + 1, a, a + 2)
+
+
 def plate(r, side, y):
     size = r.uniform(.10, .14)
     return {"kind": "plate", "side": side, "y": y, "r": size, "mass": min(1.2, max(.3, .3 + .9 * (size - .10) / .04 + r.uniform(-.2, .2)))}
