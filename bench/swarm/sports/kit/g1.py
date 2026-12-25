@@ -61,8 +61,9 @@ def fetch():
     return MENAGERIE / "unitree_g1"
 
 
-def build(arena="", train=False, fingers=None, friction=1.0, dt=None, asset="", offscreen=(1280, 720), extra=""):
-    """MjModel of the robot on flat ground. arena, asset: MJCF snippets for <worldbody> and <asset>; extra: top-level elements."""
+def build(arena="", train=False, fingers=None, friction=1.0, dt=None, asset="", offscreen=(1280, 720), extra="", exact=False):
+    """MjModel of the robot on flat ground. arena, asset: MJCF snippets for <worldbody> and <asset>; extra: top-level elements.
+    exact: the training model also gets the real shapes of pelvis on hips and trunk on upper arms, where a fast runner touches itself."""
     src = fetch()
     fingers = (not train) if fingers is None else fingers
     root = ET.parse(src / "g1_with_hands.xml").getroot()
@@ -97,6 +98,13 @@ def build(arena="", train=False, fingers=None, friction=1.0, dt=None, asset="", 
             for g in body.findall("geom"):
                 g.set("contype", str(2 + 4 * arm + 8 * (leg and "left" in n)))
                 g.set("conaffinity", str(1 + 4 * (leg or "hip" in n or n in ("pelvis", "torso_link")) + 8 * (leg and "right" in n)))
+        for body in root.iter("body") if exact else ():
+            n = body.get("name")
+            bits = {"pelvis": (16, 0), "torso_link": (32, 0)}.get(n) or ((0, 16) if "hip_roll" in n else (0, 32) if "shoulder_yaw" in n else None)
+            for g in body.findall("geom") if bits else ():
+                if g.get("mesh"):
+                    shape = {k: v for k, v in g.attrib.items() if k in ("class", "mesh", "pos", "quat", "group")}
+                    ET.SubElement(body, "geom", {**shape, "type": "mesh", "contype": str(bits[0]), "conaffinity": str(bits[1])})
     opt = root.find("option")
     opt.attrib.clear()
     opt.set("timestep", str(dt or (0.004 if train else 0.002)))
@@ -239,12 +247,13 @@ class G1:
     NOISE = 0.02
     CLOCK = True                                       # the half-stride mirror; events without a gait set it False
     ARENA = ASSET = EXTRA_XML = ""
+    EXACT = False                                      # see build(exact)
     MODELS = 8                                         # different robots per process while training
 
     def __init__(self, count=1, seed=0, train=True, dt=None, vary=True):
         self.k, self.rng, self.train = count, np.random.default_rng(seed), train
         kinds = min(self.MODELS, count)
-        base = [build(self.ARENA, train, friction=self.grip() if vary else 1.0, dt=dt, asset=self.ASSET, extra=self.EXTRA_XML)
+        base = [build(self.ARENA, train, friction=self.grip() if vary else 1.0, dt=dt, asset=self.ASSET, extra=self.EXTRA_XML, exact=self.EXACT)
                 for _ in range(kinds)]
         for m in base:
             t = m.body("torso_link").id
