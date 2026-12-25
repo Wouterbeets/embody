@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The same reach on many doors: sweep.py TASK N OUT BASE_BODY NAME=BODY[:MOTION] ... [--workers 2] [--scene 3000] [--salt x] [-- extra arguments for reach.py]
+"""The same reach on many doors: sweep.py TASK N OUT BASE_BODY NAME=BODY[:MOTION] ... [--workers 2] [--scene 3000] [--salt x] [--doors 31:56,50:9] [-- extra arguments for reach.py]
 Plays N tuning doors from split.pairs; a door whose door.jsonl exists is skipped, so a stopped sweep goes on where it was. Prints the share held per name."""
 import json
 import os
@@ -13,13 +13,15 @@ from pathlib import Path
 import split
 
 args, extra = (sys.argv[1:], []) if "--" not in sys.argv else (sys.argv[1:sys.argv.index("--")], sys.argv[sys.argv.index("--") + 1:])
-opt = {"--workers": "2", "--scene": "3000", "--salt": ""}
+opt = {"--workers": "2", "--scene": "3000", "--salt": "", "--doors": ""}
 for k in list(opt):
     if k in args:
         i = args.index(k); opt[k] = args[i + 1]; del args[i:i + 2]
 task, n, out, base, *bodies = args
 out = Path(out); out.mkdir(parents=True, exist_ok=True)
 SIM = os.environ.get("SIM", "/home/user/sim") + "/venv/bin/python"
+
+DOORS = [tuple(map(int, x.split(":"))) for x in opt["--doors"].split(",")] if opt["--doors"] else split.pairs("tune", int(n), opt["--salt"])
 
 
 def door(ix):
@@ -36,7 +38,7 @@ def door(ix):
 
 
 with ThreadPoolExecutor(int(opt["--workers"])) as pool:
-    list(pool.map(door, enumerate(split.pairs("tune", int(n), opt["--salt"]))))
+    list(pool.map(door, enumerate(DOORS)))
 share = defaultdict(list)
 for f in out.glob("*/door.jsonl"):
     for r in map(json.loads, f.read_text().splitlines()):

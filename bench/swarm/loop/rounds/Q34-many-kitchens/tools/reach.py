@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One door, many hands: walk up to it once, then let several bodies reach for it, each in a forked copy of the world.
 
-    reach.py TASK LAYOUT STYLE SCENE BASE_BODY OUT NAME=BODY[:MOTION][@SHIFT] ... [--waits 0,40] [--sim-s 40] [--tries 1] [--eye]
+    reach.py TASK LAYOUT STYLE SCENE BASE_BODY OUT NAME=BODY[:MOTION][@SHIFT] ... [--waits 0,40] [--sim-s 70] [--tries 1] [--jobs 3] [--eye]
 
 BASE_BODY gets up, looks and walks to its stance. One tick before its hand moves the world is copied, once per NAME and per entry of `waits` (ticks of quiet standing first: another
 sample of the same reach). tasks.py, manip.py, outcome.py, rethink.py, pickplace.py and skills.json come from the named body; MOTION forces its first choice; SHIFT puts the standing robot, and the stance it holds, that
@@ -26,8 +26,8 @@ ap = argparse.ArgumentParser()
 for x in ("task", "layout", "style", "scene", "base", "out"):
     ap.add_argument(x)
 ap.add_argument("bodies", nargs="+")
-ap.add_argument("--waits", default="0"); ap.add_argument("--sim-s", type=float, default=40.0); ap.add_argument("--tries", type=int, default=1)
-ap.add_argument("--eye", action="store_true"); ap.add_argument("--closed-is-open", action="store_true", help="the final comparison is over")
+ap.add_argument("--waits", default="0"); ap.add_argument("--sim-s", type=float, default=70.0); ap.add_argument("--tries", type=int, default=1)
+ap.add_argument("--jobs", type=int, default=3); ap.add_argument("--eye", action="store_true"); ap.add_argument("--closed-is-open", action="store_true", help="the final comparison is over")
 a = ap.parse_args()
 layout, style = int(a.layout), int(a.style)
 assert {layout, style} <= set(split.FREE) and (a.closed_is_open or layout == style or layout not in split.CLOSED["layouts"] or style not in split.CLOSED["styles"]), "not a tuning door"
@@ -119,13 +119,15 @@ def play(name, source, motion, shift, wait):
     if not a.eye:
         world.RoboCasaG1World._render_retina = lambda self: None
     bodies = [m.body(i).name for i in range(m.nbody)]; root = m.body_rootid; me = root[w.mmap["pelvis_body_id"]]
-    rows, events, held, start, fell, done, over = [], [], 0, w.total_ticks, w.fall_count, 0, 0
+    rows, events, held, start, fell, done, over, burst = [], [], 0, w.total_ticks, w.fall_count, 0, 0, None
     while w.total_ticks - start < a.sim_s * 500 and over < 600:                # a task done with the last try still has to stay done for a second
         seen = len(events)
         s = tick(body, events.append)
         done += sum("result" in e and e["result"]["role"] == "attempt" for e in events[seen:])
         over += done >= a.tries
-        if s["tick"] % 50 == 0:
+        if burst is None and d.nefc and abs(d.efc_force).max() > 2e4:         # no arm can press like that: the simulator's contacts blew up
+            burst = [round((w.total_ticks - start) * .002, 2), round(float(abs(d.efc_force).max())), new.servo.i if new.acting else new.phase]
+        if s["tick"] % 20 == 0:
             touch = set()
             for c in range(d.ncon):
                 x, y = (int(m.geom_bodyid[q]) for q in d.contact[c].geom)
@@ -139,23 +141,26 @@ def play(name, source, motion, shift, wait):
         held = held + 1 if s["task"]["success"] and s["body"]["valid"] else 0
         if held >= 500 or w.fall_count > fell:
             break
-    r = dict(door, name=name, wait=wait, held=held >= 500, took=round((w.total_ticks - start) * .002, 1), falls=w.fall_count - fell, tries=done, joints=[m.joint(i).name[len(fixture.name):] for i in JOINTS],
+    r = dict(door, name=name, wait=wait, held=held >= 500, took=round((w.total_ticks - start) * .002, 1), falls=w.fall_count - fell, tries=done, burst=burst, joints=[m.joint(i).name[len(fixture.name):] for i in JOINTS],
              peak=[max((x["q"][k] for x in rows), key=abs, default=0) for k in range(len(JOINTS))])
     (OUT / f"{name}-w{wait}.json").write_text(json.dumps(dict(r, frame=new._frame_list(), events=events, rows=rows)))
     print(json.dumps(r), flush=True)
 
 
-if ready:
-    for wait in map(int, a.waits.split(",")):
-        for spec in a.bodies:
-            name, source = spec.split("=", 1); source, _, shift = source.partition("@"); source, _, motion = source.partition(":")
-            pid = os.fork()
-            if not pid:
-                try:
-                    play(name, str(Path(source).resolve()), motion, float(shift or 0), wait)
-                except BaseException:
-                    traceback.print_exc(file=sys.stdout)
-                    print(json.dumps(dict(door, name=name, wait=wait, error=traceback.format_exc()[-300:])))
-                sys.stdout.flush(); os._exit(0)
-            os.waitpid(pid, 0)
+running = set()
+for wait, spec in ((x, y) for x in map(int, a.waits.split(",")) for y in a.bodies if ready):
+    name, source = spec.split("=", 1); source, _, shift = source.partition("@"); source, _, motion = source.partition(":")
+    pid = os.fork()                                     # copies share the memory of the loaded scene
+    if not pid:
+        try:
+            play(name, str(Path(source).resolve()), motion, float(shift or 0), wait)
+        except BaseException:
+            traceback.print_exc()
+            print(json.dumps(dict(door, name=name, wait=wait, error=traceback.format_exc()[-300:])))
+        sys.stdout.flush(); os._exit(0)
+    running.add(pid)
+    if len(running) >= a.jobs:
+        running.discard(os.wait()[0])
+while running:
+    running.discard(os.wait()[0])
 subprocess.run(["rm", "-rf", str(home)])
