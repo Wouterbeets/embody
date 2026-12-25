@@ -4,6 +4,7 @@
     patchability.py draw ROOT OUT.json          fresh seeds, drawn once, and the list of entries so far; run it again after more repairs
     patchability.py play OUT.json [PART PARTS]  plays what is missing, appends to OUT-trials.jsonl; can be stopped and restarted, or split over machines
     patchability.py table OUT.json              the figures, as markdown
+    patchability.py more OUT.json               leads: what carries the main comparison, other measures, and the four-in-a-row bodies
     patchability.py diffs ROOT DIR              every patch as a diff
 
     repair  mean score on the failing case, patched minus unpatched
@@ -166,6 +167,49 @@ def table(out):
         print(f"| {name} | {r['body']} | {r['fault']} | {r['before']:.3f} | {r['after']:.3f} | {r['harm']:.3f} ({r['worst']}) | {r['net']:+.3f} | {r['lines']} | {r['files']} | {r['trials']} | {r['minutes']} |")
 
 
+def more(out):
+    plan, rows, mean = figures(out)
+    single, avg = [r for r in rows.values() if not r["chain"]], lambda x: sum(x) / len(x)
+    group = lambda b, k, kinds=faults.NEW: [[r[k] for r in single if r["body"] == b and r["fault"] == f] for f in kinds]
+    print("| parts minus planner | " + " | ".join(faults.NEW) + " | All four | Exact p |\n|---|" + "---:|" * 6)
+    for r in single:
+        r["all_cases"] = avg(list(r["losses"].values()))
+    for k in ("net", "repair", "harm", "all_cases", "after", "back", "minutes", "trials", "lines", "files", "tokens"):
+        a, b = group("parts", k), group("planner", k)
+        d, p = paired_p(a, b)
+        print(f"| {k} | " + " | ".join(f"{avg(x) - avg(y):+.3f}" for x, y in zip(a, b)) + f" | {d:+.3f} | {p:.4f} |")
+    print("\nNet of parts minus planner without one fault:", ", ".join(
+        "{} {:+.3f} (p {:.3f})".format(f, *paired_p(*(group(b, "net", [g for g in faults.NEW if g != f]) for b in ("parts", "planner")))) for f in faults.NEW))
+    spread = [avg([(x - avg(g)) ** 2 for x in g]) * len(g) / (len(g) - 1) for b in ("parts", "planner", "rhythm") for g in group(b, "net")]
+    print(f"\nSpread of net between repairers of one cell: {avg(spread) ** .5:.3f}")
+
+    print("\n| Four in a row | Place | Fault | After | A fresh repairer's (mean of 3) | Harm (case) | Net | Fresh net | Lines | Minutes | Trials | Faults repaired earlier: then, now |\n|---|---:|---|---:|---:|---|---:|---:|---:|---:|---:|---|")
+    chains, places = {}, {}
+    for name, r in rows.items():
+        if r["chain"]:
+            who, stage = name.rsplit("-", 1)
+            chains.setdefault((r["body"], who), []).append((int(stage), name, r))
+    for (body, who), steps in sorted(chains.items()):
+        for stage, name, r in sorted(steps, key=lambda x: x[0]):
+            fresh = [x for x in single if x["body"] == body and x["fault"] == r["fault"]]
+            then = ", ".join(f"{f} {mean(f'{who}-{i}', f):.2f}, {mean(name, f):.2f}" for i, f in enumerate(r["earlier"]))
+            places.setdefault(stage, []).append((r, fresh))
+            print(f"| {body} {who} | {stage + 1} | {r['fault']} | {r['after']:.3f} | {avg([x['after'] for x in fresh]):.3f} | {r['harm']:.3f} ({r['worst']}) | {r['net']:+.3f} | {avg([x['net'] for x in fresh]):+.3f} |"
+                  f" {r['lines']} | {r['minutes']:.1f} | {r['trials']} | {then} |")
+    print("\n| Place | Net | Net minus fresh | Repair minus fresh | Harm minus fresh | Minutes | Minutes minus fresh | Lines | Lines minus fresh |\n|---:|" + "---:|" * 8)
+    for stage, found in sorted(places.items()):
+        gap = lambda k: avg([r[k] - avg([x[k] for x in fresh]) for r, fresh in found])
+        m = lambda k: avg([r[k] for r, _ in found])
+        print(f"| {stage + 1} | {m('net'):+.3f} | {gap('net'):+.3f} | {gap('repair'):+.3f} | {gap('harm'):+.3f} | {m('minutes'):.1f} | {gap('minutes'):+.1f} | {m('lines'):.0f} | {gap('lines'):+.0f} |")
+    cases = (*faults.NEW, *WORKING)
+    print("\n| Body, all cases | " + " | ".join(cases) + " | Faults | Working |\n|---|" + "---:|" * (len(cases) + 2))
+    last = [max(steps, key=lambda x: x[0])[1] for steps in chains.values()]
+    for name in (*sorted({e["body"] for e in plan["bodies"].values()}), *last):
+        got = [mean(name, c) for c in cases]
+        n = len(faults.NEW)
+        print(f"| {plan['bodies'][name]['body']} {name if name in last else 'untouched'} | " + " | ".join(f"{x:.3f}" for x in got) + f" | {avg(got[:n]):.3f} | {avg(got[n:]):.3f} |")
+
+
 def diffs(root, dst):
     root, dst = Path(root).resolve(), Path(dst)
     dst.mkdir(parents=True, exist_ok=True)
@@ -181,4 +225,4 @@ def diffs(root, dst):
 
 
 if __name__ == "__main__":
-    {"draw": draw, "play": play, "table": table, "diffs": diffs}[sys.argv[1]](*sys.argv[2:])
+    {"draw": draw, "play": play, "table": table, "more": more, "diffs": diffs}[sys.argv[1]](*sys.argv[2:])
