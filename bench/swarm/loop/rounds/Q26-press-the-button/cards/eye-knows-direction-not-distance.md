@@ -2,7 +2,7 @@
 track: kitchen
 claim: The eye's direction to a microwave button is right to about 1 cm; its distance is wrong, and seen from an angle a wrong distance comes out as a sideways error
 status: practice
-evidence: recorded pictures of six tuning kitchens; intersecting the sightings with the true front gives 0 to 1 cm of sideways error, while the champion's estimate was 2 to 4 cm off in kitchens 16, 34 and 40
+evidence: recorded pictures of six tuning kitchens; intersecting the sightings with the true front gives 0 to 1 cm of sideways error, while the champion's estimate was 2 to 4 cm off in kitchens 16, 34 and 40; frozen, the body pressed the button with its first touch in 20 of 20 plays in ten new kitchens
 breaks: buttons within 20 px of the picture's edge; there the net swaps start and stop (kitchen 16, seven pictures in a row)
 ---
 Averaging 3D points mixes the good direction with the bad distance. Keep the rays, look for the depth of the front at which they agree (`panel.py`),
