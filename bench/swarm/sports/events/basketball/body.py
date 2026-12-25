@@ -10,11 +10,13 @@ import event
 import stages
 from event import HOOP, miss
 from ppo import Policy
+from pick import Pick
 from steer import AT, Steer
 
 HERE = Path(__file__).parent
 SHOOT_AT = 425          # holding on near the hoop pays about 0.8 a tick; a shot takes about 55 ticks, the episode ends at 500
 LAST = 443              # shoot by now, whatever the rehearsal says
+PICK_AT = int(os.environ.get("PICK_AT", 340))         # from here on, throw at the first moment that is good enough
 REPEATS = 5             # how many disturbed repeats must also go in
 REHEARSE = int(os.environ.get("REHEARSE", 0))      # throws tried in the body's own copy of the simulator, 0 for none
 
@@ -27,6 +29,8 @@ class Skills:
         kit = HERE / "h1hand" if model.nu > 19 else HERE         # the body with hands has its own weights, same code
         self.pi = {k: Policy(kit / f"{k}.npz") for k in self.body if (kit / f"{k}.npz").exists()}
         self.steer = Steer(kit / "steer.npz") if not REHEARSE and (kit / "steer.npz").exists() else None
+        self.pick = Pick(kit / "pick.npz") if self.steer and (kit / "pick.npz").exists() else None
+        self.shoot_at, self.chance = PICK_AT if self.pick else SHOOT_AT, 0.0
         self.since = 0                                           # ticks since the ball left the arms
         self.settle = 60 if model.nu > 19 else 0                 # with hands, the carry only knows balls held this long
         for b in self.body.values():
@@ -79,6 +83,13 @@ class Skills:
                 return False
         return False
 
+    def moment(self):
+        """Is this a good moment to throw? The bar starts at the best 3% of standing states and drops as time runs out."""
+        a, b = self.body[self.now], self.body["shoot"]
+        b.last[:], b.prev[:], b.t[:], b.phase[:] = a.last, a.last, 0, 0
+        self.chance = float(self.pick.chance(b.obs())[0])
+        self.sure = bool(self.chance >= self.pick.good[int(np.interp(self.t, [self.shoot_at, LAST], [97, 60]))])
+
     def facts(self):
         e = self.body["catch"]
         close = np.linalg.norm(e.rel[0, :2]) < 0.6 and e.rel[0, 2] > -0.2
@@ -91,9 +102,11 @@ class Skills:
         dist = float(np.hypot(HOOP[0] - e.qpos[0, 0], e.qpos[0, 1]))
         if REHEARSE and self.now == "carry" and self.t >= SHOOT_AT and (self.t - SHOOT_AT) % 3 == 0 and dist < 1.7:
             self.rehearse()
+        if self.pick and self.now == "carry" and self.t >= self.shoot_at:
+            self.moment()
         return {"up": bool(e.headz[0] > 1.3 and e.upright[0] > 0.7),
                 "ball": "held" if self.quiet >= 5 and self.t >= self.settle else "loose" if e.touched[0] else "coming",
-                "metre": int(np.ceil(dist)), "near": dist < 1.7, "late": self.t >= SHOOT_AT,
+                "metre": int(np.ceil(dist)), "near": dist < 1.7, "late": self.t >= self.shoot_at, "chance": round(self.chance, 2),
                 "sure": self.sure, "tried": self.tried,
                 "away": self.since > 0,
                 "aimed": self.best < 0.06, "landed": bool(self.since > 45 and e.qpos[0, 2] > 0.6), "dist": round(dist, 2), "gap": round(self.best, 3), "touched": bool(e.touched[0])}
@@ -108,7 +121,9 @@ class Skills:
         if not s["near"]:
             return {"carry": {"act": "carry", "within": 120, "expect": {"metre": s["metre"] - 1, "ball": "held"} if s["metre"] > 2 else {"near": True, "ball": "held"}}}
         if not s["late"]:
-            return {"wait": {"act": "carry", "within": SHOOT_AT, "expect": {"late": True, "ball": "held", "up": True}}}
+            return {"wait": {"act": "carry", "within": self.shoot_at, "expect": {"late": True, "ball": "held", "up": True}}}
+        if self.pick and not s["sure"] and self.t < LAST:
+            return {"pick": {"act": "carry", "within": LAST - self.t, "expect": {"sure": True}}}
         if REHEARSE and not s["sure"] and self.t < LAST:
             return {"settle": {"act": "carry", "within": 3, "expect": {"sure": True}}}
         return {"shoot": {"act": "shoot", "within": 30, "expect": {"away": True}}}
