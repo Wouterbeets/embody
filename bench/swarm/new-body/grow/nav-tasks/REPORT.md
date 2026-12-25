@@ -180,3 +180,38 @@ Closed to practice: 15, 17, 21, 23, 27, 29, 33, 35, 39, 41, 45, 47, 51, 53, 57, 
 | 15, 21, 23, 47 (drawers) | read while building the retries; 47: other ways and other hand after a miss; 20 and 21: turning to a drawer round the corner |
 | 45 (drawers) | dragging tries logged; one more visit at 21:01, before the note arrived, held both drawers in 29 s. Standing without starting was reported there and solved with rooms 1, 2 and 4 |
 | 17, 19, 23, 25-29, 31-35 (sink), 17, 19 (drawers) | only run, nothing changed because of them, as far as I noted |
+
+## Five tasks in the official order (25 Dec, 02:45 UTC on)
+
+Real eye, lidar, seed 777, each visit from lying on the floor; simulator's pelvis pose. One run each unless noted. The code changed between rows. `visit_truth.py` is the scoring runner with true places written to its history for finding faults; the body does not see them.
+
+| Room | Opened | Closed | Faucet | Coffee | Sink | Falls | Note |
+|---|---|---|---|---|---|---|---|
+| 3 | 12.9 s | 19.8 s | 12.1 s | 12.6 s | 11.5 s | 0 | 5 of 5 in 68.9 s; 15 invalid ticks where the robot was laid against the open drawer |
+| 1 | 14.0 s | 9.5 s | 12.5 s | 11.0 s | missed in 51 s | 0 | second visit; a stick a few mm thick. The first visit also held four and went for the wrong thing |
+| 43 | 20.3 s | 1.0 s | 11.9 s | 10.6 s | missed in 43 s | 0 | the thing 40 cm deep, the grasp 4 cm short; stopped to change the code |
+| 44 | 19.5 s | 1.0 s | 12.7 s | 10.3 s | 61.0 s | 1 | 5 of 5 in 104.4 s; third try, fall during the grasp. The visit before held four, then went for the wrong thing |
+| 38 | 24.1 s | 18.0 s | 11.9 s | 12.2 s | missed in 54 s | 0 | a tall thing fell over and rolled to the wall |
+| 14 | held | held | missed in 60 s | - | - | 2 | stopped; the known narrow lever |
+
+A closing of 1 s is not the skill: the drawer was shut from the first moment.
+
+**What was changed because of these runs**
+- *Closing round a corner (room 20).* The open drawer lay beside the robot, 0.1 m ahead and 0.3 m to the side, where the search did not look, so it pushed at another front. Now the open drawer nearest to where the robot lay counts, also beside it, and one that looks sideways is turned to. Seed 777 had been stuck in every run, then held in 16.4 s, with one fall at the placement.
+- *Sink with a small basin (44).* A basin is 0.17 m to a side there, not 0.27: a thing on the rim was taken to be in the sink.
+- *The wrong thing after a push (44).* What already lay there before the push now counts as 10 cm further off the pushed way.
+- *One thing seen for long (1).* A thing needed a quarter of the votes of the best seen one. With 120 votes for the decoy nothing new could qualify. The limit is now 8 votes.
+- *A single thing deep on the counter (1)* may be the decoy: up to four other views first, also when only one thing is known.
+- *From the cabinet's thread:* arms that are home already when a try ends no longer leave a skill stuck in "home".
+
+**The eye.** Version 3 was in from 03:14 to 03:33 (rooms 14, 38, 43 and the second and third visits to room 1). The faucet's thread found levers placed 39 mm too near with it (24 mm with version 2) and lost faucet 9. Version 2 is back.
+
+**Known limits**
+- Faucet 14, 28 and 40: about 6 mm for the finger on either side of the lever. Not solved.
+- Flat things: a stick a few millimetres thick (room 1) slips under the hand, and the grasp closes above it.
+- Own position estimate: 1.17 ms a tick with other runs going, against 0.82 ms without it.
+- Coffee 28: the flaw in `Works.spot` is left in on purpose, as asked.
+
+**merge-2/ (06:50 UTC, `works.py` and `tasks.py` as frozen).** All eight skills. New since the table: cabinet and microwave merged; pick-up before pushing, with the newest `fetch.py`; the patch of drill 1; `work.found` lists six candidates with place, votes, metres aside and what spoke against each.
+Checked on it: unit and restart tests. On code a few lines older: sink alone in 44, 16.8 s, one fall on the way back up after letting go; sink alone in 43 missed twice within 30 s; microwave door in 1 missed in 90 s, one fall (opened to about 0.6 rad twice, then the sweep behind the leaf failed).
+A clash found by the first run of all eight: `TwoHands.aim` was taken for the cabinet's hook. The hook is now `Skill(..., aim=...)`.

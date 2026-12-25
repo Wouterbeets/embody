@@ -166,6 +166,24 @@ Scoring runner, own eye and lidar, seed 777, 90 s for four tasks in a row. Secon
 
 Kitchen 38's drawer, missed by version 7, holds. Kitchen 40's faucet, held by version 7, is lost: the lever is very short and close to the spout, and the hand sweeps past it. In kitchen 50 the drawer to close was already shut. Bench 49/49.
 
+## Patch drill 1: a fresh agent mends a saved failure
+
+A fresh agent that had never seen this code got the body, the one-page skill form and the saved log of one failure: kitchen 28, coffee missed. It was told to mend the cause, not the kitchen.
+
+| | |
+|---|---|
+| Start to cause found | 6 min |
+| Start to final patch | 10.5 min, two rounds (a second fault hid behind the first) |
+| Size | two files, three code lines and one log field |
+| Afterwards | coffee holds in 28 (11.9 s, first press) |
+| Regression checks | coffee in 25 and faucet in 34 still hold; microwave not run |
+
+The place finder hid the real button because it lay more than 0.5 m aside in the first view, and settled for a ghost with 2 votes. Then the finger took the arm's settling for a touch. What slowed the agent: the log names only the winner among the eye's candidates, not the others or why they were dropped. One visit per check, one seed. An earlier start of this drill was cut off after a few minutes and begun again with a new agent. [Report, log and diff](patch-drill-1/).
+
+## Six tasks in a row
+
+Version 9 plus the cabinet and a fetch by hand from counter to sink, without the microwave, 200 s: kitchen 1 held all six in 199.3 s, kitchen 34 held five and missed the sink. No falls. In both the faucet was slow (110.9 and 43.6 s). In 34 the eye's first place was 10 cm off. Both are practice kitchens.
+
 ## Version 9: all four fixture tasks in a row
 
 The finished drawer skill, faucet and coffee version 3, retries that change hand or distance, and two getup networks that take turns. Scoring runner, own eye and lidar, seed 777, one visit each:

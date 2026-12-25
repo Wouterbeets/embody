@@ -1,6 +1,42 @@
 # fixtures-4: microwave door and start button
 
-Work in progress. The bar is **not met yet**. Code as it stands: `wip/body/`. Receipts: `receipts/`.
+Work in progress. The bar is **not met yet**: no untuned kitchen has been tried. Everything below is on kitchens the numbers were tuned on.
+
+| file | what |
+|---|---|
+| `body/microwave.py`, `body/mw_button.py`, `body/steady.py` | door, start button, the arms and moves both share |
+| `body/works.py` | `grow/nav-tasks/body/works.py` of 02:55 UTC with the two Skill lines and a look that also turns sideways |
+| `alone.py BODY`, `alone.json` | the skills alone in frozen kitchens, exit code 0 is a pass; the saved failures |
+| `fit/` | the searches for arm poses |
+| `receipts/` | runner visits; the letter or number at the end is the round |
+
+## 25 December, 03:51 UTC
+
+**In the scoring runner, trained eye, from the floor, inside the merged body (one task a visit).** Rounds m1 and m2, whose versions differ:
+
+| task | held | not held |
+|---|---|---|
+| OpenMicrowave | 1 (17.7 s), 2, 32 (47.1 s), 38 | 7 (m1: handle never found), 10 (m2: bar slipped, 90 s), 34 (m2: 3 falls, 90 s) |
+| TurnOnMicrowave | 1, 7 (23.4 s), 43 | |
+
+The m2 visit to kitchen 7 does not count: my other tests used up the memory and it was killed after 10 s. It is running again.
+The door numbers changed after m2 (below), so none of these visits is with the version in `body/`.
+
+**Door in frozen kitchens, stand-in eye, standing at the stance, version in `body/`.** One try each.
+
+| kitchens | error of the eye (right, into, up) m | held | falls |
+|---|---|---|---|
+| 10, 2, 3 | none; -.033, .004, -.016; -.03 each | 8 of 9 (10 without error fails) | 1 |
+| 1, 7, 9 | none; .03 each; -.03 each | 8 of 9 (1 at +.03 fails) | 0 |
+| low: 32, 38, 43, 46 | none; .03, .04, .03 | 8 of 8 | 0 |
+
+**Start button, same setting, 12 kitchens, errors of 3-4 cm:** 22 of 24, 0 falls.
+
+**What fixed kitchen 10.** Pressing the bar with 8 N instead of 11, 1.5 cm more room, and diving behind the leaf from 0.26 rad instead of 0.30. A knuckle of the right hand met the leaf's edge and levered the finger off the bar.
+**What fixed 7 and 9** (door stopped at 85 %): 7 cm of weight to the left foot during the sweep. Turning the waist or the hand further brought almost nothing.
+
+**Known misses.** 34: a wall 0.37 m right of the bar, exactly where the robot has to stand; it falls there. 10 and 1 with the errors above.
+**Next.** Kitchens 7, 10, 3 and 9 in the runner with this version, then the untuned ten.
 
 ## 25 December, 01:35 UTC
 

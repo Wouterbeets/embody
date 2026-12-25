@@ -1,0 +1,65 @@
+{
+ "floor": "fixed",
+ "layout": 34,
+ "style": 34,
+ "seed": 777,
+ "body": "body",
+ "body_sha": "064271e8e972e275",
+ "reason": "cap",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 5,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 6144,
+   "ep": 1,
+   "wall": 12.286,
+   "took_s": 12.3
+  },
+  "CloseDrawer": {
+   "tick": 10879,
+   "ep": 2,
+   "wall": 21.756,
+   "took_s": 9.5
+  },
+  "TurnOnSinkFaucet": {
+   "tick": 32677,
+   "ep": 3,
+   "wall": 65.352,
+   "took_s": 43.6
+  },
+  "StartCoffeeMachine": {
+   "tick": 37646,
+   "ep": 4,
+   "wall": 75.29,
+   "took_s": 9.9
+  },
+  "OpenCabinet": {
+   "tick": 59637,
+   "ep": 5,
+   "wall": 119.272,
+   "took_s": 44.0
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenCabinet"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 7,
+ "stuck_on": "PickPlaceCounterToSink",
+ "sim_s": 200.0,
+ "real_s": 1761.5,
+ "load_s": 10.0,
+ "sim_hz": 57
+}

@@ -1,10 +1,32 @@
 # Wall cabinet, microwave door, microwave button
 
-Status at 16:49 UTC, 24 December. Work in progress; code in `wip/` (`overhead.py` is the cabinet skill, `up/walkup.py` takes it from the floor), logs in `logs/`.
+Status at 21:03 UTC, 24 December. Work in progress; code in `wip/` (`overhead.py` is the cabinet skill, `up/walkup.py` takes it from the floor), logs in `logs/`.
 
-**Every number below uses the stand-in eye** (true handle place plus 2 cm of random error, worktop front plus 1 cm), on my own bench, not the judge. Kitchens 1-5 and 7-11 were tuned on, so these are not fresh-kitchen results. No held-out kitchen was loaded.
+**Every number below uses the stand-in eye** (true handle place plus 2 cm of random error, worktop front plus 1 cm), on my own bench, not the judge. Kitchens 1-5 and 7-11 were tuned on. No held-out kitchen was loaded.
 
-## Wall cabinet (bar: 5 of 10 from the floor)
+## Wall cabinet, version of 20:45 UTC (written 21:03 UTC)
+
+From the floor, 90 s cap, stand-in eye, my bench. `overhead.py` 6ec12aa5, logs in `logs/frozen/`.
+
+| Kitchens | Held |
+|---|---|
+| Tuned on, single door: 1, 3, 4, 8, 10 (two seeds each) | 10 of 10, in 18 to 51 s |
+| Tuned on, pair of doors: 2, 5, 7, 9, 11 (two seeds each) | 9 of 10, in 31 to 64 s (kitchen 7, seed 1 missed) |
+| **Never tuned on: 13-17, 19-23 (one visit each)** | **1 of 10** (kitchen 19) |
+
+**The bar is 5 of 10 on kitchens not tuned on, so it is not met.** The setting that finished this version (`FROM`, when the second hand moves in) was chosen on the same tuning kitchens, so 19 of 20 is flattering.
+
+Known differences in the ten new kitchens: the lower edge is 5 cm higher in 14, 16, 17 and 23; a built-in microwave sits directly under the doors in 23; a microwave stands on the worktop in 21; in 22 my saved copy starts the robot below the floor, so it never ran and says nothing about the skill. 13, 15 and 20 have ordinary heights and fail for reasons not yet understood. These ten are tuning kitchens from now on.
+
+What brought the tuning kitchens up:
+- `BACK_MAX` 0.055 to 0.03 m and sitting when a knee runs straight: leaning back against the pull locked a leg.
+- `FORE`: weight up to 4 cm forward when the feet are held off by the lower cupboards. The finger had been sitting at the very edge of the door. Kitchens 3 and 8 went from 0 to all tries.
+- A loop variable reused the name `turn`, so the waist stayed straight for the second door and the wrist pulled against the chest. My mistake; pairs 2 of 10 to 5 of 10.
+- `FROM` 0.20 to 0.12 m: the second hand comes up behind the door earlier. Pairs 5 of 10 to 9 of 10.
+
+What did not help: pressing harder (20, 25 N: 1 and 0 of 8), more bow or bend, standing 2.5 cm taller for the high cabinets (0 of 16).
+
+## Wall cabinet, first version (superseded; bar: 5 of 10 from the floor)
 
 | Kitchen | From standing, seed 3 | From standing, seed 4 | From the floor, 60 s, seed 0 | From the floor, 60 s, seed 1 |
 |---|---|---|---|---|
@@ -38,7 +60,7 @@ One finger of the hand on the free-edge side feels for the front of the door, go
 Near hand misses the door as it swings (13 times in 10 kitchens), tipping while pulling (10), falls (3).
 
 ## Microwave door and button
-Not started. They come next, ahead of more cabinet work, because the final comparison runs them first.
+Moved to a thread of its own; my measurements are in `microwave/NOTES.md`. No door opened.
 
 ## Seal
 I did not fetch or read the science branch, `swarm/loop/`, `kitchen-setup/`, `sensors/hands/` or `sensors/wrist/`, and downloaded no G1 policies or motion data.

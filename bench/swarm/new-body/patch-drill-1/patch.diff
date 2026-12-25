@@ -1,0 +1,28 @@
+diff -ur -x __pycache__ body.orig/coffee.py body/coffee.py
+--- body.orig/coffee.py	2026-12-25 04:02:00.572558501 +0000
++++ body/coffee.py	2026-12-25 06:31:44.734662674 +0000
+@@ -84,9 +84,9 @@
+         self._go(self.at(dx, y, dz), R, speed=0.45)
+         yield from self._arrive(2.5, 0.012)
+         yield from self._wait(0.08)
+-        zero = self.force()[1]
++        zero = min(self.force()[1], 0.0)                     # still settling, the arm may read a pull: its end is not a touch
+         self._go(self.at(dx, self.DEEP, dz), R, speed=self.SPEED)
+         hit = yield from self._guarded(lambda: self.force()[1] - zero < -self.PRESSED, ticks=8)
+         p = self.here()
+-        self.say("touch", hit=hit, here=p.round(3).tolist(), push=self.force().round(1).tolist())
++        self.say("touch", hit=hit, here=p.round(3).tolist(), push=self.force().round(1).tolist(), zero=zero)
+         return hit, min(p[1], 0.02) - 0.03
+diff -ur -x __pycache__ body.orig/works.py body/works.py
+--- body.orig/works.py	2026-12-25 04:02:00.576638024 +0000
++++ body/works.py	2026-12-25 06:27:13.930050614 +0000
+@@ -99,7 +99,8 @@
+                 continue
+             d = p[:2] - self.start
+             ahead, side = d @ (c, n), abs(d @ (-n, c))
+-            near = 0.2 < math.hypot(ahead, side) < 1.8 if k.lean else 0.2 < ahead < 1.8 and side < (WIDE if self.phase == "look" and looks < 1 else WIDER)
++            wide = WIDE if k.corner and self.phase == "look" and looks < 1 else WIDER      # neighbours are for later; where there is only one, hiding it leaves a ghost to be found
++            near = 0.2 < math.hypot(ahead, side) < 1.8 if k.lean else 0.2 < ahead < 1.8 and side < wide
+             if not (near and doubt < (SURE if early else 2 * SURE)):
+                 continue
+             if k.kind == "drawer" and p[2] < LOW and early:               # the top one hides under the chin at first: do not settle for one below it

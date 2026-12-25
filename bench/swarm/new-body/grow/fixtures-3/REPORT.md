@@ -70,3 +70,36 @@ Next idea, not tried: a thinner tool than two stacked fingers, or the knuckle fr
 ## Test
 
 `MUJOCO_GL=egl SNAP=/some/cache python test/test_skill.py BODY faucet|coffee` runs one skill alone from its stance, about 25 s once the kitchens are frozen (1 to 2 minutes each, 0.5 GB). `--known` runs the saved failures in `test/skill_cases.json`.
+
+## With version 3 of the eye (25 December, 03:12 to 03:20)
+
+All numbers above are for eye version 2 (weights of 20:30). The same final body with version 3, one visit each in practice kitchens that had held with version 2:
+
+| Visit | Eye version 2 | Eye version 3 |
+|---|---|---|
+| Faucet 2 | 11.6 s | 11.8 s |
+| Faucet 4 | 12.6 s | 11.3 s |
+| Faucet 7 | 12.2 s | 10.7 s |
+| Faucet 9 | 11.0 s | **missed (45 s)** |
+| Coffee 3 | 12.0 s | 16.0 s |
+| Coffee 10 | 18.4 s | 19.6 s |
+
+The version 2 visits ran on earlier bodies. In faucet 9, version 3 placed the lever 39 mm too close at the stance, against 24 mm with version 2. The skill reaches 45 mm behind the place given (`DEEP`), so the finger had about 5 mm of lever left, and it slipped off. `up=-0.015` is still needed. **Use version 2 until the depth is mended**, or reach deeper and check that again.
+
+### The same with the repaired distance (`eye.py` of 03:38), 03:40 to 04:00
+
+Faucet, one visit each, no falls. Only the lever's place changed in the eye, so coffee was not repeated.
+
+| Kitchen | Eye version 2 | Repaired, `up=0` | Repaired, `up=-0.015`, `sure=0.12` |
+|---|---|---|---|
+| 2 | 11.6 s | 22.3 s | 13.0 s |
+| 4 | 12.6 s | 15.7 s | 12.2 s |
+| 7 | 12.2 s | 16.5 s | 35.9 s |
+| 9 | 11.0 s | 15.6 s | 20.6 s |
+
+- It holds in 9 again. It is not faster than version 2 in any setting, and one visit per kitchen cannot say which setting is better.
+- Height at the stance, before any correction: 20 mm too high in 4, 19 in 9, 7 and 25 in the two visits to 7, and 3 and 11 too low in 2. So one fixed correction does not fit all.
+- Depth at the stance: right within 7 mm in 4 and 9. In 7 it was 55 mm too far in one visit and 50 mm too close in the other, in 2 it was 36 and 47 mm too far.
+- `sure`: the lever's doubt now starts at 8 to 11 cm. With the old limit of 8 cm the robot stood waiting in kitchen 2 until tick 4,500.
+- **Version 2 stays the measured choice.** The repair was withdrawn by its maker at 06:28 (in recorded walks it made the depth worse in 2, 4 and 7), so the `works.py` and `retina.py` made for it are removed. Use `v3/`.
+- The first four starts of the last column crashed at once on a mistake of mine in `works.py`; they were repeated after the mend and are not counted.
