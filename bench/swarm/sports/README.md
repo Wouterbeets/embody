@@ -22,8 +22,8 @@ sprint and up to 48 million for the stairs. The courses are fixed and the polici
 | stand (20 s) | 800 | 623 | 809 | 208 | **976** |
 | hurdle (ten 37.5 cm bars) | 700 | 126 | 46 | 13 | **923** |
 | basketball (catch and shoot) | 1200 | 19 | 42 | 22 | **1319**, 10 of 10 baskets (note 1) |
-| balance_simple (wobble board) | 800 | 20 | 41 | 62 | 854 in practice |
-| balance_hard | 800 | 46 | 48 | 43 | |
+| balance_simple (wobble board) | 800 | 20 | 41 | 62 | **970** |
+| balance_hard (the pivot rolls too) | 800 | 46 | 48 | 43 | **901**, 2 of 10 fall |
 | stair | 700 | 131 | 70 | 14 | **951** |
 | slide | 700 | 437 | 119 | 6 | **955** |
 | pole | 700 | 658 | 226 | 46 | **985** (straight lane between the poles) |
@@ -43,7 +43,6 @@ That file also lists PPO at 36 for highbar, but it holds the identical PPO curve
 Note 4: the robot stands still and never lifts the bar. The reward pays for standing and for a bar on the floor, so this beats
 the published score without doing the event.
 
-"In practice" means development seeds on work still in progress, not a final score.
 "Here" is the robot with hands on seeds 1000 to 1009; each event's `result-*.json` has every run and the robot without hands.
 
 **Ours.** Unitree G1 events that HumanoidBench lacks: jumping, kicking, throwing, hitting a moving ball. No published
