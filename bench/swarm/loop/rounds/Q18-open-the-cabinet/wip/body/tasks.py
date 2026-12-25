@@ -132,6 +132,7 @@ class TaskRung:
         self.retry = False                  # the last attempt missed: take a fresh sighting even while standing at the stance
         self.tried, self.touch = 0, 0.0     # attempts since the last look, learned depth correction
         self.choice, self.blocked = None, {}
+        self.half = None                    # cabinet: the door the last hand may have left hanging halfway
         self.missed, self.done = {}, set()  # cabinet: how often each motion failed here, and which doors of a pair a hand has pushed wide
         self.top = None                     # worktop height a sweep has felt (pick and place only)
         self.home = 0                       # side of the sink (+1 right, -1 left) the target was laid down on (pick and place only)
@@ -160,6 +161,8 @@ class TaskRung:
         if self.name == "OpenCabinet":
             self.missed[r["id"]] = self.missed.get(r["id"], 0) + 1
             self.done |= set(self.servo.marks)
+            half = self.skill["hinge"] if "through" in self.skill else self.servo.ajar
+            self.half = half if half not in self.done else None
             if any(e and e[0] == "no edge" for e in self.servo.log):        # nothing to press on under these doors: no motion that needs it will do
                 for s in self.pool[self.name]:
                     if any("drag" in x for x in s["steps"]):
@@ -585,8 +588,8 @@ class TaskRung:
         if self.name == "OpenCabinet":
             doors = self.ctx.eye.leaves(self.frame, HANDLE) if self.ctx.eye and hasattr(self.ctx.eye, "leaves") else {}
             here = {"l", "r"} if self.door == "both" else {self.door} if self.door else {"l", "r"}
-            ajar = {x for x in here if doors.get(x) == "open"} - self.done
-            if ajar and self.last:                          # a door left hanging halfway wants only the push from inside
+            ajar = {x for x in here if doors.get(x) == "open" or x == self.half and doors.get(x) != "shut"} - self.done
+            if ajar and self.last:                          # a door left hanging halfway wants only the push from inside; a hand that let go may have left it so
                 pool = [s for s in pool if s.get("ajar") in ajar and self.missed.get(s["id"], 0) < 2] or [s for s in pool if "ajar" not in s]
             else:
                 pool = [s for s in pool if "ajar" not in s]

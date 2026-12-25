@@ -349,6 +349,7 @@ class ManipServo:
         self.force, self.give = [0.0] * 3, [0.0] * 3
         self.stalled = 0
         self.empty, self.marks = None, []          # `mark`: a step that is only reached once this door ('l' or 'r') stands open
+        self.ajar = None                           # the door last drawn a little way open
         self.log = []
         self.opened, self.regrips = 0.0, 0
         self.astray, self.goon, self.edge = 0, False, None
@@ -489,7 +490,7 @@ class ManipServo:
             return self._again(s, 'stuck', meas)
         if gone >= 1.0:
             self.log.append(('dragged', self.i, round(self.opened, 1)))
-            self.goon = True
+            self.goon, self.ajar = True, 'r' if s['drag'] > 0 else 'l'
             return True
         return False
 
@@ -500,6 +501,7 @@ class ManipServo:
         steps, self.empty, self.goon = self.skill['steps'], self.opened < 4, True
         if self.regrips >= (s.get('tries', 0) if self.opened > 4 else 2) or self.opened > ENOUGH:
             self.jam = self.opened <= ENOUGH
+            self.ajar = None if self.jam else 'r' if s['drag'] > 0 else 'l'
             return True
         self.regrips += 1
         if self.opened > 4:
@@ -531,7 +533,9 @@ class ManipServo:
             if self.t >= dur:
                 self._next(state)
             return
-        if 'probe' in s and self.err > s.get('slack', 9.9):     # what it pushes comes along only so fast: wait for it, until nothing moves any more
+        d = s.get('probe', (0, 0, 0))
+        behind = sum(a * (b + c - m) for a, b, c, m in zip(d, self.p_ref, self.offset, meas)) / (math.hypot(*d) or 1.0)        # along the way it goes: aside of it counts for nothing
+        if behind > s.get('slack', 9.9):                        # what it pushes comes along only so fast: wait for it, until nothing moves any more
             self.t -= DT
             self.idling += 1
             here = math.dist(meas, self.paused) if self.paused else 9.9
