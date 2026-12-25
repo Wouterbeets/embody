@@ -184,7 +184,7 @@ def receipt(reason):
     jobs = [s["do"] for s in STORY["steps"] if s["do"] != "Shoot"]
     n = sum(s.get("n", 1) for s in STORY["steps"] if s["do"] == "Shoot")
     got = [j for j in jobs if j in ref.held]
-    r = dict(layout=a.layout, seed=a.seed, lessons=a.lessons, body_sha=SHA, reason=reason, baskets=ref.made, baskets_wanted=n, shots=ref.shots, jobs_held=len(got), jobs=len(jobs),
+    r = dict(name=a.request.split(":")[1] if a.request else None, letter=2, layout=a.layout, seed=a.seed, lessons=a.lessons, body_sha=SHA, reason=reason, baskets=ref.made, baskets_wanted=n, shots=ref.shots, jobs_held=len(got), jobs=len(jobs),
              missing=[j for j in jobs if j not in got], whole_story=ref.made >= n and len(got) == len(jobs), falls=w.fall_count, falls_in=falls_in, invalid=w.invalid_ticks,
              sim_s=round(w.total_ticks * .002, 1), real_s=round(time.time() - t0), hz=round(w.total_ticks / max(1e-6, time.time() - t0)), log=ref.log, steps=steps, story=STORY["say"], now=[j for j, on in ref.now.items() if on], mind=mind and mind.words)
     Path("receipt.json").write_text(json.dumps(r, indent=1)); return r

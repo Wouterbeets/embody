@@ -19,3 +19,8 @@ missed was time: how long a job takes, how often it fails, and a way to wait. Th
 time (`requests/clock.json`, two draws): old letter 4 of 6, new letter 5 of 6; both misses with the old letter and the one with the new came from a failed try at a door or button.
 On paper a mind with the old letter can pass time by closing a closed drawer (1 s each) or by answering with useless plans; that is allowed, it is what it would do.
 Letters frozen now. Exam: eight new minds, four per letter, each plays all six requests once in its own order.
+
+**On paper (48 games, eight new minds).** Old letter 21 of 24, new letter 23 of 24.
+
+**In the simulator (written before).** The six exam requests once each, new letter, a new mind each, joined kitchen body, seed 2001: kitchen 5 guests, 9 safe_and_quiet, 10 exactly_seven,
+11 changed_mind, 2 time_box, 26 drawer_question. Kitchens 5, 10 and 11 were only looked at before to place the hoop or to practise; 2, 9 and 26 were played before.
