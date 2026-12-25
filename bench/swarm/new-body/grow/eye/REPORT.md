@@ -68,8 +68,21 @@ This replaces the table of two kitchens published at 15:40, which was too kind t
 * `bridge.py` gives a body of version 3 to 5 the calls it already uses (`find`, `facing`, `table`, `forget`): put it in the body as eye.py, the runtime as sight.py, and eye.npz beside them.
 * Loose objects that are not there still show up with many sightings (three in one kitchen). The long training has more loose things in it.
 
+## Which kitchens each version used
+
+Every kitchen is a layout and a style, each numbered 1 to 60. "Trained on" means a picture had that layout or that style.
+
+| Version | Trained on | Tuned on (thresholds, doubts, choices) | Scored on |
+|---|---|---|---|
+| 1 (15:40) and 2 (20:30) | 38 numbers: all but the held-out, scored and tuned ones. **Of the exam kitchens: 15, 21, 27, 33, 39, 51, 57** | 9 and **45** | 5, 11, **17, 23, 29, 35, 41, 47, 53, 59** |
+| 3 (in training) | goes on from version 2, with new pictures only from 1 to 4, 7, 8, 10, 13, 14, 16, 19, 20, 22, 25, 26, 28, 31, 32, 34, 37, 38, 40, 43, 44, 46, 49, 50, 52, 55, 56, 58 | 9 | 5 and 11 (four kitchens: 5/5, 11/11, 5/11, 11/5) |
+
+* In bold: the sixteen kitchens reserved for the loop's exam at 21:00 UTC (15, 17, 21, 23, 27, 29, 33, 35, 39, 41, 45, 47, 51, 53, 57, 59). They are not used since. The loop thread ruled that the weights trained before may stay, because the champion's eye saw those kitchens too and the new body is compared in the ten held-out ones.
+* The ten held-out kitchens (6 to 60 in sixes) were never loaded. The names of the parts in their style files were read once, to keep those parts out of mixed styles.
+* Version 2's failures were read kitchen by kitchen in the scoring kitchens, and that led to the mixed and stretched styles of version 3. For version 3 only 5 and 11 are left that no training touched, so its score rests on fewer machines than the bar of ten kitchens asks for.
+
 ## Next
 
-An hour more of training is running (until about 21:45 UTC), then the same table again, then the wrist pictures. The interface stays as it is.
+Version 2 fails by kitchen, not at random: a coffee machine, microwave or lever of a shape never seen goes wrong in every view, and training had only about 31 shapes of each. Version 3 trains on mirrored pictures and on kitchens whose styles are mixed and whose sinks, microwaves and coffee machines are stretched (`trainer/styles.py`). After that the wrist pictures. The interface stays as it is.
 
 The weights in use are `body/eye.npz`.

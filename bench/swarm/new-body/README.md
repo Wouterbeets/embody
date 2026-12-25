@@ -166,6 +166,12 @@ Scoring runner, own eye and lidar, seed 777, 90 s for four tasks in a row. Secon
 
 Kitchen 38's drawer, missed by version 7, holds. Kitchen 40's faucet, held by version 7, is lost: the lever is very short and close to the spout, and the hand sweeps past it. In kitchen 50 the drawer to close was already shut. Bench 49/49.
 
+## Faucet and coffee, third version (not yet in the body)
+
+Ten kitchens chosen beforehand and never tuned on (25, 26, 28, 31, 32, 34, 37, 38, 43, 44), one visit each with one task, own eye and lidar in the scoring runner, seed 777, 45 s: **faucet 8 of 10, coffee 9 of 10, no falls.** Both missed kitchen 28; the faucet also missed 37. Short levers close to the spout (14, 28, 40) are still open. Details in [the grower's report](grow/fixtures-3/REPORT.md), code in `grow/fixtures-3/v3/`.
+
+The scoring world's rescue after three invalid ticks lowers a standing robot to 0.55 m, which can throw it. We leave that as it is, because the previous body was scored with the same rule.
+
 ## Three walkers
 
 | | walk-a (in the body) | walk-b | walk-c |
