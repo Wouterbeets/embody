@@ -24,13 +24,13 @@ These are small counts, and the settings were tuned on the same pool of practice
 - **Let a heavy plate hang.** Held level, the five heavy plates that slipped (0.9 to 1.2 kg) went 0 of 5. Carried with the fingers pointing down, 5 of 5.
 - **A reflex that works: back up from a rim.** When one side of the hand lands on a plate's rim (8 N), it backs up and moves 1.2 cm over. With the hand aimed 2 cm too far in, takes went from 0 to 11 of 12. For bowls and glasses it did harm (bowls aimed 1 cm too far in: 12 to 4 of 12), so it is for plates only.
 - **Two that did not help.** Centring the grip lost 2 plates of 24 and gained none. Waiting for the arm to catch up changed nothing we could measure. Both are off. Feeling the counter changed no result; it is still on.
-- **Why glasses fail.** The grip stands on a knife's edge: a hand 1 cm too high, too low or too near gives 0 of 12. The hand can reach about 3 cm deeper before the fingertips meet the rack, so a sturdier grip may exist.
+- **Why glasses fail.** The grip stands on a knife's edge: a hand 1 cm too high, too low or too near gives 0 of 12. The hand can reach about 3 cm deeper before the fingertips meet the rack, and searches there found a sturdier grip (see below).
 
 ## Unfinished, and the next step
 
-1. **The glass grip.** Search round d (deeper grips, practised with 1 cm of doubt) was stopped after 3 to 9 of 25 generations. The last settings of every search are in [partial](partial).
-   The best is `partial/round-d/d-take_cup-8.json`: 42 of 60 takes with 1 cm of doubt, on practice trials, measured after 9 generations (its neighbours `9` and `11` got 35 and 26, `10` none).
-   It is not in `skill.json` yet, and putting the glass down was never tried with it. Go on from there: `search.py --round d --doubt 1`.
+1. **The glass grip.** Round d looked for deeper grips, practised with 1 cm of doubt. Four of its twelve searches ran to the end; the rest were stopped after 3 to 9 of 25 generations.
+   The best is `partial/round-d/d-take_cup-5.json`: **51 of 60 takes with 1 cm of doubt**, on practice trials. Next come `8` (42, unfinished) and `4` (40).
+   So a sturdier grip exists. It is not in `skill.json` yet, putting the glass down was never tried with it, and 2 cm of doubt was not measured. Next: put it in, search the putting down, then play whole loads again.
 2. **Know when the hand is empty.** `empty.py` counts any touch as holding, so an empty closed hand is carried to the counter and that thing gets no second try.
 3. Search plates and bowls again with 2 cm of doubt, then measure `bears.py` and `paired.py` again.
 4. Play the final exam, senses on and off.
