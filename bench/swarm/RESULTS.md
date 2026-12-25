@@ -72,7 +72,7 @@ Report: [fine-motor/](fine-motor/README.md). How the images are read: [PIXELS.md
 | pinch_tongs | 95.6, *partial*: 86 of 90, 150 planned | 91.3 | 28.7 |
 | bimanual_hanoi | *no score*. Practice: unchanged body 0 of 12, rewritten 22 of 23, partly on episodes it was tuned on | 95.3 | 33.3 |
 | bimanual_microwave_cook | *no score*. Practice: unchanged 9 of 12, new 15 of 16 | 98.0 | 69.3 |
-| bimanual_assembly | *no score*. Practice: unchanged 4 of 14, the repaired one not tested | 19.3 | 1.3 |
+| bimanual_assembly | *no score*. Practice: unchanged 4 of the 14 that finished, the repaired one never played | 19.3 | 1.3 |
 
 Seven of eleven are finished. Mouse and iPad are level with PyRUA-Dex, and the tongs are not a clear win: the 95% interval is 89 to 98. PyRUA-Dex averages 81.0 over all eleven.
 The bodies that see in this setting are not always the ones in the first table. The glasses body also reads the table's height.
@@ -151,7 +151,7 @@ Report: [sports/](sports/README.md). No human motion data was used.
 | 100 m | 16.78 s mean, 10 of 10 finish. A 15.1 s runner was dropped because it leaves its lane or falls too often | 20.5 s for the first version |
 | Standing long jump | 1.69 m mean, 10 of 10 valid | |
 | Running long jump | 2.52 m mean, 10 of 10 valid, with about 50 s of rehearsal per try | |
-| High jump | *partial*, practice only: 0.95 to 1.00 m over four seeds. The final was still running | |
+| High jump | *partial*, practice only: 1.05 m mean, 1.10 m best, over four seeds. The final was still running | |
 
 The jumpers plan with the robot's true position, and the world waits while they plan. Many high jump landings would damage a real robot ([track report](sports/events/track/README.md)).
 
@@ -209,9 +209,9 @@ Reports: [senses](sensors/results/README.md), [wrist cameras](sensors-wrist/READ
 
 - **The gain came from the moments between skills**, not from retraining: walk to the job's place first, take the hand back the way it came, come back later to what failed.
 - **With a language model planning** from the spoken sentence, given as text: 5 of 5 baskets and 7 of 8 jobs, one outing, one fall. This is a demonstration and not a score.
-- **A freer request failed.** The plan was right, but the cabinet and the microwave door stayed shut. No food was ready to grab.
-- **Planning is not the weak spot.** On paper, without physics, minds that had never seen the robot fulfilled 21 of 24 new requests, and 23 of 24 with a letter that says how long jobs take and how often they fail. That difference may be luck.
-  The same six requests in simulated kitchens were started, but no result was written down: *partial* ([plan](one-robot/PLAN3.md)).
+- **An earlier free request failed.** The plan was right, but the cabinet and the microwave door stayed shut. No food was ready to grab.
+- **Six freer requests, with limits, deadlines and people who change their mind: 6 of 6 fulfilled** by the full simulated body, no falls. One outing each, in kitchens that had all been used before in some way, and no request needed more than five kitchen jobs.
+  On paper, without physics, minds that had never seen the robot fulfilled 21 of 24 such requests, and 23 of 24 with a letter that says how long jobs take and how often they fail. That difference is within luck ([plan](one-robot/PLAN3.md)).
 - One outing per kitchen and body, and most of these kitchens had been used in development. Nothing is really cooked.
 
 **Fetching skills when they are needed** ([report](skill-registry/README.md)). A robot that can only walk installs a skill on the way. With a mind choosing, 118 of 120 picks were right and people got what they asked for in 117 of 128 outings; a small sentence encoder managed 38 of 128.
@@ -295,7 +295,8 @@ In the third round the kitchen judge gave wrong scores when machines failed (2 o
 **How repairable is a body?** ([Q25](loop/rounds/Q25-how-patchable/REPORT.md)) Fresh agents with 15 minutes won back 79% of the lost score in the one-piece planner and 75% in the same planner cut into ten parts. What the body knows about its own physics mattered more than how its code is cut.
 One patch out of four in a row undid an earlier one. A command that checks every patch, `loop.py regress`, now exists. It caught both large harms among five real patches, but takes 3 to 12 minutes per patch where 1 was hoped for. Whether it makes a chain of repairs safer is open: *partial* ([Q35](loop/rounds/Q35-check-every-patch/REPORT.md)).
 
-**Can a mind repair senses the body can't read?** (Q09, *partial*.) Under four strange troubles the rule alone and a hard-coded reader score between 0.00 and 0.08, against 0.30 without trouble. Forty minds have each written a repair. The sealed scoring was not finished, so there is no answer yet ([plan](loop/rounds/Q09-mind-for-new-senses/PLAN.md)).
+**Can a mind repair senses the body can't read?** ([Q09](loop/rounds/Q09-mind-for-new-senses/REPORT.md), *partial*.) The target was missed. After one wake, 33 of 40 minds had their own kind of trouble back within 0.05 of no trouble. The repairs carried over less well to forms they had not seen: 22 of 30 for silent changes of unit, 20 of 30 for turned-around quaternions, 15 of 30 for a missing sense, and 0 of 30 for a format that is unknown from the first message.
+For units and quaternions one longer rule without a mind did as well or better, though its author also wrote the troubles. Only 15 of the 40 repairs were checked on the older troubles; 2 of those lost up to 0.12.
 
 ## 8. Learning a hidden reality from a few tries
 
@@ -314,17 +315,18 @@ One simulator plays reality, with hidden faults. The robot has another, wrong on
 - A body fitted to one reality does worse in another (0.700), so it should not be copied between robots.
 - **Limit:** the robot sensed its own speed and height almost perfectly. The next test takes that away.
 
-**The same test with only a real G1's senses,** *partial*: 7 of 12 hidden worlds complete. Speed, height and foot contact are estimated from the joints and the motion sensor.
+**The same test with only a real G1's senses,** *partial*: 9 of the 12 planned hidden worlds. Speed, height and foot contact are estimated from the joints and the motion sensor. [Report](hidden-reality/real-senses/REPORT.md).
 
 | Use of the real tries | 3 tries | 10 tries | 30 tries |
 |---|---:|---:|---:|
-| correct the own simulator | **0.767** | **0.772** | **0.772** |
-| change the body directly | 0.656 | 0.651 | 0.669 |
-| pick the best of eight | 0.654 | 0.669 | 0.686 |
-| no real tries, longer practice | 0.674 | | |
-| ceiling | 0.818 | | |
+| correct the own simulator | **0.749** | **0.756** | **0.750** |
+| change the body directly | 0.634 | 0.626 | 0.639 |
+| pick the best of eight | 0.626 | 0.622 | 0.669 |
+| no real tries, longer practice in random worlds | 0.631 | | |
+| ceiling | 0.813 | | |
 
-So far the lead is larger than with perfect senses: about 0.10 at 10 tries, better in 6 of 7 worlds (p = 0.016), with fewer falls. The pass rule was fixed for 12 worlds, so this is not yet a pass. I made this table with the thread's own `analyse.py` from the runs on the branch ([plan](hidden-reality/real-senses/PLAN.md)).
+On these nine the pass rule holds, but it was fixed for twelve, so this is no final verdict. At 10 tries, falls went from 14% with longer random practice to 0%.
+It is not a sure win: in two worlds with wrong joint encoders it scored 0.03 below plain random practice.
 
 ## 9. Teaching by showing and telling
 
@@ -375,6 +377,7 @@ Which changes to [hypothesis-harness](https://github.com/wouterbeets/hypothesis-
 | Is the wall cabinet solved? | No: 5 of 12 against 4 on clean trials |
 | Can the robot empty a full dishwasher? | No: 0 of 8 loads with places 2 cm wrong |
 | Did 25 new ways to move short tap levers help? | No |
+| Can a mind read telemetry whose format is unknown from the start? | No: 0 of 30 on unseen forms |
 | Is regrowing better than patching? | Level with thin notes or worse. Notes plus code gave the best bodies |
 | Does a person's sentence beat the model's own advice? | Only where it holds a fact that the model can't guess and the body can act on |
 | Does a better get-up raise the floor score? | No, though it fails four times less often |
@@ -395,11 +398,11 @@ No champion was replaced on partial evidence. The first step for each open item:
 | Hand tasks, harder setting | 7 of 11 done | tongs: 60 more seeds, 8000090 to 8000149. Then microwave, Hanoi and the peg. Then drop the simulator's labels and the known shapes, for a fair comparison with PyRUA-Dex |
 | Turning the block in the hand | one practice run per side | finish the second runs |
 | Track and field | high jump final still running | read its result in the [track report](sports/events/track/README.md) |
-| One robot, free requests | six simulated outings started, none written down | play them and read the receipts |
+| One robot, free requests | done, 6 of 6, nearly at the ceiling | write harder requests, and give the throwing step a time limit per basket |
 | Walk on hills (Q31) | interim body | finish the search, 160 fresh practice trials, then the exam |
-| Hidden reality, real senses | 7 of 12 worlds | play the other five and apply the pass rule once |
+| Hidden reality, real senses | 9 of 12 worlds | run the last three, about an hour, then let the learner correct joint encoder errors |
 | Full dishwasher (Q36) | 0 of 8 | put the new glass grip in, notice an empty hand, play whole loads |
-| Mind for unreadable senses (Q09) | 40 repairs made | sealed scoring |
+| Mind for unreadable senses (Q09) | target missed, 25 of 40 repairs not checked on old troubles | score those, then join the rule's unit and quaternion reading with the best repair for a missing sense |
 | Checking every patch (Q35) | the command works | score the finished pair of repair chains, play two more |
 | Notes on another robot (Q33) | main question answered | the third robot; its report has everything ready |
 
