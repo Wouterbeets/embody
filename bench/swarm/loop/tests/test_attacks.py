@@ -85,13 +85,13 @@ class Records(Toy):
 
     def test_a_machine_that_cannot_run_the_champion_does_not_dethrone_it(self):
         self.start(gain=.001)
-        real = loop.subprocess.run
+        real = loop.play
 
         for why in ("raise SystemExit('No module named mujoco')",       # the world can't start, or no body can: no compiler
                     """print('{"body_error": "cc: not found"}')"""):
-            def broken(cmd, **kw):
-                return real([sys.executable, "-c", why], **kw)
-            with mock.patch.object(loop.subprocess, "run", broken), self.assertRaises(SystemExit):
+            def broken(cmd, *how):
+                return real([sys.executable, "-c", why], *how)
+            with mock.patch.object(loop, "play", broken), self.assertRaises(SystemExit):
                 self.in_process("judge", "toy/001")
             self.assertFalse((self.exam / "champion.json").exists())
         self.assertFalse(json.loads(self.judge())["promote"])

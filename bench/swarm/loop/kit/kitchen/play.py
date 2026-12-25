@@ -7,11 +7,13 @@ bench/swarm/kitchens/setup/visit.py, run by one_task.py with the same results, s
 
 Last line of output: {"score", "guards", ...}, or {"body_error"} when the body is to blame. Anything else is the machine's failure.
 """
+import ctypes
 import fcntl
 import gzip
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -48,12 +50,17 @@ def pick(family, seed):
 
 
 def slot():
-    """Wait for one of the machine's places. The lock goes when this process does."""
+    """Wait for one of the machine's places. The lock goes when this process does. The judge's clock stands still while the flag is there."""
+    flag = Path(os.environ.get("LOOP_WAITING") or os.devnull)
+    if flag.name != "null":
+        flag.touch()
     while True:
         for i in range(SLOTS):
             f = open(Path(tempfile.gettempdir()) / f"kitchen-slot-{i}", "w")
             try:
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if flag.name != "null":
+                    flag.unlink(missing_ok=True)
                 return f
             except BlockingIOError:
                 f.close()
@@ -77,6 +84,11 @@ def ready(body, tmp):
     return dst
 
 
+def die_with_parent():
+    """A judge that is killed takes its visits along: each holds 3 GB, and the next judge would start three more."""
+    ctypes.CDLL(None).prctl(1, signal.SIGKILL, 0, 0, 0)
+
+
 def killed_for_memory():
     """How many processes this machine has shot for lack of memory so far. Such a death is nobody's fault but the machine's."""
     for line in Path("/proc/vmstat").read_text().splitlines():
@@ -95,7 +107,7 @@ def visit(body, task, kitchen, scene, out, cap_s, runner=RUNNER):
     shot = killed_for_memory()
     with open(Path(out) / "world.log", "w") as log:
         ran = subprocess.run([str(SIM / "venv/bin/python"), str(runner), "--body", str(body), "--layout", str(kitchen), "--seed", str(scene),
-                        "--tasks", task, "--cap-s", str(cap_s), "--out", str(out)], stdout=log, stderr=log, env=env)
+                        "--tasks", task, "--cap-s", str(cap_s), "--out", str(out)], stdout=log, stderr=log, env=env, preexec_fn=die_with_parent)
     receipt = Path(out) / "receipt.json"
     rec = json.loads(receipt.read_text()) if receipt.exists() else None
     if ran.returncode < 0 or killed_for_memory() > shot and (rec is None or rec["reason"] not in ("all_held", "cap")):
@@ -149,4 +161,5 @@ def main(body, family, seed, log=None, cap_s=CAP_S):
 
 
 if __name__ == "__main__":
+    die_with_parent()
     main(*sys.argv[1:])

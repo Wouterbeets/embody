@@ -28,6 +28,7 @@ import random
 import re
 import secrets
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -41,6 +42,7 @@ HERE = Path(__file__).resolve().parent
 HOME = Path(os.environ.get("LOOP_HOME", HERE / "state")).resolve()
 REIGN_ALPHA = 0.10          # chance that luck alone dethrones a champion, over its whole reign
 REPLAY = 150                # fresh trials a winner must hold its gain on, unless its track asks for more: 60 can't show a disaster in 2% of them
+TRIES = 3                   # a trial that fails on the machine is played again, alone; after this many failures it is the body's own fault, if the other body gets through
 DEV_LIMIT = 1_000_000       # practice seeds sit below this, exam seeds at or above it
 FLIPS = 20_000
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}\Z")
@@ -258,6 +260,37 @@ def exams(track):
 
 # ------------------------------------------------------------- the running ---
 
+LIVE = set()                # what this judge is playing right now
+
+
+def play(cmd, seconds, waiting):
+    """subprocess.run with a limit that takes everything the trial started along, and that doesn't count time spent waiting for a
+    place on the machine: a kit says so by keeping the file $LOOP_WAITING there."""
+    env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1", LOOP_WAITING=str(waiting))
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, start_new_session=True) as p:
+        LIVE.add(p)
+        try:
+            left, step = seconds, min(1, seconds)
+            while True:
+                try:
+                    out, err = p.communicate(timeout=step)
+                    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+                except subprocess.TimeoutExpired:
+                    left -= 0 if waiting.exists() else step
+                    if left <= 0:
+                        raise
+        finally:
+            end(p)
+            LIVE.discard(p)
+
+
+def end(p):
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def trial(spec, body, family, seed, log):
     """One episode through the track's own command. A body that crashes or hangs scores zero, not 'missing'."""
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -266,8 +299,7 @@ def trial(spec, body, family, seed, log):
     cmd = [part.format(**fill) for part in spec["run"]]
     start = time.monotonic()
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=spec.get("timeout_s", 300),
-                           env=dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1"))
+        r = play(cmd, spec.get("timeout_s", 300), raw.parent / "waiting")
         got = json.loads(r.stdout.strip().splitlines()[-1])
         if "body_error" in got:             # the world is fine and says the body is not
             out = {"score": 0.0, "guards": dict(spec.get("worst", {})), "error": got["body_error"], "body_error": True}
@@ -277,6 +309,8 @@ def trial(spec, body, family, seed, log):
                 raise ValueError(f"exit {r.returncode}, {out}")
             if "cage" in got:
                 out["cage"] = got["cage"]
+            if "scene" in got:                  # which world a seed ended up in, where a kit may have to take a spare one
+                out["scene"] = [got.get("kitchen"), got["scene"]]
             if "judge" in got:                  # a remark for the judge's record; the trial's log doesn't have it
                 out["judge"] = got["judge"]
     except subprocess.TimeoutExpired:
@@ -292,11 +326,12 @@ def trial(spec, body, family, seed, log):
     return dict(out, family=family, seed=seed, wall_s=round(time.monotonic() - start, 2), log=log.name)
 
 
-def run_all(spec, body, trials, logs, workers, keep=None, check=lambda local: None):
+def run_all(spec, body, trials, logs, workers, keep=None, check=lambda local: None, witness=None):
     """Score a body on every trial, in an order that tells the body nothing.
 
     With `keep`, finished trials are final: a second run picks up where the first stopped. `check` gets the copy that is
-    run, before and after every trial, and raises when something was edited meanwhile.
+    run, before and after every trial, and raises when something was edited meanwhile. `witness` tells whether another body
+    gets through a trial here. If it does, a trial that fails time after time is this body's own fault.
     """
     local = Path(tempfile.mkdtemp(prefix="body-")) / "body"     # build and import on local disk
     copy_body(body, local)
@@ -310,7 +345,7 @@ def run_all(spec, body, trials, logs, workers, keep=None, check=lambda local: No
         check(local)
         if slow(got) and not last:              # maybe the machine was: it gets a second chance, alone
             return got
-        if rec and ("error" not in got or "body_error" in got):     # a machine's failure is not a result
+        if rec and not failed(got):             # a machine's failure is not a result
             try:
                 create(rec, got)
             except FileExistsError:
@@ -323,11 +358,28 @@ def run_all(spec, body, trials, logs, workers, keep=None, check=lambda local: No
             try:
                 got = dict(zip(order, ex.map(one, order)))
             except BaseException:
-                ex.shutdown(cancel_futures=True)        # stopped or edited: don't play the rest first
+                ex.shutdown(wait=False, cancel_futures=True)        # stopped or edited: don't play the rest first
+                for p in list(LIVE):
+                    end(p)
                 raise
+        bad, lost = [t for t in trials if failed(got[t])], 0
+        if bad and witness and witness(bad[0]):
+            for t in bad:
+                for _ in range(TRIES - 1):
+                    if failed(got[t]) and lost < 5:         # after five hopeless ones in a row the rest is not worth the hours
+                        got[t] = one(t)
+                lost = lost + 1 if failed(got[t]) else 0
+                if failed(got[t]):
+                    got[t] = dict(got[t], error=f"again and again: {got[t]['error']}", body_error=True)
+                    create_or_agree(keep / f"{t[0]}-{t[1]}.json", got[t])
         return [one(t, last=True) if slow(got[t]) else got[t] for t in trials]
     finally:
         shutil.rmtree(local.parent, ignore_errors=True)
+
+
+def failed(result):
+    """The machine's failure, not the body's."""
+    return "error" in result and "body_error" not in result
 
 
 def slow(result):
@@ -438,7 +490,7 @@ def score_both(spec, track, exam, drawn, d, workers):
     got, trials = [], drawn["trials"]
     if [tuple(t) for t in trials] != draw(drawn["nonce"], spec["families"], len(trials) // len(spec["families"])):
         raise SystemExit(f"the trials in {d} are not the ones that were drawn")
-    for who in ("champion", "candidate"):
+    for who, other in (("champion", "candidate"), ("candidate", "champion")):
         path, body = d / f"{who}.json", HOME / track / "bodies" / exam[who][:16]
         if digest_of(body) != exam[who]:
             raise SystemExit(f"the sealed {who} was changed after the freeze")
@@ -447,19 +499,33 @@ def score_both(spec, track, exam, drawn, d, workers):
                 unedited(track, exam)
                 if digest_of(local) != exam[who]:
                     raise SystemExit(f"the sealed {who} was changed after the freeze")
-            scored = run_all(spec, body, [tuple(t) for t in trials], d / "logs" / who, workers, d / "trials" / who, check)
-            broken = [t for t in scored if "error" in t]
-            if any("body_error" in t for t in broken) and len(broken) < len(scored):
-                broken = [t for t in broken if "body_error" not in t]       # a champion may crash now and then, but not always
-            if who == "champion" and broken:    # zeros here would hand the crown to anybody
+
+            def witness(t):
+                got = run_all(spec, HOME / track / "bodies" / exam[other][:16], [tuple(t)], d / "logs" / "witness", 1)[0]
+                return "error" not in got
+
+            scored = run_all(spec, body, [tuple(t) for t in trials], d / "logs" / who, workers, d / "trials" / who, check, witness)
+            broken = [t for t in scored if failed(t)]
+            if broken:                          # zeros here would give the crown away, or refuse it. What is finished stays
+                raise SystemExit(f"{len(broken)} trials of the {who} failed on this machine, so nothing is judged yet: {broken[0]['error']}")
+            if all("error" in t for t in scored) and (who == "champion" or not witness(trials[0])):
                 shutil.rmtree(d / "trials" / who, ignore_errors=True)
-                raise SystemExit(f"{len(broken)} champion trials failed on this machine, so nothing is judged: {broken[0]['error']}")
+                raise SystemExit(f"no body can play on this machine, so nothing is judged: {scored[0]['error']}")
             if any(t.get("cage", "full") != "full" for t in scored):
                 raise SystemExit("this machine can't close the cage around a body (it needs root on Linux): judge on another one")
             create_or_agree(path, scored)
+            settle(path)                        # a list that another machine wrote at the same moment may have replaced this one
         got.append(read(path))
         if sorted((t["family"], t["seed"]) for t in got[-1]) != sorted(tuple(t) for t in trials):
             raise SystemExit(f"{path} does not hold exactly the frozen trials")
+    there = {(t["family"], t["seed"]): t["scene"] for t in got[0] if "scene" in t}
+    apart = [k for t in got[1] if "scene" in t and there.get(k := (t["family"], t["seed"]), t["scene"]) != t["scene"]]
+    if apart:                                   # one machine couldn't build a scene and took the spare one
+        for who in ("champion", "candidate"):
+            for f, s in apart:
+                (d / "trials" / who / f"{f}-{s}.json").unlink(missing_ok=True)
+            (d / f"{who}.json").unlink(missing_ok=True)
+        raise SystemExit(f"the bodies met different scenes in {apart}: these trials are void, judge again")
     return got
 
 
@@ -487,7 +553,7 @@ def cmd_judge(a):
             pass
         settle(path)
         again = decide(spec, *score_both(spec, track, exam, read(path), path.parent, a.workers), None)
-        won = [read(p) for p in sorted((HOME / track / "exams").glob("*/verdict.json"))]
+        won = [read(p) for p in sorted((HOME / track / "exams").glob("*/verdict.json")) if p.parent.name != eid]    # another judge may be done
         again["against"] += drift(spec, [w.get("replay") or w for w in won if w["promote"]], again)
         again["promote"] = not again["against"]
         v.update(promote=again["promote"], against=[f"replay: {x}" for x in again["against"]], replay=again)

@@ -14,7 +14,7 @@ HELD_OUT = {6, 12, 18, 24, 30, 36, 42, 48, 54, 60}
 
 class Kitchen(unittest.TestCase):
     def test_no_seed_reaches_a_held_out_kitchen(self):
-        families = json.loads((Path(play.__file__).parents[1] / "track.json").read_text())["families"]
+        families = json.loads((Path(play.__file__).parent / "track.json").read_text())["families"]
         for f in families + list(play.TASKS):
             practice = {play.pick(f, s)[1] for s in range(5000)}
             exam = {play.pick(f, 1_000_000 + s * 7919)[1] for s in range(5000)}
