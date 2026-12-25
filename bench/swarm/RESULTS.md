@@ -151,7 +151,7 @@ Report: [sports/](sports/README.md). No human motion data was used.
 | 100 m | 16.78 s mean, 10 of 10 finish. A 15.1 s runner was dropped because it leaves its lane or falls too often | 20.5 s for the first version |
 | Standing long jump | 1.69 m mean, 10 of 10 valid | |
 | Running long jump | 2.52 m mean, 10 of 10 valid, with about 50 s of rehearsal per try | |
-| High jump | *partial*, practice only: 1.05 m mean, 1.10 m best, over four seeds. The final was still running | |
+| High jump | 1.06 m mean, 1.10 m best, 1.05 m worst, 10 of 10 cleared bars | |
 
 The jumpers plan with the robot's true position, and the world waits while they plan. Many high jump landings would damage a real robot ([track report](sports/events/track/README.md)).
 
@@ -397,7 +397,7 @@ No champion was replaced on partial evidence. The first step for each open item:
 | New body | never compared | mend the cabinet and the microwave door, freeze, then play the ten held-out kitchens once |
 | Hand tasks, harder setting | 7 of 11 done | tongs: 60 more seeds, 8000090 to 8000149. Then microwave, Hanoi and the peg. Then drop the simulator's labels and the known shapes, for a fair comparison with PyRUA-Dex |
 | Turning the block in the hand | one practice run per side | finish the second runs |
-| Track and field | high jump final still running | read its result in the [track report](sports/events/track/README.md) |
+| Track and field | finals done | the faster 100 m (about 15.1 s) weaves out of its lane in 9 of 24 practice runs: punish sideways drift more. Then retrain the landings |
 | One robot, free requests | done, 6 of 6, nearly at the ceiling | write harder requests, and give the throwing step a time limit per basket |
 | Walk on hills (Q31) | interim body | finish the search, 160 fresh practice trials, then the exam |
 | Hidden reality, real senses | 9 of 12 worlds | run the last three, about an hour, then let the learner correct joint encoder errors |
