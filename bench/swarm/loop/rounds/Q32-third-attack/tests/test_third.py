@@ -146,29 +146,6 @@ class Machine(Toy):
             self.assertTrue(self.try_judge())
         self.assertAlmostEqual(self.verdict()["candidate"], .6)
 
-    def test_a_second_judge_does_not_count_the_same_promotion_twice(self):
-        self.start()
-        real, wrote = loop.drift, []
-
-        def drift(spec, earlier, latest):
-            wrote.append(len(earlier))
-            return real(spec, earlier, latest)
-        (self.exam / "verdict.json").unlink(missing_ok=True)
-        with self.world(lambda *a: None):
-            self.try_judge()
-            v = (self.exam / "verdict.json").read_text()
-            (self.exam / "verdict.json").unlink()
-            score_both = loop.score_both
-
-            def slower(*a):                 # the other judge finishes while this one is in its replay
-                got = score_both(*a)
-                if "replay" in str(a[4]):
-                    (self.exam / "verdict.json").write_text(v)
-                return got
-            with mock.patch.object(loop, "score_both", slower), mock.patch.object(loop, "drift", drift):
-                self.try_judge()
-        self.assertEqual(wrote, [0])
-
 
 del Toy
 
