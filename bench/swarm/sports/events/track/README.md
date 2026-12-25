@@ -4,6 +4,19 @@
 No published score exists for these, so the rules below were written before any tuning. No human motion data is used.
 The running policy we start from was trained by reward alone in an earlier project (`bench/kitchen42/runs/10-merged-body`).
 
+## Results
+
+Seeds 1000 to 1009, run once, after all tuning. Details and lost bets: `results/`.
+
+| Event | Valid | Mean | Best | Worst | Standing at the end |
+|---|---|---|---|---|---|
+| 100 m | 10 of 10 | **16.78 s** | 16.40 s | 17.24 s | 7 of 10, after braking |
+| Standing long jump | 10 of 10 | **1.69 m** | 1.76 m | 1.61 m | 10 of 10 |
+| Running long jump | 10 of 10 | **2.52 m** | 2.77 m | 2.37 m | 7 of 10 |
+| High jump | being judged | | | | |
+
+The robot is 1.3 m tall. Few landings are clean: `stayed_up` (only feet ever touch the ground) holds in 3, 0 and 2 of 10 for the first three.
+
 ## Rules (written first)
 
 **Robot.** `kit/g1.py` with `train=False`: real link shapes, self-contact, moving fingers, 2 ms steps. Torque is cut by Unitree's
@@ -82,3 +95,20 @@ not yet something a real robot could do live.
    out. `build(exact=True)` now gives training the real shapes there. After 23 minutes with it: 8 of 8, mean 15.55 s. After 36: 15.14 s, but
    3 of 12 fall on the way.
 8. **Standing long jump, longer training, same contact added:** 24 of 24 valid, mean **1.70 m**, worst 1.63 m, best 1.79 m.
+9. **High jump, longer training with the bar allowed above 1 m, and imagination that also counts the room left above the bar:** ladder on seeds
+   0 to 3 from 0.975 to 1.05 m, best 1.10 m.
+10. **100 m, a steadier fast version (partial).** Falls cost eight times as much; stopped after 14 of 27 minutes. No falls left before the line,
+    but the robot weaves ever wider and leaves the lane in 9 of 24 runs (mean of the other 15: 15.15 s). Weaker steering made it worse. The
+    scored version is the slower, reliable one of round 6.
+
+## Limits and what is unfinished
+
+- Simulation only. The robot reads its true position and speed, and the world waits while it plans a jump.
+- Motor torque follows Unitree's measured curves at every step, but an impact can still turn a joint faster than its no-load speed for a
+  moment: the largest excess is in `peak_joint_speed` (1 = no-load speed). Finger motor figures are guesses.
+- The high jump rule asks for a take-off from one foot and a bar that stays up, not for a clean landing, and there is no mat. Many landings
+  from 1 m would damage a real robot.
+- The ladder draws a new seed for each try, so a try is a slightly different robot on slightly different ground.
+- Next for the 100 m: pay for a straight line at 8 m/s (the drift penalty is too small for the 1.22 m lane), then judge again.
+  Checkpoints of the 15.1 s version exist outside the repository.
+- Next for the finish and the landings: retrain `pace.npz` on states from the current skills (`landings.py` now records them; not run yet).
