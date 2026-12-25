@@ -19,13 +19,14 @@ Skipping is worked out from the champion's two rounds and was not played as one 
 
 **Nothing broke.** All 8 tasks in kitchens 3, 19 and 49, one trial each: new body 21 of 24, champion 20 of 24. The new body missed the microwave button in kitchen 49, which the champion pressed;
 repeated three times each, both pressed it every time, and the change never acts on that task. Neither body opens kitchen 19's microwave; both fall there (new body 5 times, champion 2).
-Scenes the champion holds: the new body holds three drawer scenes in 6 of 6 trials and four taps in 8 of 8. Two more taps are hit and miss for both: kitchen 38, new body 3 of 4 and champion 3 of 5; kitchen 13,
-2 of 5 and 1 of 4. So nothing is lost on taps, and no gain is shown there either: this round's result is about drawers.
+Scenes the champion holds: the new body holds three drawer scenes in 6 of 6 trials and four taps in 8 of 8. Two more taps are hit and miss for both. Kitchen 38: new body 3 of 6, champion 3 of 5.
+Kitchen 13: 2 of 6 and 1 of 6. On those two the new body fell 5 times and the champion twice. So the rule shows no gain on taps and perhaps more falls, and **it is switched off for taps in `candidate/`**: on taps that body acts like the champion.
+All numbers above were measured with the rule on for both.
 
 ## What changed in the body
 1. **Outcome.** The downward load in the hand says when the knob slipped out and how far the drawer came by then, within about 1 cm. Each attempt gets one word: air, early, loose, short, part, met or tipped.
 2. **What follows from it.** Open 10 cm or more: hook the fingers over the top edge and finish. A short gain: same motion again. No movement twice: change crouch or aim. Open past 36 cm and the task still running: wrong drawer, take the next nearest.
-3. It acts only for drawers and taps (`outcome.py`, `rethink.py`, 73 lines in `tasks.py`, 6 in `vision.py`, one motion in `skills.json`), so cabinet work can be merged beside it. `rethink.json` holds the mode: `rule`, `sense` or `mind`.
+3. It can act on drawers and taps, and is switched on for drawers only (`outcome.py`, `rethink.py`, 73 lines in `tasks.py`, 6 in `vision.py`, one motion in `skills.json`), so cabinet work can be merged beside it. `rethink.json` holds the mode: `rule`, `sense` or `mind`.
 
 ## Changing its mind too soon
 It rarely does. A motion that failed twice without moving anything worked on a later try once in 128 pulls. After a small gain the same motion worked in 33 of 49 pulls, so there the body

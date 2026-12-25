@@ -15,7 +15,7 @@ from pathlib import Path
 from outcome import GRIP
 from robot_core import Frame
 
-TASKS = ("OpenDrawer", "TurnOnSinkFaucet")
+TASKS = ("OpenDrawer",)      # not on taps: 5 of 12 against the champion's 4 of 11 on two hard ones, and more falls
 SAME = 0.16             # m: a sighting this close to the side of the last aim is the same thing
 FAR = 0.10              # m out: from here a hand fits behind the front, and the drawer is worth going on with where it stands
 WIDE_OPEN = 0.36        # m out: this drawer is open and the task is not done, so it was not the one
