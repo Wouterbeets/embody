@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import time
+import traceback
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -40,13 +41,20 @@ def search(motion, start, seed, generations, note=lambda *_: None):
             v = np.clip(np.asarray(x) * unit, lo, hi)
             rs = [practice.play(motion, dict(zip(names, v)), int(s)) for s in trials]
             fits.append(-float(np.mean([r["score"] for r in rs])) + .01 * float(np.mean(np.square((x * unit - v) / unit))))
-            log.append([round(-fits[-1], 3), sum(r["success"] for r in rs)])
+            log.append([round(-fits[-1], 3), int(sum(r["success"] for r in rs))])
         es.tell(xs, fits)
-        note(g, np.mean([l[0] for l in log[-POP:]]), sum(l[1] for l in log[-POP:]), dict(zip(names, np.round(np.clip(es.mean * unit, lo, hi), 3).tolist())))
+        note(g, np.mean([l[0] for l in log[-POP:]]), int(sum(l[1] for l in log[-POP:])), dict(zip(names, np.round(np.clip(es.mean * unit, lo, hi), 3).tolist())))
     return dict(zip(names, np.round(np.clip(es.mean * unit, lo, hi), 3).tolist())), log
 
 
 def one(job):
+    try:
+        search_one(job)
+    except Exception:                                               # a pool keeps errors to itself until every job is done
+        traceback.print_exc()
+
+
+def search_one(job):
     share, rnd, name, generations = job
     claim, out = share / "claims" / f"{rnd}-{name}", share / "runs" / f"{rnd}-{name}.json"
     if out.exists():
@@ -67,7 +75,7 @@ def one(job):
     seeds = [s for s in practice.PRACTICE[:120] if practice.pick(kind, s) is not None][:60]
     rs = [practice.play(motion, best, s) for s in seeds]
     out.parent.mkdir(exist_ok=True)
-    out.write_text(json.dumps({"best": best, "success": sum(r["success"] for r in rs), "of": len(rs), "score": float(np.mean([r["score"] for r in rs])), "log": log}))
+    out.write_text(json.dumps({"best": best, "success": int(sum(r["success"] for r in rs)), "of": len(rs), "score": float(np.mean([r["score"] for r in rs])), "log": log}))
     claim.rmdir()
     print(f"{time.time() - t0:6.0f} s {name} done: {sum(r['success'] for r in rs)} of {len(rs)}", flush=True)
 
