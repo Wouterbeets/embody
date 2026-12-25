@@ -59,6 +59,31 @@ The encoder errors above stay on. 64 kitchens, seeds 700 to 763, rule written fi
   and not 44 as on seeds 600 to 663. The set-up was the same (4 kitchens played again came out identical), so the kitchens were easier.
 - **Straight cameras with encoder errors, both sets together:** 99 of 128 without, 120 with (24 gained, 3 lost, p = 0.00005). Adding them up was decided afterwards.
 
+## A body that measures how its cameras sit: passed
+
+The camera sees its own hand, whose shape is known. From the first eight pictures of a reach the module finds the turn and shift that lay the hand in the
+picture onto the hand as drawn (`wrist_hand.bin`, made by `draw_hand.py`), and uses that place for the camera from then on. 96 fresh kitchens, seeds 1000 to
+1095, rule written first. Arm encoders off as above, and now finger encoders too.
+
+| | no cameras | crooked | crooked, measured | straight |
+|---|---|---|---|---|
+| kitchens done, of 96 | 77 | 89 | **92** | 92 |
+| done on the first try | 63 | 85 | 88 | 87 |
+| where the hand really comes down, distance from plan, median | 1.6 cm | 1.2 cm | 0.7 cm | 0.6 cm |
+| the same at first contact, worst | 4.4 cm | 6.5 cm | 1.5 cm | 1.5 cm |
+
+- **Measured against no cameras: 17 gained, 2 lost, p = 0.0007. Passed.** It does as well as straight cameras (1 gained, 1 lost).
+- **That measuring finishes more kitchens than leaving the camera crooked is not shown:** 5 gained, 2 lost, p = 0.45. It aims better.
+- **Crooked cameras help after all.** Here they beat no cameras, 17 gained, 5 lost, p = 0.017. With the 64 kitchens above: 147 of 160 against 132 (24 gained, 9
+  lost, p = 0.014; adding them up was decided afterwards). The earlier test was too small to show it.
+- **The seat was measured in all 96 kitchens.** On 200 random brackets it was found each time, to 0.5 degrees and 0.5 mm at the median, 2.2 degrees and 2.4 mm at
+  worst (`measure_seat.py`). On brackets twice as crooked, 191 of 200; in the other 9 the module noticed and kept the drawing.
+- **What it takes for granted:** that the hand is shaped as drawn, and that depth is not wrong by a constant factor. Neither error was tried.
+
+**A fault in all runs above this section.** The simulated wrist camera drew nothing nearer than 8 to 9 cm, so the hand looked cut open. The module never read
+depth from the hand, but a whole hand hides a little more of the worktop. With the picture repaired, straight cameras still beat none here (17 gained, 2 lost,
+p = 0.0007), so the finding stands; the older runs were not repeated.
+
 ## One figure for the wrist cameras, perfect encoders
 
 The sensor comparison (`../sensors/results/final_*`, seeds 300 to 339) found 29 without and 38 with; this directory found 34 and 39. **Together: 63 of 80
@@ -96,14 +121,15 @@ keeps the hand clear of its side, and tells the hand how high the worktop is. Th
     python play.py --body /tmp/body --wrist --seeds 0-3 --out out.jsonl        # G1_XML as in SENSORS.md, MuJoCo 3.3.1, pyopengl < 3.2
     python tally.py runs/A-blind.jsonl runs/A-sighted.jsonl
     python test_wrist.py /tmp/body
+    python measure_seat.py /tmp/body
 
 ## With the touch grasp
 
-The module that was confirmed is `wrist.py` a16506d7 (commit 7259a05). The one here also aims the two grasps of `../sensors-hands`; the sweeps came out
+The module that was confirmed is `wrist.py` a16506d7 (commit 7259a05). The one here also measures the camera's seat, and aims the two grasps of `../sensors-hands`; before the seat was added the sweeps came out
 identical, event for event, in 4 of 4 kitchens. On 16 development seeds touch plus wrist finished 15 kitchens and touch alone 14, which shows no gain.
 The 15 joins two versions: 8 seeds were run again after a correction for flat things seen from above, tuned on these same seeds.
 
 ## Not tested
 
-- **Other errors of a real arm.** Backlash, bending under load, waist and leg encoders.
+- **Other errors of a real arm.** Backlash, bending under load, waist and leg encoders, a hand that differs from its drawing.
 - **Real kitchens.** The head detector is a stand-in with guessed noise, objects are plain shapes, and depth is cleaner than a D405 gives on shiny or clear things.
