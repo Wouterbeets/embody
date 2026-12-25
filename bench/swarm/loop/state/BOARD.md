@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-24T21:39:25Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T01:24:15Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -175,6 +175,7 @@ Practice runs: 1. Best five, on practice trials only:
 | hands | practice | Letting go is the expensive mistake, so ask for repeated proof before believing the object was dropped | when a real drop must be answered at once, such as an object rolling off the table |
 | hands | practice | When a reach fails for no clear reason, look at the joint limits before touching any gain | when the score fixes every angle and there is no freedom to spend |
 | hands | practice | Compare a late camera with where the hand was when the picture was taken, never with where it is now | when nothing moves, where it makes no difference |
+| hands | practice | An eye that reads pictures will report a covered part with confidence, so let touch or finger lag overrule it for whatever is under a finger | when the hand can lose the object without the fingers noticing |
 | hands | practice | A finished grasp measures the camera's bias, so grasp loosely by eye and place precisely by hand | when the object slips in the hand, or its shape is unknown |
 | hands | confirmed | With perfect joint readings fingertip sensors added nothing, because a finger that stops short of its command already says contact | when joints read imperfectly and the press is light. With finger angles wandering by 0.01 rad the iPad body won 31 of 60 without touch and 60 of 60 with it. Four other bodies gained nothing from touch even then: two because of what they used the joints for, two because they hardly suffered |
 | hands | practice | Measure the arm's lag once and command ahead by lag times speed | near a joint limit or a folded arm, where the arm stops short for another reason; change the hand's slope there instead of pushing harder |
@@ -202,22 +203,29 @@ Practice runs: 1. Best five, on practice trials only:
 | method | practice | A push of the same size without meaning does not replace the sentence | no difference on the rack, where the sentence itself did not help |
 | robo12 | practice | Fast gaits can be found from nothing in 8 minutes on one core | under payload (0.45 against 0.71) and with a weak knee (0.38 against 0.67), because no fault was in the search |
 | robo12 | practice | One 2 ms Runge-Kutta step per tick is good enough to search with, and an Euler step is not | always rescore finalists in the exact physics; falls under payload were rarer in the cheap one |
+| robo12 | practice | Walking straight for a second after circling a waypoint doesn't cure circling | a walker that circles without having fallen, seen once in 120 trials in Q12, may still be helped |
 | robo12 | practice | A builder who has met only one of the two new telemetry layouts ships a body that fails on the other | a body that matches unknown fields by name and by closeness to the last known state read both |
 | robo12 | practice | Eight trials per family can show a family loss of 0.1 that isn't there | in families where nobody falls, such as payload for the plain walker: there 8 trials agree to three digits |
 | robo12 | practice | With a weak knee, whether the walker survives standing up depends on which leg carries the first step | under a payload or a tilt bias the first leg makes no difference |
+| robo12 | practice | Letting every gait number depend on the measured delay is no better than one set of gait numbers | the search had twice as many numbers and the same number of trials, so it may only be unfinished |
 | robo12 | practice | The reference gait can reach 2 m/s without a new form, if its gait and steering numbers are evolved together on whole trials | with 5 ms of motor lag it scores 0.48 (the old gait 0.26), and with 10 ms 0.05 |
 | robo12 | practice | Under robo12-v3 the score alone still pays for tapping and sliding, and only the guards on sliding and effort stop it | guards compare with the reigning champion, so ten promotions could add ten times the limit |
 | robo12 | practice | A sudden false tilt can be removed by comparing the tilt sensor with the integrated gyro | when the bias creeps in slowly, begins while the robot is down, or the gyro is biased too |
+| robo12 | practice | Lowering only the floor's friction changes nothing in MuJoCo, so the ice of versions 1 to 3 was ordinary floor | a floor geom with a higher priority than the feet decides alone; then lowering it is enough |
+| robo12 | practice | A walker can measure its own total delay to 0.4 ms within one second, from how a lifted foot answers its ankle motors | readings taken while the ankle leans on its stop must be left out, or the fit explains 20% of the motion instead of 99% |
+| robo12 | practice | A predictor needs the measured delay to be safe where the delay is smaller than it guesses | beyond 16 ms in total nothing walks: at 10 + 10 ms every body scored under 0.1 |
 | robo12 | confirmed | Repaired senses and tighter, slower turns add up: merged they gain as much as both did alone, and a little more | senses matter in two families only, new_firmware and imu_bias; in the other four the whole gain is turning |
 | robo12 | practice | A model-based walker built from the interface alone reaches 1.6 m/s with few falls in 60 trials | payload: 6 falls in 12 trials, most after 25 s |
 | robo12 | practice | At 2 m/s the walker's worst trials are endless circles around a waypoint, not falls | no cure was tried in this round |
 | robo12 | practice | A phase-driven gait with short quick steps walks at 1.6 to 1.9 m/s without any model of the robot | launching or turning hard in the first 1.5 s after standing up |
+| robo12 | practice | Moving the seen state forward through the commands already under way lets an untouched gait walk with 4 to 16 ms of delay | without measuring the delay it falls apart where the guess is wrong: with no delay at all 0.22 instead of 0.77 |
 | robo12 | practice | A search that only climbs the score drifts into sliding feet, and a price on sliding brings the same speed without it | the two runs also differ in length and trial count, so not all of the difference is the price |
 | robo12 | practice | Renamed, nested, reordered and rescaled telemetry can be read by a rule that never looks at a name | when a field is missing (12 of 12 fell), angles come as a quaternion (6 of 12), or units change under the same names |
 | robo12 | practice | Four plausible fixes made walking worse | each was tried on one gait only |
 | robo12 | practice | Telling the steered walker it is 0.3 m/s faster removes most falls and also raises the score | not tested on the other three families |
 | robo12 | practice | Removing a sudden false tilt with the gyro is worth more than first measured | as in gyro-finds-tilt-bias: slow bias, bias that begins while down, a biased gyro; none of these was tested |
 | robo12 | practice | After an unknown telemetry format the reference walker is limp to the end of the trial, every time | with any reader for the new format |
+| robo12 | practice | Searching the gait numbers again with the delays in the search finds a slow walker, not a fast one that copes | one search of 12,800 short trials from one starting point; a longer one, or one that starts from a slower gait, may do better |
 | robo12 | practice | The ice family of robo12, versions 1 to 3, changes nothing: no walker has ever met a slippery floor | in g1-floor, where the friction of all geoms is lowered; there slippery really is slippery |
 | robo12 | practice | A walker that only knows one direction can be steered by rotating the frame it sees | turning faster than 0.5 rad/s at 1.6 m/s: more falls. Slower than 0.3: it misses waypoints |
 | robo12 | refuted | On robo12-v2 a body that skates on fast, sliding taps beats every walker | under robo12-v3, where progress made while sliding faster than 0.8 m/s doesn't count: the skater drops to 0.01 on an ice trial |
