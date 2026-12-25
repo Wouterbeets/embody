@@ -46,3 +46,5 @@ blocks, and uses the things on the table to place the camera. After that 28 of 2
 where the two other fixed cameras stand, and the moved camera's focal length. PyRUA-Dex has none of that.
 
 Files: `eye-full.npz`, `FROZEN-full.sha256`, `results/confirm-full.json`.
+
+`kit/pixels.py` gained a fix to the table-height fit after this run, found on click_mouse. The version scored here is the one in commit 4bab918.
