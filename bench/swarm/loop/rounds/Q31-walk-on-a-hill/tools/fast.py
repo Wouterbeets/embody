@@ -37,17 +37,18 @@ class Trial(ctypes.Structure):
                 ("low", ctypes.c_double * 2), ("age", ctypes.c_int8 * TICKS)]
 
 
+LOOK = ["-DLOOK", "-include", "stdio.h"] if os.environ.get("LOOK") else []
 FLAGS = "-O3 -march=native -ffp-contract=off -fno-math-errno -fcx-limited-range".split()      # the body is built with the same ones
 
 
 def build():
     mj = Path(importlib.util.find_spec("mujoco").origin).parent
     lib = next(p for p in mj.glob("libmujoco.so.*"))
-    key = hashlib.sha256(b"".join((HERE / f).read_bytes() for f in ("fast.c", "think.h", "foresee.h", "hear.h", "wbc.h"))).hexdigest()[:12]
+    key = hashlib.sha256(b"".join((HERE / f).read_bytes() for f in ("fast.c", "think.h", "foresee.h", "hear.h", "wbc.h")) + bytes(LOOK != [])).hexdigest()[:12]
     out = Path(tempfile.gettempdir()) / f"q22-fast-{key}.so"
     if not out.exists():
         tmp = out.with_suffix(f".{os.getpid()}")
-        subprocess.run(["gcc", *FLAGS, "-shared", "-fPIC", "-o", tmp, HERE / "fast.c", f"-I{mj}/include",
+        subprocess.run(["gcc", *FLAGS, *LOOK, "-shared", "-fPIC", "-o", tmp, HERE / "fast.c", f"-I{mj}/include",
                         lib, f"-Wl,-rpath,{mj}", "-lm", "-lpthread"], check=True)
         tmp.replace(out)
     return ctypes.CDLL(str(out))

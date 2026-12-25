@@ -78,7 +78,7 @@ static int chol(double A[MX][MX],double*b){PER double L[MX][MX];
 PER unsigned char wa[100];PER int wkey=-1;
 static void wbc_forget(void){memset(wa,0,sizeof wa);wkey=-1;}
 static int wbc_solve(const double*rf,double*out){
- int foot[2],nf=0;for(int l=0;l<2;l++)if(rf[l]>0.5)foot[nf++]=l;n=18+12*nf;
+ int foot[2]={0,0},nf=0;for(int l=0;l<2;l++)if(rf[l]>0.5)foot[nf++]=l;n=18+12*nf;
  memset(P,0,sizeof P);memset(g_,0,sizeof g_);
  PER double B[60][MX];PER double bb[60];double a[MX];double J[3][NV],Jw[3][NV],v[3],ac[3];
  for(int i=0;i<18;i++)P[i][i]+=i<6?1e-6:rf[36];for(int i=18;i<n;i++)P[i][i]+=rf[37];
@@ -97,9 +97,10 @@ static int wbc_solve(const double*rf,double*out){
  for(int i=0;i<3;i++){memset(a,0,sizeof a);a[3+i]=1;addrow(a,rf[2+i],i==2?rf[30]:rf[18]);}
  memset(a,0,sizeof a);for(int i=0;i<18;i++)a[i]=M[2][i]/mtot;addrow(a,rf[5]-h[2]/mtot+9.81,rf[19]);
  if(nf)for(int i=0;i<2;i++){for(int j=0;j<n;j++)mom[i][j]*=0.1;addrow(mom[i],0,rf[21]);}
- int sw=(int)rf[9];if(sw>=0){int f=6+6*sw;double lo[3]={0,0,-0.06},r[3],p[3];mv(R[f],lo,r);for(int i=0;i<3;i++)p[i]=O[f][i]+r[i];jac(f,p,J,Jw);ptva(f,p,v,ac);
-  for(int i=0;i<3;i++){memset(a,0,sizeof a);memcpy(a,J[i],sizeof(double)*18);addrow(a,rf[10+i]-ac[i],i==2?rf[32]:rf[20]);
-   memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,rf[13+i]-AL[f][i],rf[22]);}}
+ /* rf 40: 1 + a second foot in the air, or 0; 41-46 its accelerations */
+ for(int two=0;two<2;two++){int sw=two?(int)rf[40]-1:(int)rf[9];const double*ac_=two?rf+41:rf+10;if(sw<0)continue;int f=6+6*sw;double lo[3]={0,0,-0.06},r[3],p[3];mv(R[f],lo,r);for(int i=0;i<3;i++)p[i]=O[f][i]+r[i];jac(f,p,J,Jw);ptva(f,p,v,ac);
+  for(int i=0;i<3;i++){memset(a,0,sizeof a);memcpy(a,J[i],sizeof(double)*18);addrow(a,ac_[i]-ac[i],i==2?rf[32]:rf[20]);
+   memset(a,0,sizeof a);memcpy(a,Jw[i],sizeof(double)*18);addrow(a,ac_[3+i]-AL[f][i],rf[22]);}}
  /* inequality rows B x <= bb */
  int m=0;memset(B,0,sizeof B);
  for(int j=0;j<12;j++){double L=lim[j]*0.99;if(j==3)L/=rf[16];if(j==9)L/=rf[17];

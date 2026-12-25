@@ -34,6 +34,7 @@ def main():
     p.add_argument("--price", type=float, default=.04), p.add_argument("--seed0", type=int, default=310000), p.add_argument("--maxfalls", type=int, default=3)
     p.add_argument("--slide", type=float, default=.31), p.add_argument("--effort", type=float, default=.175), p.add_argument("--steps", type=float, default=5.2)
     p.add_argument("--cap", type=float, default=9)
+    p.add_argument("--plain", action="store_true", help="level ground and no trouble, to find a gait first")
     a = p.parse_args()
     ids = np.array([i for i in range(fast.NP) if fast.STEP[i] > 0 and fast.NAMES[i] not in a.hold.split(",")])
     scale, n = fast.STEP[ids], len(ids)
@@ -55,7 +56,7 @@ def main():
     c1 = 2 / ((n + 1.3) ** 2 + eff)
     cm = min(1 - c1, 2 * (eff - 2 + 1 / eff) / ((n + 2) ** 2 + eff))
     damp, chi = 1 + cs + 2 * max(0, np.sqrt((eff - 1) / (n + 1)) - 1), np.sqrt(n) * (1 - 1 / (4 * n) + 1 / (21 * n * n))
-    kw = dict(mode=a.mode, seconds=a.seconds, maxfalls=a.maxfalls)
+    kw = dict(mode=a.mode, seconds=a.seconds, maxfalls=a.maxfalls, **(dict(relief=False, events=()) if a.plain else {}))
     check = [(f, 600000 + 100 * fast.FAMILIES.index(f) + i) for f in fast.FAMILIES for i in range(12)]
     half = a.pop // 2
     while gen < a.gens:
@@ -84,7 +85,7 @@ def main():
                     effort=round(float(r[..., fast.EFFORT].mean()), 3), steps=round(float(r[..., fast.STEPS].mean()), 2), sigma=round(float(sigma), 4))
         if gen % 10 == 0 or gen == a.gens:
             c = fast.run(full, check, **kw)[0]
-            line["check"], line["table"] = round(float(value(c, a)), 4), fast.table(c, check)
+            line["check"], line["table"] = round(float(value(c, a)), 4), fast.table(c, check, not a.plain)
         history.append(line)
         tmp = out.with_suffix(".tmp")
         tmp.write_text(json.dumps(dict(names=fast.NAMES, p=full.tolist(), m=m.tolist(), sigma=float(sigma), C=C.tolist(), pc=pc.tolist(), ps=ps.tolist(), gen=gen, history=history, args=vars(a))))
