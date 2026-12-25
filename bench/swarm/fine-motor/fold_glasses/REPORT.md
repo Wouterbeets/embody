@@ -10,9 +10,9 @@ An Allegro hand on a Franka arm folds both temples of a pair of glasses, picks t
 | the same with bias and jitter doubled | 92.7 | 94.0 |
 | camera-like, and blind to the glasses within 9 cm of the hand | 96.7 | 96.0 |
 
-**From the benchmark's own camera images, the same body won 150 of 150 fresh scenes: see [PIXELS.md](PIXELS.md).**
+**From the benchmark's own camera images, the same body won 150 of 150 fresh scenes: see [PIXELS.md](PIXELS.md).** With a moved camera, other lights and other tables, a slightly changed body (`body_pixels.py`) also won 150 of 150.
 
-The best published score is 72.0 (pi0.5). **This is not a like-for-like win.** The published policies work from camera images and learned from human demonstrations.
+The best published scores are 88.0 ([PyRUA-Dex](https://arxiv.org/abs/2611.33144), a coding agent) and 72.0 (pi0.5, trained on human demonstrations). **This is not a like-for-like win.** Both work from camera images.
 This body is handed object poses in every row of this table, and had none of the demonstrations. The median win takes about 14 s of the 24 s allowed.
 150 of 150 puts the true rate above about 97.5% (95% confidence). The rows share scenes, so they are not independent.
 
@@ -44,7 +44,7 @@ The second body, blind near the hand, won 11 of 16 without the nudge and 15 of 1
 All 11 blind failures ran out of time after the first grip was judged a miss. The six with touch also missed at least one lift.
 Three were replayed. Each time the hand had folded the glasses and held them, but let go again. It only trusts its fingers when thumb and middle finger
 stop 5 to 7.8 cm apart, and these grips stopped at 8 to 8.7 cm. In one of the three the first grip had also stopped short of folded, and the clock ran out while lowering into the case.
-Accepting the wider grip when the first finger has closed further is the obvious next change. It is untested and not in this body.
+Accepting the wider grip when the first finger has closed further is the obvious next change. It is in `body_pixels.py`, not in this body, and has shown no measurable gain so far.
 
 ## For another hand
 
