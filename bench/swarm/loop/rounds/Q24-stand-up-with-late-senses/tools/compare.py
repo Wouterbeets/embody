@@ -9,7 +9,7 @@ names, fams, levels = (list(dict.fromkeys(r[k] for r in rows)) for k in ("name",
 print("| body | jitter, ms | " + " | ".join(fams) + " | mean | change | falls | sway |\n|---|---:|" + "---:|" * (len(fams) + 4))
 for n in names:
     at = {j: {(r["family"], r["seed"]): r for r in rows if r["name"] == n and r["jitter"] == j} for j in levels}
-    for j in levels:
+    for j in (j for j in levels if at[j]):          # not every body ran with every value
         mine, d = at[j], [r["score"] - at[levels[0]][k]["score"] for k, r in at[j].items()]
         change = "" if j == levels[0] else f"{st.fmean(d):+.3f} ± {st.stdev(d) / len(d) ** .5:.3f}"
         print(f"| {n} | {j:g} | " + " | ".join(f"{st.fmean(r['score'] for k, r in mine.items() if k[0] == f):.3f}" for f in fams)
