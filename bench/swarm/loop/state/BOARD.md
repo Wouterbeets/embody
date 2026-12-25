@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T02:03:47Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T02:10:28Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -179,18 +179,23 @@ Practice runs: 1. Best five, on practice trials only:
 | hands | practice | A finished grasp measures the camera's bias, so grasp loosely by eye and place precisely by hand | when the object slips in the hand, or its shape is unknown |
 | hands | confirmed | With perfect joint readings fingertip sensors added nothing, because a finger that stops short of its command already says contact | when joints read imperfectly and the press is light. With finger angles wandering by 0.01 rad the iPad body won 31 of 60 without touch and 60 of 60 with it. Four other bodies gained nothing from touch even then: two because of what they used the joints for, two because they hardly suffered |
 | hands | practice | Measure the arm's lag once and command ahead by lag times speed | near a joint limit or a folded arm, where the arm stops short for another reason; change the hand's slope there instead of pushing harder |
+| kitchen | practice | With the eye's estimate moved 3 cm to the side on purpose, a finger that remembers where it touched in vain finds the button in the same attempt | very small buttons (10 mm high) more than 1 cm from the estimate need about ten touches, more than one attempt has |
 | kitchen | practice | A sweep must touch down behind the middle of an object, or the object squeezes out sideways | things against a wall, where no hand fits behind; for an open pot, go inside and drag by the wall |
 | kitchen | practice | The microwave's start button is hit when the eye is within 1 cm sideways, and missed at 2 cm or more | high microwaves: at 1.51 m the reach tips the robot within 3 seconds, whatever the eye says |
 | kitchen | practice | A cabinet door let go early swings shut, and past a tipping point it opens by itself | measured on two kitchens' doors only |
 | kitchen | practice | Before testing perception, compare the body's camera and fingertip positions with the simulator's in the same posture. | never costs more than a minute |
 | kitchen | practice | The cabinet task is lost in the pull, not in the eye: doors are let go too early and swing shut, or the second one snaps inward through its stop | kitchen 50, where the first look was once 5 cm short in depth, and its second try ended with the doors at 1.16 and 1.36 rad when 1.41 was needed |
+| kitchen | practice | The eye's direction to a microwave button is right to about 1 cm; its distance is wrong, and seen from an angle a wrong distance comes out as a sideways error | buttons within 20 px of the picture's edge; there the net swaps start and stop (kitchen 16, seven pictures in a row) |
 | kitchen | practice | Closing a drawer needs no skill; a body that kicks blindly does it in 4 of 9 tries | a body that lies still never closes one, unless the scene starts with it shut |
 | kitchen | practice | A task can be done before the robot moves, so a scene that starts solved must be void | tasks that become true a moment later by themselves; the check only looks at the first tenth of a second |
+| kitchen | practice | In kitchen 13 the "ghost button" 64 cm to the side was the body's own first guess; the real button was seen and refused for being 1.5 cm too low | not seen to break; a second oven in the room would test it |
+| kitchen | practice | Above about 1.4 m the finger ends 2 cm low unless the knees straighten and the weight moves forward before the reach | not tried above 1.54 m |
 | kitchen | practice | Looking again from 60% of the way raises the kitchen champion's score. | not shown either way; the stroke starts 8.5 cm behind the object, so aim errors of 15 mm rarely matter |
 | kitchen | practice | The same kitchen trial played twice ends the same way 19 times out of 20, but the seconds can differ by a factor of five | a body with any change in it: one early difference gives another run, so two bodies differ by more luck than two copies do |
 | kitchen | practice | A late look only helps a reach if the eye also sees the robot's own fingertip. | with body errors a fifth of the usual size, where the hand-blind late look did as well as the seeing one (47 against 49 of 60) |
 | kitchen | refuted | A grasp that clearly wins in a simplified kitchen also wins in the real RoboCasa kitchens | not shown to be worse either; in 24 free kitchens its first try missed in 18 |
 | kitchen | practice | With perfect sight and a perfectly known body, the champion's arm servo still misses a 15 mm touch at least one time in six. | slower reaches, where the servo has time to settle |
+| kitchen | practice | In kitchen 40 the robot tips at the microwave because its right arm is caught by the fridge beside it, not because the button is high | the finger still needs about 2 cm between the button and the neighbour's side |
 | kitchen | practice | Two similar parts seen from different places can fuse into one that isn't there | parts that stand alone |
 | kitchen | practice | A flat hand can push with only about 21 N at the fingertip, because one wrist motor carries it all | pushes that need sideways force: above 18 N the soles pivot on the floor, and at 25 to 30 N the robot falls |
 | lowrack | refuted | Telling the robot to come in from the side fixes the rolling rack | a hand-tuned motion does work (16 of 30), and starting from it averaged 24 |
