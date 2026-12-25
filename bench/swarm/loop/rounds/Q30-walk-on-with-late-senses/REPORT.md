@@ -29,7 +29,7 @@ The fresh seeds were drawn after the body was chosen. The body has not taken an 
 
 ## Limits and unfinished work (the round was closed early)
 
-- Whether the new walk costs a few falls is open. All 16 falls in the 700 trials came before 8 s, so they belong to the get-up and the handover, which this search never played.
+- Whether the new walk costs a few falls is open. All 16 falls in the 700 trials came before 8 s, most likely in the get-up or the handover, which this search never played.
 - `tools/limits.py` (harder pushes, heavier hands, faster commands) is written but was **never run**.
 - Step 3 was still climbing when it ended (+0.006 on held-out episodes in its last 45 minutes).
 
