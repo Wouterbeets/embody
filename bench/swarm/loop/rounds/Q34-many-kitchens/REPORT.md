@@ -32,7 +32,7 @@ What changed against Q29's body:
 
 **4. Taps.** The old body held 17 of 23 with no falls, and its motion is unchanged. The misses looked at closely have levers shorter than about 7.5 cm. About 25 lower or stiffer strokes were tried; none turned the lever far enough. The best reached 0.27 rad of the 0.40 needed. In kitchen 50 the robot jams its hip and chest on the worktop; in kitchen 3 one stroke put a knee on the floor. The motions are kept in `wip/tried/tap-motions.json`; don't put them in a body as they are.
 
-**5. Drawers and microwave doors** (`l8`, partial): 4 of 4 and 6 of 7, no falls. 20 visits were planned. **Not played:** drawers 1:16, 2:19, 26:22, 28:52, 31:55 and 49:26; microwave doors 11:20, 31:3 and 38:28 (layout:style).
+**5. Drawers and microwave doors** (`l8`, partial): 5 of 5 and 6 of 7, no falls. 20 visits were planned. **Not played:** drawers 1:16, 26:22, 28:52, 31:55 and 49:26; microwave doors 11:20, 31:3 and 38:28 (layout:style).
 
 **6. Does the single-reach bench tell the truth?** Partial, and it looks too strict: kitchen 37 style 19 missed on the bench and held as a whole visit, because a visit may try again. The planned check on 20 visits wasn't done.
 
