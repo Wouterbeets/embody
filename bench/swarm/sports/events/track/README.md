@@ -77,3 +77,8 @@ not yet something a real robot could do live.
    twice the exploration noise: 6.1 m/s in training with noise, but 0 of 12 under the judge, all falling at the start. Not the body this time: the new pay
    setting shared its name with the speed command, so training had run with a command of 1.5 m/s and the judge gave 8.5. With the same
    command: 12 of 12, mean **16.78 s**, best 16.34 s, top speed 7.4 m/s. Braking from that speed is harder: 8 of 12 stand at the end.
+7. **100 m, again.** More training reached 6.8 m/s and fell in 12 of 12 judged runs. Every fall went away when the judge's robot could not touch
+   itself, and taking only the hands out changed nothing: at that speed the thighs brush the pelvis, a contact the training model left
+   out. `build(exact=True)` now gives training the real shapes there. After 23 minutes with it: 8 of 8, mean 15.55 s. After 36: 15.14 s, but
+   3 of 12 fall on the way.
+8. **Standing long jump, longer training, same contact added:** 24 of 24 valid, mean **1.70 m**, worst 1.63 m, best 1.79 m.
