@@ -68,6 +68,25 @@ Rules pushed first ([PREREG-REAL.md](PREREG-REAL.md)). 40 kitchens, the sink tas
 - **So the plain-kitchen win is a plain-kitchen win.** Do not put this grasp in the champion as it is.
 - `fair_grasp.py` and `make_fair_body.py` build the body that was played; `run_real.sh` plays the test.
 
+## Tuned for real object shapes, the grasp ties with the push (exam kitchens, seeds 9101-9103)
+
+Rules and code pushed first ([PREREG-FIRST.md](PREREG-FIRST.md)). 16 RoboCasa kitchens set aside beforehand, 3 seeds each, 120 simulated seconds. Every scene: [RESULT.md](runs/first-exam/RESULT.md).
+
+| body | in the sink on the first go | finished | carried over the rim | median time when finished | falls |
+|---|---|---|---|---|---|
+| champion (pushes) | 26 / 48 | 36 | 1 | 23.3 s | 0 |
+| new grasp (`grasp_real.py`) | 26 / 48 | 32 | 15 | 24.8 s | 0 |
+| new grasp's body, pushing only | 25 / 48 | **37** | 1 | 22.9 s | 0 |
+
+- **The call: not shown either way.** On the first go, 8 scenes only the grasp, 8 only the champion (p = 1).
+- **It does not finish more.** 6 scenes only the grasp, 10 only the champion (p = 0.45).
+- **The better aim did not show either.** Pushing with it equals the champion.
+- **Do not put this grasp in the champion.** The push stays.
+- **Against the first grasp:** that one landed on the first go in 6 of 24 free kitchens. The scenes differ, so the improvement is likely but was not tested.
+- **Practice looked a little better than the exam:** 7 of the first 9 practice visits with the last new seed landed on the first go, then one more missed, and the batch was stopped there.
+- **Unfinished:** why the grasp misses in these kitchens is not known. The exam logs were not opened.
+- `make_real_body.py` builds the body, `run_first.sh` plays the test, `score_first.py` scores it.
+
 ## How it works
 
 - **From above** (`grasp_top`, low things): the hand comes down until the arm feels the worktop, then thumb and fingers close along it. The side that touches first waits for the other. The thumb then stays put and the fingers push against it.
