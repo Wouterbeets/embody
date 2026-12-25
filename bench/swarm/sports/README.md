@@ -21,7 +21,7 @@ sprint and up to 48 million for the stairs. The courses are fixed and the polici
 | walk (1 m/s for 20 s) | 700 | 800 | 782 | 32 | **966** |
 | stand (20 s) | 800 | 623 | 809 | 208 | **976** |
 | hurdle (ten 37.5 cm bars) | 700 | 126 | 46 | 13 | **923** |
-| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | **1319**, 10 of 10 baskets (note 1) |
+| basketball (catch and shoot) | 1200 | 19 | 42 | 22 | rehearsed throws: **1319**, 10 of 10 baskets; no rehearsal: **1171** and **1084**, 9 and 8 of 10 (note 1) |
 | balance_simple (wobble board) | 800 | 20 | 41 | 62 | **970** |
 | balance_hard (the pivot rolls too) | 800 | 46 | 48 | 43 | **901**, 2 of 10 fall |
 | stair | 700 | 131 | 70 | 14 | **951** |
@@ -32,9 +32,9 @@ sprint and up to 48 million for the stairs. The courses are fixed and the polici
 | highbar (`h1strong`) | 750 | 8 | 0 | 12 | **435**, pass mark not reached (note 3) |
 | powerlift | 800 | 254 | 92 | 117 | 347, **no lift** (note 4) |
 
-Note 1: before throwing, this body rehearses throws in its own copy of the simulator and picks one that goes in. The published
-learners had no such copy. The learned throw alone makes 25 of 80 baskets and averages 645 on practice seeds. Without hands the
-final score is 1230, 9 of 10 baskets, also with rehearsal.
+Note 1: with rehearsal, the body tries throws in its own copy of the simulator and picks one that goes in; the published learners had no
+such copy. Without it, nothing is simulated ahead. That was scored twice, on seeds 1010 to 1019 and 1020 to 1029, and both are under the pass
+mark. The same two versions made 156 of 160 baskets on unused practice seeds. The robot without hands scores 1230 with rehearsal, 9 of 10.
 
 Note 3: full giant circles with a short handstand. Two of the ten runs lose the grip. These ten seeds contain no bad start: 40
 practice seeds average 369. Published values for highbar and powerlift are final averages from the benchmark's `logs/main_results.json`.
