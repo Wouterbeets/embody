@@ -2,6 +2,7 @@
 
 **Result.** The new body finishes 27 of 32 trials on stuck scenes, where the champion finishes 2. Most of the gain comes from feeling what an attempt did (19 of 32 on its own);
 a short rule that changes the approach adds the rest. A mind asked live finishes 22, with or without the list of failed attempts.
+On new drawers the rule alone was weaker (5 of 8), so the body handed in is a join with another repair: it opened all 16 new drawers, 8 of them tried only after the join was finished.
 
 A scene is stuck when the unchanged champion did not finish it in 150 simulated seconds. Sixteen were found in the practice pool: 15 drawers
 and one tap. Fourteen of the drawers are practice layouts dressed in the one style with small round knobs, which the champion was known to miss. That set was fixed by the champion's first trial, so its second trial is the fair one: 2 of 16.
@@ -22,6 +23,22 @@ repeated three times each, both pressed it every time, and the change never acts
 Scenes the champion holds: the new body holds three drawer scenes in 6 of 6 trials and four taps in 8 of 8. Two more taps are hit and miss for both. Kitchen 38: new body 3 of 6, champion 3 of 5.
 Kitchen 13: 2 of 6 and 1 of 6. On those two the new body fell 5 times and the champion twice. So the rule shows no gain on taps and perhaps more falls, and **it is switched off for taps in `candidate/`**: on taps that body acts like the champion.
 All numbers above were measured with the rule on for both.
+
+## Afterwards: compared and joined with the live mind's body
+`bench/swarm/kitchens/knob-mind` holds another repair of the same fault, made by a live mind. Both were run on drawers with round knobs that neither was tuned on.
+
+| Practice drawers, cap 150 s | Rule (table above) | Live mind's body | Joined |
+|---|---|---|---|
+| First 8: layouts 4, 7, 9, 11, 22, 25 with the known knob, 52 and 55 with their own | 5 of 8 | 7 of 8 | 8 of 8, median 25 s (built after seeing the rule fail in 4 and 11) |
+| Next 8, first trial: layouts 13, 32, 37, 44, 46, 50, 56, 58 with the known knob | not run | 8 of 8, median 31 s | **8 of 8, median 25 s** |
+| Next 8, second trial | not run | 8 of 8, median 33 s | **8 of 8**, median 25 s |
+| Hard old scenes: 8, 14, 28, 31, 34, 38 | 9 of 12 | 4 of 6 | 5 of 6 |
+
+The rule's weakness showed on new drawers. After a short gain the drawer rolls shut, the eye still believes it ajar, and the next reach is 3 cm off. After four changes of aim it then left the right drawer for a neighbour (kitchens 4 and 11).
+The live mind's body has a pinch that comes with the thumb from below and holds these knobs, but it never notices a wrong drawer (kitchen 25). **`candidate/` is now the join:** the rule, the other body's pinch, a return to the
+first aim after a drawer has rolled shut, and no leaving of a drawer that has given way unless it stands open and the task still runs.
+It had no fall in 32 drawer trials (the live mind's body 3 in 30). Second trials of the join end within a second of the first, so count drawers, not trials. Kitchen 28 stays unsolved. The champion ran on only four of the new drawers and opened one. The rows further up are of the rule before the join.
+A bar-handle drawer in kitchens 3 and 19 and the tap in kitchen 16 still work with the join; the other tasks were not run again with it.
 
 ## What changed in the body
 1. **Outcome.** The downward load in the hand says when the knob slipped out and how far the drawer came by then, within about 1 cm. Each attempt gets one word: air, early, loose, short, part, met or tipped.
@@ -46,4 +63,4 @@ Most scenes share that one knob, and fourteen versions of the body were tuned on
 has not been in any exam or held-out kitchen. Two trials of a scene are not fully independent: of the 43 pairs held twice, 9 ended at the same moment. Answers of the mind took effect 30 simulated seconds after the question, which costs it about three attempts each time.
 
 ## Next
-Compare and join it with the body in `bench/swarm/kitchens/knob-mind`, where a live mind arrived by itself at the same grip over the drawer's top edge, then score the result in the exam kitchens. After that: a sense for how far a tap lever has turned, and choosing the drawer from the words of the task ("the left drawer"), which the kitchens 14 and 28 both need.
+Score the joined body in the exam kitchens. After that: a sense for how far a tap lever has turned, and choosing the drawer from the words of the task ("the left drawer"), which the kitchens 14 and 28 both need.
