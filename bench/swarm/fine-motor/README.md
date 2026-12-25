@@ -48,7 +48,7 @@ the eye learned from simulator labels and knows each object's shape. Every score
 |---|---:|---:|---:|
 | hammer_nail | [100](hammer_nail/PIXELS.md) | 88.0 | 38.7 |
 | click_mouse | [98.7](click_mouse/PIXELS.md), level with PyRUA-Dex | 98.0 | 74.0 |
-| pick_bucket |  | 91.3 | 78.7 |
+| pick_bucket | [100](pick_bucket/PIXELS.md) | 91.3 | 78.7 |
 | pinch_tongs |  | 91.3 | 28.7 |
 | fold_glasses |  | 83.3 | 39.3 |
 | water_plant |  | 79.3 | 75.3 |
