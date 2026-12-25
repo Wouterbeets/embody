@@ -12,6 +12,7 @@ import numpy as np
 import body
 import load
 import moves
+import senses
 
 FULL = mujoco.mjtState.mjSTATE_INTEGRATION
 PRACTICE = range(100_000, 100_200)
@@ -127,27 +128,31 @@ def put(w, i, p, taken, spot, end, look=None, reflexes=()):
     return {"score": score, "success": good, "fell": w.fell, "broke": w.broke, "spoilt": len(spoilt), "miss": (w.d.xpos[b] - goal)[:2].round(3).tolist()}, end, sent
 
 
-def play(motion, p, seed):
+def play(motion, p, seed, doubt=0., sense=False):
     """One practice trial: the result."""
     what, kind = motion.split("_")
     i = pick(kind, seed)
-    w, end, _ = after_pull(seed, i, 0.)
+    w, end, _ = after_pull(seed, i, doubt)
+    feel, lower = senses.for_take(sense, w.trial["things"][i]), senses.for_put(sense, w.trial["things"][i])
     if what == "move":                                              # both halves together: a grip is only as good as what can be done with it
         taken = {**moves.HAND[f"take_{kind}"], **{k: v for k, v in p.items() if not k.startswith("put_")}}
-        a, end, _ = take(w, i, taken, end, hurry=True)
+        a, end, _ = take(w, i, taken, end, None, feel, hurry=True)
         if w.where(i) != "held" or w.fell or w.broke:
             return {**a, "score": .5 * a["score"], "success": False}
-        b = put(w, i, {**moves.HAND[f"put_{kind}"], **{k[4:]: v for k, v in p.items() if k.startswith("put_")}}, taken, place(w.trial, i), end)[0]
+        b = put(w, i, {**moves.HAND[f"put_{kind}"], **{k[4:]: v for k, v in p.items() if k.startswith("put_")}}, taken, place(w.trial, i), end, None, lower)[0]
         return {**b, "score": .5 * a["score"] + .5 * b["score"]}
     if what == "take":
-        return take(w, i, {**moves.HAND[motion], **p}, end, hurry=True)[0]
+        return take(w, i, {**moves.HAND[motion], **p}, end, None, feel, hurry=True)[0]
     w, i, taken, end, _ = after_take(seed, kind)
     return put(w, i, {**moves.HAND[motion], **p}, taken, place(w.trial, i), end)[0]
 
 
 if __name__ == "__main__":
+    import sys
     from multiprocessing import Pool
-    with Pool(4) as pool:
-        got = dict(pool.imap_unordered(pulled, [(s, side, d) for s in PRACTICE[:120] for side in (0, 1) for d in (0.,)], 4))
+    doubt = float(sys.argv[1]) if len(sys.argv) > 1 else 0.
+    with Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 4) as pool:
+        got = dict(pool.imap_unordered(pulled, [(s, side, doubt) for s in PRACTICE[:120] for side in (0, 1)], 4))
     print(len(got), "openings;", sum(g[3] < .19 for g in got.values()), "racks not out")
-    KEEP.write_bytes(pickle.dumps(got))
+    old = pickle.loads(KEEP.read_bytes()) if KEEP.exists() else {}
+    KEEP.write_bytes(pickle.dumps({**old, **got}))

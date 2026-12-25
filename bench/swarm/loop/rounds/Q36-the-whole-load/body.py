@@ -110,6 +110,10 @@ class Path:
     def leave(self):
         return {"q": self.qs[-1], "knot": self.rows[-1], "fix": self.fix, "trim": self.trim, "last": self.last, "idle": self.idle}
 
+    def goal(self, knot):
+        """Where the hand should be at the end of leg `knot - 1`."""
+        return self.rows[int(np.searchsorted(self.rows[:, 0], self.legs[knot] - 1e-9))][1:4]
+
     def at(self, s):
         """Pinch point as the body measures it: metres from the ankles, y toward the working side."""
         M = np.array([1., self.sign, 1.])
