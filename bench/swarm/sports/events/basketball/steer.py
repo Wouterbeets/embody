@@ -139,8 +139,10 @@ def main():
     ap.add_argument("shoot"); ap.add_argument("bank"); ap.add_argument("out")
     ap.add_argument("--rounds", type=int, default=8); ap.add_argument("--throws", type=int, default=8000)
     ap.add_argument("--noise", type=float, default=0.06); ap.add_argument("--keep", type=int, default=5, help="rounds of data to fit on")
+    ap.add_argument("--start", help="steering to use in the first round")
+    ap.add_argument("--data", help="file (.npy) with throws of earlier rounds: read if it exists, and kept up to date")
     a = ap.parse_args()
-    parts, path = [], None
+    parts, path = [np.load(a.data)] if a.data and os.path.exists(a.data) else [], a.start
     for r in range(a.rounds):
         t, seed = time.time(), int(time.time()) % 10 ** 6 * 100
         jobs = [(a.shoot, a.bank, path, a.throws // 16, seed + s, a.noise, {}) for s in range(16)]
@@ -150,6 +152,8 @@ def main():
             report(f"round {r} without noise:", np.concatenate(p.map(throw, clean, chunksize=1)))
         parts = (parts + [new])[-a.keep:]
         t1 = time.time()
+        if a.data:
+            np.save(a.data, np.concatenate(parts))
         err = fit(np.concatenate(parts), a.out)
         path = a.out
         print(f"   {len(new)} noisy throws in {t1 - t:.0f} s; held-out landing error by step {dict(zip(AT, err))}, fit {time.time() - t1:.0f} s", flush=True)

@@ -76,11 +76,30 @@ Lesson: a chain of learned skills breaks downstream when one link is retrained. 
 Allow for luck in that 10 of 10: on dev seeds the same version scored 78 of 80. The final `h1` score was made at commit
 `68f7b80`; the current code scores 40 of 40, mean 1329.6, with that robot on dev seeds 100 to 139.
 
+## With hands, without rehearsal
+
+Goal: a throw that goes in without trying it first in a simulator. Scores are baskets on dev seeds 268 to 347, official
+referee, nothing simulated at run time.
+
+| Round | What changed | Result |
+|---|---|---|
+| n1 | the h6 throw on its own | 25 of 80, mean 644.9. The typical throw misses by 8.1 cm, and only 5 cm counts |
+| n2 | throw trained longer with little exploration noise | 28 in 100 clean throws, typical miss 7.4 cm. More training alone does not get there |
+| n3 | steering (`steer.py`): at nine moments of the 0.2 s throw, a small network predicts where the ball will land and a correction is solved from it | **44 of 80, mean 877.1** |
+| n4 | throw trained further with the steering switched on | no real gain: 58, 60 and 58 in 100 on 2,048 clean throws for three versions. The rise seen in the training log was noise |
+| n5 | choosing the moment (`pick.py`): learns from 16,000 throws which standing states lead to a basket. The best tenth scored 83 in 100, the worst 15 | **63 of 80, mean 1068.8** |
+| n6 | steering learned again on good standing states, 80,000 throws in four rounds | 93 in 100 clean throws, typical miss 1.2 cm; **72 of 80, mean 1179.6** |
+| n7 | the choice of moment learned again for the new steering | 72 of 80, mean 1180.6: no change |
+
+In n6 the first round made things worse (75 to 35 in 100): throws that were already steered well hardly vary, so the
+network could not tell what a correction does. Its own bad corrections taught it that, and it recovered in the next rounds.
+
 ## Files and commands
 
 `event.py` catch, `stages.py` carry, throw and land, `bank.py` saves the states each skill ends in for the next one to start
-from, `body.py` facts, bets and rehearsal. `aim.py` is an attempt to learn the aim from landing points; it did not help
-(a 1 mm change in the joints moves the landing 2 to 8 cm), and nothing uses it.
+from, `steer.py` corrects the throw while it happens, `pick.py` chooses the moment, `body.py` facts, bets and rehearsal.
+An earlier attempt to learn one fixed correction before the throw did not help (1 mm in the joints moves the landing 2 to
+8 cm) and was removed.
 
     python kit/referee.py events/basketball/body.py --env h1hand-basketball-v0 --seeds 0:8 --out /tmp/res/b.json
-    REHEARSE=0 python kit/referee.py ...      # the learned throw on its own
+    REHEARSE=60 python kit/referee.py ...      # with rehearsal, as in the first finals; needed for the robot without hands
