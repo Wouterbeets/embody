@@ -33,14 +33,14 @@ The tries after the third also bring more practice, so their own worth is smalle
 ## What it learned was how to act, not what was wrong
 
 - **The corrected numbers are mostly not the true ones.** Their error, in units of the first guess's spread, went from 0.72 to 0.53 after one try and then up to 0.63. Delay and damping never improved.
-  Reality had faults the simulator can't express, so its settings bent to imitate them. In rehearsal without such faults, 3 tries brought the error to about 0.15 on the one reality that was followed closely.
+  Reality had faults the simulator can't express, so its settings bent to imitate them. In rehearsal without such faults, 3 tries brought the error to about 0.2 on the one reality that was followed closely.
 - **The predictions did become right.** The score it bet on before each batch missed by 0.11 at the first try, then 0.05, 0.03 and 0.02.
 - **The mismatches have to come from the same reality** ([swap.py](swap.py), added after the result). Bodies calibrated on another of the 12 realities scored 0.700, against 0.795 for the right one, and lower in all 12.
   That is below random practice (0.738), so the gain isn't a general benefit of the extra practice. It also means that a body fitted to one robot should not be copied to another.
 
 ## Falls
 
-- The final realities were gentler than the development ones: random practice alone hardly fell in 9 of 12. So the test says less about falls than about score.
+- The final realities were gentler than the development ones: random practice alone never fell in 9 of 12. So the test says less about falls than about score.
 - Nearly all remaining falls are in reality 9 (motors that weaken with heat, plus wrong joint encoders). Calibration cut them from 96% to 69% with 10 tries and 40% with 30, but it fell in 21 of its 30 tries there.
   The ceiling body falls in 2%, so a good walk existed and was not found.
 - Falls while learning, mean per reality in 30 tries: calibrate 1.8, direct 2.4, pick 2.8.
