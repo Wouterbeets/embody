@@ -48,4 +48,4 @@ Every comparison is in [results.txt](results.txt). [clip.mp4](clip.mp4): the fir
 
 **Next:** let the teacher's tips be checked before they are used: try each sentence on a few dozen episodes and drop it if falls rise.
 
-**Again:** `python run.py --share DIR` (about 5 hours on 16 cores; it pauses for readings), `python analyse.py`, `film.py`. Raw logs are kept outside the repository.
+**Again:** `python run.py --share DIR` (about 2 hours on 16 cores; it pauses for readings), `python analyse.py`, `film.py`. Raw logs are kept outside the repository.
