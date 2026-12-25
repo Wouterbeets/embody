@@ -32,7 +32,7 @@ def arena(event, height):
                        f'<geom type="cylinder" pos="0 {s * 2.06} {height / 2 + .1}" size=".02 {height / 2 + .1}" rgba=".3 .3 .3 1"/>' for s in (-1, 1))
         # the 2 kg bar of the rules, its top at `height`; as in athletics its round tube ends in flat pieces that lie on the pegs
         ends = "".join(f'<geom type="box" pos="0 {s * 1.95} 0" size=".015 .05 .015" mass=".02" friction=".6 .005 .0001" rgba=".95 .75 .1 1"/>' for s in (-1, 1))
-        return pegs + f'<body name="prop0" pos="0 0 {height - .015}"><freejoint/><geom name="prop0" type="cylinder" euler="1.5707963 0 0" ' \
+        return pegs + f'<body name="prop0" pos="0 0 {height - .015}"><joint type="free" armature=".001"/><geom name="prop0" type="cylinder" euler="1.5707963 0 0" ' \
                       f'size=".015 1.9" mass="1.96" friction=".6 .005 .0001" rgba=".95 .75 .1 1"/>{ends}</body>'
     marks = "".join(stripe(x / 2, 0, .008, .5, ".95 .95 .95 .8") for x in range(1, 13))
     return stripe(.05, 0, .05, .61, "1 .85 .2 1") + marks
@@ -57,7 +57,7 @@ def attempt(job):
         cam.distance, cam.azimuth, cam.elevation = (4.5, 90, -8) if event == "sprint" else (3.6, 90, -6)
     over, end, clock, fell, peak, top, trail = False, None, 0.0, False, 0.0, 0.0, []
     limit = {"sprint": 60, "standing": 8, "running": 25, "high": 20}[event]
-    bar = m.body("prop0").id if event == "high" else None
+    bar, above = m.body("prop0").id if event == "high" else None, True
     while not over:
         facts = sk.facts()
         tick = loop.tick(facts, sk.propose)
@@ -71,6 +71,9 @@ def attempt(job):
         clock += 0.02
         x, v = float(ev.qpos[0, 0]), float(ev.qvel[0, 0])
         trail.append([round(z, 2) for z in (clock, x, v, ev.qpos[0, 2], ev.qvel[0, 2])])
+        if bar:                                                        # over the bar and between its posts, not under or around it
+            p = d.xpos[1:31][np.abs(d.xpos[1:31, 0]) < .06]
+            above &= bool((p[:, 2] > height - .03).all() and (np.abs(p[:, 1]) < 1.95).all())
         peak, top = max(peak, ev.info[0, 6]), max(top, v)
         down = bool(ev.fallen()[0] or ev.info[0, 4])                   # anything but a foot on the ground is a fall
         if event == "sprint" and res["result"] is None:
@@ -102,9 +105,11 @@ def attempt(job):
     if event == "high":
         lies = abs(d.xpos[bar, 2] - (height - .015)) < .01 and abs(d.xpos[bar, 0]) < .03
         beyond = bool(ev.landed[0]) and d.xpos[1:31, 0].min() > .03 if x > 0 else False
-        res["result"] = bool(lies and beyond and int(ev.last_foot[0].sum()) == 1)
+        res["result"] = bool(lies and beyond and above and int(ev.last_foot[0].sum()) == 1)
         res["feet"] = int(ev.last_foot[0].sum())
-        res["why"] = "" if res["result"] else "bar down" if not lies else "did not pass" if not beyond else "two feet"
+        res["why"] = "" if res["result"] else "bar down" if not lies else "did not pass" if not beyond else "not over the bar" if not above else "two feet"
+    if any(w.number for w in d.warning):                               # MuJoCo restarts a world that blows up: never a result
+        res["result"], res["why"] = False if event == "high" else None, "simulation unstable"
     if frames:
         vid.close()
         import imageio

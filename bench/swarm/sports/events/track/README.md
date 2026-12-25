@@ -23,3 +23,52 @@ measured torque-speed curves, so a joint cannot drive itself past its no-load sp
 Also reported for each jump, 2 s after landing: `stayed_up`, nothing but the feet ever touched the ground, and `standing_at_end`,
 it is upright again, perhaps after going down on a knee. Every seed counts, failed ones too.
 
+
+## How it works
+
+Five small networks, each a fast skill (50 decisions a second), and slow code that decides which one acts:
+
+| Skill | Network | Trained as |
+|---|---|---|
+| run | `sprint.npz` | the earlier running policy, retrained for the lane, real motor limits and self-contact (`sprint.py`) |
+| leap | `running.npz` | takes off from recorded running states (`bank.py`, `field.py:RunLong`) |
+| over | `high.npz` | the leap, retrained over a bar that rises with each robot's own success (`field.py:High`) |
+| spring | `standing.npz` | two-footed jump from standing (`field.py:StandLong`) |
+| catch | `pace.npz` | brakes, gets up and stands, trained from recorded landings (`landings.py`, `pace.py`) |
+
+`body.py` turns each phase into an `embody.Loop` bet, such as "within 90 decisions I have landed, I am up, and the jump came out as
+I imagined". A lost bet is written to `<event>-wakes.jsonl` with the last seconds before it; those files decided what to change next.
+
+**The robot tries the jump in its head first** (`imagine.py`). Eight metres before the line it plays the rest of the run-up in 48
+copies of the world and searches three numbers: a small change of cadence, the point where the leap skill takes over, and how far beyond
+the real line that skill is told the line is. Together they decide where the last step falls. The best ideas are tried again on a weak,
+an average and a strong robot, and the aim once more at the takeover point. The copies are average robots: today's grip, weight and motor
+strength are not given to them. The judged world stands still while the robot thinks, about 50 s of computing per attempt, so this is
+not yet something a real robot could do live.
+
+## Reproduce
+
+    ~/hb/bin/python events/track/judge.py sprint|standing|running|high --seeds 1000:1010 --out DIR [--video 1000]
+    ~/hbt/bin/python kit/ppo.py events/track/field.py:High --out /tmp/high --init running.pt --std 0.35 --warm 12 --hours 1
+    ~/hb/bin/python events/track/test_judge.py
+
+## Rounds (development seeds)
+
+1. **100 m.** The old policy fell after 2 s with the measured motor curves. Retrained: finishes every training run, falls within 20 m
+   under the judge (0 of 4, three versions in a row). Cause: training ignored contact between hands and hips. With that contact in
+   training: 12 of 12 finish, mean 20.45 s, best 20.22 s.
+2. **Standing long jump.** The reward was gamed three ways: a negative mark paid again every step, an episode that ended before the
+   backward fall touched the ground, and a step over the line instead of a jump. After closing these: 7 of 12 valid, best 1.63 m; the
+   others left the ground one foot after the other. A mirrored action keeps the feet together. The referee also timed feet on a 20 ms
+   grid, which called legal jumps foul, so it now times each foot to the physics step; the rule text got its "within 20 ms" then, after
+   results had been seen. 24 of 24 valid, mean 1.46 m, best 1.69 m.
+3. **Running long jump.** The skill jumps well but took off 1.5 m early: mean 0.40 m. Imagining only the aim, with the same network:
+   0.71 m in a light copy of the body, 1.38 m in the full model. An hour more training: 1.73 m, still 0.7 m early. Imagining cadence and
+   takeover point as well, same network: **2.35 m, worst 2.14 m, best 2.65 m, 12 of 12 valid**.
+4. **Landing.** A catching skill, taking over 0.3 s after touchdown. Taking over sooner cost distance (standing jump 1.27 m on average).
+   Standing at the end of the attempt: 12 of 16 standing jumps, 9 of 12 running jumps.
+5. **High jump.** Twenty minutes of training without one clearance: the reward counted the bar itself as a body part that had not
+   passed. Restarted from the leap skill. The judge had a fault too: its pegs stood 15 mm too high and the bar rolled off by itself, so
+   three clean passes were called misses. The bar now has flat ends, as in athletics, and `test_judge.py` checks that it lies still. After an
+   hour the training bar stood at 0.94 m. Ladder from 0.60 m, seeds 0 to 3: 1.00, 1.00, 0.95 and 0.95 m. Most landings from that height end
+   on a knee or on the ground.
