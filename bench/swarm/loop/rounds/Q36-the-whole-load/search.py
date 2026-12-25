@@ -29,12 +29,12 @@ def search(motion, start, seed, generations, note=lambda *_: None):
     names = [k[0] for k in knobs]
     lo, hi, unit = np.array([k[1:] for k in knobs], float).T
     x0 = np.clip([start[n] for n in names], lo, hi)
-    es = cma.CMAEvolutionStrategy(x0 / unit, 1., {"popsize": POP, "seed": seed + 1, "verbose": -9, "tolfun": 0, "tolx": 0, "tolflatfitness": 10 ** 9, "maxiter": 10 ** 9})
+    es = cma.CMAEvolutionStrategy(x0 / unit, .45, {"popsize": POP, "seed": seed + 1, "verbose": -9, "tolfun": 0, "tolx": 0, "tolflatfitness": 10 ** 9, "maxiter": 10 ** 9})
     rng, seeds, log = np.random.default_rng(seed), [s for s in practice.PRACTICE[:120] if practice.pick(kind, s) is not None], []
     for g in range(generations):
         xs, fits, trials = es.ask(), [], rng.choice(seeds, TRIALS, replace=False)
         for i in range(POP // 5 if g < generations * .6 else 0):
-            far = es.mean + (np.asarray(xs[i]) - es.mean) * 2.5 / max(.4, es.sigma)          # a wide try around the present best guess
+            far = es.mean + (np.asarray(xs[i]) - es.mean) * 2.5          # a wide try around the present best guess
             xs[i] = np.clip(far, (lo / unit), (hi / unit))
         for x in xs:
             v = np.clip(np.asarray(x) * unit, lo, hi)
