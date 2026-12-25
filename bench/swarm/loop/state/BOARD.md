@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T09:14:36Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T09:25:50Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -282,6 +282,9 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | method | practice | A push of the same size without meaning does not replace the sentence | no difference on the rack, where the sentence itself did not help |
 | method | refuted | Two more corrections make a taught robot better | the tip that hurt was ours; other corrections may help |
 | method | practice | Test a tip on 48 paired tries and look at the score, not only at falls | four robots per tip; the falls rule may do more where the robot falls often |
+| robo12 | practice | A reader that pairs every quantity with some number fills a missing sense with a wrong one | when the remaining numbers and the missing quantities are easy to tell apart, for example when the names are kept |
+| robo12 | practice | When telemetry is unknown from the first message, a mind can't repair it for other vendors from logs of a limp robot | untested: with a log of small test moves, or with a description of the vendor's format |
+| robo12 | practice | For quaternions and silent units, a rule that searches layouts and units matches the minds on sealed forms at no tokens | where a sense is missing (-0.09 to -0.40) or names mean nothing from the start; the rule's author knew the families and had the simulator, and it lost 0.129 on imu_bias through one trial of four |
 | robo12 | practice | An offset in one joint encoder is repaired completely in minutes when the body already removes another sensor's offset in a file of its own. | the offset is below the detector's jump size, or grows slowly |
 | robo12 | practice | A walker that carries a model of its masses and torques is easier to repair than an evolved rhythm of the same score. | the rhythm's repairer finds the right trick (bald foot: 0.93, better than any planner) |
 | robo12 | practice | Fast gaits can be found from nothing in 8 minutes on one core | under payload (0.45 against 0.71) and with a weak knee (0.38 against 0.67), because no fault was in the search |
@@ -302,6 +305,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | robo12 | practice | A walker can measure its own total delay to 0.4 ms within one second, from how a lifted foot answers its ankle motors | readings taken while the ankle leans on its stop must be left out, or the fit explains 20% of the motion instead of 99%. The ankle alone is not enough on every gait: on the planner it heard 4 to 5 ms too little until the swinging shank was counted (full row of the mass matrix), then 0.4 ms off on 120 trials |
 | robo12 | practice | A predictor needs the measured delay to be safe where the delay is smaller than it guesses | beyond 16 ms in total nothing walks: at 10 + 10 ms every body scored under 0.1 |
 | robo12 | confirmed | Repaired senses and tighter, slower turns add up: merged they gain as much as both did alone, and a little more | senses matter in two families only, new_firmware and imu_bias; in the other four the whole gain is turning |
+| robo12 | practice | One wake mends the telemetry form that caused it, and sealed forms of quaternions, units or one missing sense often but not always | for telemetry unknown from the first message, and for senses missing inside a renamed format |
 | robo12 | practice | A model-based walker built from the interface alone reaches 1.6 m/s with few falls in 60 trials | payload: 6 falls in 12 trials, most after 25 s |
 | robo12 | practice | A new fault detector must be tested on every fault that already has one, because they answer to each other's symptoms. | the detectors use separate evidence, as a joint encoder and a gyro do |
 | robo12 | refuted | One trial of an earlier case is enough to see that a patch did not break it. | the harm shows in every trial |

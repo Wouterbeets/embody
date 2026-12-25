@@ -39,7 +39,7 @@ Every claim with its evidence and the case where it breaks is a card in [state/l
 | [Q35](rounds/Q35-check-every-patch) check every patch | `loop.py regress` works and is merged; whether it makes repairs safer is open | score the pair of chains, play two more |
 | [Q36](rounds/Q36-the-whole-load) whole dishwasher | 17 of 48 things on the counter with places 2 cm off; plates and bowls mostly, no glasses | the glass grip, then notice an empty hand |
 | [Q33](rounds/Q33-notes-on-another-robot) notes on another robot | main question answered; the third robot was not run | its report has everything ready |
-| [Q09](rounds/Q09-mind-for-new-senses) a mind for unreadable senses | repairs by 40 minds done, sealed scoring unfinished | see the round's folder |
+| [Q09](rounds/Q09-mind-for-new-senses) a mind for unreadable senses | target missed: 33 of 40 minds could read their own new telemetry form after one wake, but unseen forms carried over only partly (units 22 of 30, quaternions 20, a missing sense 15, unknown from the start 0). One longer rule without a mind matched or beat them on units and quaternions | score the six old families for the other 25 first repairs and all later ones |
 | [Q37](rounds/Q37-is-the-kitchen-exam-sound) is the kitchen exam sound? | no free wins in what was played, but only a small part was (a fumbling body: 0 of 14). A leak through a body's log was found; its [patch](rounds/Q37-is-the-kitchen-exam-sound/patches/kitchen-log-and-scene.patch) is **not installed**, because half of it never ran in the real simulator | one real trial with the patch, install it, finish the plan, all **before the first kitchen exam** |
 
 ## To pick it up again
