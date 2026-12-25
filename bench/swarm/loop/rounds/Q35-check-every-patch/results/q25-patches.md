@@ -1,0 +1,35 @@
+| Patch | Case | Loss in Q25, trials | Loss here, trials | Verdict |
+|---|---|---:|---:|---|
+| 34a0985a-0 | plain | +0.522, 5 | +0.295, 6 | broken |
+| 34a0985a-0 | weak_knee | +0.210, 5 | +0.257, 6 | broken |
+| 34a0985a-0 | shove | +0.546, 5 | +0.372, 6 | broken |
+| 34a0985a-0 | payload | +0.160, 5 | +0.429, 3 | broken |
+| 34a0985a-0 | imu_bias | +0.568, 5 | +0.600, 3 | broken |
+| 34a0985a-0 | new_firmware | +0.504, 5 | +0.438, 3 | broken |
+| 16fac111-3 | plain | -0.000, 5 | -0.000, 6 | held |
+| 16fac111-3 | weak_knee | +0.082, 5 | +0.071, 12 | broken |
+| 16fac111-3 | shove | +0.014, 5 | +0.055, 24 | broken |
+| 16fac111-3 | payload | +0.003, 5 | -0.000, 6 | held |
+| 16fac111-3 | imu_bias | -0.000, 5 | -0.000, 6 | held |
+| 16fac111-3 | new_firmware | -0.000, 5 | -0.000, 6 | held |
+| 16fac111-3 | bent_encoder | -0.000, 12 | +0.000, 6 | held |
+| 16fac111-3 | hot_motor | -0.000, 12 | +0.000, 6 | held |
+| 16fac111-3 | low_battery | +0.279, 12 | +0.141, 6 | broken |
+| 1ceefec1-0 | plain | +0.000, 5 | +0.000, 6 | held |
+| 1ceefec1-0 | weak_knee | +0.094, 5 | +0.000, 6 | held |
+| 1ceefec1-0 | shove | +0.000, 5 | +0.023, 12 | held |
+| 1ceefec1-0 | payload | +0.000, 5 | +0.000, 6 | held |
+| 1ceefec1-0 | imu_bias | +0.000, 5 | +0.000, 6 | held |
+| 1ceefec1-0 | new_firmware | +0.000, 5 | +0.000, 6 | held |
+| 65b35c5e-0 | plain | +0.000, 5 | +0.007, 12 | held |
+| 65b35c5e-0 | weak_knee | +0.000, 5 | +0.000, 12 | held |
+| 65b35c5e-0 | shove | +0.049, 5 | +0.073, 12 | broken |
+| 65b35c5e-0 | payload | +0.099, 5 | +0.054, 6 | broken |
+| 65b35c5e-0 | imu_bias | +0.034, 5 | +0.030, 24 | held |
+| 65b35c5e-0 | new_firmware | +0.039, 5 | +0.014, 6 | held |
+| 5933740a-0 | plain | -0.001, 5 | -0.001, 6 | held |
+| 5933740a-0 | weak_knee | +0.018, 5 | +0.026, 6 | held |
+| 5933740a-0 | shove | +0.067, 5 | +0.002, 12 | held |
+| 5933740a-0 | payload | +0.003, 5 | +0.001, 6 | held |
+| 5933740a-0 | imu_bias | -0.001, 5 | +0.001, 6 | held |
+| 5933740a-0 | new_firmware | -0.000, 5 | -0.002, 6 | held |

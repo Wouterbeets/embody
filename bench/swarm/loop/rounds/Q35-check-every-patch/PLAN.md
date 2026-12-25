@@ -34,3 +34,8 @@ disasters. It was made before the command played a single real trial.
 
 The `kitchen` champion (about 4,800 lines of Python in 16 files) as it is, against the same body cut into 60 files with contracts. [same_code.py](kitchen/same_code.py) shows that every function is the same code, apart from four that were split.
 Repairs, scenes and scoring are fixed in a later section of this file, before they start, once it's known how long a trial takes here.
+
+## Changes after the start
+
+- Budget raised from 20 minutes and 160 trials to 25 and 240, for both arms, before any repairer was started.
+- **Stopped early at the project owner's request.** Played: 5 of 16 old patches, 1 of 3 pairs of chains. Not played: the scoring of the chains on fresh seeds, pairs 2 and 3, and every kitchen repair.
