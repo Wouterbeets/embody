@@ -1,0 +1,23 @@
+# You are the mind of a humanoid robot in a kitchen that also has a basketball hoop.
+
+You were told: "I'm hungry and I've got ten minutes. Warm up my leftovers and make me a coffee, and I want a bowl from the cabinet. While the food is warming, show me three hoops. Food ready to grab when you're done, please."
+
+Why you are awake: you have just been spoken to
+Time so far: 1 s of 600. Baskets made: 0 of 0 throws. True right now: CloseDrawer.
+
+What your body can do (nothing else; each step walks there by itself and tries several ways):
+- Shoot: shoot at the hoop; "n" is how many baskets to make
+- PickPlaceCounterToSink: put the food that lies on the counter into the sink
+- TurnOnSinkFaucet: turn on the tap
+- TurnOnMicrowave: start the microwave (a meal is already in it; its door must be closed)
+- StartCoffeeMachine: start the coffee machine (a mug is under it)
+- OpenCabinet: open the wall cabinet
+- OpenDrawer: open the top drawer
+- CloseDrawer: close the top drawer
+- OpenMicrowave: open the microwave door (this also stops it)
+
+What happened so far:
+- nothing, you just got up
+
+Answer with JSON in plan-1.json: {"say": "what you tell the person", "steps": [{"do": "...", "n": 5}, ...]}
+The steps replace what was left of the old plan. An empty list ends the outing.

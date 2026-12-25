@@ -1,0 +1,224 @@
+{
+ "layout": 26,
+ "seed": 1001,
+ "lessons": "go,withdraw,back,remember,map,later",
+ "body_sha": "3586264ce02928ec",
+ "reason": "the mind is satisfied",
+ "baskets": 3,
+ "baskets_wanted": 3,
+ "shots": 3,
+ "jobs_held": 2,
+ "jobs": 4,
+ "missing": [
+  "OpenCabinet",
+  "OpenMicrowave"
+ ],
+ "whole_story": false,
+ "falls": 0,
+ "falls_in": {},
+ "invalid": 8,
+ "sim_s": 528.9,
+ "real_s": 2955,
+ "hz": 89,
+ "log": [
+  {
+   "tick": 27659,
+   "held": "TurnOnMicrowave"
+  },
+  {
+   "tick": 40779,
+   "held": "StartCoffeeMachine"
+  },
+  {
+   "tick": 49904,
+   "basket": 1
+  },
+  {
+   "tick": 55352,
+   "basket": 2
+  },
+  {
+   "tick": 61339,
+   "basket": 3
+  }
+ ],
+ "steps": [
+  {
+   "what": "story.start",
+   "tick": 1000,
+   "do": "TurnOnMicrowave"
+  },
+  {
+   "what": "story.blocked",
+   "tick": 4727,
+   "do": "TurnOnMicrowave",
+   "times": 1
+  },
+  {
+   "what": "story.step",
+   "tick": 29461,
+   "do": "TurnOnMicrowave",
+   "outcome": "done",
+   "took_s": 56.9
+  },
+  {
+   "what": "story.start",
+   "tick": 29461,
+   "do": "StartCoffeeMachine"
+  },
+  {
+   "what": "story.step",
+   "tick": 42056,
+   "do": "StartCoffeeMachine",
+   "outcome": "done",
+   "took_s": 25.2
+  },
+  {
+   "what": "story.start",
+   "tick": 42056,
+   "do": "Shoot"
+  },
+  {
+   "what": "story.step",
+   "tick": 61339,
+   "do": "Shoot",
+   "outcome": "done",
+   "took_s": 38.6
+  },
+  {
+   "what": "story.start",
+   "tick": 61339,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 126959,
+   "do": "OpenCabinet",
+   "outcome": "later",
+   "took_s": 131.2
+  },
+  {
+   "what": "story.start",
+   "tick": 126959,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.start",
+   "tick": 127000,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 172001,
+   "do": "OpenMicrowave",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 172001,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.start",
+   "tick": 172500,
+   "do": "OpenCabinet"
+  },
+  {
+   "what": "story.step",
+   "tick": 217501,
+   "do": "OpenCabinet",
+   "outcome": "later",
+   "took_s": 90.0
+  },
+  {
+   "what": "story.start",
+   "tick": 217501,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.start",
+   "tick": 218000,
+   "do": "OpenMicrowave"
+  },
+  {
+   "what": "story.step",
+   "tick": 264437,
+   "do": "OpenMicrowave",
+   "outcome": "failed",
+   "took_s": 92.9
+  },
+  {
+   "what": "story.end",
+   "tick": 264437
+  }
+ ],
+ "story": "I'm hungry and I've got ten minutes. Warm up my leftovers and make me a coffee, and I want a bowl from the cabinet. While the food is warming, show me three hoops. Food ready to grab when you're done, please.",
+ "mind": [
+  {
+   "tick": 600,
+   "why": "you have just been spoken to",
+   "say": "On it. Leftovers into the heat first, then the coffee. While the microwave runs you get your three hoops, then I open the cabinet for a bowl and the microwave last, so the food is ready to grab.",
+   "steps": [
+    {
+     "do": "TurnOnMicrowave"
+    },
+    {
+     "do": "StartCoffeeMachine"
+    },
+    {
+     "do": "Shoot",
+     "n": 3
+    },
+    {
+     "do": "OpenCabinet"
+    },
+    {
+     "do": "OpenMicrowave"
+    }
+   ]
+  },
+  {
+   "tick": 126959,
+   "why": "OpenCabinet did not work",
+   "say": "Three hoops, done, and your coffee is on. The cabinet did not open yet. Your food comes first, so I am opening the microwave now, and then I will go back for the bowl.",
+   "steps": [
+    {
+     "do": "OpenMicrowave"
+    },
+    {
+     "do": "OpenCabinet"
+    }
+   ]
+  },
+  {
+   "tick": 172001,
+   "why": "OpenMicrowave did not work",
+   "say": "The microwave door is sticking. I will take one go at the cabinet from here, and then come back to your food with whatever time is left.",
+   "steps": [
+    {
+     "do": "OpenCabinet"
+    },
+    {
+     "do": "OpenMicrowave"
+    }
+   ]
+  },
+  {
+   "tick": 217501,
+   "why": "OpenCabinet did not work",
+   "say": "The cabinet is beating me today, so no bowl, sorry. I am spending the rest of the time on your food.",
+   "steps": [
+    {
+     "do": "OpenMicrowave"
+    }
+   ]
+  },
+  {
+   "tick": 264437,
+   "why": "OpenMicrowave did not work",
+   "say": "Your leftovers are warm but still behind the microwave door: it will not open for me, and neither will the cabinet. Coffee is ready, and you saw your three hoops. You will have to open those two doors yourself.",
+   "steps": []
+  }
+ ]
+}

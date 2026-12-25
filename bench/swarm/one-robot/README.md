@@ -49,6 +49,11 @@ first, came back to the tap, the microwave door and the drawer when they failed,
 `results/mind-k9/`. This was one outing, and the mind was the same Claude that built the robot and had watched the practice outings, so it is a demonstration
 and not a score. The words came as text; no speech recognition is in the loop. Food is not heated in this simulator, whatever the robot says.
 
+A freer request, with the repaired body in kitchen 26 (`stories/home_hungry.json`, `results/mind-k26/`): "Warm up my leftovers and make me a coffee, and I want a
+bowl from the cabinet. While the food is warming, show me three hoops. Food ready to grab when you're done, please." The mind picked the right five of the
+nine things the body can do and put the hoops into the waiting time. The body made 3 of 3 baskets, the microwave ran and the coffee came, but the cabinet (put off twice)
+and the microwave door (tried twice) stayed shut, both hanging high in this kitchen (1.63 and 1.67 m). So the request was not fulfilled: no food to grab, no bowl. Here the planning was fine and the hands were not.
+
 ## Read it with care
 
 One outing per kitchen and body, and the same seed does not replay the same (all first attempts died with their machines after 390 to
