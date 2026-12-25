@@ -1,6 +1,6 @@
 # Board
 
-Rebuilt 2026-12-25T06:27:29Z from the records by `loop.py board`. Don't edit it by hand.
+Rebuilt 2026-12-25T06:52:22Z from the records by `loop.py board`. Don't edit it by hand.
 
 ## g1-floor
 
@@ -149,6 +149,9 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | all | refuted | A late look with 0.3 s camera delay is worse than none. | a shorter reach, where frames from 60% of the way can no longer arrive before the touch |
 | all | inherited | Compare with the strongest simple rival, not with the weakest champion | when no rival exists yet: then say the gain is against a weak baseline |
 | all | practice | The first explanation of a rare failure is usually wrong, and only a test that could refute it settles the matter | failures that repeat on demand; there one trace is often enough |
+| dishwasher | practice | Advice gives a fast start and can keep the search from a better way | seen after the fact on one stage; in the whole job the gap was gone, because the grip had changed |
+| dishwasher | practice | A failure in one stage may be the fault of the grip handed over by the stage before | no test changed only the grip |
+| dishwasher | refuted | One sentence per stage beats the model's own advice on a job the model already understands | after 96 tries the whole job stood at 70 against 36, p = 0.045, not a question asked first |
 | g1-floor | practice | The kitchen champion's get-up and walking networks run on the Menagerie G1 and a bare floor without any change | on slippery floors: 0.80, and most of the falls |
 | g1-floor | refuted | Limiting how fast velocity commands may change makes command following worse | nowhere it was tried; the kitchen may still want it, since there the commands come from a planner |
 | g1-floor | refuted | Adding an integral correction to the velocity command makes it worse | it helped the weak leg by 0.01, so a correction that switches off when feet slide might pay |
@@ -244,6 +247,7 @@ robo12-v4 on ground that isn't level (slopes up to 8 degrees, bumps up to 3 cm, 
 | method | practice | A false sentence is worse than silence | 43 against 0 successes gives p = 0.077, so this is a lead and not a call |
 | method | practice | A push of the same size without meaning does not replace the sentence | no difference on the rack, where the sentence itself did not help |
 | method | refuted | Two more corrections make a taught robot better | the tip that hurt was ours; other corrections may help |
+| method | practice | Test a tip on 48 paired tries and look at the score, not only at falls | four robots per tip; the falls rule may do more where the robot falls often |
 | robo12 | practice | An offset in one joint encoder is repaired completely in minutes when the body already removes another sensor's offset in a file of its own. | the offset is below the detector's jump size, or grows slowly |
 | robo12 | practice | A walker that carries a model of its masses and torques is easier to repair than an evolved rhythm of the same score. | the rhythm's repairer finds the right trick (bald foot: 0.93, better than any planner) |
 | robo12 | practice | Fast gaits can be found from nothing in 8 minutes on one core | under payload (0.45 against 0.71) and with a weak knee (0.38 against 0.67), because no fault was in the search |

@@ -39,3 +39,4 @@ One brief, one machine, one agent (Opus 5.6, medium effort). Read [WORKER.md](..
 | [Q33](Q33-notes-on-another-robot.md) | Do notes from one robot help on another, and can they replace a stronger mind? | a changed robo12 |
 | [Q34](Q34-many-kitchens.md) | Does practising on hundreds of different doors carry over where twelve scenes didn't? | kitchen |
 | [Q35](Q35-check-every-patch.md) | Can one command tell in a minute what a patch broke? | the loop itself |
+| [Q36](Q36-the-whole-load.md) | Can it empty a full dishwasher when its idea of where things are is 2 cm off? | dishwasher |
