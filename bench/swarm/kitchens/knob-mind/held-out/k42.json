@@ -1,0 +1,74 @@
+{
+ "floor": "fixed",
+ "layout": 42,
+ "style": 42,
+ "seed": 777,
+ "body": "/home/user/embody/bench/swarm/kitchens/knob-mind/body",
+ "body_sha": "b3c07c52044a9e79",
+ "reason": "cap",
+ "tasks": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave",
+  "OpenCabinet",
+  "PickPlaceCounterToSink"
+ ],
+ "held": 6,
+ "holds": {
+  "OpenDrawer": {
+   "tick": 16000,
+   "ep": 1,
+   "wall": 31.998,
+   "took_s": 32.0
+  },
+  "CloseDrawer": {
+   "tick": 27097,
+   "ep": 2,
+   "wall": 54.192,
+   "took_s": 22.2
+  },
+  "TurnOnSinkFaucet": {
+   "tick": 38022,
+   "ep": 3,
+   "wall": 76.042,
+   "took_s": 21.8
+  },
+  "StartCoffeeMachine": {
+   "tick": 59961,
+   "ep": 4,
+   "wall": 119.92,
+   "took_s": 43.9
+  },
+  "OpenMicrowave": {
+   "tick": 93208,
+   "ep": 5,
+   "wall": 186.414,
+   "took_s": 66.5
+  },
+  "TurnOnMicrowave": {
+   "tick": 112067,
+   "ep": 6,
+   "wall": 224.132,
+   "took_s": 37.7
+  }
+ },
+ "first_true": [
+  "OpenDrawer",
+  "CloseDrawer",
+  "TurnOnSinkFaucet",
+  "StartCoffeeMachine",
+  "OpenMicrowave",
+  "TurnOnMicrowave"
+ ],
+ "falls": 0,
+ "falls_by_task": {},
+ "invalid": 0,
+ "stuck_on": "OpenCabinet",
+ "sim_s": 900.0,
+ "real_s": 3248.0,
+ "load_s": 18.3,
+ "sim_hz": 139
+}

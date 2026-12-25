@@ -1,0 +1,325 @@
+diff -u -r bench/kitchen60/runs/2-unknown-k54/body/manip.py /home/user/embody/bench/swarm/kitchens/knob-mind/body/manip.py
+--- bench/kitchen60/runs/2-unknown-k54/body/manip.py	2026-12-24 11:35:21.036445989 +0000
++++ /home/user/embody/bench/swarm/kitchens/knob-mind/body/manip.py	2026-12-24 20:57:11.461749993 +0000
+@@ -208,6 +208,11 @@
+         'clamp':  (0.0, 0.55, 0.6, -0.60, -0.70, -0.60, -0.70),
+         'pinch':  (0.0, 0.7, 0.8, -0.80, -0.90, -0.80, -0.90),     # shuts past the thinnest bar, so it still squeezes one of 6 mm
+         'power':  (0.0, 0.7, 0.9, -1.2, -1.5, -1.2, -1.5),
++        # Thumb swung over to stand against the index finger alone: a knob slips through the gap between the two fingers. The index
++        # stays straight, at its stop, over the knob while the thumb comes up from below; curling first it only climbs onto the knob.
++        'claw1':  (-0.32, -0.45, 0.2, 0.0, 0.0, 0.0, 0.0),
++        'under1': (-0.32, 1.0, 0.8, 0.0, 0.0, 0.0, 0.0),
++        'clamp1': (-0.32, 1.0, 0.9, -0.40, -0.60, -0.40, -0.60),
+     }
+     KP, KD, LEASH = 6.0, 0.25, 0.35
+ 
+@@ -216,8 +221,8 @@
+         """Position command leashed to the measured finger: torque can never exceed KP*stiff*LEASH."""
+         s, tgt = SIGN[side], cls.SHAPES[shape]
+         worst = 0.0
+-        for j, v in zip(HAND[side], tgt):
+-            want = s * v * (1.0 - aperture)
++        for i, (j, v) in enumerate(zip(HAND[side], tgt)):
++            want = (s if i else 1.0) * v * (1.0 - aperture)       # thumb0 turns about the palm's normal, which the mirror keeps
+             err = want - q[j]
+             worst = max(worst, abs(err))
+             out_q[j] = q[j] + max(-cls.LEASH, min(cls.LEASH, err))
+diff -u -r bench/kitchen60/runs/2-unknown-k54/body/skills.json /home/user/embody/bench/swarm/kitchens/knob-mind/body/skills.json
+--- bench/kitchen60/runs/2-unknown-k54/body/skills.json	2026-12-24 11:35:21.036445989 +0000
++++ /home/user/embody/bench/swarm/kitchens/knob-mind/body/skills.json	2026-12-24 20:57:11.461749993 +0000
+@@ -71,9 +71,10 @@
+      ]
+     },
+     {
+-     "hold": 1.5
++     "hold": 0.6
+     }
+-   ]
++   ],
++   "patience": 150
+   },
+   {
+    "id": "drawer_pinch",
+@@ -92,13 +93,13 @@
+     {
+      "park": "fold",
+      "t": 1.0,
+-     "hand": "claw"
++     "hand": "claw1"
+     },
+     {
+      "to": [
+-      0,
++      0.0285,
+       -0.14,
+-      0.005
++      0.012
+      ],
+      "o": [
+       0.0,
+@@ -118,9 +119,9 @@
+      "v": 0.09,
+      "f": 5.0,
+      "at": [
+-      0,
++      0.0285,
+       -0.04,
+-      0.005
++      0.012
+      ],
+      "press": 0.005,
+      "f_max": 10,
+@@ -142,8 +143,12 @@
+      "wait": 0.1
+     },
+     {
+-     "hold": 0.6,
+-     "hand": "clamp"
++     "hold": 0.5,
++     "hand": "under1"
++    },
++    {
++     "hold": 0.4,
++     "hand": "clamp1"
+     },
+     {
+      "by": [
+@@ -151,7 +156,7 @@
+       -0.36,
+       0
+      ],
+-     "t": 3.5,
++     "t": 4.5,
+      "wait": 1.0,
+      "lean": [
+       0,
+@@ -159,7 +164,89 @@
+      ]
+     },
+     {
+-     "hold": 1.0
++     "hold": 0.5
++    }
++   ],
++   "patience": 150
++  },
++  {
++   "id": "drawer_rim",
++   "side": "r",
++   "mirror": true,
++   "anchor": "drawer",
++   "ajar": true,
++   "stance": [
++    -0.02,
++    -0.62,
++    0.0
++   ],
++   "want": 0.97,
++   "h": 0.74,
++   "patience": 150,
++   "steps": [
++    {
++     "park": "fold",
++     "t": 1.0,
++     "hand": "hook"
++    },
++    {
++     "to": [
++      0.05,
++      -0.1,
++      0.26
++     ],
++     "o": [
++      0.0,
++      0.0,
++      -1.57
++     ],
++     "t": 1.2,
++     "tool": "knuckle",
++     "need": 0.04
++    },
++    {
++     "to": [
++      0.05,
++      0.1,
++      0.26
++     ],
++     "t": 0.8,
++     "need": 0.03
++    },
++    {
++     "by": [
++      0,
++      0,
++      -0.17
++     ],
++     "t": 0.9,
++     "wait": 0.2,
++     "f_max": 8
++    },
++    {
++     "by": [
++      0,
++      -0.1,
++      0
++     ],
++     "t": 1.2,
++     "wait": 0.2,
++     "lean": [
++      0,
++      -0.03
++     ]
++    },
++    {
++     "by": [
++      0,
++      -0.34,
++      0
++     ],
++     "t": 2.2,
++     "wait": 0.8
++    },
++    {
++     "hold": 0.5
+     }
+    ]
+   }
+@@ -4398,4 +4485,4 @@
+    ]
+   }
+  ]
+-}
++}
+\ No newline at end of file
+diff -u -r bench/kitchen60/runs/2-unknown-k54/body/tasks.py /home/user/embody/bench/swarm/kitchens/knob-mind/body/tasks.py
+--- bench/kitchen60/runs/2-unknown-k54/body/tasks.py	2026-12-24 11:35:21.036445989 +0000
++++ /home/user/embody/bench/swarm/kitchens/knob-mind/body/tasks.py	2026-12-24 20:57:11.461749993 +0000
+@@ -57,6 +57,8 @@
+ VIEW_SLACK = (0.15, 0.3)    # m, rad an anchor estimate may move its viewpoint before it is worth walking again: a look needs no precision
+ SINGLE, PAIR = 0.12, 0.16   # handle farther than this from the cabinet's middle: a one-door cabinet; two handles closer than this: a pair
+ WIDEST = 0.32               # a one-door cabinet's handle sits at most this far from its middle
++SAME = 0.12                 # m sideways or up from the handle we first reached for: beyond that it is another drawer's
++AJAR = 0.07                 # m a drawer's handle stands out from the others on its wall before the drawer counts as ajar
+ OUT = 0.05                  # an open drawer's handle stands at least this far (m) in front of the other handles on its wall
+ CLEAR = 0.45                # m to step back from the spawn when turning to look for an open drawer
+ NEAREST, FARTHEST = 0.2, 1.5  # furniture this far from the spawn is what the task is about; beyond is open floor
+@@ -136,6 +138,7 @@
+         self.home = 0                       # side of the sink (+1 right, -1 left) the target was laid down on (pick and place only)
+         self.dips = 0                       # strokes into the basin since the last sweep (pick and place only)
+         self.last = None                    # the skill that just missed here: some only make sense right after another
++        self.closed = None                  # OpenDrawer: the anchor before the first reach, to tell a drawer that has come ajar
+         self.shut = []                      # places (x, y) of drawers that did not give way to a push: not the open one
+         self.scene = None                   # where the sink is from the object (pick and place only)
+ 
+@@ -177,6 +180,9 @@
+         if self.name == "OpenCabinet" and self.held_it and hasattr(self.ctx.eye, "doors_moved") and self.frame:
+             self.ctx.eye.doors_moved((self.frame.x, self.frame.y, self.frame.z))
+             void = void or "after" in self.skill or self.door == "both"     # a finish only fits a door left open: see how they stand first
++        if self.name == "OpenDrawer" and self.frame and hasattr(self.ctx.eye, "doors_moved"):       # it may stand ajar now: see it afresh
++            for f in (self.frame, self.closed or self.frame):
++                self.ctx.eye.doors_moved((f.x, f.y, f.z), SAME, "drawer")
+         again = next((x["again"] for x in self.skill["steps"] if "again" in x), None) if dry and self.fixed else None
+         self.beside = (self.beside + 1) % (BESIDE + 1) if again else 0
+         if self.beside:                         # the eye takes a bright door edge for the bar beside it, on every look: feel toward the bar
+@@ -197,7 +203,7 @@
+             self.touch = max(-0.08, min(0.08, off[1]))      # what the hand learned outlives the attempt
+         self.settle_for = False
+         self.retry = not self.touch         # nothing felt: aim the next try at what the eye has learned since
+-        self._to("SEARCH" if self.tried % 3 == 0 or dry or void or firm or self.scene else "APPROACH")      # every third miss: look again first
++        self._to("SEARCH" if self.tried % 3 == 0 or dry or void or firm or self.scene or self.name == "OpenDrawer" else "APPROACH")      # every third miss: look again first
+ 
+     def _ours(self):
+         """A cabinet anchor a hand has held, before whose middle we were laid down. Its handles have swung away with their doors since,
+@@ -319,6 +325,10 @@
+                 if not NEAREST < self.front < FARTHEST:     # open floor: laid down turned away from the cabinet, whose middle is still beside us (K12)
+                     ahead, side = dx * math.cos(a) + dy * math.sin(a), dy * math.cos(a) - dx * math.sin(a)
+             dz = abs(t["z"] - height)
++            if self.name == "OpenDrawer" and self.closed:       # the one we began with, in or out, not its neighbour
++                u, v, w = self.closed.into((t["x"], t["y"], t["z"]))
++                if max(abs(u), abs(w)) > SAME or not -0.6 < v < SAME:
++                    continue
+             if not nearest < ahead < 1.6 or abs(side) > wide or dz > 0.45:
+                 continue                                    # e.g. a base-cabinet door is never the wall cabinet
+             if any(math.dist((t["x"], t["y"]), p) < VOID / 2 for p in self.shut):
+@@ -418,7 +428,7 @@
+         self.held = self.held + 1 if state["task"].get("success") and state["body"].get("valid", True) else 0
+         twisted = self.acting and self._hand_stalled() and abs(wrap(d["yaw"] - self.yaw0)) > self.skill.get("spin", TWIST)
+         self.tip = self.tip + 1 if self.acting and self.held < SAVED and d["margin"] < TIPPING[0] else 0
+-        d["task_jam"] = bool(self.tip >= TIPPING[1] or self.acting and not self.held and (self.servo.jam or twisted or self.servo.done and self.after > 750))
++        d["task_jam"] = bool(self.tip >= TIPPING[1] or self.acting and not self.held and (self.servo.jam or twisted or self.servo.done and self.after > self.skill.get("patience", 750)))
+         d["task_held"] = self.held >= HOLD      # first-true is not a hold: keep the body until the world advances
+         d["task_clear"] = self.leaving is None or self.leaving != "due" and self.servo.done
+         if d["down"]:
+@@ -446,6 +456,14 @@
+         bus, name = self.ctx.bus, self.name
+         seen = self._seen(state)
+         if self.phase == "SEARCH":
++            if not seen and name == "OpenDrawer" and self.closed:
++                self.look_t += 1                            # it was here a moment ago: no turning round for it
++                self.frame, self.doubt = self.frame or self.closed, 9.0
++                if self.look_t > LOOK_TICKS:
++                    self._to("APPROACH")
++                elif self.look_t > LOOK_TICKS // 3:
++                    self._publish("look0", LOOKS[0], "look", 0.08, 0.10)
++                return
+             if seen:
+                 doubt = self._take(seen)
+                 overhead = self.frame.z > OVERHEAD
+@@ -574,6 +592,8 @@
+                     pool = [s for s in pool if ("after" in s) == (doors[s.get("ajar", "r")] == "open")] or pool
+                     if pool and all("after" in s and self.blocked.get(s["id"], 0) < 2 for s in pool):
+                         return max(pool, key=lambda s: s["want"] * trust(s["id"]))
++        if self.name == "OpenDrawer" and not self._ajar():
++            pool = [s for s in pool if not s.get("ajar")] or pool       # nothing to reach behind yet
+         # a cabinet in a corner leaves no room straight before a handle on its corner side: a stance toward the hinge ("corner") is only
+         # for when every straight one was blocked, and only when the door tells which way that is; blocked too, the two take turns
+         plain = [s for s in pool if not s.get("corner")]
+@@ -587,6 +607,18 @@
+         # the motion that just missed here would meet the same thing in the same place: any other one goes first
+         return max(pool, key=lambda s: s["want"] * trust(s["id"]) * 0.5 ** (self.blocked.get(s["id"], 0) + 2 * (s["id"] == self.last)))
+ 
++    def _ajar(self):
++        """Does the drawer stand out from its neighbours, or, without any, from where we first reached for it? Then its front can be
++        pulled from behind, whatever handle it has."""
++        f = self.frame
++        if f is None or self.ctx.eye is None:
++            return False
++        near = sorted(y for x, y, z in (f.into((t["x"], t["y"], t["z"])) for t in self.ctx.eye.find(("drawer", "door"), votes=8.0)
++                                        if t["z"] < OVERHEAD and t["doubt"] < MAX_DOUBT) if SAME < math.hypot(x, z) < 1.2 and abs(y) < 0.6)
++        if near:
++            return near[len(near) // 2] > AJAR
++        return bool(self.closed and self.closed.into((f.x, f.y, f.z))[1] < -1.5 * AJAR)
++
+     def _publish(self, tag, stance, mode, pos_tol, yaw_tol, slack=0.0):
+         x, y, yaw = self.frame.pose_out(stance)
+         g = self.ctx.bus.goal
+@@ -610,6 +642,10 @@
+ 
+     def _begin(self, s, state):
+         f = self.frame
++        if self.name == "OpenDrawer":
++            self.closed = self.closed or f
++            if s.get("ajar"):               # goes over the front, not against it: what another hand felt there says nothing
++                self.touch = 0.0
+         dx, dy = f.turn_out(0.0, self.touch)
+         self.frame = Frame(f.x + dx, f.y + dy, f.z, f.yaw)
+         self.touch = 0.0
+diff -u -r bench/kitchen60/runs/2-unknown-k54/body/vision.py /home/user/embody/bench/swarm/kitchens/knob-mind/body/vision.py
+--- bench/kitchen60/runs/2-unknown-k54/body/vision.py	2026-12-24 11:35:21.036445989 +0000
++++ /home/user/embody/bench/swarm/kitchens/knob-mind/body/vision.py	2026-12-24 20:57:11.461749993 +0000
+@@ -749,11 +749,11 @@
+         self.things.forget()
+         self.out = [t for t in self.out if t["cls"] != "object"]
+ 
+-    def doors_moved(self, near, reach=0.3):
+-        """A hand has been at the doors within `reach` m of `near`: what was seen of their handles is out of date."""
++    def doors_moved(self, near, reach=0.3, cls="door"):
++        """A hand has been at the doors (or drawers) within `reach` m of `near`: what was seen of their handles is out of date."""
+         self.glimpses.clear()
+-        self.tracks = [t for t in self.tracks if t.cls != "door" or math.dist(t.pos, near) > reach]
+-        self.out = [t for t in self.out if t["cls"] != "door" or math.dist((t["x"], t["y"], t["z"]), near) > reach]
++        self.tracks = [t for t in self.tracks if t.cls != cls or math.dist(t.pos, near) > reach]
++        self.out = [t for t in self.out if t["cls"] != cls or math.dist((t["x"], t["y"], t["z"]), near) > reach]
+ 
+     def forget(self, id):
+         """a sighting the hand has disproved: the track goes, and so do the votes that placed it"""
