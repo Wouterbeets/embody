@@ -9,7 +9,7 @@ then the left hand carries the small disc over from the left post. A disc has to
 | exact object poses | 100 | 100 |
 | camera-like poses (15 Hz, 66 ms late, 3 mm / 2 deg bias, jitter) | 100 | 100 |
 
-No errors, no missed bets. The median win takes 13 s of the 30 s allowed. The best published score is 24.7 (DP-T).
+No errors, no missed bets. The median win takes 13 s of the 30 s allowed. The best published score is 99.3 (PyRUA-Dex); the best policy trained on demonstrations gets 24.7 (DP-T).
 **This is not a like-for-like win.** The published policies work from camera images. This body is handed object poses.
 The four columns share seeds, so they are not 600 independent scenes; 150 of 150 puts the true rate above about 97.5% (95% confidence).
 The benchmark varies little here: the board moves up to 5 cm towards the robot and up to 5 cm in height, never sideways, and never turns.
